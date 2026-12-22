@@ -1,6 +1,6 @@
 ## Summary
 
-Plays each criterion with Doubletake too: on main and on the PR, with both takes side by side. They show up in doubletake.cashil.dev and in a comment on the PR. A small script sets the site's language and theme first. The current clips keep running next to it.
+Plays each criterion with Doubletake too: on main and on the PR, with both takes side by side. They show up in doubletake.cashil.dev and in a comment on the PR. A small script, listed in `knip.json`, sets the site's language and theme first. The current clips keep running next to it.
 
 ## Criteria
 
