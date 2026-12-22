@@ -60,6 +60,7 @@ export async function readChanges(github: GitHub, pr: Pull): Promise<Changes> {
 
 function proofFacts(proof: Proof): Fact[] {
   if (proof.kind === 'text') return [good('Only text changes', 'Every changed line is below')];
+  if (proof.kind === 'checks') return [good('Proven by its checks', proof.names.join(', '))];
   if (proof.kind !== 'results') return [unknown('Nothing shows what this changes')];
   const { criteria, none, pages } = proof.results;
   if (criteria.length === 0 && none === null) return [unknown('No criteria in the description')];

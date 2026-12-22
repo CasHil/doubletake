@@ -53,7 +53,7 @@ export const card = z.object({
   why: z.string(),
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
-  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
 });

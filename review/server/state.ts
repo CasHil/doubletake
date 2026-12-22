@@ -1,4 +1,4 @@
-import { contradicted, overall } from '../../format/results.ts';
+import { contradicted, overall, type Results } from '../../format/results.ts';
 import type { State } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { Proof } from './proof.ts';
@@ -23,15 +23,22 @@ const BY_MERGE_STATE: Record<string, Standing> = {
   blocked: waiting('GitHub still needs a check or a review'),
 };
 
+function byResults(recorded: Results): Standing {
+  const verdict = overall(recorded);
+  if (verdict === 'pass') return READY;
+  if (contradicted(recorded)) return blocked('It says nothing visible changes, but a page looks different');
+  return blocked(verdict === 'fail' ? 'The proof fails' : "Part of the proof couldn't be checked");
+}
+
+function withoutProof(allowed: boolean, checks: Checks): Standing {
+  return allowed ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
+}
+
 function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
+  if (proof.kind === 'results') return byResults(proof.results);
   if (proof.kind === 'broken') return blocked(proof.why);
   if (proof.kind === 'pending') return waiting('No proof for this commit yet');
-  if (proof.kind === 'text') return READY;
-  if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
-  const verdict = overall(proof.results);
-  if (verdict === 'pass') return READY;
-  if (contradicted(proof.results)) return blocked('It says nothing visible changes, but a page looks different');
-  return blocked(verdict === 'fail' ? 'The proof fails' : "Part of the proof couldn't be checked");
+  return proof.kind === 'none' ? withoutProof(mergeWithoutProof, checks) : READY;
 }
 
 export interface Evidence {

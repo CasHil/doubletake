@@ -8,6 +8,7 @@ export type Proof =
   | { kind: 'pending' }
   | { kind: 'none' }
   | { kind: 'text'; files: TextFile[] }
+  | { kind: 'checks'; names: string[] }
   | { kind: 'broken'; why: string };
 
 export interface Commit extends Target {
@@ -37,7 +38,10 @@ export async function readProof(github: GitHub, { repo, number, sha }: Commit, b
   return broken(`The proof can't be read: GitHub answered ${response.status}.`);
 }
 
-export function withText(proof: Proof, checks: Checks, files: TextFile[] | null): Proof {
+export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {
   const nothing = proof.kind === 'none' || (proof.kind === 'pending' && checks === 'passed');
-  return nothing && files ? { kind: 'text', files } : proof;
+  if (!nothing) return proof;
+  if (files) return { kind: 'text', files };
+  const names = checks === 'passed' ? await passed() : [];
+  return names.length > 0 ? { kind: 'checks', names } : proof;
 }

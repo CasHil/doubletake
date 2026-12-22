@@ -29,6 +29,9 @@ clips, the changed lines are the proof. The app shows them all, before and after
 changed words marked. This needs no workflow in the repository. It works for up to 1,000
 changed lines.
 
+For code without a screen, such as a library or a command-line tool, you can let named checks
+[count as proof](#settings). Without that, those pull requests stay in Not yet.
+
 You only get a notification for a pull request in For you.
 
 A pull request that you approved doesn't come back when it only merges in its base branch,
@@ -124,6 +127,10 @@ Everything else is in `doubletake.json`:
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
 - `mergeMethod`: `merge`, `squash` or `rebase`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
+- `proofChecks`: checks that count as proof in a repository, for a pull request without clips.
+  For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
+  them. One of them has to pass, and nothing else may fail. Only name checks that would fail
+  when the behaviour changes by mistake.
 - `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
