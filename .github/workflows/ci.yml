@@ -41,6 +41,17 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/no_new_js.py "$BASE"
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/cashil.dev
+          ref: b9bc2cffbcc08aebe2088dabc09085842055da31
+          sparse-checkout: styles/Tropes
+          path: .vale
+          persist-credentials: false
+      - name: The README, the docs and the skill pass Vale
+        run: |
+          curl -fsSL https://github.com/errata-ai/vale/releases/download/v3.30.0/vale_3.30.0_Linux_64-bit.tar.gz | tar -xz -C "$RUNNER_TEMP" vale
+          node .github/scripts/prose.ts "$RUNNER_TEMP/vale"
       - run: pnpm install --frozen-lockfile
       - name: Browser and ffmpeg for the recording tests
         run: |

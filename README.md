@@ -7,7 +7,7 @@ browser twice, on the base branch and on the pull request, and films both takes.
 criterion passes only when it **fails on the base branch and holds on the pull request**,
 so a passing clip always shows this change.
 
-![The review app: a pull request with what to check before merging, the clips before and after, and a page that looks different](docs/images/review.gif)
+![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](docs/images/review.gif)
 
 *The review app, with sample pull requests. Try it with `pnpm install` and
 `pnpm run review:demo`: it needs no accounts.*
@@ -26,12 +26,27 @@ commit you are about to merge:
 > can push to the repository can fake a pass. Read [what to trust](docs/pages/security.md)
 > before you rely on it.
 
+## Will it work for you?
+
+Doubletake has two parts. You can use the first one without the second.
+
+| | Clips on every pull request | The review app |
+| --- | --- | --- |
+| **Is** | A GitHub Action that comments with the clips | A page for your phone and computer, to merge or send back |
+| **Runs on** | GitHub Actions, on a Linux runner | Cloudflare, in your own account. The free plan is enough, but asks for payment details |
+| **Needs** | A web app that a command can start, or that already runs at a URL | The action, and a GitHub token |
+| **Doesn't work with** | Pull requests from forks, GitLab, native apps | Other hosts, such as Vercel or Netlify |
+
+Your app can be in **any language**, because Doubletake only looks at it in a browser. The
+review app also points out changed dependencies. It knows the files of JavaScript and
+TypeScript, Python, Ruby, PHP, Go, Rust, Java and Kotlin, .NET, Elixir, Swift and Dart.
+
 ## Add it to your repository
 
-You need a web app on GitHub that a command can start, or that already runs at a URL.
 [Get started](docs/pages/start.md) has the workflow to copy: about five minutes of work.
+[The review app](docs/pages/review.md) takes about twenty more.
 
-## What a criterion looks like
+## An example of a criterion
 
 It goes in the description of the pull request:
 
@@ -50,7 +65,7 @@ It goes in the description of the pull request:
 - [Writing criteria](docs/pages/criteria.md), with every step and option
 - [The recorder](docs/pages/recorder.md): URLs, start commands and logins
 - [The review app](docs/pages/review.md)
-- [How verdicts work](docs/pages/verdicts.md)
+- [Verdicts](docs/pages/verdicts.md)
 - [Security and limits](docs/pages/security.md)
 
 `pnpm run docs` builds these pages into a website in `docs/dist`.

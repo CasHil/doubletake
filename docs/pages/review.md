@@ -32,7 +32,7 @@ on the new commit. It does come back when its own change differs from what you a
 apart from line numbers, or when something blocks it, such as a conflict. A change of more
 than 100 files can't be compared this way, so any new commit brings it back.
 
-## What you can do
+## Merge or send back
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
   only the change you saw, and only when every criterion passes and GitHub allows it.
@@ -124,9 +124,9 @@ Everything else is in `doubletake.json`:
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
   default `null`, for no limit.
-- `sendBack`: where your reason goes. See below.
+- `sendBack`: where your reason goes. See [below](#the-reason-you-give).
 
-## Where a reason goes
+## The reason you give
 
 With `{ "via": "comment" }`, the reason becomes a comment on the pull request. In a public
 repository everyone can read it.

@@ -37,7 +37,7 @@ request adds a search field, and its description says what that should do:
 The criterion fails before and holds after, so it passes. These are stills of the demo app,
 not a recording.
 
-## How it works
+## From criterion to merge
 
 1. You, or your coding agent, write up to three [criteria](criteria.md) in the description
    of the pull request.
@@ -49,6 +49,10 @@ The review app is optional, because the clips are also in the comment.
 
 ## When it fits
 
-Doubletake needs a web app that runs at a URL, or that a command can start. It shows
+Doubletake needs a repository on GitHub with a web app that runs at a URL, or that a command
+can start. The app can be in any language. The review app runs on Cloudflare, in your own
+account, and not on other hosts.
+
+It shows
 whether a change does what was asked. It doesn't replace your tests or a code review, and
 it can't show a change that nobody sees in a browser.
