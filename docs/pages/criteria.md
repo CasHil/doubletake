@@ -94,7 +94,8 @@ A description without a `## Criteria` heading fails, and so does an empty sectio
 
 ## Mistakes that stop a criterion
 
-This one has no `Given` line, and its text isn't in quotes:
+Doubletake can't play a criterion that it can't read, so it stays unchecked. This one has
+no `Given` line, and its text isn't in quotes:
 
 ```md wrong
 ## Criteria

@@ -148,7 +148,7 @@ code {
   border-radius: 0.2rem;
   background: var(--panel);
   font: 0.875em/1.5 ui-monospace, monospace;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 pre {

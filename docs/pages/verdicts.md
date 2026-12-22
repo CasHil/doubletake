@@ -13,9 +13,14 @@ take runs on the pull request. Together they decide the verdict:
 
 A `kept` criterion has no before take. It passes when it holds on the pull request.
 
+A take fails when a step can't be done, for example because the button to click isn't there.
+That is what usually happens on the base branch, and also when you add a new page: its
+address then shows "not found".
+
 ## Unchecked is never a pass
 
-A take can't run when, for example, the app doesn't start. That says nothing about the
+A take can't run when, for example, the app doesn't start, or when the criterion itself has
+a mistake in it, such as an unknown step. That says nothing about the
 change, so Doubletake calls it unchecked and gives the reason. It never counts as a pass.
 
 ## The whole pull request

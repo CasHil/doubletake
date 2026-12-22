@@ -8,8 +8,11 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 
 export const pages: Page[] = [
   { slug: 'index', nav: 'Home' },
+  { slug: 'start', nav: 'Get started' },
   { slug: 'criteria', nav: 'Writing criteria' },
+  { slug: 'recorder', nav: 'The recorder' },
   { slug: 'verdicts', nav: 'Verdicts' },
+  { slug: 'security', nav: 'Security and limits' },
 ];
 
 const source = (slug: string): string => readFileSync(join(here, 'pages', `${slug}.md`), 'utf8');

@@ -1,0 +1,106 @@
+# The recorder
+
+The recorder is a GitHub Action. It opens your app in Chromium, plays the criteria on both
+branches, and publishes the clips. It needs to know where to find the app.
+
+## Start the app with a command
+
+Doubletake checks out both branches. In each one it runs `build`, then `start`, and plays
+the criteria once the app answers:
+
+```yaml
+- uses: CasHil/doubletake/action@main
+  with:
+    working-directory: apps/web
+    build: npm ci && npm run build
+    start: npm run preview -- --port "$PORT"
+```
+
+The app has to listen on the port in `PORT`. The branches run one after the other, so they
+can share a port, but they also share anything outside the checkout, such as a database.
+
+## Use an app that already runs
+
+If your hosting makes a preview of every pull request, give both addresses. Nothing is
+built then:
+
+```yaml
+- uses: CasHil/doubletake/action@main
+  with:
+    base-url: https://example.com
+    pr-url: https://pr-${{ github.event.pull_request.number }}.example.com
+```
+
+- The base address has to run the base branch. If it runs something older or newer, the
+  before take shows that instead.
+- Run the action after the preview is deployed, in the same workflow. Doubletake waits 30
+  seconds for the address to answer, but it can't tell an old preview from a new one.
+- Only the origin counts. A path in the address is ignored.
+
+You can also combine them, for example `base-url` for production and `start` for the pull
+request.
+
+## Logins and stored settings
+
+`setup` is the path of a script in your repository that prepares the browser. Its default
+export runs before filming, once for each branch and for each combination of `phone`,
+`dark` and language:
+
+```ts
+import type { Page } from 'playwright';
+
+interface Setup {
+  page: Page;
+  origin: string;
+}
+
+export default async function setup({ page, origin }: Setup) {
+  const { TEST_EMAIL = '', TEST_PASSWORD = '' } = process.env;
+  await page.goto(`${origin}/login`);
+  await page.getByLabel('Email').fill(TEST_EMAIL);
+  await page.getByLabel('Password').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.waitForURL(`${origin}/account`);
+}
+```
+
+Every take then starts with the cookies, `localStorage` and IndexedDB that the script left
+behind. The login itself isn't filmed.
+
+- Pass secrets as `env` on the job. Use a test account, because the clips show whatever
+  that account sees.
+- The script comes from the pull request, and also runs for the base branch.
+- It also gets `context` and the `options` of the criterion.
+- It can import only Node's own modules and files next to it. The `import type` line above
+  is fine, because Node removes it.
+
+## All inputs
+
+| Input | What it is |
+| --- | --- |
+| `start` | The command that starts the app. Not needed when both addresses are set. |
+| `build` | The command that installs and builds the app. |
+| `working-directory` | The folder of the app. By default `.`. |
+| `port` | The port the app listens on. By default `4173`. |
+| `ready-path` | A path that answers with a 2xx status once the app is ready. With `setup`, 401 and 403 count too. By default `/`. |
+| `build-timeout` | How many seconds `build` may take, for each branch. By default `600`. |
+| `start-timeout` | How many seconds the app gets to be ready. By default `60`. |
+| `base-url` | The address where the base branch runs. |
+| `pr-url` | The address where the pull request runs. |
+| `setup` | The path of the setup script. |
+| `branch` | The branch that keeps the clips. By default `doubletake-clips`. |
+| `token` | A token that can write contents and pull requests. By default, the token of the job. |
+
+## What it leaves behind
+
+- **The clips.** They are GIFs of at most 720 pixels wide, without sound, on a branch of
+  their own. That branch shares no history with your code. Each commit you push gets a
+  folder, such as `pr-12/3f9c2ab`, which also holds `results.json`. Nothing deletes old
+  clips yet, so the branch keeps growing.
+- **One comment.** Doubletake updates it on every run.
+
+## When a take can't run
+
+These make a criterion [unchecked](verdicts.md): the build fails, the app isn't ready in
+time, a page answers with a server error or stays empty, the setup script fails, or a take
+runs over two minutes. The comment says which, and the log of the job has the details.
