@@ -76,6 +76,11 @@ await test('compares the listed pages on both branches, and never guesses about 
   assert.equal(overall({ ...recorded, pages: [] }), 'pass');
 });
 
+await test('an audio player looks the same on every visit', async () => {
+  const recorded = await record({ ...defaults, pages: pagesFrom('/song'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(recorded.pages.map(({ look }) => look), ['same']);
+});
+
 await test('nothing starts when there is nothing to play', async () => {
   const idle = { ...defaults, base: notStarted, pr: notStarted };
   assert.equal(overall(await record({ ...idle, body: '## Criteria\n\nNone: only CI changes.' })), 'pass');
