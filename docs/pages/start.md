@@ -3,9 +3,8 @@
 You need a repository on GitHub with a web app in it. The app either runs at a URL for
 every pull request, or starts with a command.
 
-> These steps were tried word for word on a new Vite app in another, private repository. This
-> is version 0.1: a later version can change the settings or the format of the results, so the
-> examples name the exact version.
+> These steps were tried word for word on a new Vite app in another, private repository. The
+> examples name an exact [version](#versions), so nothing changes until you update it.
 
 ## 1. Add the workflow
 
@@ -87,3 +86,15 @@ Criteria show what the pull request was meant to do. List your most important pa
 
 After that you can set up [the review app](review.md), to approve from your phone.
 
+## Versions
+
+The version number says whether an update can break something:
+
+| Version | What it means |
+| --- | --- |
+| 0.1.1 | Only fixes. Always safe to take. |
+| 0.2.0 | Something new, or a change that can break your setup. The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) says which. |
+| 1.0.0 | Comes when the settings, the way you write criteria and the results file have stayed the same for a while. |
+
+There is no `v0` tag that moves along with new versions, so always name an exact one. Use the
+same version for the action and the review app, because they share the results file.

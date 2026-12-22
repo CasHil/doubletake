@@ -19,3 +19,12 @@ await test('the review app page names every setting', () => {
   const page = read('pages/review.md');
   assert.deepEqual(Object.keys(settings).filter((name) => !page.includes(`\`${name}\``) && !page.includes(`"${name}"`)), []);
 });
+
+await test('the docs and examples to copy name the version of this release', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  const named = ['pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
+    .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)/g)].map((match) => match[1] ?? match[2]));
+  assert.ok(named.every((found) => found.length > 0));
+  assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));
+  assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
+});
