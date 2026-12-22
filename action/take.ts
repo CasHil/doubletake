@@ -4,9 +4,10 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playw
 import type { Criterion, PageOptions, Step } from '../format/criteria.ts';
 import type { Take } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
+import { startCaptions, type Captions } from './captions.ts';
 import { makeClip } from './clip.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { say } from './overlay.ts';
+import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
 import { runStep } from './steps.ts';
 
@@ -65,10 +66,11 @@ function explain(step: Step, error: unknown): string {
   return /^(Expected|Nothing on)/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
 }
 
-async function playSteps(page: Page, criterion: Criterion, origin: string): Promise<Outcome> {
+async function playSteps(page: Page, criterion: Criterion, origin: string, captions: Captions): Promise<Outcome> {
   const trouble = watch(page);
   for (const step of criterion.steps) {
-    await say(page, spoken(step), 'step');
+    captions.say(spoken(step), 'step');
+    await showCursor(page);
     try {
       await runStep(page, step, origin);
     } catch (error) {
@@ -81,10 +83,10 @@ async function playSteps(page: Page, criterion: Criterion, origin: string): Prom
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
 }
 
-async function perform(page: Page, criterion: Criterion, origin: string): Promise<Outcome> {
-  const outcome = await playSteps(page, criterion, origin);
-  if (outcome.held) await say(page, `✓ ${criterion.title}`, 'holds');
-  else await say(page, `✗ ${outcome.error ?? criterion.title}`, 'fails');
+async function perform(page: Page, criterion: Criterion, origin: string, captions: Captions): Promise<Outcome> {
+  const outcome = await playSteps(page, criterion, origin, captions);
+  if (outcome.held) captions.say(`✓ ${criterion.title}`, 'holds');
+  else captions.say(`✗ ${outcome.error ?? criterion.title}`, 'fails');
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
 }
@@ -101,10 +103,12 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, videoD
   await open(page, scene.origin, criterion.path ?? '/');
   const start = Math.max(0, (Date.now() - opened) / 1000 - LEAD_IN);
   await page.waitForTimeout(STEP_PAUSE);
-  const outcome = await perform(page, criterion, scene.origin);
+  const captions = startCaptions(opened + start * 1000);
+  const outcome = await perform(page, criterion, scene.origin, captions);
   await context.close();
   if (outcome.held === null) return { ...outcome, clip: null };
-  await makeClip({ video: (await page.video()?.path()) ?? '', start, width: viewport.width }, scene.clip);
+  const bar = await captions.draw(browser, viewport.width, videoDir);
+  await makeClip({ video: (await page.video()?.path()) ?? '', start, width: viewport.width, bar }, scene.clip);
   return { ...outcome, clip: path.basename(scene.clip) };
 }
 

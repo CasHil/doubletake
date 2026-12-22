@@ -5,7 +5,7 @@ import { parseStep } from '../format/criteria.ts';
 import { withBrowser } from './browser.ts';
 import { CouldNotRun } from './errors.ts';
 import { withApp } from './fixture/app.ts';
-import { say } from './overlay.ts';
+import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
 import { runStep } from './steps.ts';
 
@@ -59,9 +59,9 @@ await test('a page that errors, stays empty or refuses the connection could not 
     await assert.rejects(open(page, 'http://127.0.0.1:9', '/'), CouldNotRun);
   }));
 
-await test('captions never satisfy a "see", and show over the page', () =>
-  onPage(true, async ({ page, play }) => {
-    await say(page, 'See "Only in the caption"', 'step');
-    await assert.rejects(play('see "Only in the caption"'), /isn't on the page/);
+await test('the cursor shows once, over the page', () =>
+  onPage(true, async ({ page }) => {
+    await showCursor(page);
+    await showCursor(page);
     assert.equal(await page.evaluate(() => document.querySelectorAll(':popover-open').length), 1);
   }));
