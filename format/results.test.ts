@@ -38,8 +38,9 @@ await test('one failure or problem fails the PR, and one unchecked criterion kee
   assert.equal(run([], [], 'only CI changes'), 'pass');
 });
 
+const page = (look: Results['pages'][number]['look']) => ({ path: '/', options: {}, look, reason: null, before: null, after: null });
+
 await test('a description that says nothing visible changes only passes when every compared page looks the same', () => {
-  const page = (look: 'same' | 'different' | 'unchecked') => ({ path: '/', options: {}, look, reason: null, before: null, after: null });
   const none = { problems: [], none: 'only CI changes', criteria: [] };
   assert.equal(overall({ ...none, pages: [page('same')] }), 'pass');
   assert.equal(overall({ ...none, pages: [page('same'), page('unchecked')] }), 'unchecked');
