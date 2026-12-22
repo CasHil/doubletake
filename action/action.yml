@@ -1,0 +1,137 @@
+name: Doubletake
+description: Plays the acceptance criteria of a pull request on the base branch and on the pull request, films both, and comments the clips.
+branding:
+  icon: film
+  color: green
+
+# Call it from a workflow that runs on pull requests. No checkout step is needed:
+# the action checks out both branches itself.
+#
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, reopened, edited]
+#   concurrency:
+#     group: doubletake-${{ github.event.pull_request.number }}
+#     cancel-in-progress: true
+#   permissions:
+#     contents: write
+#     pull-requests: write
+#   jobs:
+#     doubletake:
+#       if: github.event.pull_request.head.repo.full_name == github.repository
+#       runs-on: ubuntu-latest
+#       timeout-minutes: 20
+#       steps:
+#         - uses: actions/setup-node@v7
+#           with:
+#             node-version: 22
+#         - uses: OWNER/doubletake/action@REF
+#           with:
+#             build: npm ci && npm run build
+#             start: npm run preview -- --port "$PORT"
+
+inputs:
+  start:
+    description: Shell command that starts the app. It runs in a checkout of the base branch and then in one of the pull request, with PORT set. Not needed when base-url and pr-url are both set.
+    default: ""
+  build:
+    description: Shell command that installs and builds the app, run in each checkout before start.
+    default: ""
+  working-directory:
+    description: Folder of the app in the repository. The build and start commands run there.
+    default: "."
+  port:
+    description: The port the start command listens on. Both branches use it, one after the other.
+    default: "4173"
+  ready-path:
+    description: Path that answers with a 2xx status once the app is ready.
+    default: /
+  build-timeout:
+    description: Seconds the build command may take, per branch.
+    default: "600"
+  start-timeout:
+    description: Seconds until the started app has to be ready.
+    default: "60"
+  base-url:
+    description: Address where the base branch already runs, such as production. Used instead of starting it. Only the origin counts.
+    default: ""
+  pr-url:
+    description: Address where the pull request already runs, such as a preview deploy. Used instead of starting it. Only the origin counts.
+    default: ""
+  setup:
+    description: >-
+      Path in the repository of a TypeScript or JavaScript module that prepares the browser, for a login or for settings the app stores itself.
+      Its default export gets { page, context, origin, options } once per branch and per combination of phone, dark and language, before filming.
+      The cookies, localStorage and IndexedDB it leaves behind are there in every take. It comes from the pull request and may import only
+      Node's own modules and files next to it. Pass secrets as env on the job.
+    default: ""
+  branch:
+    description: Branch that keeps the clips. It is made when it isn't there.
+    default: doubletake-clips
+  token:
+    description: Token with contents and pull-requests write access. Only the publishing step gets it, never the app or the setup script.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Doubletake
+      shell: bash
+      run: |
+        node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 18) ? 0 : 1)' || {
+          echo "::error title=Doubletake::It needs Node 22.18 or newer, and this runner has $(node --version). Add actions/setup-node before it."
+          exit 1
+        }
+        cd "$GITHUB_ACTION_PATH/.."
+        npx --yes "$(node -p 'JSON.parse(fs.readFileSync("package.json", "utf8")).packageManager')" install --prod --frozen-lockfile
+
+    - name: Check the pull request
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/check-pull-request.ts"
+
+    - name: Check out the base branch
+      if: inputs.base-url == '' && inputs.start != ''
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.pull_request.base.sha }}
+        path: .doubletake/base
+        persist-credentials: false
+
+    - name: Check out the pull request
+      if: (inputs.pr-url == '' && inputs.start != '') || inputs.setup != ''
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.pull_request.head.sha }}
+        path: .doubletake/pr
+        persist-credentials: false
+
+    - name: Install the browser and ffmpeg
+      shell: bash
+      run: |
+        "$GITHUB_ACTION_PATH/../node_modules/.bin/playwright" install --with-deps --only-shell chromium
+        command -v ffmpeg || sudo apt-get install -y ffmpeg
+
+    - name: Record the takes
+      shell: bash
+      env:
+        DOUBLETAKE_START: ${{ inputs.start }}
+        DOUBLETAKE_BUILD: ${{ inputs.build }}
+        DOUBLETAKE_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        DOUBLETAKE_PORT: ${{ inputs.port }}
+        DOUBLETAKE_READY_PATH: ${{ inputs.ready-path }}
+        DOUBLETAKE_BUILD_TIMEOUT: ${{ inputs.build-timeout }}
+        DOUBLETAKE_START_TIMEOUT: ${{ inputs.start-timeout }}
+        DOUBLETAKE_BASE_URL: ${{ inputs.base-url }}
+        DOUBLETAKE_PR_URL: ${{ inputs.pr-url }}
+        DOUBLETAKE_SETUP: ${{ inputs.setup }}
+        DOUBLETAKE_CHECKOUTS: ${{ github.workspace }}/.doubletake
+        DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake
+      run: node "$GITHUB_ACTION_PATH/record-pull-request.ts"
+
+    - name: Publish the clips and the comment
+      shell: bash
+      env:
+        DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake
+        DOUBLETAKE_BRANCH: ${{ inputs.branch }}
+        DOUBLETAKE_TOKEN: ${{ inputs.token }}
+      run: node "$GITHUB_ACTION_PATH/publish-pull-request.ts"
