@@ -38,6 +38,14 @@ await test('one failure or problem fails the PR, and one unchecked criterion kee
   assert.equal(run([], [], 'only CI changes'), 'pass');
 });
 
+await test('a description that says nothing visible changes only passes when every compared page looks the same', () => {
+  const page = (look: 'same' | 'different' | 'unchecked') => ({ path: '/', options: {}, look, reason: null, before: null, after: null });
+  const none = { problems: [], none: 'only CI changes', criteria: [] };
+  assert.equal(overall({ ...none, pages: [page('same')] }), 'pass');
+  assert.equal(overall({ ...none, pages: [page('same'), page('unchecked')] }), 'unchecked');
+  assert.equal(overall({ ...none, pages: [page('different')] }), 'unchecked');
+});
+
 await test('results from another format version are refused', () => {
   const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')], pages: [] };
   assert.equal(results.safeParse(valid).success, true);

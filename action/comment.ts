@@ -59,6 +59,7 @@ function heading(recorded: Results): string {
   const { criteria, none } = recorded;
   const verdict = overall(recorded);
   if (contradicted(recorded)) return `### ${ICONS[verdict]} The description says that nothing visible changes, but a page looks different`;
+  if (none !== null && verdict === 'unchecked') return `### ${ICONS[verdict]} The description says that nothing visible changes, but not every page could be compared`;
   if (none !== null) return `### ${ICONS[verdict]} Nothing a visitor sees changes`;
   if (criteria.length === 0) return `### ${ICONS[verdict]} Criteria missing`;
   const count = (wanted: Verdict): number => criteria.filter((c) => c.verdict === wanted).length;

@@ -80,7 +80,7 @@ export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): 
 
 export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';
-  if (none !== null) return contradicted({ none, pages }) ? 'unchecked' : 'pass';
+  if (none !== null) return pages.every(({ look }) => look === 'same') ? 'pass' : 'unchecked';
   if (criteria.length === 0) return 'fail';
   return criteria.every((c) => c.verdict === 'pass') ? 'pass' : 'unchecked';
 }

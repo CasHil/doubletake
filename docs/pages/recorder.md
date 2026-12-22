@@ -94,7 +94,7 @@ Doubletake opens each page on both branches and takes a picture of the whole pag
 comment shows the pages that look different, before next to after.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
-  description that says `None:`, because then nothing should look different.
+  description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. A page that looks different on every visit,
   because of a clock or an advertisement, is unchecked.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
