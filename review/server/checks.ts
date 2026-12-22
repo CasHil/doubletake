@@ -35,8 +35,19 @@ export async function judgeRuns(runs: Run[], jobsOf: JobsOf): Promise<Checks> {
   return runs.some((run) => run.status !== 'completed') ? 'running' : 'passed';
 }
 
+const jobsIn = (github: GitHub, repo: string): JobsOf => async (id) => jobList.safeParse((await github.call(`/repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+
+async function runsOn(github: GitHub, repo: string, sha: string): Promise<Run[]> {
+  return runList.safeParse((await github.call(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs ?? [];
+}
+
+export async function passedJobs(github: GitHub, { repo, sha, names }: { repo: string; sha: string; names: string[] }): Promise<string[]> {
+  if (names.length === 0) return [];
+  const jobs = await Promise.all((await runsOn(github, repo, sha)).map(({ id }) => jobsIn(github, repo)(id)));
+  const passed = jobs.flat().filter(({ conclusion }) => conclusion === 'success').map(({ name }) => name);
+  return names.filter((wanted) => passed.some((name) => name === wanted || name.startsWith(`${wanted} (`)));
+}
+
 export async function checksOf(github: GitHub, repo: string, sha: string): Promise<Checks> {
-  const listed = await github.call(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`);
-  const jobsOf: JobsOf = async (id) => jobList.safeParse((await github.call(`/repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
-  return judgeRuns(runList.safeParse(listed.data).data?.workflow_runs ?? [], jobsOf);
+  return judgeRuns(await runsOn(github, repo, sha), jobsIn(github, repo));
 }

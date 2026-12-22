@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { overall, type Results, type Take } from '../../format/results.ts';
-import { shows, type Settings } from '../settings.ts';
+import { proofChecksOf, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
-import { checksOf, type Checks } from './checks.ts';
+import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
-import { clipsFolder, readProof, withText, type Commit, type Proof } from './proof.ts';
+import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, type Pull } from './pull.ts';
 import { standing } from './state.ts';
 import { changedText } from './words.ts';
@@ -73,8 +73,13 @@ function criterionCard(c: Results['criteria'][number], commit: Commit): Criterio
   return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
 }
 
+function noteOf(proof: Proof): string | null {
+  if (proof.kind === 'checks') return proof.names.join(', ');
+  return proof.kind === 'broken' ? proof.why : null;
+}
+
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [], pages: [], text: proof.kind === 'text' ? proof.files : [] };
+  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [], text: proof.kind === 'text' ? proof.files : [] };
   const { problems, none, criteria, pages } = proof.results;
   return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)), text: [] };
 }
@@ -91,7 +96,8 @@ export async function read({ github, settings }: App, target: Target): Promise<R
     stackedOn(github, pr),
     readChanges(github, pr),
   ]);
-  const proof = withText(recorded, checks, changedText(changes, pr.changed_files));
+  const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
+  const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
   return { pr, proof, onto, change, checks, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
 }

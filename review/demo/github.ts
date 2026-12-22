@@ -12,6 +12,7 @@ export interface FakePr {
   base: string;
   mergeStates: string[];
   checks: 'success' | 'failure' | null;
+  jobs: Record<string, string>;
   results: object | null;
   state: 'open' | 'closed';
   fork: boolean;
@@ -56,6 +57,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     base: DEFAULT_BRANCH,
     mergeStates: ['clean'],
     checks: 'success',
+    jobs: {},
     results: null,
     state: 'open',
     fork: false,
@@ -110,6 +112,8 @@ function runsOf(pr: FakePr | undefined): object {
   return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
 }
 
+const jobsOf = (pr: FakePr | undefined): object => ({ jobs: Object.entries(pr?.jobs ?? {}).map(([name, conclusion]) => ({ name, conclusion })) });
+
 const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
 
 export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): FakeGitHub {
@@ -130,6 +134,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): Fake
     if (rest.startsWith('contents/')) return contents(call);
     if (rest.startsWith('branches/')) return withoutDoubletake.includes(repo) ? notFound() : Response.json({});
     if (rest === 'actions/runs') return Response.json(runsOf(inRepo.find((pr) => pr.sha === query.get('head_sha'))));
+    if (rest.endsWith('/jobs')) return Response.json(jobsOf(inRepo.find((pr) => rest === `actions/runs/${pr.number}/jobs`)));
     return call.method === 'GET' ? notFound() : new Response(null, { status: 204 });
   };
   const fetcher: Fetcher = async (url, init = {}) => {

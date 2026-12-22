@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appOn } from '../demo/app.ts';
+import { fakeGitHub, fakePr, looksTheSame, type FakePr } from '../demo/github.ts';
+import { heldBack } from '../shared/card.ts';
+import { cardFor } from './feed.ts';
+
+const target = { repo: 'acme/cli', number: 7 };
+const settings = { proofChecks: { 'Acme/cli': ['compare', 'wasm'] } };
+
+async function shownFor(pr: Partial<FakePr>, extra: object = settings) {
+  const card = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, ...pr })], withoutDoubletake: pr.results ? [] : [target.repo] }), extra), target);
+  assert.ok(card);
+  return { kind: card.proof.kind, state: card.state, note: card.proof.note, held: heldBack(card) };
+}
+
+await test('a named check that passed is the proof, also when it runs as a matrix', async () => {
+  const jobs = { 'compare (arm64)': 'success', lint: 'success', wasm: 'skipped' };
+  assert.deepEqual(await shownFor({ jobs }), { kind: 'checks', state: 'ready', note: 'compare', held: null });
+});
+
+await test('without a named check that ran, there is no proof', async () => {
+  const none = { kind: 'none', state: 'blocked', note: null, held: 'No proof on this PR' };
+  assert.deepEqual(await shownFor({ jobs: { lint: 'success', compare: 'skipped', 'compare-docs': 'success' } }), none);
+  assert.deepEqual(await shownFor({ jobs: { compare: 'success' } }, {}), none);
+});
+
+await test('another check that fails or still runs holds it back', async () => {
+  const jobs = { compare: 'success' };
+  assert.equal((await shownFor({ jobs, checks: 'failure' })).kind, 'none');
+  assert.equal((await shownFor({ jobs, checks: null })).kind, 'none');
+});
+
+await test('recorded clips go before checks', async () => {
+  assert.equal((await shownFor({ jobs: { compare: 'success' }, results: looksTheSame() })).kind, 'results');
+});
