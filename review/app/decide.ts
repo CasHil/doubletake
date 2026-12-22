@@ -38,15 +38,16 @@ export interface Decider {
 }
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
-  const decided = new Map<string, { sha: string; state: State }>();
+  const decided = new Map<string, { sha: string; state: State; sentBack: boolean }>();
   const send = async ({ pr, body }: Decision, bringBack: BringBack): Promise<void> => {
     const result = await postJson(fetcher, `/api/prs/${pr.number}`, { ...body, repo: pr.repo });
     report(result);
     if (!result.ok) bringBack();
+    else if (body.action === 'sendback') decided.set(keyOf(pr), { sha: body.sha, state: pr.state, sentBack: true });
     if (result.stale) reload();
   };
   const begin = ({ pr, body, setAside }: Decision): BringBack => {
-    decided.set(keyOf(pr), { sha: body.sha, state: pr.state });
+    decided.set(keyOf(pr), { sha: body.sha, state: pr.state, sentBack: false });
     const putBack = setAside();
     return () => {
       decided.delete(keyOf(pr));
@@ -56,7 +57,7 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
   return {
     isDecided: (pr) => {
       const then = decided.get(keyOf(pr));
-      return then?.sha === pr.sha && !pr.sentBack && (pr.state !== 'blocked' || then.state === 'blocked');
+      return then?.sha === pr.sha && !(then.sentBack && pr.sentBack) && (pr.state !== 'blocked' || then.state === 'blocked');
     },
     now: async (decision) => {
       const bringBack = begin(decision);
