@@ -20,8 +20,10 @@
     <header id="bar">
       <img src="/icons/icon-192.png" alt="" width="24" height="24" />
       <strong>{{title}}</strong>
-      <span class="where-am-i">Pull requests</span>
-      <span id="count" class="counter" hidden></span>
+      <div id="views" role="group" aria-label="Pull requests" hidden>
+        <button type="button" data-view="now">For you <span class="counter"></span></button>
+        <button type="button" data-view="later">Not yet <span class="counter"></span></button>
+      </div>
       <span class="keys"><kbd>j</kbd> <kbd>k</kbd> to move</span>
     </header>
     <nav id="list" aria-label="Open pull requests"></nav>

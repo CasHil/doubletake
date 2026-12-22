@@ -1,4 +1,4 @@
-import { card as cardSchema, listing, type Card, type Listing, type Verdict } from '../shared/card.ts';
+import { card as cardSchema, heldBack, listing, type Card, type Listing, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
@@ -9,6 +9,7 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface FeedCard extends Card {
   stack: { at: number; of: number } | null;
+  held: string | null;
 }
 
 export type PrRef = Pick<Card, 'repo' | 'number'>;
@@ -49,7 +50,7 @@ function inStackOrder(cards: Card[]): FeedCard[] {
   const stacks = Map.groupBy(cards, (card) => chains.get(card)?.[0] ?? card);
   return [...stacks.values()].flatMap((stack) => {
     const bottomFirst = stack.toSorted((a, b) => heightOf(a) - heightOf(b));
-    return bottomFirst.map((card, i) => ({ ...card, stack: stack.length > 1 ? { at: i + 1, of: stack.length } : null }));
+    return bottomFirst.map((card, i) => ({ ...card, held: heldBack(card), stack: stack.length > 1 ? { at: i + 1, of: stack.length } : null }));
   });
 }
 

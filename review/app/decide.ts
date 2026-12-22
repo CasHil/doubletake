@@ -33,24 +33,27 @@ export async function postJson(fetcher: Fetch, url: string, body: object): Promi
 export interface Decider {
   now: (decision: Decision) => Promise<void>;
   afterUndo: (decision: Decision) => void;
-  isPending: (pr: PrRef) => boolean;
+  isDecided: (pr: PrRef & { sha: string }) => boolean;
 }
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
-  const pending = new Set<string>();
+  const decided = new Map<string, string>();
   const send = async ({ pr, body }: Decision, bringBack: BringBack): Promise<void> => {
     const result = await postJson(fetcher, `/api/prs/${pr.number}`, { ...body, repo: pr.repo });
-    pending.delete(keyOf(pr));
     report(result);
     if (!result.ok) bringBack();
     if (result.stale) reload();
   };
-  const begin = ({ pr, setAside }: Decision): BringBack => {
-    pending.add(keyOf(pr));
-    return setAside();
+  const begin = ({ pr, body, setAside }: Decision): BringBack => {
+    decided.set(keyOf(pr), body.sha);
+    const putBack = setAside();
+    return () => {
+      decided.delete(keyOf(pr));
+      putBack();
+    };
   };
   return {
-    isPending: (pr) => pending.has(keyOf(pr)),
+    isDecided: (pr) => decided.get(keyOf(pr)) === pr.sha,
     now: async (decision) => {
       const bringBack = begin(decision);
       say(decision.doing);
@@ -64,7 +67,6 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
       }, UNDO_MS);
       say(decision.doing, () => {
         clearTimeout(timer);
-        pending.delete(keyOf(decision.pr));
         bringBack();
       });
     },

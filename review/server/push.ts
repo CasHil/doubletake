@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Card } from '../shared/card.ts';
+import { heldBack, type Card } from '../shared/card.ts';
 import type { Store } from './feed.ts';
 
 const HALF_DAY_S = 12 * 60 * 60;
@@ -71,7 +71,7 @@ const transient = (status: number): boolean => status === 0 || status === 429 ||
 
 const endpointIn = (value: string | null): string => subscribed.parse(JSON.parse(value ?? 'null')).endpoint;
 
-const announceable = (card: Card): boolean => card.state === 'ready' && !card.approved && !card.sentBack;
+const announceable = (card: Card): boolean => !card.approved && heldBack(card) === null;
 
 interface Announced {
   fresh: number;

@@ -67,6 +67,8 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
 export const passing = (criteria: object[] = [], extra: object = {}): object =>
   ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, pages: [], ...extra });
 
+export const looksTheSame = (): object => passing([], { pages: [{ path: '/', options: {}, look: 'same', reason: null, before: null, after: null }] });
+
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 
 function pullJson(pr: FakePr): object {

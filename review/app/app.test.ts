@@ -34,6 +34,19 @@ await test('an approved PR leaves the feed until something blocks it', () => {
   assert.deepEqual(numbers([cardOf(1, { approved: true }), cardOf(2, { approved: true, state: 'waiting' }), cardOf(3, { approved: true, state: 'blocked' })]), [3]);
 });
 
+const heldOf = (extra: Partial<Card>): string | null | undefined => arrange([cardOf(1, extra)])[0]?.held;
+
+await test('only what you can decide on now is for you, and the rest says why not', () => {
+  const page = { path: '/', options: [], phone: false, look: 'same' as const, reason: null, before: null, after: null };
+  const nothing = { ...base.proof, criteria: [], pages: [] };
+  assert.equal(heldOf({ proof: { ...nothing, pages: [page] } }), null);
+  assert.equal(heldOf({ proof: nothing }), 'Only its description says that nothing visible changes');
+  assert.equal(heldOf({ proof: { ...nothing, kind: 'none' } }), 'No proof of what this changes');
+  assert.equal(heldOf({ onto: 'low' }), 'Waits for the pull request below it, low');
+  assert.equal(heldOf({ state: 'waiting', why: 'Checks are running', onto: 'low' }), 'Checks are running');
+  assert.match(heldOf({ sentBack: true }) ?? '', /You sent this back/);
+});
+
 await test('the counts name each verdict once, and nothing without criteria', () => {
   const criterion = { n: 1, title: 'x', options: [], phone: false, reason: null, before: null, after: null };
   const criteria = (['fail', 'pass', 'unchecked', 'pass'] as const).map((verdict) => ({ ...criterion, verdict }));
@@ -90,20 +103,23 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   mock.timers.enable({ apis: ['setTimeout'] });
   let posts = 0;
   const view = screen(async () => { posts += 1; return Response.json({ ok: true, message: 'Merged #1.' }); });
+  const shown = pr(1);
   view.decide.afterUndo(view.decision);
-  assert.ok(view.decide.isPending(view.decision.pr));
+  assert.ok(view.decide.isDecided(shown));
+  assert.equal(view.decide.isDecided({ ...shown, sha: 'newer' }), false);
   view.undo();
   mock.timers.tick(UNDO_MS + 1);
   await settle();
   assert.equal(posts, 0);
   assert.deepEqual(view.log, ['away', 'Merging', 'back']);
-  assert.equal(view.decide.isPending(view.decision.pr), false);
+  assert.equal(view.decide.isDecided(shown), false);
   view.decide.afterUndo(view.decision);
   mock.timers.tick(UNDO_MS + 1);
   await settle();
   mock.timers.reset();
   assert.equal(posts, 1);
   assert.equal(view.log.at(-1), 'Merged #1.');
+  assert.ok(view.decide.isDecided(shown));
 });
 
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {

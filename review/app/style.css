@@ -42,7 +42,10 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 
 #bar { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: env(safe-area-inset-top) 16px 0; background: var(--inset); border-bottom: 1px solid var(--rule); }
 #bar img { border-radius: var(--radius); }
-.where-am-i::before { content: "/"; margin-right: 8px; color: var(--muted); }
+#views { display: flex; align-self: stretch; gap: 4px; margin-left: 8px; }
+#views button { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 8px; white-space: nowrap; }
+#views button[aria-pressed="true"] { font-weight: 600; }
+#views button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: light-dark(#fd8c73, #f78166); }
 .counter { min-width: 20px; padding: 0 6px; font-size: 0.75rem; font-weight: 500; line-height: 18px; text-align: center; background: var(--hover); border-radius: 2em; }
 .keys, #list { display: none; }
 #feed { grid-row: 3; grid-column: -2; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }

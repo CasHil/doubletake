@@ -54,6 +54,7 @@ function headingNode(card: FeedCard, position: string): HTMLElement {
 
 export function cardNode(card: FeedCard, position: string, actions: CardActions): HTMLElement {
   const ready = card.state === 'ready';
+  const holding = ready && card.held ? 'waiting' : card.state;
   const verb = verbOf(card);
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
   const merge = (): void => actions.merge(node, card);
@@ -64,7 +65,7 @@ export function cardNode(card: FeedCard, position: string, actions: CardActions)
     el('div', { className: 'stamp', ariaHidden: 'true' }),
     el('div', { className: 'sheet' }, [headingNode(card, position), factsNode(card), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
-      el('p', { className: `why ${card.state}` }, [icon(WHY_ICON[card.state]), el('span', { textContent: card.why })]),
+      el('p', { className: `why ${holding}` }, [icon(WHY_ICON[holding]), el('span', { textContent: card.held ?? card.why })]),
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),
       mergeButton,
     ]),
