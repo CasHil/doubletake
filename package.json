@@ -1,0 +1,29 @@
+{
+  "name": "doubletake",
+  "version": "0.0.0",
+  "description": "See the before and after of every pull request, and approve it from your phone.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "lint": "oxlint --type-aware --deny-warnings",
+    "types": "tsc -p tsconfig.json",
+    "unused": "knip",
+    "test": "node --test \"**/*.test.ts\"",
+    "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "knip": "6.56.2",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

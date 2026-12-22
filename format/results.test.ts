@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FORMAT_VERSION, judge, overall, results, type Results, type Take, type Verdict } from './results.ts';
+
+const played = (held: boolean | null, error: string | null = null): Take => ({ clip: null, held, error });
+
+function criterion(verdict: Verdict): Results['criteria'][number] {
+  return { n: 1, title: 'A', path: '/', options: {}, steps: [], before: null, after: null, verdict, reason: null };
+}
+
+const run = (verdicts: Verdict[], problems: string[] = [], none: string | null = null): Verdict => overall({ problems, none, criteria: verdicts.map(criterion) });
+
+await test('a criterion passes only when it fails on the base branch and holds on this one', () => {
+  assert.equal(judge(played(false), played(true), false).verdict, 'pass');
+  assert.match(judge(played(true), played(true), false).reason ?? '', /Already holds/);
+  assert.deepEqual(judge(played(false), played(false, 'Expected to see "x"'), false), { verdict: 'fail', reason: 'Expected to see "x"' });
+});
+
+await test('a take that could not run is unchecked, never a pass', () => {
+  assert.equal(judge(played(null), played(true), false).verdict, 'unchecked');
+  assert.equal(judge(null, played(true), false).verdict, 'unchecked');
+  assert.equal(judge(played(false), played(null, 'The app did not start.'), false).reason, 'The app did not start.');
+  assert.equal(judge(played(false), null, true).verdict, 'unchecked');
+});
+
+await test('a kept criterion only has to hold on this branch', () => {
+  assert.equal(judge(played(true), played(true), true).verdict, 'pass');
+  assert.equal(judge(null, played(true), true).verdict, 'pass');
+  assert.equal(judge(played(true), played(false), true).verdict, 'fail');
+});
+
+await test('one failure or problem fails the PR, and one unchecked criterion keeps it from passing', () => {
+  assert.equal(run(['pass', 'pass']), 'pass');
+  assert.equal(run(['pass', 'unchecked']), 'unchecked');
+  assert.equal(run(['unchecked', 'fail']), 'fail');
+  assert.equal(run(['pass'], ['split the PR']), 'fail');
+  assert.equal(run([]), 'fail');
+  assert.equal(run([], [], 'only CI changes'), 'pass');
+});
+
+await test('results from another format version are refused', () => {
+  const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')] };
+  assert.equal(results.safeParse(valid).success, true);
+  assert.equal(results.safeParse({ ...valid, version: 2 }).success, false);
+});
