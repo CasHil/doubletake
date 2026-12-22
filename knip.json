@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["format/*.ts", "**/*.test.ts"],
+  "entry": ["format/*.ts", "**/*.test.ts", "action/fixture/*.ts"],
   "ignore": [".github/scripts/**"],
   "ignoreBinaries": ["ffprobe"]
 }

@@ -17,7 +17,7 @@ const END_PAUSE = 1000;
 const LEAD_IN = 0.2;
 const TAKE_TIMEOUT = 120_000;
 
-type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
+export type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 
 export interface Scene {
   origin: string;
@@ -32,7 +32,7 @@ const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
 
 const viewportOf = (options: PageOptions): { width: number; height: number } => (options.phone ? PHONE : DESKTOP);
 
-function contextOptions(options: PageOptions): BrowserContextOptions {
+export function contextOptions(options: PageOptions): BrowserContextOptions {
   const phone = options.phone === true;
   return {
     viewport: viewportOf(options),
@@ -108,7 +108,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, videoD
   return { ...outcome, clip: path.basename(scene.clip) };
 }
 
-async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
+export async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => { reject(new CouldNotRun(`The page froze or the take ran over ${timeout / 1000} seconds.`)); }, timeout);
