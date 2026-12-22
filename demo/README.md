@@ -25,3 +25,5 @@ new branch:
 ```sh
 git apply ../doubletake/demo/changes/search/change.patch
 ```
+
+To see the pages, run `npm install` and `npm run docs`, then open `docs/dist/index.html`.
