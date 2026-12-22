@@ -12,6 +12,7 @@ interface FakeGitHub {
   comments: FakeComment[];
   pull: { body: string | null };
   tokens: Set<string | undefined>;
+  outage: { answers: number };
 }
 
 async function bodyOf(request: IncomingMessage): Promise<string> {
@@ -24,7 +25,12 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
 export async function fakeGitHub(t: TestContext, port: number, comments: FakeComment[] = []): Promise<FakeGitHub> {
   const pull: FakeGitHub['pull'] = { body: null };
   const tokens = new Set<string | undefined>();
+  const outage = { answers: 0 };
   const answer = async (request: IncomingMessage): Promise<[number, unknown]> => {
+    if (outage.answers > 0) {
+      outage.answers -= 1;
+      return [503, { message: 'No server is currently available' }];
+    }
     const url = new URL(request.url ?? '/', 'http://localhost');
     tokens.add(request.headers.authorization);
     if (url.pathname === '/repos/me/app/pulls/7') return [200, pull];
@@ -44,5 +50,5 @@ export async function fakeGitHub(t: TestContext, port: number, comments: FakeCom
   });
   await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
   t.after(() => { server.closeAllConnections(); server.close(); });
-  return { api: `http://127.0.0.1:${port}`, comments, pull, tokens };
+  return { api: `http://127.0.0.1:${port}`, comments, pull, tokens, outage };
 }
