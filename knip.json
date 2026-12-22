@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["format/*.ts", "**/*.test.ts"],
+  "entry": ["format/*.ts", "**/*.test.ts", "review/app/*.ts"],
   "ignore": [".github/scripts/**"]
 }

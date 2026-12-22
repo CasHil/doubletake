@@ -22,7 +22,7 @@ export interface Screen {
   reload: () => void;
 }
 
-async function postJson(fetcher: Fetch, url: string, body: object): Promise<Outcome> {
+export async function postJson(fetcher: Fetch, url: string, body: object): Promise<Outcome> {
   const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
   const response = await fetcher(url, init).catch(() => null);
   if (!response) return { ok: false, message: 'No connection. Try again.' };

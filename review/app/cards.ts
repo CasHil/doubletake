@@ -21,6 +21,8 @@ type Progress = (done: number, total: number) => void;
 
 export const keyOf = ({ repo, number }: PrRef): string => `${repo}#${number}`;
 
+export const shortName = ({ repo, number }: PrRef): string => `${repo.split('/')[1]} #${number}`;
+
 const get = (fetcher: Fetch, url: string): Promise<Response | null> =>
   fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'manual' }).catch(() => null);
 

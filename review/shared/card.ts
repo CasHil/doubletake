@@ -33,12 +33,13 @@ export const card = z.object({
   notice: text,
   state,
   why: z.string(),
-  proof: z.object({ verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion) }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
 });
 
 export type Card = z.infer<typeof card>;
+export type Verdict = z.infer<typeof verdict>;
 export type State = z.infer<typeof state>;
 export type CriterionCard = z.infer<typeof criterion>;
 

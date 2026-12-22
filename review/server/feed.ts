@@ -65,9 +65,9 @@ function criterionCard(c: Results['criteria'][number], commit: Commit): Criterio
 }
 
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { verdict: null, note: null, problems: [], criteria: [] };
+  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [] };
   const { problems, none, criteria } = proof.results;
-  return { verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)) };
+  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto'> & { pr: Pull; proof: Proof };
