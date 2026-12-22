@@ -7,7 +7,29 @@ browser twice, on the base branch and on the pull request, and films both takes.
 criterion passes only when it **fails on the base branch and holds on the pull request**,
 so a passing clip always shows this change.
 
-> In development. There is no release yet, and it hasn't run on a real pull request.
+![The review app: a pull request with what to check before merging, the clips before and after, and a page that looks different](docs/images/review.gif)
+
+*The review app, with sample pull requests. Try it with `pnpm install` and
+`pnpm run review:demo`: it needs no accounts.*
+
+## Is it safe to merge?
+
+Nobody can promise that, and Doubletake doesn't. It shows what is known about the exact
+commit you are about to merge:
+
+- **Does it do what was asked?** Each criterion, before and after.
+- **Did anything else change?** The pages you list, compared on both branches.
+- **What needs a closer look?** Logins, payments, the database, dependencies, deleted tests.
+- **What wasn't checked?** It says so, and unchecked never counts as a pass.
+
+> **Doubletake protects you from mistakes, not from someone who means harm.** Anyone who
+> can push to the repository can fake a pass. Read [what to trust](docs/pages/security.md)
+> before you rely on it.
+
+## Add it to your repository
+
+You need a web app on GitHub that a command can start, or that already runs at a URL.
+[Get started](docs/pages/start.md) has the workflow to copy: about five minutes of work.
 
 ## What a criterion looks like
 
@@ -42,7 +64,7 @@ It goes in the description of the pull request:
 | `review/` | The review app, to approve a pull request or send it back |
 | `skills/` | Instructions for a coding agent on writing criteria |
 | `demo/` | A small app with one pull request that passes and one that fails |
-| `examples/` | A workflow that has a coding agent fix a pull request you sent back |
+| `examples/` | The files to copy: one workflow for the review app, and one that has a coding agent fix a pull request you sent back |
 
 ## Licence
 

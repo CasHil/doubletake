@@ -4,8 +4,8 @@ Doubletake plays the acceptance criteria of a pull request in a browser, once on
 branch and once on the pull request, and films both takes. You watch the clips and approve
 the change, or send it back, from your phone.
 
-> Doubletake is in development and has no release yet. Pages say so where something is
-> unfinished or untested.
+> This is an early version. Pages say so where something is unfinished or untested, and
+> [what to trust](security.md) says what a pass does and doesn't protect you from.
 
 ## An example
 

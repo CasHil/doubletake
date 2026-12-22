@@ -1,5 +1,26 @@
 # Security and limits
 
+## A pass can be faked
+
+**Anyone who can push to your repository can fake a pass.** Doubletake protects you from
+mistakes, such as an agent that says a button works when it doesn't. It doesn't protect you
+from a person, or an agent, that sets out to fool you. There are three ways to do it:
+
+- **Change the clips.** Results and clips are files on an ordinary branch. The review app
+  believes what is there.
+- **Change the app.** The after take runs the code of the pull request, which can show the
+  right text without doing the work.
+- **Change the check.** A pull request can edit the workflow that runs Doubletake. The review
+  app lists that under "Before you merge", as a change to checks and deploys.
+
+What helps:
+
+- Only give push access to people and agents you would also trust with the code.
+- Make the check required on GitHub. Changing the clips afterwards is then not enough, because
+  the check keeps the outcome of its own run.
+- Keep your tests and your code review. A clip shows that something works once, not that it
+  is built well.
+
 ## Pull requests from forks aren't supported
 
 By default, GitHub gives a pull request from a fork a token that can only read, so Doubletake can't
@@ -43,8 +64,12 @@ minutes:
 - Use the address of a preview that you deploy anyway.
 - Leave `edited` out. A changed description then counts from the next push.
 
-There are no measurements yet of how long a typical run takes, and Doubletake hasn't been
-tried in a private repository. The clips in the comment may not load there.
+Playing two criteria on a new Vite app took about half a minute, builds included. Installing
+the browser and ffmpeg comes before that. It usually takes about 25 seconds, but in one run a
+slow download server made it four minutes.
+
+In a private repository the clips in the comment only load for people who can read the
+repository and are logged in to GitHub. They don't load in notification emails.
 
 ## Other limits
 

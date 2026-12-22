@@ -12,7 +12,7 @@ import { cloudflare } from './api.ts';
 import { deploy, pagesConfig, type WranglerCall } from './deploy.ts';
 import { fakeCloudflare } from './fake.ts';
 
-const EXAMPLE = join(import.meta.dirname, '..', 'settings.example.json');
+const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'review-app', 'doubletake.json');
 const settings = parseSettings(readFileSync(EXAMPLE, 'utf8'));
 const temporary = (): string => mkdtempSync(join(tmpdir(), 'doubletake-deploy-'));
 

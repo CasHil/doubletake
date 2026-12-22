@@ -22,6 +22,8 @@ function plain(text: string): string {
 
 const address = (url: string): string => new URL(url).href.replace(/["&'<>]/g, entity);
 
+const fileAt = (folder: string, file: string): string => address(`${folder}/${encodeURIComponent(file)}?raw=true`);
+
 type Criterion = Results['criteria'][number];
 
 function given({ path, options, steps }: Criterion): string {
@@ -34,7 +36,7 @@ function cell(take: Take | null, name: string, { clipsAt, criterion }: { clipsAt
   if (take.clip === null) return `${ICONS.unchecked} Couldn't run.`;
   if (clipsAt === null) return "The clip couldn't be published.";
   const width = criterion.options.phone ? 260 : 420;
-  return `<img src="${address(`${clipsAt}/${encodeURIComponent(take.clip)}`)}" width="${width}" alt="${name}: ${plain(criterion.title)}">`;
+  return `<img src="${fileAt(clipsAt, take.clip)}" width="${width}" alt="${name}: ${plain(criterion.title)}">`;
 }
 
 const OUTCOMES = new Map([[true, 'holds'], [false, "doesn't hold"]]);
@@ -86,7 +88,7 @@ function pageLines({ pages }: Results, clipsAt: string | null): string[] {
   const [different, unchecked] = [looks('different'), looks('unchecked')];
   const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
   const picture = (file: string | null, name: string): string =>
-    file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${address(`${clipsAt}/${encodeURIComponent(file)}`)}" width="420" alt="${name}">`;
+    file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${fileAt(clipsAt, file)}" width="420" alt="${name}">`;
   return [
     '', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`,
     ...unchecked.map((page) => `- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`),

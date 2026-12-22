@@ -29,12 +29,12 @@ const headline = (results: Results): string => commentFor(results, null).split('
 const decoded = (markdown: string): string => markdown.replace(/&#(\d+);/g, (_all, code) => String.fromCodePoint(Number(code)));
 
 await test('shows the clip from before next to the one from after', () => {
-  const markdown = decoded(commentFor(recorded([criterion()], { preview: 'https://pr-7.example.com/?a=1&b="2"#top' }), 'https://github.com/me/app/raw/c0/pr-7/aaaaaaa'));
+  const markdown = decoded(commentFor(recorded([criterion()], { preview: 'https://pr-7.example.com/?a=1&b="2"#top' }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
   assert.ok(markdown.startsWith(MARKER));
   assert.match(markdown, /✅ 1 of 1 criteria pass/);
   assert.match(markdown, /<a href="https:\/\/pr-7\.example\.com\/\?a=1&b=%222%22#top">Preview<\/a>/);
   assert.match(markdown, /Before: doesn't hold<\/th>.*After: holds<\/th>/);
-  assert.match(markdown, /raw\/c0\/pr-7\/aaaaaaa\/1-before\.gif".*<td><img src="https:.*1-after\.gif"/);
+  assert.match(markdown, /blob\/c0\/pr-7\/aaaaaaa\/1-before\.gif\?raw=true".*<td><img src="https:.*1-after\.gif\?raw=true"/);
 });
 
 await test('unchecked never looks like a pass', () => {
@@ -61,11 +61,11 @@ await test('text from the pull request stays text', () => {
 
 await test('pages that look different are shown, also when the description says that nothing changes', () => {
   const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png' };
-  const markdown = decoded(commentFor(recorded([], { none: 'only the build', pages: [page, { ...page, path: '/login', look: 'unchecked', reason: 'It stayed empty.' }] }), 'https://github.com/me/app/raw/c0/pr-7/aaaaaaa'));
+  const markdown = decoded(commentFor(recorded([], { none: 'only the build', pages: [page, { ...page, path: '/login', look: 'unchecked', reason: 'It stayed empty.' }] }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
   assert.match(markdown, /⚠️ The description says that nothing visible changes, but a page looks different/);
   assert.match(markdown, /1 of 2 compared pages look different, 1 unchecked/);
   assert.match(markdown, /<code>\/login \(phone\)<\/code>: It stayed empty/);
-  assert.match(markdown, /<details><summary><code>\/<pricing> \(phone\)<\/code>.*page-1-before\.png".*page-1-after\.png"/s);
+  assert.match(markdown, /<details><summary><code>\/<pricing> \(phone\)<\/code>.*page-1-before\.png\?raw=true".*page-1-after\.png\?raw=true"/s);
 });
 
 await test('a very long list still fits in a comment', () => {
