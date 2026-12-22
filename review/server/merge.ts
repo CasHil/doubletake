@@ -1,5 +1,5 @@
 import type { Card } from '../shared/card.ts';
-import { approvalOf, moved as movedTo } from './approval.ts';
+import { approvalOf, movedAfter } from './approval.ts';
 import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
 import { refusal as writeRefused, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
@@ -23,9 +23,9 @@ async function approve({ store, github }: App, target: Commit, { pr, change, ont
   return { ok: true, message: `Approved #${target.number}. It merges ${onto ? 'after the PR below it' : 'once its checks are done'}.` };
 }
 
-async function liftOne({ github, store }: App, target: Target, { head, base }: Pull): Promise<boolean> {
-  const { ok } = await github.call(`/repos/${target.repo}/pulls/${target.number}`, { method: 'PATCH', body: { base: base.ref } });
-  const approval = ok ? movedTo(await store.get(approvalKey(target)), head.ref, base.ref) : null;
+async function liftOne({ github, store }: App, target: Target, merged: Pull): Promise<boolean> {
+  const { ok } = await github.call(`/repos/${target.repo}/pulls/${target.number}`, { method: 'PATCH', body: { base: merged.base.ref } });
+  const approval = ok ? await movedAfter(github, target.repo, { approval: await store.get(approvalKey(target)), merged }) : null;
   if (approval) await store.put(approvalKey(target), approval);
   return ok;
 }
@@ -84,10 +84,11 @@ async function mergeRead(app: App, target: Commit, { reading, budget }: { readin
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 
-export async function merge(app: App, target: Commit): Promise<Outcome> {
+export async function merge(app: App, { base, ...target }: Commit & { base: string }): Promise<Outcome> {
   const reading = await read(app, target);
   if (!reading) return stale(`#${target.number} isn't open here any more.`);
   if (reading.pr.head.sha !== target.sha) return outdated(target.number);
+  if (reading.pr.base.ref !== base) return stale(`#${target.number} now merges into ${reading.pr.base.ref}, not ${base}.`);
   return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST } });
 }
 

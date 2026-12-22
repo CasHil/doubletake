@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ChangedFile, Changes } from './facts.ts';
+import { comparison, type ChangedFile, type Changes } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 
 const HUNK_POSITION = /^@@ .*$/gm;
@@ -24,14 +24,21 @@ export async function changeOf({ files }: Changes, total: number): Promise<strin
 
 export const approvalOf = ({ sha, base, change }: Version): string => JSON.stringify({ sha, base, change });
 
-export function moved(approval: string | null, from: string, to: string): string | null {
-  const version = readApproval(approval);
-  return version?.base === from ? approvalOf({ ...version, base: to }) : null;
-}
-
 function readApproval(approval: string | null): Version | null {
   if (!approval?.startsWith('{')) return null;
   return stored.safeParse(JSON.parse(approval)).data ?? null;
+}
+
+interface Merged {
+  head: { ref: string; sha: string };
+  base: { ref: string };
+}
+
+export async function movedAfter(github: GitHub, repo: string, { approval, merged }: { approval: string | null; merged: Merged }): Promise<string | null> {
+  const version = readApproval(approval);
+  if (version?.base !== merged.head.ref) return null;
+  const compared = comparison.safeParse((await github.call(`/repos/${repo}/compare/${merged.head.sha}...${version.sha}?per_page=1`)).data).data;
+  return compared?.behind_by === 0 ? approvalOf({ ...version, base: merged.base.ref }) : null;
 }
 
 async function onlyMergesSince(github: GitHub, { repo, number }: Target, sha: string): Promise<boolean> {
