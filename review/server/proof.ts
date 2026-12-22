@@ -1,5 +1,5 @@
 import { results, type Results } from '../../format/results.ts';
-import type { GitHub } from './github.ts';
+import type { GitHub, Target } from './github.ts';
 
 export type Proof =
   | { kind: 'results'; results: Results }
@@ -7,13 +7,11 @@ export type Proof =
   | { kind: 'none' }
   | { kind: 'broken'; why: string };
 
-export interface Commit {
-  repo: string;
-  number: number;
+export interface Commit extends Target {
   sha: string;
 }
 
-const clipsFolder = (number: number, sha: string): string => `pr-${number}/${sha.slice(0, 7)}`;
+export const clipsFolder = (number: number, sha: string): string => `pr-${number}/${sha.slice(0, 7)}`;
 
 const broken = (why: string): Proof => ({ kind: 'broken', why });
 

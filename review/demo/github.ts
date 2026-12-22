@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORMAT_VERSION } from '../../format/results.ts';
 import type { Fetcher } from '../server/access.ts';
 
 export interface FakePr {
@@ -58,6 +59,9 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     ...extra,
   };
 }
+
+export const passing = (criteria: object[] = [], extra: object = {}): object =>
+  ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, ...extra });
 
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 

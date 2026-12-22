@@ -1,1 +1,43 @@
-export type State = 'ready' | 'waiting' | 'blocked';
+import { z } from 'zod/mini';
+
+z.config({ jitless: true });
+
+const text = z.nullable(z.string());
+const verdict = z.enum(['pass', 'fail', 'unchecked']);
+const state = z.enum(['ready', 'waiting', 'blocked']);
+const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
+
+const criterion = z.object({
+  n: z.number(),
+  title: z.string(),
+  options: z.array(z.string()),
+  phone: z.boolean(),
+  verdict,
+  reason: text,
+  before: take,
+  after: take,
+});
+
+export const card = z.object({
+  repo: z.string(),
+  number: z.number(),
+  title: z.string(),
+  sha: z.string(),
+  url: z.string(),
+  preview: text,
+  head: z.string(),
+  base: z.string(),
+  onto: text,
+  into: text,
+  summary: z.string(),
+  notice: text,
+  state,
+  why: z.string(),
+  proof: z.object({ verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion) }),
+  approved: z.boolean(),
+  sentBack: z.boolean(),
+});
+
+export type Card = z.infer<typeof card>;
+export type State = z.infer<typeof state>;
+export type CriterionCard = z.infer<typeof criterion>;
