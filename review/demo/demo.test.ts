@@ -20,10 +20,10 @@ async function feed() {
   return loaded.cards;
 }
 
-await test('the demo shows a passing, failing, unchecked, stacked, waiting and unproven PR without any account', async () => {
+await test('the demo shows a passing, failing, unchecked, stacked, text-only, waiting and unproven PR without any account', async () => {
   const cards = await feed();
   assert.deepEqual(cards.map(({ number, state, proof, stack }) => [number, state, proof.verdict ?? proof.kind, stack?.at ?? 0]), [
-    [128, 'ready', 'pass', 0], [131, 'ready', 'pass', 1], [132, 'ready', 'pass', 2], [133, 'waiting', 'pass', 0],
+    [128, 'ready', 'pass', 0], [131, 'ready', 'pass', 1], [132, 'ready', 'pass', 2], [135, 'ready', 'text', 0], [133, 'waiting', 'pass', 0],
     [126, 'blocked', 'fail', 0], [124, 'blocked', 'unchecked', 0], [57, 'blocked', 'none', 0],
   ]);
 });
@@ -40,7 +40,7 @@ await test('approving the top of the stack and merging the bottom merges both', 
   const merge = (card: typeof low) => postJson(fetcher, `/api/prs/${card.number}`, { action: 'merge', repo: card.repo, sha: card.sha, base: card.base });
   assert.match((await merge(top)).message, /^Approved #132/);
   assert.equal((await merge(low)).message, 'Merged #131, then #132.');
-  assert.equal((await feed()).length, 5);
+  assert.equal((await feed()).length, 6);
 });
 
 await test('the page runs no inline code, and a title cannot break out of it', async () => {
