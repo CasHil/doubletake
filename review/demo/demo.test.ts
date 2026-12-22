@@ -37,7 +37,7 @@ await test('every clip in the demo is served', async () => {
 await test('approving the top of the stack and merging the bottom merges both', async () => {
   const [low, top] = (await feed()).filter(({ stack }) => stack);
   assert.ok(low && top);
-  const merge = (card: typeof low) => postJson(fetcher, `/api/prs/${card.number}`, { action: 'merge', repo: card.repo, sha: card.sha });
+  const merge = (card: typeof low) => postJson(fetcher, `/api/prs/${card.number}`, { action: 'merge', repo: card.repo, sha: card.sha, base: card.base });
   assert.match((await merge(top)).message, /^Approved #132/);
   assert.equal((await merge(low)).message, 'Merged #131, then #132.');
   assert.equal((await feed()).length, 5);

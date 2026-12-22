@@ -8,13 +8,13 @@ import type { Pull } from './pull.ts';
 const PER_PAGE = 100;
 const NAMED = 3;
 
-const fileList = z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional() }));
-const comparison = z.object({ behind_by: z.number() });
+const fileList = z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional(), patch: z.string().optional(), sha: z.string().nullish().transform((sha) => sha ?? undefined) }));
+export const comparison = z.object({ behind_by: z.number() });
 
-type File = z.infer<typeof fileList>[number];
+export type ChangedFile = z.infer<typeof fileList>[number];
 
 export interface Changes {
-  files: File[] | null;
+  files: ChangedFile[] | null;
   behind: number | null;
 }
 
@@ -34,7 +34,7 @@ const care = (text: string): Fact => ({ kind: 'care', text });
 const unknown = (text: string): Fact => ({ kind: 'unknown', text });
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-const named = (files: File[]): string => {
+const named = (files: ChangedFile[]): string => {
   const names = files.slice(0, NAMED).map(({ filename }) => filename).join(', ');
   return files.length > NAMED ? `${names} and ${files.length - NAMED} more` : names;
 };
@@ -83,7 +83,7 @@ function pageFacts(proof: Proof): Fact[] {
   ];
 }
 
-function testFacts(files: File[]): Fact[] {
+function testFacts(files: ChangedFile[]): Fact[] {
   const tests = files.filter(({ filename }) => TEST.test(filename));
   const removed = tests.filter(({ status }) => status === 'removed');
   if (removed.length > 0) return [care(`Deletes ${counted(removed.length, 'test file')}: ${named(removed)}`)];
@@ -91,7 +91,7 @@ function testFacts(files: File[]): Fact[] {
   return files.some(({ filename }) => CODE.test(filename)) ? [care('Changes code, but no tests')] : [];
 }
 
-function sensitiveFacts(files: File[]): Fact[] {
+function sensitiveFacts(files: ChangedFile[]): Fact[] {
   const code = files.filter(({ filename }) => !TEST.test(filename));
   const touched = SENSITIVE.flatMap(([label, path]) => {
     const matches = code.filter(({ filename, previous_filename: before }) => path.test(filename) || (before !== undefined && path.test(before)));
@@ -101,7 +101,7 @@ function sensitiveFacts(files: File[]): Fact[] {
   return touched.length > 0 ? touched : [good('No file name points to login, payments, the database, dependencies or deploys')];
 }
 
-function fileFacts(files: File[] | null, total: number): Fact[] {
+function fileFacts(files: ChangedFile[] | null, total: number): Fact[] {
   if (!files) return [unknown("Couldn't read which files changed")];
   const facts = [...sensitiveFacts(files), ...testFacts(files)];
   if (total <= files.length) return facts;

@@ -90,7 +90,7 @@ function screen(fetcher: Fetch) {
   });
   const decision: Decision = {
     pr: { repo: 'acme/site', number: 1, state: 'ready' },
-    body: { action: 'merge', sha: pr(1).sha },
+    body: { action: 'merge', sha: pr(1).sha, base: 'main' },
     doing: 'Merging',
     setAside: () => { log.push('away'); return () => log.push('back'); },
   };

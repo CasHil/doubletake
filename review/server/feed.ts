@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
-import { checksOf } from './checks.ts';
+import { approvalStands, changeOf, type Standing } from './approval.ts';
+import { checksOf, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { clipsFolder, readProof, type Commit, type Proof } from './proof.ts';
@@ -77,7 +78,7 @@ function proofCard(proof: Proof, commit: Commit): Card['proof'] {
   return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
@@ -89,13 +90,19 @@ export async function read({ github, settings }: App, target: Target): Promise<R
     stackedOn(github, pr),
     readChanges(github, pr),
   ]);
-  return { pr, proof, onto, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
+  const change = await changeOf(changes, pr.changed_files);
+  return { pr, proof, onto, change, checks, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
+}
+
+export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {
+  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change } });
 }
 
 export async function cardFor(app: App, target: Target): Promise<Card | null> {
-  const [reading, approved, sentBack] = await Promise.all([read(app, target), app.store.get(approvalKey(target)), app.store.get(sentBackKey(target))]);
+  const [reading, sentBack] = await Promise.all([read(app, target), app.store.get(sentBackKey(target))]);
   if (!reading) return null;
-  const { pr, proof, onto, state, why, facts } = reading;
+  const approval = await approvalOn(app, target, reading);
+  const { pr, proof, onto, state, why, facts, checks } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
   return {
@@ -115,7 +122,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
     proof: proofCard(proof, { ...target, sha }),
-    approved: approved === sha,
+    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
     sentBack: sentBack === sha,
   };
 }
