@@ -1,7 +1,7 @@
-import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
+import type { Card, CriterionCard, PageCard, Verdict } from '../shared/card.ts';
 import { countsOf } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
-import { takesNode } from './takes.ts';
+import { picturesNode, takesNode } from './takes.ts';
 
 const ACTION = 'https://github.com/CasHil/doubletake';
 const WORD: Record<Verdict, string> = { pass: 'Proven', fail: 'Failed', unchecked: 'Unchecked' };
@@ -30,6 +30,25 @@ function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack)
   ]);
 }
 
+function pageNode(card: Card, page: PageCard): HTMLElement {
+  return el('article', { className: 'criterion' }, [
+    el('header', {}, [
+      el('span', { className: 'verdict unchecked', role: 'img', ariaLabel: 'Looks different', title: 'Looks different' }, [icon('alert')]),
+      el('h3', {}, [el('code', { textContent: page.path })]),
+      ...page.options.map((option) => el('span', { className: 'label', textContent: option })),
+    ]),
+    picturesNode(page, card),
+  ]);
+}
+
+function pagesNode(card: Card): HTMLElement[] {
+  const { pages } = card.proof;
+  const different = pages.filter(({ look }) => look === 'different');
+  if (different.length === 0) return [];
+  const count = el('span', { textContent: `${different.length} of ${pages.length} look different` });
+  return [el('header', { className: 'bar' }, [el('h2', { textContent: 'Pages' }), count]), ...different.map((page) => pageNode(card, page))];
+}
+
 function insideOf(card: Card, sendBack: SendBack): HTMLElement[] {
   const { kind, note, problems, criteria } = card.proof;
   if (kind === 'pending') return [blank('clip', 'No proof yet', ['The clips show up here once they are recorded.'])];
@@ -50,5 +69,5 @@ export function proofNode(card: Card, sendBack: SendBack): HTMLElement {
   const { criteria } = card.proof;
   const squares = el('span', { className: 'squares', ariaHidden: 'true' }, criteria.map(({ verdict }) => el('i', { className: verdict })));
   const bar = criteria.length > 0 ? el('header', { className: 'bar' }, [el('h2', { textContent: 'Proof' }), el('span', { textContent: countsOf(card) }), squares]) : null;
-  return el('section', { className: 'proof', ariaLabel: 'Proof' }, [bar, ...insideOf(card, sendBack)]);
+  return el('section', { className: 'proof', ariaLabel: 'Proof' }, [bar, ...insideOf(card, sendBack), ...pagesNode(card)]);
 }

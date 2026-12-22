@@ -70,6 +70,19 @@ function behindFact(behind: number | null, base: string): Fact {
   return care(`${base} has ${counted(behind, 'commit')} that the clips don't include`);
 }
 
+function pageFacts(proof: Proof): Fact[] {
+  if (proof.kind !== 'results') return [];
+  const { pages, criteria } = proof.results;
+  if (pages.length === 0) return criteria.length > 0 ? [unknown("Pages that the criteria don't visit weren't looked at")] : [];
+  const paths = (wanted: (typeof pages)[number]['look']): string[] => [...new Set(pages.filter(({ look }) => look === wanted).map(({ path }) => path))];
+  const [different, unchecked, same] = [paths('different'), paths('unchecked'), paths('same')];
+  return [
+    ...(different.length > 0 ? [care(`Looks different now: ${different.join(', ')}`)] : []),
+    ...(unchecked.length > 0 ? [unknown(`Couldn't compare: ${unchecked.join(', ')}`)] : []),
+    ...(same.length > 0 ? [good(`Looks the same: ${same.join(', ')}`)] : []),
+  ];
+}
+
 function testFacts(files: File[]): Fact[] {
   const tests = files.filter(({ filename }) => TEST.test(filename));
   const removed = tests.filter(({ status }) => status === 'removed');
@@ -96,12 +109,11 @@ function fileFacts(files: File[] | null, total: number): Fact[] {
 }
 
 export function factsOf({ pr, proof, checks, changes }: { pr: Pull; proof: Proof; checks: Checks; changes: Changes }): Fact[] {
-  const played = proof.kind === 'results' && proof.results.criteria.length > 0;
   return [
     proofFact(proof),
+    ...pageFacts(proof),
     CHECKS[checks],
     behindFact(changes.behind, pr.base.ref),
     ...fileFacts(changes.files, pr.changed_files),
-    ...(played ? [unknown("Pages that the criteria don't visit weren't looked at")] : []),
   ];
 }

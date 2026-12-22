@@ -32,6 +32,7 @@ const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => stri
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
+  '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 };

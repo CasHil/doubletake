@@ -21,7 +21,7 @@ const criterion = (changes: Partial<Criterion> = {}): Criterion => ({
 });
 
 const recorded = (criteria: Criterion[], changes: Partial<Results> = {}): Results => ({
-  version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, problems: [], none: null, criteria, ...changes,
+  version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, problems: [], none: null, criteria, pages: [], ...changes,
 });
 
 const headline = (results: Results): string => commentFor(results, null).split('\n')[1] ?? '';
@@ -57,6 +57,15 @@ await test('text from the pull request stays text', () => {
   const markdown = commentFor(recorded([criterion({ title: nasty, path: nasty, steps: [nasty], verdict: 'fail', reason: nasty })], { problems: [nasty], none: nasty, preview: 'javascript:alert(1)' }), null);
   assert.doesNotMatch(markdown, /onerror=|\*\*|\]\(|`|@|https:|www\.|\n# |\u202E|javascript/);
   assert.match(markdown, /&#64;&#8203;someone &#35;&#8203;12/);
+});
+
+await test('pages that look different are shown, also when the description says that nothing changes', () => {
+  const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png' };
+  const markdown = decoded(commentFor(recorded([], { none: 'only the build', pages: [page, { ...page, path: '/login', look: 'unchecked', reason: 'It stayed empty.' }] }), 'https://github.com/me/app/raw/c0/pr-7/aaaaaaa'));
+  assert.match(markdown, /⚠️ The description says that nothing visible changes, but a page looks different/);
+  assert.match(markdown, /1 of 2 compared pages look different, 1 unchecked/);
+  assert.match(markdown, /<code>\/login \(phone\)<\/code>: It stayed empty/);
+  assert.match(markdown, /<details><summary><code>\/<pricing> \(phone\)<\/code>.*page-1-before\.png".*page-1-after\.png"/s);
 });
 
 await test('a very long list still fits in a comment', () => {

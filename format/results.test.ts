@@ -8,7 +8,7 @@ function criterion(verdict: Verdict): Results['criteria'][number] {
   return { n: 1, title: 'A', path: '/', options: {}, steps: [], before: null, after: null, verdict, reason: null };
 }
 
-const run = (verdicts: Verdict[], problems: string[] = [], none: string | null = null): Verdict => overall({ problems, none, criteria: verdicts.map(criterion) });
+const run = (verdicts: Verdict[], problems: string[] = [], none: string | null = null): Verdict => overall({ problems, none, criteria: verdicts.map(criterion), pages: [] });
 
 await test('a criterion passes only when it fails on the base branch and holds on this one', () => {
   assert.equal(judge(played(false), played(true), false).verdict, 'pass');
@@ -38,8 +38,17 @@ await test('one failure or problem fails the PR, and one unchecked criterion kee
   assert.equal(run([], [], 'only CI changes'), 'pass');
 });
 
+const page = (look: Results['pages'][number]['look']) => ({ path: '/', options: {}, look, reason: null, before: null, after: null });
+
+await test('a description that says nothing visible changes only passes when every compared page looks the same', () => {
+  const none = { problems: [], none: 'only CI changes', criteria: [] };
+  assert.equal(overall({ ...none, pages: [page('same')] }), 'pass');
+  assert.equal(overall({ ...none, pages: [page('same'), page('unchecked')] }), 'unchecked');
+  assert.equal(overall({ ...none, pages: [page('different')] }), 'unchecked');
+});
+
 await test('results from another format version are refused', () => {
-  const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')] };
+  const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')], pages: [] };
   assert.equal(results.safeParse(valid).success, true);
-  assert.equal(results.safeParse({ ...valid, version: 2 }).success, false);
+  assert.equal(results.safeParse({ ...valid, version: FORMAT_VERSION + 1 }).success, false);
 });

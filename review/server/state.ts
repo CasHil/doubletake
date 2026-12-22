@@ -1,4 +1,4 @@
-import { overall } from '../../format/results.ts';
+import { contradicted, overall } from '../../format/results.ts';
 import type { State } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { Proof } from './proof.ts';
@@ -29,6 +29,7 @@ function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Stan
   if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
   const verdict = overall(proof.results);
   if (verdict === 'pass') return READY;
+  if (contradicted(proof.results)) return blocked('It says nothing visible changes, but a page looks different');
   return blocked(verdict === 'fail' ? 'The proof fails' : "Part of the proof couldn't be checked");
 }
 

@@ -1,4 +1,4 @@
-import { overall, type Results, type Take, type Verdict } from '../format/results.ts';
+import { contradicted, overall, type Results, type Take, type Verdict } from '../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 
@@ -25,9 +25,7 @@ const address = (url: string): string => new URL(url).href.replace(/["&'<>]/g, e
 type Criterion = Results['criteria'][number];
 
 function given({ path, options, steps }: Criterion): string {
-  const { locale, ...flags } = options;
-  const chosen = [...Object.entries(flags).filter(([, on]) => on).map(([name]) => name), ...(locale ? [locale] : [])];
-  const page = `Given ${path ?? 'no page'}${chosen.length > 0 ? ` (${chosen.join(', ')})` : ''}`;
+  const page = `Given ${path ?? 'no page'}${optionsOf(options)}`;
   return [page, ...steps].map((line) => `<code>${plain(line)}</code>`).join(' · ');
 }
 
@@ -60,6 +58,8 @@ function criterionLines(criterion: Criterion, clipsAt: string | null): string[] 
 function heading(recorded: Results): string {
   const { criteria, none } = recorded;
   const verdict = overall(recorded);
+  if (contradicted(recorded)) return `### ${ICONS[verdict]} The description says that nothing visible changes, but a page looks different`;
+  if (none !== null && verdict === 'unchecked') return `### ${ICONS[verdict]} The description says that nothing visible changes, but not every page could be compared`;
   if (none !== null) return `### ${ICONS[verdict]} Nothing a visitor sees changes`;
   if (criteria.length === 0) return `### ${ICONS[verdict]} Criteria missing`;
   const count = (wanted: Verdict): number => criteria.filter((c) => c.verdict === wanted).length;
@@ -67,6 +67,34 @@ function heading(recorded: Results): string {
   if (count('fail') > 0) parts.push(`${count('fail')} fail`);
   if (count('unchecked') > 0) parts.push(`${count('unchecked')} unchecked`);
   return `### ${ICONS[verdict]} ${parts.join(', ')}`;
+}
+
+function optionsOf(options: Criterion['options']): string {
+  const { locale, ...flags } = options;
+  const chosen = [...Object.entries(flags).filter(([, on]) => on).map(([name]) => name), ...(locale ? [locale] : [])];
+  return chosen.length > 0 ? ` (${chosen.join(', ')})` : '';
+}
+
+function iconFor(different: number, unchecked: number): string {
+  if (unchecked > 0) return ICONS.unchecked;
+  return different > 0 ? '👀' : ICONS.pass;
+}
+
+function pageLines({ pages }: Results, clipsAt: string | null): string[] {
+  if (pages.length === 0) return [];
+  const looks = (wanted: Results['pages'][number]['look']) => pages.filter(({ look }) => look === wanted);
+  const [different, unchecked] = [looks('different'), looks('unchecked')];
+  const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
+  const picture = (file: string | null, name: string): string =>
+    file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${address(`${clipsAt}/${encodeURIComponent(file)}`)}" width="420" alt="${name}">`;
+  return [
+    '', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`,
+    ...unchecked.map((page) => `- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`),
+    ...different.flatMap((page) => [
+      '', `<details><summary><code>${plain(page.path + optionsOf(page.options))}</code></summary>`, '',
+      `<table><tr><th width="50%">Before</th><th width="50%">After</th></tr><tr><td>${picture(page.before, 'Before')}</td><td>${picture(page.after, 'After')}</td></tr></table>`, '', '</details>',
+    ]),
+  ];
 }
 
 const commit = (id: string): string => `<code>${plain(id.slice(0, 7))}</code>`;
@@ -80,7 +108,8 @@ export function commentFor(recorded: Results, clipsAt: string | null): string {
   const lines = [MARKER, heading(recorded), played(recorded)];
   if (recorded.none !== null) lines.push('', plain(recorded.none));
   for (const problem of recorded.problems) lines.push('', `> [!${ALERTS.fail}]`, `> ${plain(problem)}`);
-  let size = lines.join('\n').length;
+  const pages = pageLines(recorded, clipsAt);
+  let size = [...lines, ...pages].join('\n').length;
   for (const [i, criterion] of recorded.criteria.entries()) {
     const next = criterionLines(criterion, clipsAt);
     size += next.join('\n').length;
@@ -90,5 +119,6 @@ export function commentFor(recorded: Results, clipsAt: string | null): string {
     }
     lines.push(...next);
   }
+  lines.push(...pages);
   return `${lines.join('\n')}\n`;
 }

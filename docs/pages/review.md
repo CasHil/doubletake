@@ -28,6 +28,7 @@ To look around first, clone the repository and run `pnpm install` and
 Above the clips, each pull request lists what a developer checks before merging:
 
 - how many criteria are proven, on this exact commit
+- which [pages you listed](recorder.md) look different, with pictures below the clips
 - whether the checks passed
 - whether the base branch has commits that the clips don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys

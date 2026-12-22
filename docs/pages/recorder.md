@@ -74,6 +74,31 @@ behind. The login itself isn't filmed.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
+## See what else changed
+
+Criteria show what the pull request was meant to do. To see what it changed besides that,
+list the pages that matter most:
+
+```yaml
+- uses: CasHil/doubletake/action@main
+  with:
+    build: npm ci && npm run build
+    start: npm run preview -- --port "$PORT"
+    pages: |
+      /
+      /pricing
+      /pricing (phone, dark)
+```
+
+Doubletake opens each page on both branches and takes a picture of the whole page. The
+comment shows the pages that look different, before next to after.
+
+- A difference is for you to judge, so it doesn't fail the check. The exception is a
+  description that says `None:`, because then every page has to look the same.
+- Every page is opened twice on each branch. A page that looks different on every visit,
+  because of a clock or an advertisement, is unchecked.
+- Up to 20 pages. It opens a page but doesn't click anything on it.
+
 ## All inputs
 
 | Input | What it is |
@@ -88,6 +113,7 @@ behind. The login itself isn't filmed.
 | `base-url` | The address where the base branch runs. |
 | `pr-url` | The address where the pull request runs. |
 | `setup` | The path of the setup script. |
+| `pages` | The pages to compare on both branches, one per line. By default none. |
 | `branch` | The branch that keeps the clips. By default `doubletake-clips`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 

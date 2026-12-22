@@ -28,7 +28,8 @@ change, so Doubletake calls it unchecked and gives the reason. It never counts a
 - It fails when any criterion fails, or when the description has a problem, such as a
   missing `## Criteria` section or too many criteria.
 - It is unchecked when nothing failed but at least one criterion is unchecked.
-- It passes when every criterion passes, or when the section says `None:` with a reason.
+- It passes when every criterion passes, or when the section says `None:` with a reason. If
+  you [compare pages](recorder.md), a `None:` also needs every one of them to look the same.
 
 ## What a pass doesn't tell you
 

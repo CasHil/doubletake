@@ -8,7 +8,7 @@ import { readProof } from './proof.ts';
 
 const SHA = 'abcdef1234';
 const commit = { repo: 'acme/site', number: 7, sha: SHA };
-const valid = { version: FORMAT_VERSION, sha: SHA, baseSha: null, preview: null, problems: [], none: 'docs only', criteria: [] };
+const valid = { version: FORMAT_VERSION, sha: SHA, baseSha: null, preview: null, problems: [], none: 'docs only', criteria: [], pages: [] };
 
 function serving(routes: Record<string, () => Response>): { fetcher: Fetcher; asked: Request[] } {
   const asked: Request[] = [];

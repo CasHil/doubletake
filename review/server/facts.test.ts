@@ -38,3 +38,14 @@ await test('failed proof, failed checks and commits missing from the clips ask f
   const care = await factsOf({ results: passing([criterion('fail')]), checks: 'failure', behind: 2 }, 'care');
   assert.match(care, /^0 of 1 criteria proven on this commit\nA check failed on this commit\nmain has 2 commits that the clips don't include/);
 });
+
+const page = (path: string, look: string): object => ({ path, options: {}, look, reason: null, before: null, after: null });
+
+await test('pages that look different ask for a look, and contradict a description that says nothing changes', async () => {
+  const pages = [page('/', 'same'), page('/pricing', 'different'), page('/clock', 'unchecked')];
+  assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'care'), /Looks different now: \/pricing/);
+  assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'unknown'), /Couldn't compare: \/clock/);
+  assert.match(await factsOf({}, 'unknown'), /Pages that the criteria don't visit weren't looked at/);
+  const card = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: passing([], { pages }) })] })), target);
+  assert.deepEqual([card?.state, card?.why], ['blocked', 'It says nothing visible changes, but a page looks different']);
+});

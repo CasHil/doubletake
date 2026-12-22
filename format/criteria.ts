@@ -11,12 +11,15 @@ const KEYWORD = /^(?:when|then|and)\s+/i;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
 
-export interface Criterion {
-  title: string;
+export interface AppPage {
   path: string | null;
   options: PageOptions;
-  steps: Step[];
   error: string | null;
+}
+
+export interface Criterion extends AppPage {
+  title: string;
+  steps: Step[];
 }
 
 interface ParsedCriteria {
@@ -25,14 +28,14 @@ interface ParsedCriteria {
   none: string | null;
 }
 
-function readOption(current: Criterion, option: string): void {
+function readOption(current: AppPage, option: string): void {
   const word = option.toLowerCase();
   if (isFlag(word)) current.options[word] = true;
   else if (LOCALE.test(option)) current.options.locale = option;
   else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR).`;
 }
 
-function readPage(current: Criterion, page: RegExpMatchArray): void {
+function readPage(current: AppPage, page: RegExpMatchArray): void {
   current.path = (page[1] ?? '').replace(/^`|`$/g, '');
   const options = (page[2] ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   for (const option of options) readOption(current, option);
@@ -58,9 +61,22 @@ function readLine(criteria: Criterion[], line: string): void {
   else if (step) readStep(current, step[1] ?? '');
 }
 
-function checkCriterion(c: Criterion): void {
+function checkPath(c: AppPage): void {
   if (!c.path) c.error ??= 'No "Given" line with the page to open.';
   else if (!c.path.startsWith('/') || c.path.startsWith('//')) c.error ??= `Page "${c.path}" should be a path in the app, starting with one /.`;
+}
+
+export function parsePage(line: string): AppPage {
+  const page: AppPage = { path: null, options: {}, error: null };
+  const match = `Given ${line}`.match(GIVEN);
+  if (match) readPage(page, match);
+  else page.error = `"${line}" isn't a page. Write a path, with options in brackets if you need them.`;
+  if (match) checkPath(page);
+  return page;
+}
+
+function checkCriterion(c: Criterion): void {
+  checkPath(c);
   if (c.steps.length === 0) c.error ??= 'No steps.';
 }
 
