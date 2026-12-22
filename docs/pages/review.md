@@ -70,6 +70,9 @@ can use its login.
 7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
    want notifications.
 
+These steps come from an installation that runs today, whose workflow does the same in one
+other repository. The files in `examples/review-app` haven't been used by anyone else yet.
+
 Every half hour, the same workflow merges approved pull requests that had to wait, and sends
 the notifications. That is about 1,500 minutes a month in a private repository. To use fewer,
 change the `cron` line.
