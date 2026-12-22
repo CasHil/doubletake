@@ -5,7 +5,7 @@ z.config({ jitless: true });
 const text = z.nullable(z.string());
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 const state = z.enum(['ready', 'waiting', 'blocked']);
-const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), text: z.string() });
+const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), label: z.string(), detail: text });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
 const criterion = z.object({

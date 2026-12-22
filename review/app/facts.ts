@@ -1,26 +1,21 @@
 import type { Card, Fact } from '../shared/card.ts';
-import { el, icon, type IconName } from './dom.ts';
+import { el, icon } from './dom.ts';
 
-const ICON: Record<Fact['kind'], IconName> = { care: 'alert', good: 'check', unknown: 'unchecked' };
 const SPOKEN: Record<Fact['kind'], string> = { care: 'Look at this', good: 'Fine', unknown: 'Not checked' };
 
-const rows = (facts: Fact[]): HTMLElement =>
-  el('ul', {}, facts.map(({ kind, text }) => el('li', { className: kind }, [
-    el('span', { role: 'img', ariaLabel: SPOKEN[kind], title: SPOKEN[kind] }, [icon(ICON[kind])]),
-    el('span', { textContent: text }),
-  ])));
+const mark = (kind: Fact['kind']): HTMLElement =>
+  el('span', { className: 'mark', role: 'img', ariaLabel: SPOKEN[kind], title: SPOKEN[kind] }, [icon(kind === 'good' ? 'check' : kind === 'care' ? 'alert' : 'unchecked')]);
 
-function countFacts(facts: Fact[]): string {
-  const count = (kind: Fact['kind']): number => facts.filter((fact) => fact.kind === kind).length;
-  return [[count('good'), 'fine'], [count('unknown'), 'not checked']].flatMap(([n, word]) => (n ? [`${n} ${word}`] : [])).join(', ');
-}
+const rowOf = ({ kind, label, detail }: Fact): HTMLElement =>
+  el('li', { className: kind }, [mark(kind), el('strong', { textContent: label }), detail ? el('span', { className: 'detail', textContent: detail }) : null]);
+
+const chipOf = ({ kind, label, detail }: Fact): HTMLElement => el('li', { title: detail ?? '' }, [mark(kind), label]);
 
 export function factsNode({ facts }: Card): HTMLElement {
-  const care = facts.filter(({ kind }) => kind === 'care');
-  const rest = facts.filter(({ kind }) => kind !== 'care').toSorted((a, b) => Number(a.kind === 'good') - Number(b.kind === 'good'));
+  const of = (kind: Fact['kind']): Fact[] => facts.filter((fact) => fact.kind === kind);
+  const [open, settled] = [[...of('care'), ...of('unknown')], of('good')];
   return el('section', { className: 'facts', ariaLabel: 'Before you merge' }, [
-    el('h2', { textContent: 'Before you merge' }),
-    care.length > 0 ? rows(care) : null,
-    rest.length > 0 ? el('details', {}, [el('summary', { textContent: countFacts(rest) }), rows(rest)]) : null,
+    open.length > 0 ? el('ul', { className: 'open' }, open.map(rowOf)) : null,
+    settled.length > 0 ? el('ul', { className: 'settled' }, settled.map(chipOf)) : null,
   ]);
 }

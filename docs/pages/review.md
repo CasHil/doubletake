@@ -55,8 +55,11 @@ Above the clips, each pull request lists what a developer checks before merging:
 - files that need care, such as a login, payments, the database, dependencies or deploys
 - tests that were deleted, or code that changed without one
 
-What needs a look is always visible. The rest is one tap away, and says "not checked" when
-the app doesn't know. The list never blocks a merge, and it never says that a pull request is
+Dependencies are recognised by their files, for JavaScript and TypeScript, Python, Ruby, PHP,
+Go, Rust, Java and Kotlin, .NET, Elixir, Swift and Dart.
+
+What needs a look comes first, then what the app couldn't check. The line of green ticks
+below that is what's fine. The list never blocks a merge, and it never says that a pull request is
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up.
 
 ## Set it up
