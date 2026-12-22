@@ -8,7 +8,7 @@ None: only the CI of other sites and the review app change, not this site.
 
 ## Evidence
 
-Tried on the blog with a draft pull request that calls this branch: [CasHil/blog#TEST](https://github.com/CasHil/blog/pull/TEST).
+Tried on the blog with a draft pull request that calls this branch: [CasHil/blog#34](https://github.com/CasHil/blog/pull/34).
 
 | Before | After |
 |---|---|
@@ -20,7 +20,7 @@ Tried on the blog with a draft pull request that calls this branch: [CasHil/blog
 
 ## Why this can't be split
 
-The lint ratchet refuses files nothing uses, so the old tools have to go in the PR that stops calling them. Only 340 of the changed lines are not that removal.
+The lint ratchet refuses files nothing uses, so the old tools have to go in the PR that stops calling them. Fewer than 400 of the changed lines are not that removal.
 
 ## Merge Danger
 
