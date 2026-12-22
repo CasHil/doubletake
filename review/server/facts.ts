@@ -9,7 +9,7 @@ const PER_PAGE = 100;
 const NAMED = 3;
 
 const fileList = z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional(), patch: z.string().optional(), sha: z.string().nullish().transform((sha) => sha ?? undefined) }));
-const comparison = z.object({ behind_by: z.number() });
+export const comparison = z.object({ behind_by: z.number() });
 
 export type ChangedFile = z.infer<typeof fileList>[number];
 
