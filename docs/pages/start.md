@@ -3,8 +3,9 @@
 You need a repository on GitHub with a web app in it. The app either runs at a URL for
 every pull request, or starts with a command.
 
-> There is no release yet, so these steps use the `main` branch, which can change at any
-> time. They were tried word for word on a new Vite app in another, private repository.
+> These steps were tried word for word on a new Vite app in another, private repository. This
+> is version 0.1: a later version can change the settings or the format of the results, so the
+> examples name the exact version.
 
 ## 1. Add the workflow
 
@@ -35,7 +36,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: CasHil/doubletake/action@main
+      - uses: CasHil/doubletake/action@v0.1.0
         with:
           build: npm ci && npm run build
           start: npm run preview -- --port "$PORT"
