@@ -71,6 +71,18 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .summary[aria-expanded="true"] span { display: block; }
 .notice { font-size: 0.8125rem; color: var(--yellow); }
 
+.size { display: inline-flex; gap: 6px; padding-block: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.added { color: var(--green); }
+.removed { color: var(--red); }
+
+.facts { display: grid; gap: 6px; padding-block: 12px; font-size: 0.875rem; border-top: 1px solid var(--rule); }
+.facts ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.facts li { display: flex; gap: 8px; }
+.facts li svg { margin-top: 2px; color: var(--muted); }
+.facts .care svg { color: var(--yellow); }
+.facts .good svg { color: var(--green); }
+.facts summary { width: fit-content; padding-block: 6px; color: var(--accent); cursor: pointer; }
+
 .proof { display: grid; gap: 12px; }
 .bar { display: flex; align-items: center; gap: 8px; padding-top: 12px; font-size: 0.8125rem; color: var(--muted); border-top: 1px solid var(--rule); }
 .bar h2 { color: var(--ink); }

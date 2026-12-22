@@ -3,6 +3,7 @@ import { overall, type Results, type Take } from '../../format/results.ts';
 import { shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { checksOf } from './checks.ts';
+import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { clipsFolder, readProof, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, type Pull } from './pull.ts';
@@ -70,24 +71,25 @@ function proofCard(proof: Proof, commit: Commit): Card['proof'] {
   return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto'> & { pr: Pull; proof: Proof };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [proof, checks, onto] = await Promise.all([
+  const [proof, checks, onto, changes] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
+    readChanges(github, pr),
   ]);
-  return { pr, proof, onto, ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
+  return { pr, proof, onto, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
 }
 
 export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const [reading, approved, sentBack] = await Promise.all([read(app, target), app.store.get(approvalKey(target)), app.store.get(sentBackKey(target))]);
   if (!reading) return null;
-  const { pr, proof, onto, state, why } = reading;
+  const { pr, proof, onto, state, why, facts } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
   return {
@@ -104,6 +106,8 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     notice: noticeFor(summary, app.settings.summaryWordLimit),
     state,
     why,
+    size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
+    facts,
     proof: proofCard(proof, { ...target, sha }),
     approved: approved === sha,
     sentBack: sentBack === sha,

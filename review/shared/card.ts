@@ -5,6 +5,7 @@ z.config({ jitless: true });
 const text = z.nullable(z.string());
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 const state = z.enum(['ready', 'waiting', 'blocked']);
+const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), text: z.string() });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
 const criterion = z.object({
@@ -33,6 +34,8 @@ export const card = z.object({
   notice: text,
   state,
   why: z.string(),
+  size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
+  facts: z.array(fact),
   proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
@@ -40,6 +43,7 @@ export const card = z.object({
 
 export type Card = z.infer<typeof card>;
 export type Verdict = z.infer<typeof verdict>;
+export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
 export type CriterionCard = z.infer<typeof criterion>;
 

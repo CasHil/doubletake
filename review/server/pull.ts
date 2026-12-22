@@ -8,6 +8,9 @@ const pull = z.object({
   body: z.string().nullish(),
   mergeable_state: z.string().default('unknown'),
   html_url: z.string(),
+  additions: z.number().default(0),
+  deletions: z.number().default(0),
+  changed_files: z.number().default(0),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
   base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string() }) }),
 });

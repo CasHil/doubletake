@@ -12,7 +12,7 @@ type Run = z.infer<typeof runList>['workflow_runs'][number];
 type Job = z.infer<typeof jobList>['jobs'][number];
 type JobsOf = (runId: number) => Promise<Job[]>;
 
-export type Checks = 'passed' | 'failed' | 'running';
+export type Checks = 'passed' | 'failed' | 'running' | 'none';
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -27,6 +27,7 @@ async function stillFailing(runsOfWorkflow: Run[], jobsOf: JobsOf): Promise<bool
 }
 
 export async function judgeRuns(runs: Run[], jobsOf: JobsOf): Promise<Checks> {
+  if (runs.length === 0) return 'none';
   const oldestFirst = runs.toSorted((a, b) => a.id - b.id);
   const workflows = [...Map.groupBy(oldestFirst, (run) => run.workflow_id).values()];
   const failing = await Promise.all(workflows.map((group) => stillFailing(group, jobsOf)));

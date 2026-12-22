@@ -1,5 +1,6 @@
 import { shortName, type FeedCard } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
+import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { swipeable } from './swipe.ts';
 
@@ -24,10 +25,17 @@ function summaryNode(text: string): HTMLElement | null {
   return node;
 }
 
+function sizeNode({ url, size }: FeedCard): HTMLElement {
+  const node = link(`${url}/files`, 'size', [el('span', { className: 'added', textContent: `+${size.added}` }), el('span', { className: 'removed', textContent: `−${size.removed}` })]);
+  node.ariaLabel = `${size.added} lines added and ${size.removed} removed in ${size.files} files. Open the code on GitHub.`;
+  return node;
+}
+
 function metaRow(card: FeedCard, position: string): HTMLElement {
   return el('div', { className: 'meta' }, [
     el('span', { className: `state ${card.state}` }, [icon('pull'), card.sentBack ? 'Sent back' : WORD[card.state]]),
     el('span', { className: 'branches' }, [el('code', { textContent: card.base }), icon('into'), el('code', { textContent: card.head })]),
+    sizeNode(card),
     card.stack ? el('span', { className: 'label' }, [icon('stack'), `${card.stack.at} of ${card.stack.of} in stack`]) : null,
     card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null,
     el('span', { className: 'position', textContent: position }),
@@ -54,7 +62,7 @@ export function cardNode(card: FeedCard, position: string, actions: CardActions)
   mergeButton.disabled = !ready;
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [headingNode(card, position), proofNode(card, sendBack)]),
+    el('div', { className: 'sheet' }, [headingNode(card, position), factsNode(card), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
       el('p', { className: `why ${card.state}` }, [icon(WHY_ICON[card.state]), el('span', { textContent: card.why })]),
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),

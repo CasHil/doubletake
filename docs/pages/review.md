@@ -23,6 +23,20 @@ To look around first, clone the repository and run `pnpm install` and
   It merges after the one below it.
 - **Get a notification** when a pull request is ready, if you turn that on.
 
+## Before you merge
+
+Above the clips, each pull request lists what a developer checks before merging:
+
+- how many criteria are proven, on this exact commit
+- whether the checks passed
+- whether the base branch has commits that the clips don't include
+- files that need care, such as a login, payments, the database, dependencies or deploys
+- tests that were deleted, or code that changed without one
+
+What needs a look is always visible. The rest is one tap away, and says "not checked" when
+the app doesn't know. The list never blocks a merge, and it never says that a pull request is
+safe. It goes by file names, so a risky change in an ordinary file doesn't show up.
+
 ## Set it up
 
 You need a Cloudflare account with Zero Trust turned on, because Cloudflare Access handles
