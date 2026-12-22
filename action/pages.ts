@@ -5,7 +5,7 @@ import { parsePage, type AppPage } from '../format/criteria.ts';
 import type { Results } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { open } from './page.ts';
+import { open, until } from './page.ts';
 import type { StateFor } from './setup.ts';
 import { contextOptions, within } from './take.ts';
 
@@ -27,12 +27,28 @@ export function pagesFrom(list: string | null): AppPage[] {
   return lines.map(parsePage);
 }
 
+function playersLoaded(): true | null {
+  const players = [...document.querySelectorAll<HTMLMediaElement>('audio[controls], video[controls]')].filter(({ error, currentSrc }) => !error && currentSrc);
+  for (const player of players) if (player.preload !== 'auto') player.preload = 'auto';
+  return players.every(({ buffered, duration }) => buffered.length > 0 && buffered.end(buffered.length - 1) >= duration) ? true : null;
+}
+
+async function redrawPlayers(): Promise<void> {
+  const players = document.querySelectorAll<HTMLMediaElement>('audio[controls], video[controls]');
+  for (const controls of [false, true]) {
+    for (const player of players) player.controls = controls;
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+  }
+}
+
 async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Buffer> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
   try {
     const tab = await context.newPage();
     await open(tab, origin, page.path ?? '/');
+    await until(() => tab.evaluate(playersLoaded));
+    await tab.evaluate(redrawPlayers);
     return await tab.screenshot({ fullPage: true, animations: 'disabled' });
   } finally {
     await context.close();
