@@ -26,10 +26,16 @@ reason:
 
 You only get a notification for a pull request in For you.
 
+A pull request that you approved doesn't come back when it only takes in new commits from
+its base branch, or when its checks start again: it merges by itself once everything passes
+on the new commit. It does come back when its own change differs from what you approved,
+apart from line numbers, or when something blocks it, such as a conflict. A change of more
+than 100 files can't be compared this way, so any new commit brings it back.
+
 ## What you can do
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
-  only the commit you saw, and only when every criterion passes and GitHub allows it.
+  only the change you saw, and only when every criterion passes and GitHub allows it.
 - **Send back.** Swipe left or use the button, and say what needs to change. The comment
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to

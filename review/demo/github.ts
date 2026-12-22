@@ -15,7 +15,7 @@ export interface FakePr {
   results: object | null;
   state: 'open' | 'closed';
   fork: boolean;
-  files: { filename: string; status: string }[] | null;
+  files: { filename: string; status: string; patch?: string; sha?: string }[] | null;
   behind: number | null;
 }
 

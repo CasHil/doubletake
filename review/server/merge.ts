@@ -1,4 +1,5 @@
 import type { Card } from '../shared/card.ts';
+import { approvalOf, covers } from './approval.ts';
 import { approvalKey, read, sentBackKey, type App, type Reading } from './feed.ts';
 import { refusal as writeRefused, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
@@ -14,9 +15,9 @@ interface Budget {
 
 const stale = (message: string): Outcome => ({ ok: false, stale: true, message });
 
-async function approve({ store }: App, target: Commit): Promise<Outcome> {
-  await store.put(approvalKey(target), target.sha);
-  return { ok: true, message: `Approved #${target.number}. It merges after the PR below it.` };
+async function approve({ store }: App, target: Commit, { change, onto }: Reading): Promise<Outcome> {
+  await store.put(approvalKey(target), approvalOf({ sha: target.sha, change }));
+  return { ok: true, message: `Approved #${target.number}. It merges ${onto ? 'after the PR below it' : 'once its checks are done'}.` };
 }
 
 async function lift({ github }: App, repo: string, pr: Pull): Promise<{ above: number[]; moved: boolean }> {
@@ -41,11 +42,13 @@ async function settled({ github, pause }: App, target: Target): Promise<void> {
 }
 
 async function follow(app: App, target: Target, budget: Budget): Promise<Outcome | null> {
-  const sha = await app.store.get(approvalKey(target));
-  if (!sha || budget.left === 0) return null;
+  const approval = await app.store.get(approvalKey(target));
+  if (!approval || budget.left === 0) return null;
   budget.left -= 1;
   await settled(app, target);
-  return mergeWithin(app, { ...target, sha }, budget);
+  const reading = await read(app, target);
+  if (!reading || !covers(approval, { sha: reading.pr.head.sha, change: reading.change })) return null;
+  return mergeRead(app, { ...target, sha: reading.pr.head.sha }, { reading, budget });
 }
 
 async function followAll(app: App, repo: string, above: number[], budget: Budget): Promise<string> {
@@ -57,20 +60,12 @@ async function followAll(app: App, repo: string, above: number[], budget: Budget
   return told;
 }
 
-function refused(reading: Reading, { number, sha }: Commit): Outcome | null {
-  if (reading.pr.head.sha !== sha) return stale(`#${number} got new commits since you saw it.`);
-  return reading.state === 'ready' ? null : { ok: false, message: `#${number} can't merge. ${reading.why}.` };
-}
-
 const putMerge = ({ github, settings }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/merge`, { method: 'PUT', body: { sha, merge_method: settings.mergeMethod } });
 
-async function mergeWithin(app: App, target: Commit, budget: Budget): Promise<Outcome> {
-  const reading = await read(app, target);
-  if (!reading) return stale(`#${target.number} isn't open here any more.`);
-  const refusal = refused(reading, target);
-  if (refusal) return refusal;
-  if (reading.onto) return approve(app, target);
+async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
+  if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
+  if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const merged = await putMerge(app, target);
   if (!merged.ok) return writeRefused(target.repo, merged);
   const above = await clearBranch(app, target.repo, reading.pr);
@@ -78,7 +73,12 @@ async function mergeWithin(app: App, target: Commit, budget: Budget): Promise<Ou
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 
-export const merge = (app: App, target: Commit): Promise<Outcome> => mergeWithin(app, target, { left: FOLLOWED_PER_REQUEST });
+export async function merge(app: App, target: Commit): Promise<Outcome> {
+  const reading = await read(app, target);
+  if (!reading) return stale(`#${target.number} isn't open here any more.`);
+  if (reading.pr.head.sha !== target.sha) return stale(`#${target.number} got new commits since you saw it.`);
+  return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST } });
+}
 
 export async function mergeApproved(app: App, cards: Card[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
