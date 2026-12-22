@@ -32,6 +32,13 @@ const publishSettings = z.object({
   GITHUB_REPOSITORY: z.string().includes('/'),
 });
 
+const checkSettings = z.object({
+  DOUBLETAKE_DESCRIPTION: z.string().min(1),
+  DOUBLETAKE_TOKEN: z.string().min(1),
+  GITHUB_API_URL: z.url(),
+  GITHUB_REPOSITORY: z.string().includes('/'),
+});
+
 const repo = z.object({ full_name: z.string() });
 
 const pullRequestEvent = z.object({
@@ -50,6 +57,11 @@ interface PullRequest {
   baseSha: string;
 }
 
+function currentDescription(): string | null {
+  const file = process.env['DOUBLETAKE_DESCRIPTION'];
+  return file && fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+}
+
 export function readPullRequest(): PullRequest {
   const event = pullRequestEvent.safeParse(JSON.parse(fs.readFileSync(process.env['GITHUB_EVENT_PATH'] ?? '', 'utf8')));
   if (!event.success) throw new Error('Doubletake only runs on pull requests. Use "on: pull_request" in the workflow.');
@@ -60,12 +72,14 @@ export function readPullRequest(): PullRequest {
         'To skip forks, add "if: github.event.pull_request.head.repo.full_name == github.repository" to the job.',
     );
   }
-  return { number, body: body ?? '', sha: head.sha, baseSha: base.sha };
+  return { number, body: currentDescription() ?? body ?? '', sha: head.sha, baseSha: base.sha };
 }
 
 export type RecordSettings = z.infer<typeof recordSettings>;
 
 export const readRecordSettings = (): RecordSettings => recordSettings.parse(process.env);
+
+export const readCheckSettings = (): z.infer<typeof checkSettings> => checkSettings.parse(process.env);
 
 export const readPublishSettings = (): z.infer<typeof publishSettings> => publishSettings.parse(process.env);
 

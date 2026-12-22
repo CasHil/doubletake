@@ -10,6 +10,7 @@ interface FakeComment {
 interface FakeGitHub {
   api: string;
   comments: FakeComment[];
+  pull: { body: string | null };
   tokens: Set<string | undefined>;
 }
 
@@ -21,10 +22,12 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
 }
 
 export async function fakeGitHub(t: TestContext, port: number, comments: FakeComment[] = []): Promise<FakeGitHub> {
+  const pull: FakeGitHub['pull'] = { body: null };
   const tokens = new Set<string | undefined>();
   const answer = async (request: IncomingMessage): Promise<[number, unknown]> => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     tokens.add(request.headers.authorization);
+    if (url.pathname === '/repos/me/app/pulls/7') return [200, pull];
     if (url.pathname === '/repos/me/app/issues/7/comments') {
       const start = (Number(url.searchParams.get('page')) - 1) * 100;
       if (request.method === 'GET') return [200, comments.slice(start, start + 100)];
@@ -41,5 +44,5 @@ export async function fakeGitHub(t: TestContext, port: number, comments: FakeCom
   });
   await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
   t.after(() => { server.closeAllConnections(); server.close(); });
-  return { api: `http://127.0.0.1:${port}`, comments, tokens };
+  return { api: `http://127.0.0.1:${port}`, comments, pull, tokens };
 }

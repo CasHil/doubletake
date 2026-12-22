@@ -4,6 +4,7 @@ import { MARKER } from './comment.ts';
 const PER_PAGE = 100;
 const NOT_OURS = [403, 404];
 
+const pull = z.object({ body: z.string().nullable() });
 const comments = z.array(z.object({ id: z.number(), body: z.string().nullish() }));
 
 export interface PullRequest {
@@ -29,6 +30,11 @@ const call = ({ api, token, repo }: PullRequest, method: string, path: string, b
 async function checked(response: Response, action: string): Promise<Response> {
   if (response.ok) return response;
   throw new Error(`GitHub refused to ${action} (${response.status}): ${(await response.text()).slice(0, 300)}`);
+}
+
+export async function readDescription(target: PullRequest): Promise<string> {
+  const response = await checked(await call(target, 'GET', `pulls/${target.pr}`), 'show the pull request');
+  return pull.parse(await response.json()).body ?? '';
 }
 
 async function ourComments(target: PullRequest): Promise<number[]> {
