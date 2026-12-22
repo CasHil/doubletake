@@ -13,5 +13,5 @@ export function memoryStore(data: Map<string, string> = new Map()): Store {
 
 export function appOn(fake: FakeGitHub, extra: object = {}, store: Store = memoryStore()): App {
   const settings = parseSettings(JSON.stringify({ show: { owner: 'acme' }, cloudflareProject: 'acme-doubletake', accessTeam: 'acme', ...extra }));
-  return { settings, store, github: github('demo', fake.fetcher) };
+  return { settings, store, pause: async () => {}, github: github('demo', fake.fetcher) };
 }

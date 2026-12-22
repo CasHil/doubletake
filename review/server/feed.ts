@@ -21,6 +21,7 @@ export interface App {
   settings: Settings;
   github: GitHub;
   store: Store;
+  pause: (ms: number) => Promise<void>;
 }
 
 export const approvalKey = ({ repo, number }: Target): string => `approved:${repo}#${number}`;
@@ -69,9 +70,9 @@ function proofCard(proof: Proof, commit: Commit): Card['proof'] {
   return { verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)) };
 }
 
-type Reading = Pick<Card, 'state' | 'why' | 'onto'> & { pr: Pull; proof: Proof };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto'> & { pr: Pull; proof: Proof };
 
-async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
+export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
