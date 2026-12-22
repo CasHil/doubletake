@@ -24,5 +24,6 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["format", "action", "review", "lint"]
+  "include": ["format", "action", "review", "lint"],
+  "exclude": ["node_modules", "review/app/sw"]
 }

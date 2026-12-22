@@ -11,7 +11,7 @@
   },
   "scripts": {
     "lint": "oxlint --type-aware --deny-warnings",
-    "types": "tsc -p tsconfig.json",
+    "types": "tsc -p tsconfig.json && tsc -p review/app/sw",
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
