@@ -160,6 +160,21 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(view.decide.isDecided({ ...shown, state: 'blocked' }), false);
 });
 
+await test('a pull request you sent back is listed again once that is done, and a merge from there stays hidden', async () => {
+  const view = screen(async () => Response.json({ ok: true, message: 'Sent back #1.' }));
+  const listed = cardOf(1, { sha: pr(1).sha, sentBack: true });
+  const sending = view.decide.now({ ...view.decision, body: { action: 'sendback', sha: listed.sha, reason: 'Wrong colour' } });
+  assert.ok(view.decide.isDecided(listed));
+  await sending;
+  assert.equal(view.decide.isDecided(listed), false);
+  assert.ok(view.decide.isDecided({ ...listed, sentBack: false }));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  view.decide.afterUndo(view.decision);
+  assert.ok(view.decide.isDecided(listed));
+  view.undo();
+  mock.timers.reset();
+});
+
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {
   const refused = screen(serverFor([pr(1, { checks: 'failure' })]));
   await refused.decide.now(refused.decision);
