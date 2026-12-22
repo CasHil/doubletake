@@ -89,7 +89,7 @@ function screen(fetcher: Fetch) {
     reload: () => log.push('reload'),
   });
   const decision: Decision = {
-    pr: { repo: 'acme/site', number: 1 },
+    pr: { repo: 'acme/site', number: 1, state: 'ready' },
     body: { action: 'merge', sha: pr(1).sha },
     doing: 'Merging',
     setAside: () => { log.push('away'); return () => log.push('back'); },
@@ -103,7 +103,7 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   mock.timers.enable({ apis: ['setTimeout'] });
   let posts = 0;
   const view = screen(async () => { posts += 1; return Response.json({ ok: true, message: 'Merged #1.' }); });
-  const shown = pr(1);
+  const shown = cardOf(1, { sha: pr(1).sha });
   view.decide.afterUndo(view.decision);
   assert.ok(view.decide.isDecided(shown));
   assert.equal(view.decide.isDecided({ ...shown, sha: 'newer' }), false);
@@ -120,6 +120,7 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(posts, 1);
   assert.equal(view.log.at(-1), 'Merged #1.');
   assert.ok(view.decide.isDecided(shown));
+  assert.equal(view.decide.isDecided({ ...shown, state: 'blocked' }), false);
 });
 
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {
