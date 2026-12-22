@@ -1,0 +1,105 @@
+diff --git a/page.ts b/page.ts
+index 3520d35..13d26d2 100644
+--- a/page.ts
++++ b/page.ts
+@@ -1,7 +1,13 @@
+ import { teas } from './teas.ts';
+ 
+-const list = (): string =>
+-  teas
++const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
++const escape = (text: string): string => text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? '');
++
++const matching = (query: string): typeof teas =>
++  teas.filter((tea) => `${tea.name} ${tea.kind} ${tea.origin}`.toLowerCase().includes(query.toLowerCase()));
++
++const list = (query: string): string =>
++  matching(query)
+     .map(
+       (tea) => `
+         <li>
+@@ -11,7 +17,10 @@ const list = (): string =>
+     )
+     .join('');
+ 
+-export const page = (): string => `<!doctype html>
++const results = (query: string): string => (list(query) === '' ? `<p>No teas match “${escape(query)}”.</p>` : `<ul>${list(query)}
++      </ul>`);
++
++export const page = (query: string): string => `<!doctype html>
+ <html lang="en">
+   <head>
+     <meta charset="utf-8">
+@@ -23,8 +32,12 @@ export const page = (): string => `<!doctype html>
+     <main>
+       <h1>The tea shelf</h1>
+       <p>Six teas we always have in. Most are ready in 3 minutes.</p>
+-      <ul>${list()}
+-      </ul>
++      <form role="search">
++        <label for="search">Search teas</label>
++        <input id="search" name="q" type="search" value="${escape(query)}">
++        <button>Search</button>
++      </form>
++      ${results(query)}
+     </main>
+   </body>
+ </html>
+diff --git a/server.ts b/server.ts
+index 117c575..2ff1f08 100644
+--- a/server.ts
++++ b/server.ts
+@@ -9,7 +9,7 @@ const server = createServer((request, response) => {
+   if (url.pathname === '/style.css') {
+     response.writeHead(200, { 'content-type': 'text/css; charset=utf-8' }).end(style);
+   } else if (url.pathname === '/') {
+-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page());
++    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page(url.searchParams.get('q')?.trim() ?? ''));
+   } else {
+     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
+   }
+diff --git a/style.css b/style.css
+index 485d7a4..6c380b7 100644
+--- a/style.css
++++ b/style.css
+@@ -33,6 +33,40 @@ h1 + p {
+   margin: 0.5rem 0 2rem;
+ }
+ 
++form {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 0.5rem;
++  margin: 0 0 2rem;
++}
++
++label {
++  flex-basis: 100%;
++  font-weight: 600;
++}
++
++input,
++button {
++  min-height: 2.75rem;
++  padding: 0 0.875rem;
++  border: 1px solid var(--quiet);
++  border-radius: 0.25rem;
++  background: var(--page);
++  color: inherit;
++  font: inherit;
++}
++
++input {
++  flex: 1;
++  min-width: 0;
++}
++
++button {
++  border-color: var(--text);
++  background: var(--text);
++  color: var(--page);
++}
++
+ ul {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
