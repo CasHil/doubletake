@@ -1,6 +1,6 @@
 ## Summary
 
-An approval stays when a pull request only merges in its base branch, or when its checks start again. It then merges by itself once everything passes on the new commit. Any other new commit still ends it. Sending a pull request back, or adding changes by pointing it at another branch, now ends it too.
+An approval stays when a pull request only merges in its base branch, or when its checks start again. It then merges by itself once everything passes. Any other new commit still ends it, and so does sending the pull request back.
 
 ## Evidence
 
