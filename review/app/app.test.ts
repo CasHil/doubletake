@@ -158,6 +158,7 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(view.log.at(-1), 'Merged #1.');
   assert.ok(view.decide.isDecided(shown));
   assert.equal(view.decide.isDecided({ ...shown, state: 'blocked' }), false);
+  assert.equal(view.decide.isDecided({ ...shown, sentBack: true }), false);
 });
 
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {

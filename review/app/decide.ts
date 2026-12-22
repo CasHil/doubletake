@@ -34,7 +34,7 @@ export async function postJson(fetcher: Fetch, url: string, body: object): Promi
 export interface Decider {
   now: (decision: Decision) => Promise<void>;
   afterUndo: (decision: Decision) => void;
-  isDecided: (pr: PrRef & { sha: string; state: State }) => boolean;
+  isDecided: (pr: PrRef & { sha: string; state: State; sentBack: boolean }) => boolean;
 }
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
@@ -56,7 +56,7 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
   return {
     isDecided: (pr) => {
       const then = decided.get(keyOf(pr));
-      return then?.sha === pr.sha && (pr.state !== 'blocked' || then.state === 'blocked');
+      return then?.sha === pr.sha && !pr.sentBack && (pr.state !== 'blocked' || then.state === 'blocked');
     },
     now: async (decision) => {
       const bringBack = begin(decision);
