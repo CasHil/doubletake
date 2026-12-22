@@ -33,6 +33,7 @@ const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => stri
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
   '/empty': () => layout(''),
+  '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 };
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {

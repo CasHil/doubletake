@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseCriteria, type Criterion } from '../format/criteria.ts';
+import { withApp } from './fixture/app.ts';
+import { recordTake } from './take.ts';
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-take-'));
+process.on('exit', () => { if (!process.env['KEEP_CLIPS']) fs.rmSync(out, { recursive: true, force: true }); });
+
+const clipAt = (name: string): string => path.join(out, name);
+
+function criterion(given: string, ...steps: string[]): Criterion {
+  const parsed = parseCriteria(`## Criteria\n1. A title\n   Given ${given}\n${steps.map((step) => `   - ${step}`).join('\n')}`).criteria[0];
+  assert.ok(parsed);
+  return parsed;
+}
+
+function probe(file: string): { width: number; seconds: number } {
+  const [width, seconds] = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width:format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).split('\n');
+  return { width: Number(width), seconds: Number(seconds) };
+}
+
+await test('films a take that holds, and one that does not', async () => {
+  const copies = criterion('/', 'When click "Copy"', 'Then see "Copied"');
+  await withApp(true, async (origin) => {
+    assert.deepEqual(await recordTake(copies, { origin, storageState: null, clip: clipAt('holds.gif') }), { clip: 'holds.gif', held: true, error: null });
+  });
+  await withApp(false, async (origin) => {
+    const take = await recordTake(copies, { origin, storageState: null, clip: clipAt('fails.gif') });
+    assert.deepEqual(take, { clip: 'fails.gif', held: false, error: 'Expected to see "Copied", but it isn\'t on the page.' });
+  });
+  for (const name of ['holds.gif', 'fails.gif']) {
+    const { width, seconds } = probe(clipAt(name));
+    assert.equal(width, 720);
+    assert.ok(seconds > 2 && seconds < 20, `${name} lasts ${seconds} seconds`);
+  }
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.gif', 'holds.gif']);
+});
+
+await test('a step that finds nothing to click does not hold', () =>
+  withApp(false, async (origin) => {
+    const take = await recordTake(criterion('/', 'click "Buy"'), { origin, storageState: null, clip: clipAt('button.gif') });
+    assert.equal(take.held, false);
+    assert.match(take.error ?? '', /Nothing on the page says "Buy"/);
+  }));
+
+await test('phone, dark and language are browser settings', () =>
+  withApp(true, async (origin) => {
+    const take = await recordTake(criterion('/ (phone, dark, nl)', 'see "Language: nl, night"'), { origin, storageState: null, clip: clipAt('phone.gif') });
+    assert.equal(take.held, true, take.error ?? '');
+    assert.equal(probe(clipAt('phone.gif')).width, 390);
+  }));
+
+await test('an app that errors, freezes or stops answering could not run', async () => {
+  await withApp(true, async (origin) => {
+    const broken = await recordTake(criterion('/broken', 'see "x"'), { origin, storageState: null, clip: clipAt('broken.gif') });
+    assert.deepEqual(broken, { clip: null, held: null, error: "/broken didn't load: the app answered 500." });
+    const frozen = await recordTake(criterion('/freeze', 'click "Freeze"', 'see "Freeze"'), { origin, storageState: null, clip: clipAt('frozen.gif'), timeout: 9000 });
+    assert.equal(frozen.held, null);
+    assert.match(frozen.error ?? '', /froze/);
+  });
+  const down = await recordTake(criterion('/', 'see "x"'), { origin: 'http://127.0.0.1:9', storageState: null, clip: clipAt('down.gif') });
+  assert.equal(down.held, null);
+});
+
+await test('a browser that crashes or is missing could not run', async () => {
+  await withApp(true, async (origin) => {
+    const playing = recordTake(criterion('/', 'wait 5s'), { origin, storageState: null, clip: clipAt('crash.gif') });
+    setTimeout(() => { spawnSync('pkill', ['-KILL', '-P', String(process.pid)]); }, 3000);
+    const { held, clip } = await playing;
+    assert.deepEqual({ held, clip }, { held: null, clip: null });
+  });
+  process.env['CHROMIUM_PATH'] = '/nowhere/chromium';
+  const missing = await recordTake(criterion('/', 'see "x"'), { origin: 'http://127.0.0.1:9', storageState: null, clip: clipAt('missing.gif') });
+  delete process.env['CHROMIUM_PATH'];
+  assert.equal(missing.held, null);
+  assert.match(missing.error ?? '', /browser didn't start/);
+});

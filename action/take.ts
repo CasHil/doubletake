@@ -1,0 +1,133 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright';
+import type { Criterion, PageOptions, Step } from '../format/criteria.ts';
+import type { Take } from '../format/results.ts';
+import { withBrowser } from './browser.ts';
+import { makeClip } from './clip.ts';
+import { CouldNotRun, firstLine } from './errors.ts';
+import { say } from './overlay.ts';
+import { open } from './page.ts';
+import { runStep } from './steps.ts';
+
+const DESKTOP = { width: 1280, height: 800 };
+const PHONE = { width: 390, height: 844 };
+const STEP_PAUSE = 500;
+const END_PAUSE = 1000;
+const LEAD_IN = 0.2;
+const TAKE_TIMEOUT = 120_000;
+
+type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
+
+export interface Scene {
+  origin: string;
+  storageState: StorageState | null;
+  clip: string;
+  timeout?: number;
+}
+
+type Outcome = Pick<Take, 'held' | 'error'>;
+
+const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
+
+const viewportOf = (options: PageOptions): { width: number; height: number } => (options.phone ? PHONE : DESKTOP);
+
+function contextOptions(options: PageOptions): BrowserContextOptions {
+  const phone = options.phone === true;
+  return {
+    viewport: viewportOf(options),
+    isMobile: phone,
+    hasTouch: phone,
+    colorScheme: options.dark ? 'dark' : 'light',
+    permissions: ['clipboard-read', 'clipboard-write'],
+    ...(options.locale ? { locale: options.locale } : {}),
+  };
+}
+
+function watch(page: Page): () => string | null {
+  let crashed = false;
+  let status = 0;
+  page.on('crash', () => { crashed = true; });
+  page.on('response', (response) => {
+    if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) status = response.status();
+  });
+  return () => {
+    if (crashed || page.isClosed()) return 'The browser page crashed or closed.';
+    if (page.url().startsWith('chrome-error:')) return 'The app stopped answering.';
+    return status >= 500 ? `The app answered ${status}.` : null;
+  };
+}
+
+const spoken = (step: Step): string => step.source.replace(/^(when|then|and)\s+/i, '').replace(/^./, (first) => first.toUpperCase());
+
+function explain(step: Step, error: unknown): string {
+  const reason = firstLine(error);
+  return /^(Expected|Nothing on)/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
+}
+
+async function playSteps(page: Page, criterion: Criterion, origin: string): Promise<Outcome> {
+  const trouble = watch(page);
+  for (const step of criterion.steps) {
+    await say(page, spoken(step), 'step');
+    try {
+      await runStep(page, step, origin);
+    } catch (error) {
+      const lost = error instanceof CouldNotRun ? error.message : trouble();
+      return lost === null ? { held: false, error: explain(step, error) } : { held: null, error: lost };
+    }
+    await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
+  }
+  const lost = trouble();
+  return lost === null ? { held: true, error: null } : { held: null, error: lost };
+}
+
+async function perform(page: Page, criterion: Criterion, origin: string): Promise<Outcome> {
+  const outcome = await playSteps(page, criterion, origin);
+  if (outcome.held) await say(page, `✓ ${criterion.title}`, 'holds');
+  else await say(page, `✗ ${outcome.error ?? criterion.title}`, 'fails');
+  await page.waitForTimeout(END_PAUSE).catch(() => undefined);
+  return outcome;
+}
+
+async function film(browser: Browser, criterion: Criterion, scene: Scene, videoDir: string): Promise<Take> {
+  const viewport = viewportOf(criterion.options);
+  const context = await browser.newContext({
+    ...contextOptions(criterion.options),
+    ...(scene.storageState ? { storageState: scene.storageState } : {}),
+    recordVideo: { dir: videoDir, size: viewport },
+  });
+  const opened = Date.now();
+  const page = await context.newPage();
+  await open(page, scene.origin, criterion.path ?? '/');
+  const start = Math.max(0, (Date.now() - opened) / 1000 - LEAD_IN);
+  await page.waitForTimeout(STEP_PAUSE);
+  const outcome = await perform(page, criterion, scene.origin);
+  await context.close();
+  if (outcome.held === null) return { ...outcome, clip: null };
+  await makeClip({ video: (await page.video()?.path()) ?? '', start, width: viewport.width }, scene.clip);
+  return { ...outcome, clip: path.basename(scene.clip) };
+}
+
+async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => { reject(new CouldNotRun(`The page froze or the take ran over ${timeout / 1000} seconds.`)); }, timeout);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function recordTake(criterion: Criterion, scene: Scene): Promise<Take> {
+  if (criterion.error !== null) return notPlayed(criterion.error);
+  const videoDir = await fs.mkdtemp(path.join(path.dirname(scene.clip), '.video-'));
+  try {
+    return await withBrowser((browser) => within(film(browser, criterion, scene, videoDir), scene.timeout ?? TAKE_TIMEOUT));
+  } catch (error) {
+    return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
+  } finally {
+    await fs.rm(videoDir, { recursive: true, force: true });
+  }
+}
