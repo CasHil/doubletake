@@ -1,0 +1,203 @@
+---
+name: doubletake
+description: Write the "## Criteria" section of a pull request, which Doubletake plays in a browser on the base branch and on the pull request. Use it before writing code for a change that somebody can see in a web app, when opening or editing a pull request in a repository that uses Doubletake, and when a criterion failed or came back unchecked.
+---
+
+# Writing criteria for Doubletake
+
+Doubletake plays each criterion on the base branch and on the pull request, films both
+takes, and shows them to a reviewer. A criterion passes only when it **fails on the base
+branch and holds on the pull request**.
+
+## Before you write code
+
+1. Read back what the person asked for. Write down what they would open and look at to see
+   that it is done, in the words they used.
+2. Turn that into one to three criteria. One criterion is one behaviour, in as few steps as
+   possible.
+3. For each one, check that it fails now: find the quoted text in the code or open the page.
+   If it is already there, choose text that is new.
+4. Put the criteria in the description of the pull request, then write the code. If the
+   request changes, change the criteria first.
+
+Don't write criteria from your diff. They then describe what you built, not what was asked.
+If you can't tell what the person would check, ask them.
+
+## Example
+
+The request was: "People don't notice that the copy button worked. And can the price list
+be in Dutch too? Someone sent me a screenshot from their phone and it was all English."
+
+```md
+## Criteria
+
+1. **The copy button confirms the copy**
+   Given /
+   - When click "Copy link"
+   - Then see "Copied"
+
+2. **The price list is in Dutch on a Dutch phone**
+   Given /pricing (phone, nl)
+   - Then see "Per maand"
+   - And not see "Per month"
+```
+
+## Format
+
+- The heading is exactly `## Criteria`.
+- Each criterion has a number, a title, one `Given` line and at least one step.
+- `Given` takes a path in the app that starts with one `/`, never a full URL.
+- Options go in brackets after the path, separated by commas: `phone`, `dark`, `kept`, and
+  a language such as `nl` or `pt-BR`. The default is a desktop screen in light mode.
+- A step starts with `-`. `When`, `Then` and `And` in front of it are optional.
+- Text goes in double quotes.
+
+## Steps
+
+These are all the steps. Don't invent others.
+
+| Step | Does |
+| --- | --- |
+| `go to "/pricing"` | Opens another page. |
+| `click "Copy"` | Clicks the button, link, field or text that says it. |
+| `hover "Copy"` | Moves the mouse onto it. |
+| `type "hello" into "Search"` | Types into the field with that label. |
+| `press "Enter"` | Presses a key. |
+| `scroll to "Contact"` | Scrolls it into view. |
+| `see "Copied"` | Holds when the text is on the page. |
+| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `not see "Copied"` | Holds when the text isn't on the page. |
+| `wait 1s` | Waits, for at most 5 seconds. |
+
+`see` waits a few seconds for the text by itself, so `wait` is rarely needed. It ignores
+capitals and matches part of a longer text: `see "Copied"` also holds on "Not copied".
+
+## When to use `kept`
+
+Add `kept` when the change could break something that already works, and the person would
+want to see that it still does. Doubletake then skips the base branch. Don't use it to
+rescue a criterion that already holds: that criterion doesn't show your change.
+
+```md
+## Criteria
+
+1. **Searching shows only the teas that match**
+   Given /
+   - When type "green" into "Search teas"
+   - And press "Enter"
+   - Then not see "Assam"
+
+2. **The full list still shows without a search**
+   Given / (kept)
+   - Then see "Assam"
+```
+
+## When to use `None:`
+
+Use it only when nothing a visitor sees or does changes, such as a CI setting or a
+refactoring. Say why in one line. A refactoring that could break a page deserves a `kept`
+criterion instead.
+
+```md
+## Criteria
+
+None: this only changes how the tests run.
+```
+
+## Mistakes and fixes
+
+### It already holds on the base branch
+
+The page already says "Most are ready in 3 minutes", so this proves nothing:
+
+```md
+## Criteria
+
+1. **Dragon Well shows its brewing time**
+   Given /
+   - Then see "3 minutes"
+```
+
+Quote enough to match only what is new:
+
+```md
+## Criteria
+
+1. **Dragon Well shows its brewing time**
+   Given /
+   - Then see "Brew for 3 minutes"
+```
+
+### It has a step that doesn't exist, or text without quotes
+
+```md wrong
+## Criteria
+
+1. **The menu opens on a phone**
+   Given / (phone)
+   - When tap the menu
+   - Then the menu is visible
+```
+
+Use a step from the list, and look for something the open menu shows:
+
+```md
+## Criteria
+
+1. **The menu opens on a phone**
+   Given / (phone)
+   - When click "Menu"
+   - Then see "Opening hours"
+```
+
+### It opens a full URL
+
+```md wrong
+## Criteria
+
+1. **The price list has a yearly plan**
+   Given https://example.com/pricing
+   - Then see "Per year"
+```
+
+```md
+## Criteria
+
+1. **The price list has a yearly plan**
+   Given /pricing
+   - Then see "Per year"
+```
+
+### It can't see the change
+
+Steps find text and pictures. They can't see a colour, a size or a position. Open the page
+where the change shows and check a text that proves you are in the right state, for example
+in dark mode with the menu open. If that text is on the base branch too, the criterion needs
+`kept`. Say in the title what the reviewer should look at.
+
+```md
+## Criteria
+
+1. **The menu is readable in dark mode: look at the contrast of the links**
+   Given / (dark, phone, kept)
+   - When click "Menu"
+   - Then see "Opening hours"
+```
+
+### It only says what is gone
+
+`not see` also holds on a page that is broken or empty. Put a `see` before it, for text that
+has to be there.
+
+### There are four or more
+
+That is usually two changes, so split the pull request. If it really is one change, put
+`<!-- doubletake: allow-more -->` in the description.
+
+## After the run
+
+- **Fail, "Already holds on the base branch":** quote what is new.
+- **Fail on the pull request:** the clip shows the step where it stopped. Fix the code, or
+  fix the criterion if it doesn't match what was asked. Never weaken it to make it pass.
+- **Unchecked:** a take couldn't run, for example because the app didn't start. It is not a
+  pass. Fix the cause and run it again.
