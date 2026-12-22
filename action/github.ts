@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MARKER } from './comment.ts';
 
 const PER_PAGE = 100;
+const TIMEOUT_MS = 10_000;
 const NOT_OURS = [403, 404];
 
 const pull = z.object({ body: z.string().nullable() });
@@ -17,6 +18,7 @@ export interface PullRequest {
 const call = ({ api, token, repo }: PullRequest, method: string, path: string, body?: string): Promise<Response> =>
   fetch(`${api}/repos/${repo}/${path}`, {
     method,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,

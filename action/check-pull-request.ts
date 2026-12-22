@@ -7,6 +7,7 @@ import { readCheckSettings, readPullRequest } from './settings.ts';
 await runCommand(async () => {
   const { number: pr, sha } = readPullRequest();
   const { GITHUB_API_URL: api, GITHUB_REPOSITORY: repo, DOUBLETAKE_TOKEN: token, DOUBLETAKE_DESCRIPTION: file } = readCheckSettings();
+  fs.rmSync(file, { force: true });
   try {
     fs.writeFileSync(file, await readDescription({ api, token, repo, pr }));
   } catch (error) {
