@@ -19,9 +19,14 @@ function criterion(given: string, ...steps: string[]): Criterion {
   return parsed;
 }
 
-function probe(file: string): { width: number; seconds: number } {
-  const [width, seconds] = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width:format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).split('\n');
-  return { width: Number(width), seconds: Number(seconds) };
+function probe(file: string): { width: number; height: number; seconds: number } {
+  const [size = '', seconds] = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height:format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).split('\n');
+  const [width, height] = size.split(',').map(Number);
+  return { width: width ?? 0, height: height ?? 0, seconds: Number(seconds) };
+}
+
+function lastColour(file: string, fromBottom: number): number[] {
+  return [...execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-0.2', '-i', file, '-vf', `crop=1:1:4:ih-${fromBottom}`, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'])];
 }
 
 await test('films a take that holds, and one that does not', async () => {
@@ -39,6 +44,14 @@ await test('films a take that holds, and one that does not', async () => {
     assert.ok(seconds > 2 && seconds < 20, `${name} lasts ${seconds} seconds`);
   }
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.gif', 'holds.gif']);
+});
+
+await test('captions sit in a bar below the page, and the last one has the colour of the outcome', () => {
+  const [red = 0, green = 0] = lastColour(clipAt('holds.gif'), 4);
+  assert.ok(green > red + 40, `holds ends on rgb ${red}, ${green}`);
+  const [failRed = 0, failGreen = 0] = lastColour(clipAt('fails.gif'), 4);
+  assert.ok(failRed > failGreen + 40, `fails ends on rgb ${failRed}, ${failGreen}`);
+  assert.equal(probe(clipAt('holds.gif')).height, Math.round((720 * (800 + 96)) / 1280));
 });
 
 await test('a step that finds nothing to click does not hold', () =>

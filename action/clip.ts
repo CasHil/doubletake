@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import type { CaptionBar } from './captions.ts';
 import { CouldNotRun, messageOf } from './errors.ts';
 
 const FPS = 12;
@@ -10,12 +11,24 @@ export interface Footage {
   video: string;
   start: number;
   width: number;
+  bar: CaptionBar;
 }
 
-export async function makeClip({ video, start, width }: Footage, file: string): Promise<void> {
-  const filter = `fps=${FPS},scale=${Math.min(width, MAX_WIDTH)}:-1:flags=lanczos,${PALETTE}`;
+function filterFor(width: number, { height, captions }: CaptionBar): string {
+  const captioned = captions.map(
+    ({ from, to }, i) => `[v${i}][${i + 1}:v]overlay=0:H-h:enable='gte(t,${from.toFixed(2)})*lt(t,${to.toFixed(2)})'[v${i + 1}]`,
+  );
+  return [
+    `[0:v]pad=iw:ih+${height}:0:0:0x111827[v0]`,
+    ...captioned,
+    `[v${captions.length}]fps=${FPS},scale=${Math.min(width, MAX_WIDTH)}:-1:flags=lanczos,${PALETTE}`,
+  ].join(';');
+}
+
+export async function makeClip({ video, start, width, bar }: Footage, file: string): Promise<void> {
+  const pictures = bar.captions.flatMap(({ picture }) => ['-i', picture]);
   try {
-    await promisify(execFile)('ffmpeg', ['-loglevel', 'error', '-y', '-ss', start.toFixed(2), '-i', video, '-vf', filter, file]);
+    await promisify(execFile)('ffmpeg', ['-loglevel', 'error', '-y', '-ss', start.toFixed(2), '-i', video, ...pictures, '-filter_complex', filterFor(width, bar), file]);
   } catch (error) {
     console.error(messageOf(error));
     throw new CouldNotRun("Couldn't make the clip. The log says why.", { cause: error });
