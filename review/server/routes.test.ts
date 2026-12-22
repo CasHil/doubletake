@@ -22,9 +22,9 @@ async function ask(app: App, path: string, body?: unknown): Promise<Response> {
 
 const fresh = (settings: object = {}): App => appOn(fakeGitHub({ prs: [{ ...pr }] }), settings);
 
-await test('the list names the PRs, the build and where reasons go; each card is its own request', async () => {
+await test('the list names the PRs and the build; each card is its own request', async () => {
   const listed = listing.parse(await (await ask(fresh(), '/api/prs')).json());
-  assert.deepEqual(listed, { build: BUILD, sendBack: 'comment', prs: [{ repo: 'acme/site', number: 7 }] });
+  assert.deepEqual(listed, { build: BUILD, prs: [{ repo: 'acme/site', number: 7 }] });
   assert.equal(card.parse(await (await ask(fresh(), '/api/prs/7?repo=acme%2Fsite')).json()).state, 'ready');
   assert.equal((await ask(fresh(), '/api/prs/7?repo=other%2Fsite')).status, 404);
   assert.equal((await ask(fresh(), '/api/prs/7')).status, 404);

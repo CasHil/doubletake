@@ -56,6 +56,7 @@ export const card = z.object({
   proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
+  sendBack: z.enum(['comment', 'dispatch']),
 });
 
 export type Card = z.infer<typeof card>;
@@ -79,6 +80,6 @@ export function heldBack({ sentBack, state: now, why, onto, proof }: Card): stri
 
 const target = z.object({ repo: z.string(), number: z.number() });
 
-export const listing = z.object({ build: z.string(), sendBack: z.enum(['comment', 'dispatch']), prs: z.array(target) });
+export const listing = z.object({ build: z.string(), prs: z.array(target) });
 
 export type Listing = z.infer<typeof listing>;

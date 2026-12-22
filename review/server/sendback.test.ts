@@ -25,6 +25,15 @@ await test('with a dispatch, the reason only goes to the named repo', async () =
   }]);
 });
 
+await test('the reason and name of a private pull request never go to another repo', async () => {
+  const [hidden, settings] = [fakePr({ number: 7, hidden: true }), (repo: string) => ({ sendBack: { via: 'dispatch', repo } })];
+  const fake = fakeGitHub({ prs: [hidden] });
+  await sendBack(appOn(fake, settings('acme/automation')), target, 'Wrong colour.');
+  await sendBack(appOn(fake, settings('acme/site')), target, 'Wrong colour.');
+  assert.deepEqual(fake.writes.map(({ call }) => call), ['POST /repos/acme/site/issues/7/comments', 'POST /repos/acme/site/dispatches']);
+  assert.equal((await cardFor(appOn(fake, settings('acme/automation')), target))?.sendBack, 'comment');
+});
+
 await test('an empty reason, a closed PR or a repo that is not shown sends nothing', async () => {
   const fake = fakeGitHub({ prs: [fakePr({ number: 7, state: 'closed' })] });
   const app = appOn(fake);

@@ -16,6 +16,7 @@ export interface FakePr {
   results: object | null;
   state: 'open' | 'closed';
   fork: boolean;
+  hidden: boolean;
   files: { filename: string; status: string; previous_filename?: string; patch?: string; changes?: number; sha?: string }[] | null;
   behind: number | null;
   commits: { sha: string; parents: string[] }[];
@@ -61,6 +62,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     results: null,
     state: 'open',
     fork: false,
+    hidden: false,
     files: [{ filename: 'src/page.ts', status: 'modified' }],
     behind: 0,
     commits: [],
@@ -83,7 +85,7 @@ function pullJson(pr: FakePr): object {
     additions: 12, deletions: 4, changed_files: pr.files?.length ?? 1,
     html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
     head: { sha: pr.sha, ref: pr.head, repo: { full_name: pr.fork ? 'someone/fork' : pr.repo } },
-    base: { ref: pr.base, repo: { full_name: pr.repo, default_branch: DEFAULT_BRANCH } },
+    base: { ref: pr.base, repo: { full_name: pr.repo, default_branch: DEFAULT_BRANCH, private: pr.hidden } },
   };
 }
 

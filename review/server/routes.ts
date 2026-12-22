@@ -23,7 +23,7 @@ const told = (outcome: Outcome): Response => Response.json(outcome, { status: ou
 const bodyOf = (request: Request): Promise<unknown> => request.json().catch(() => null);
 
 async function list(app: App, build: string): Promise<Response> {
-  const answer: Listing = { build, sendBack: app.settings.sendBack.via, prs: await openPrs(app) };
+  const answer: Listing = { build, prs: await openPrs(app) };
   return Response.json(answer);
 }
 
