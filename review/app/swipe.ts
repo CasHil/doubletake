@@ -32,7 +32,7 @@ export function swipeable(node: HTMLElement, swipes: Swipes): void {
   let start: { x: number; y: number } | null = null;
   let dragging = false;
   node.addEventListener('pointerdown', (event) => {
-    if (event.isPrimary && event.button === 0) start = { x: event.clientX, y: event.clientY };
+    if (event.isPrimary && event.pointerType !== 'mouse') start = { x: event.clientX, y: event.clientY };
     dragging = false;
   });
   node.addEventListener('pointermove', (event) => {

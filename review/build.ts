@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 
 const HERE = import.meta.dirname;
 const APP = join(HERE, 'app');
-const TARGET = ['es2024', 'safari17.4', 'chrome121', 'firefox122'];
+const TARGET = ['es2024', 'safari17.5', 'chrome123', 'firefox122'];
 const SCRIPTS = [
   { entry: 'main.ts', format: 'esm' },
   { entry: 'boot.ts', format: 'iife' },

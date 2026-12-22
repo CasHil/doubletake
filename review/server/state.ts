@@ -45,6 +45,7 @@ export function standing({ mergeState, checks, proof, mergeWithoutProof }: Evide
   if (checks === 'failed') return blocked('A check failed');
   if (proven.state === 'waiting') return proven;
   if (checks === 'running') return waiting('Checks are running');
+  if (checks === 'passed' && mergeState === 'blocked') return waiting('Checks are green, but a branch rule or a review on GitHub still blocks it');
   const merging = BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
   return merging.state === 'ready' ? proven : merging;
 }

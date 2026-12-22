@@ -5,7 +5,7 @@ import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from '../server/feed.ts';
 import { handle } from '../server/routes.ts';
-import { arrange, loadCards, type Fetch } from './cards.ts';
+import { arrange, countsOf, loadCards, type Fetch } from './cards.ts';
 import { decider, UNDO_MS, type Decision, type Outcome } from './decide.ts';
 
 function serverFor(prs: FakePr[]): Fetch {
@@ -32,6 +32,13 @@ await test('a stack stays together, bottom first, each card marked with its plac
 
 await test('an approved PR leaves the feed until something blocks it', () => {
   assert.deepEqual(numbers([cardOf(1, { approved: true }), cardOf(2, { approved: true, state: 'waiting' }), cardOf(3, { approved: true, state: 'blocked' })]), [3]);
+});
+
+await test('the counts name each verdict once, and nothing without criteria', () => {
+  const criterion = { n: 1, title: 'x', options: [], phone: false, reason: null, before: null, after: null };
+  const criteria = (['fail', 'pass', 'unchecked', 'pass'] as const).map((verdict) => ({ ...criterion, verdict }));
+  assert.equal(countsOf(cardOf(1, { proof: { ...base.proof, criteria } })), '2 proven, 1 failed, 1 unchecked');
+  assert.equal(countsOf(cardOf(1, { proof: { ...base.proof, criteria: [] } })), '');
 });
 
 await test('the app loads every card, reports progress, and counts the ones that did not load', async () => {

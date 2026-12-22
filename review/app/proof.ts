@@ -1,84 +1,54 @@
 import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
-import { button, buzz, el, icon } from './dom.ts';
+import { countsOf } from './cards.ts';
+import { button, el, icon, type IconName } from './dom.ts';
 import { takesNode } from './takes.ts';
 
-const WORD: Record<Verdict, string> = { pass: 'Pass', fail: 'Fail', unchecked: 'Unchecked' };
-const WITHOUT: Record<Exclude<Card['proof']['kind'], 'results'>, [string, string]> = {
-  none: ['No proof', "This repo doesn't record before and after clips."],
-  pending: ['No proof yet', 'The clips show up here once they are recorded.'],
-  broken: ["The proof can't be read", ''],
-};
+const ACTION = 'https://github.com/CasHil/doubletake';
+const WORD: Record<Verdict, string> = { pass: 'Proven', fail: 'Failed', unchecked: 'Unchecked' };
 
-interface Slide {
-  name: string;
-  verdict: Verdict | null;
-  node: () => HTMLElement;
-}
+export type SendBack = (about: string) => void;
 
-export interface ProofView {
-  node: HTMLElement;
-  current: () => string;
-}
+const blank = (name: IconName, title: string, children: (Node | string)[]): HTMLElement =>
+  el('div', { className: 'blank' }, [icon(name), el('h3', { textContent: title }), el('p', {}, children)]);
 
-const badge = (verdict: Verdict): HTMLElement => el('span', { className: `badge ${verdict}` }, [icon(verdict), WORD[verdict]]);
+const flash = (verdict: Verdict, text: string): HTMLElement => el('p', { className: `flash ${verdict}` }, [icon(verdict), el('span', { textContent: text })]);
 
-const textPanel = (title: string, lines: string[], className = ''): HTMLElement =>
-  el('div', { className: `panel ${className}` }, [el('h2', { textContent: title }), ...lines.filter(Boolean).map((line) => el('p', { textContent: line }))]);
-
-function criterionNode(criterion: CriterionCard): HTMLElement {
+function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack): HTMLElement {
   const { title, options, verdict, reason } = criterion;
-  return el('div', { className: 'criterion' }, [
-    el('div', { className: 'claim' }, [badge(verdict), el('h2', { textContent: title }), options.length > 0 ? el('span', { className: 'options', textContent: options.join(', ') }) : null]),
-    reason ? el('p', { className: `reason ${verdict}`, textContent: reason }) : null,
-    takesNode(criterion),
+  const comment = button('comment', [icon('comment')], () => sendBack(title));
+  comment.ariaLabel = `Send back about: ${title}`;
+  comment.title = 'Send back about this';
+  return el('article', { className: 'criterion' }, [
+    el('header', {}, [
+      el('span', { className: `verdict ${verdict}`, role: 'img', ariaLabel: WORD[verdict], title: WORD[verdict] }, [icon(verdict)]),
+      el('h3', { textContent: title }),
+      ...options.map((option) => el('span', { className: 'label', textContent: option })),
+      comment,
+    ]),
+    reason ? flash(verdict, reason) : null,
+    takesNode(criterion, card),
   ]);
 }
 
-function slidesOf({ proof }: Card): Slide[] {
-  const { kind, problems, note, criteria } = proof;
-  if (kind !== 'results') {
-    const [title, text] = WITHOUT[kind];
-    return [{ name: title, verdict: null, node: () => textPanel(title, [note ?? text], 'bare') }];
+function insideOf(card: Card, sendBack: SendBack): HTMLElement[] {
+  const { kind, note, problems, criteria } = card.proof;
+  if (kind === 'pending') return [blank('clip', 'No proof yet', ['The clips show up here once they are recorded.'])];
+  if (kind === 'broken') return [flash('fail', note ?? "The proof can't be read.")];
+  if (kind === 'none') {
+    const link = el('a', { href: ACTION, target: '_blank', rel: 'noopener noreferrer', textContent: 'Add the Doubletake action' });
+    return [blank('clip', 'No proof recorded', [link, ' to this repository to see every change before and after.'])];
   }
-  const slides: Slide[] = criteria.map((criterion) => ({ name: criterion.title, verdict: criterion.verdict, node: () => criterionNode(criterion) }));
-  if (note) slides.unshift({ name: 'No visible change', verdict: 'pass', node: () => textPanel('No visible change', [note]) });
-  if (problems.length > 0 || slides.length === 0) {
-    const lines = problems.length > 0 ? problems : ['The pull request lists no criteria.'];
-    slides.unshift({ name: 'Problem with the proof', verdict: 'fail', node: () => textPanel('Problem with the proof', lines, 'fail') });
-  }
-  return slides;
+  const missing = criteria.length === 0 && !note && problems.length === 0 ? ['The pull request lists no criteria.'] : [];
+  return [
+    ...[...problems, ...missing].map((problem) => flash('fail', problem)),
+    ...(note ? [blank('pass', 'No visible change', [note])] : []),
+    ...criteria.map((criterion) => criterionNode(card, criterion, sendBack)),
+  ];
 }
 
-function stepButton(kind: 'previous' | 'next', onClick: () => void): HTMLButtonElement {
-  const node = button('step', [icon(kind)], onClick);
-  node.ariaLabel = kind === 'previous' ? 'Previous criterion' : 'Next criterion';
-  return node;
-}
-
-export function proofView(card: Card): ProofView {
-  const slides = slidesOf(card);
-  const built = new Map<number, HTMLElement>();
-  const stage = el('div', { className: 'stage' });
-  const counter = el('p', { className: 'counter', role: 'status' });
-  const marks = slides.map(({ verdict }) => el('i', { className: verdict ?? 'none' }));
-  let at = Math.max(0, slides.findIndex(({ verdict }) => verdict !== 'pass'));
-  const show = (to: number): void => {
-    at = (to + slides.length) % slides.length;
-    const slide = slides[at];
-    if (!slide) return;
-    const node = built.get(at) ?? slide.node();
-    built.set(at, node);
-    stage.replaceChildren(node);
-    counter.textContent = `${at + 1} of ${slides.length}`;
-    marks.forEach((mark, i) => mark.classList.toggle('on', i === at));
-  };
-  const step = (by: number): void => {
-    show(at + by);
-    buzz(4);
-  };
-  show(at);
-  const steps = slides.length > 1
-    ? el('div', { className: 'steps' }, [el('span', { className: 'marks', ariaHidden: 'true' }, marks), counter, stepButton('previous', () => step(-1)), stepButton('next', () => step(1))])
-    : null;
-  return { node: el('section', { className: 'proof', ariaLabel: 'Proof' }, [steps, stage]), current: () => slides[at]?.name ?? '' };
+export function proofNode(card: Card, sendBack: SendBack): HTMLElement {
+  const { criteria } = card.proof;
+  const squares = el('span', { className: 'squares', ariaHidden: 'true' }, criteria.map(({ verdict }) => el('i', { className: verdict })));
+  const bar = criteria.length > 0 ? el('header', { className: 'bar' }, [el('h2', { textContent: 'Proof' }), el('span', { textContent: countsOf(card) }), squares]) : null;
+  return el('section', { className: 'proof', ariaLabel: 'Proof' }, [bar, ...insideOf(card, sendBack)]);
 }

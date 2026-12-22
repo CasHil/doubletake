@@ -1,7 +1,8 @@
-import { card as cardSchema, listing, type Card, type Listing } from '../shared/card.ts';
+import { card as cardSchema, listing, type Card, type Listing, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
+const COUNTED: Record<Verdict, string> = { pass: 'proven', fail: 'failed', unchecked: 'unchecked' };
 const RANK = ['ready', 'waiting', 'blocked'];
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -22,6 +23,14 @@ type Progress = (done: number, total: number) => void;
 export const keyOf = ({ repo, number }: PrRef): string => `${repo}#${number}`;
 
 export const shortName = ({ repo, number }: PrRef): string => `${repo.split('/')[1]} #${number}`;
+
+export function countsOf({ proof }: Card): string {
+  const verdicts = proof.criteria.map(({ verdict }) => verdict);
+  return (['pass', 'fail', 'unchecked'] as const).flatMap((verdict) => {
+    const count = verdicts.filter((one) => one === verdict).length;
+    return count > 0 ? [`${count} ${COUNTED[verdict]}`] : [];
+  }).join(', ');
+}
 
 const get = (fetcher: Fetch, url: string): Promise<Response | null> =>
   fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'manual' }).catch(() => null);

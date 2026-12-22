@@ -1,22 +1,17 @@
 import { shortName, type FeedCard } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
-import { proofView } from './proof.ts';
+import { proofNode } from './proof.ts';
 import { swipeable } from './swipe.ts';
 
-const STATE_ICON: Record<FeedCard['state'], IconName> = { ready: 'pass', waiting: 'waiting', blocked: 'fail' };
+const WORD: Record<FeedCard['state'], string> = { ready: 'Ready', waiting: 'Waiting', blocked: 'Blocked' };
+const WHY_ICON: Record<FeedCard['state'], IconName> = { ready: 'pass', waiting: 'waiting', blocked: 'fail' };
 
 export interface CardActions {
   merge: (node: HTMLElement, card: FeedCard) => void;
-  sendBack: (node: HTMLElement, card: FeedCard, about: string) => void;
+  sendBack: (node: HTMLElement, card: FeedCard, about: string | null) => void;
 }
 
 export const verbOf = ({ onto }: FeedCard): string => (onto ? 'Approve' : 'Merge');
-
-function placeOf({ stack, onto, into }: FeedCard): string | null {
-  if (stack) return `${stack.at} of ${stack.of} in a stack${onto ? `, on ${onto}` : ''}`;
-  if (onto) return `Stacked on ${onto}`;
-  return into ? `Merges into ${into}` : null;
-}
 
 function link(href: string, className: string, children: (Node | string)[]): HTMLAnchorElement {
   return el('a', { href, className, target: '_blank', rel: 'noopener noreferrer' }, children);
@@ -29,36 +24,43 @@ function summaryNode(text: string): HTMLElement | null {
   return node;
 }
 
-function topRow(card: FeedCard, position: string): HTMLElement {
-  const preview = card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null;
-  return el('header', { className: 'top' }, [link(card.url, 'repo', [shortName(card)]), el('span', { className: 'position', textContent: position }), preview]);
+function metaRow(card: FeedCard, position: string): HTMLElement {
+  return el('div', { className: 'meta' }, [
+    el('span', { className: `state ${card.state}` }, [icon('pull'), card.sentBack ? 'Sent back' : WORD[card.state]]),
+    el('span', { className: 'branches' }, [el('code', { textContent: card.base }), icon('into'), el('code', { textContent: card.head })]),
+    card.stack ? el('span', { className: 'label' }, [icon('stack'), `${card.stack.at} of ${card.stack.of} in stack`]) : null,
+    card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null,
+    el('span', { className: 'position', textContent: position }),
+  ]);
 }
 
-function headingNode(card: FeedCard): HTMLElement {
-  const place = placeOf(card);
-  return el('div', { className: 'heading' }, [
-    el('p', { className: `standing ${card.state}` }, [icon(STATE_ICON[card.state]), card.sentBack ? `Sent back. ${card.why}` : card.why]),
-    el('h1', { textContent: card.title }),
-    place ? el('p', { className: 'place', textContent: place }) : null,
+function headingNode(card: FeedCard, position: string): HTMLElement {
+  return el('header', { className: 'heading' }, [
+    link(card.url, 'repo', [card.repo]),
+    el('h1', {}, [card.title, ' ', el('span', { className: 'number', textContent: `#${card.number}` })]),
+    metaRow(card, position),
     summaryNode(card.summary),
     card.notice ? el('p', { className: 'notice', textContent: card.notice }) : null,
   ]);
 }
 
 export function cardNode(card: FeedCard, position: string, actions: CardActions): HTMLElement {
-  const proof = proofView(card);
   const ready = card.state === 'ready';
-  const label = ready ? verbOf(card) : `Can't ${verbOf(card).toLowerCase()}${card.state === 'waiting' ? ' yet' : ''}`;
+  const verb = verbOf(card);
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
   const merge = (): void => actions.merge(node, card);
-  const sendBack = (): void => actions.sendBack(node, card, proof.current());
-  const mergeButton = button('action primary', [ready ? icon('pass') : null, label], merge);
+  const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
+  const mergeButton = button('action primary', [icon('merge'), verb], merge);
   mergeButton.disabled = !ready;
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [topRow(card, position), headingNode(card), proof.node]),
-    el('div', { className: 'actions' }, [button('action', [icon('back'), 'Send back'], sendBack), mergeButton]),
+    el('div', { className: 'sheet' }, [headingNode(card, position), proofNode(card, sendBack)]),
+    el('footer', { className: 'merge-box' }, [
+      el('p', { className: `why ${card.state}` }, [icon(WHY_ICON[card.state]), el('span', { textContent: card.why })]),
+      button('action', [icon('back'), 'Send back'], () => sendBack(null)),
+      mergeButton,
+    ]),
   );
-  swipeable(node, { right: { label, run: ready ? merge : null }, left: { label: 'Send back', run: sendBack } });
+  swipeable(node, { right: { label: ready ? verb : `Can't ${verb.toLowerCase()} yet`, run: ready ? merge : null }, left: { label: 'Send back', run: () => sendBack(null) } });
   return node;
 }
