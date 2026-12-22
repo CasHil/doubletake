@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { build, pages } from './site.ts';
+
+const out = mkdtempSync(join(tmpdir(), 'doubletake-docs-'));
+build(out);
+const built = new Map(
+  readdirSync(out, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.includes('.'))
+    .map((path) => [path, readFileSync(join(out, path), 'utf8')]),
+);
+rmSync(out, { recursive: true });
+const html = (file: string): string => built.get(file) ?? '';
+const files = pages.map((page) => `${page.slug}.html`);
+
+function isBroken(file: string, target: string): boolean {
+  const [path = '', id] = target.split('#');
+  const goal = path === '' ? file : path;
+  if (!built.has(goal)) return true;
+  return id !== undefined && !html(goal).includes(`id="${id}"`);
+}
+
+function brokenLinks(file: string): string[] {
+  const targets = [...html(file).matchAll(/ (?:href|src|srcset)="([^"]+)"/g)].map((match) => match[1] ?? '');
+  return targets.filter((target) => !target.startsWith('https://') && isBroken(file, target));
+}
+
+await test('every internal link and image goes somewhere', () => {
+  for (const file of files) assert.deepEqual(brokenLinks(file), [], file);
+  assert.equal(isBroken('index.html', 'missing.html'), true);
+  assert.equal(isBroken('index.html', '#missing'), true);
+});
+
+await test('every Markdown page is in the navigation', () => {
+  const written = readdirSync(new URL('pages', import.meta.url)).toSorted();
+  assert.deepEqual(written, pages.map((page) => `${page.slug}.md`).toSorted());
+});
+
+await test('every page has one main heading, and no heading id twice', () => {
+  for (const file of files) {
+    const ids = [...html(file).matchAll(/<h[1-6] id="([^"]+)"/g)].map((match) => match[1]);
+    assert.equal(html(file).match(/<h1/g)?.length, 1, file);
+    assert.equal(new Set(ids).size, ids.length, file);
+  }
+});

@@ -14,11 +14,13 @@
     "types": "tsc -p tsconfig.json",
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
+    "docs": "node docs/build.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "knip": "6.56.2",
+    "marked": "^18.4.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^5.9.3"
