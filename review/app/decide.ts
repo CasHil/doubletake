@@ -7,7 +7,7 @@ export const UNDO_MS = 4000;
 const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()) });
 export type Outcome = z.infer<typeof outcome>;
 
-type Body = { action: 'merge'; sha: string } | { action: 'sendback'; sha: string; reason: string };
+type Body = { action: 'merge'; sha: string; base: string } | { action: 'sendback'; sha: string; reason: string };
 type BringBack = () => void;
 
 export interface Decision {

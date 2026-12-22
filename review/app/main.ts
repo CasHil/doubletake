@@ -78,7 +78,7 @@ const decide = decider((url, init) => fetch(url, init), { say, report, reload: (
 const actions: CardActions = {
   merge: (node, card) => decide.afterUndo({
     pr: card,
-    body: { action: 'merge', sha: card.sha },
+    body: { action: 'merge', sha: card.sha, base: card.base },
     doing: `${verbOf(card) === 'Merge' ? 'Merging' : 'Approving'} ${shortName(card)}`,
     setAside: () => setAside(node, 'right'),
   }),

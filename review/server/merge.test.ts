@@ -9,7 +9,7 @@ import { sendBack } from './sendback.ts';
 import type { Commit } from './proof.ts';
 
 const pr = (number: number, extra: Partial<FakePr> = {}): FakePr => fakePr({ number, results: passing(), ...extra });
-const at = ({ repo, number, sha }: FakePr): Commit => ({ repo, number, sha });
+const at = ({ repo, number, sha, base }: FakePr): Commit & { base: string } => ({ repo, number, sha, base });
 
 function setup(prs: FakePr[], settings: object = {}) {
   const fake = fakeGitHub({ prs });
@@ -43,8 +43,8 @@ await test('the server refuses anything the card could not merge, and writes not
 
 await test('a commit pushed after the card was shown is never merged', async () => {
   const { app, writes } = setup([pr(7)]);
-  assert.deepEqual(await merge(app, { repo: 'acme/site', number: 7, sha: 'older' }), { ok: false, stale: true, message: '#7 got new commits since you saw it.' });
-  assert.equal((await merge(app, { repo: 'other/site', number: 7, sha: 'x' })).stale, true);
+  assert.deepEqual(await merge(app, { repo: 'acme/site', number: 7, sha: 'older', base: 'main' }), { ok: false, stale: true, message: '#7 got new commits since you saw it.' });
+  assert.equal((await merge(app, { repo: 'other/site', number: 7, sha: 'x', base: 'main' })).stale, true);
   assert.deepEqual(writes, []);
 });
 
@@ -131,6 +131,21 @@ await test('pointing an approved PR at another branch ends the approval when tha
   const { approved } = await approvedAt(pr(8).sha, 'low');
   assert.equal(await approved(edited(`@@ -1,2 +1,2 @@ top\n${LINE}`)), true);
   assert.equal(await approved(edited(`@@ -1,2 +1,3 @@ top\n${LINE}\n+from below`)), false);
+});
+
+await test('an approval does not move along when the PR below was rewritten after it', async () => {
+  const prs = stack({ behind: 1 });
+  const { app, calls } = setup(prs);
+  await approveAbove(app, prs.slice(0, 2));
+  assert.equal((await merge(app, at(pr(6)))).message, 'Merged #6.');
+  assert.ok(calls().includes('PATCH /pulls/7'));
+  assert.equal((await cardFor(app, pr(7)))?.approved, false);
+});
+
+await test('a PR that points at another branch than the card showed is not merged', async () => {
+  const { app, writes } = setup([pr(7)]);
+  assert.deepEqual(await merge(app, { ...at(pr(7)), base: 'low' }), { ok: false, stale: true, message: '#7 now merges into main, not low.' });
+  assert.deepEqual(writes, []);
 });
 
 await test('sending a PR back ends its approval', async () => {
