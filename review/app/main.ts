@@ -2,6 +2,7 @@ import { cardNode, verbOf, type CardActions } from './card-view.ts';
 import { loadCards, shortName, type FeedCard, type Loaded } from './cards.ts';
 import { decider, UNDO_MS, type Outcome } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
+import { showList } from './list.ts';
 import { notificationOffer } from './notify.ts';
 import { leave } from './swipe.ts';
 
@@ -71,12 +72,12 @@ const actions: CardActions = {
   })),
 };
 
-function askReason(card: FeedCard, about: string, send: (reason: string) => void): void {
-  find(dialog, '.about', HTMLElement).textContent = `${shortName(card)}, ${about}`;
+function askReason(card: FeedCard, about: string | null, send: (reason: string) => void): void {
+  find(dialog, '.about', HTMLElement).textContent = about ? `${shortName(card)}: ${about}` : `${shortName(card)}: ${card.title}`;
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'send') return;
-    send(`${about}: ${reasonBox.value}`);
+    send(about ? `${about}: ${reasonBox.value}` : reasonBox.value);
     reasonBox.value = '';
   }, { once: true });
   dialog.showModal();
@@ -91,7 +92,9 @@ function show(loaded: Extract<Loaded, { kind: 'cards' }>): void {
   find(dialog, '.where', HTMLElement).textContent = WHERE[loaded.sendBack];
   const cards = loaded.cards.filter((card) => !decide.isPending(card));
   const gap = loaded.missing > 0 ? [notice(`${loaded.missing} did not load`, 'GitHub took too long or answered with an error.', () => void load())] : [];
-  feed.replaceChildren(...cards.map((card, i) => cardNode(card, `${i + 1} of ${cards.length}`, actions)), ...gap);
+  const nodes = cards.map((card, i) => ({ card, node: cardNode(card, `${i + 1} of ${cards.length}`, actions) }));
+  feed.replaceChildren(...nodes.map(({ node }) => node), ...gap);
+  showList(feed, nodes);
   showEmpty();
 }
 
@@ -116,4 +119,4 @@ document.addEventListener('visibilitychange', () => {
 
 await load();
 const offer = await notificationOffer(report).catch(() => null);
-if (offer) document.body.prepend(offer);
+if (offer) feed.before(offer);

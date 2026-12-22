@@ -28,7 +28,7 @@ await test('the server refuses anything the card could not merge, and writes not
   const cases: [Partial<FakePr>, RegExp][] = [
     [{ results: passing([], { problems: ['x'] }) }, /The proof fails/],
     [{ results: null }, /No proof for this commit yet/],
-    [{ mergeStates: ['blocked'] }, /GitHub still needs/],
+    [{ mergeStates: ['blocked'] }, /a branch rule or a review on GitHub still blocks it/],
     [{ checks: 'failure' }, /A check failed/],
   ];
   for (const [extra, why] of cases) {

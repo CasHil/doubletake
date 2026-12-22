@@ -1,11 +1,12 @@
 # The review app
 
-The review app shows your open pull requests on your phone, one at a time, with the clips
-next to each other. You host it yourself on Cloudflare. It's optional: the same clips are
+The review app is a pull request page with proof where the code would be: each criterion is
+shown like a changed file, with the clip before the change next to the one after. It works
+on your phone and on a wide screen, which also lists every open pull request. You host it yourself on Cloudflare. It's optional: the same clips are
 in the comment on the pull request.
 
-> The app has automated tests and a demo with sample data. The setup below hasn't been run
-> against a real Cloudflare account yet.
+> A new hostname can show "Connection timed out" for the first few minutes after the first
+> deploy, while Cloudflare activates it.
 
 To look around first, clone the repository and run `pnpm install` and
 `pnpm run review:demo`.
@@ -14,7 +15,10 @@ To look around first, clone the repository and run `pnpm install` and
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
   only the commit you saw, and only when every criterion passes and GitHub allows it.
-- **Send back.** Swipe left and say what needs to change.
+- **Send back.** Swipe left or use the button, and say what needs to change. The comment
+  button on a criterion sends the pull request back about that criterion.
+- **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to
+  the previous one.
 - **Approve a stack.** When a pull request builds on another one, the button says Approve.
   It merges after the one below it.
 - **Get a notification** when a pull request is ready, if you turn that on.

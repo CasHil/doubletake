@@ -1,4 +1,4 @@
-import type { CriterionCard } from '../shared/card.ts';
+import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find } from './dom.ts';
 
 type Side = 'before' | 'after';
@@ -6,6 +6,7 @@ type Played = CriterionCard['before'];
 
 const VIDEO = /\.(webm|mp4)$/;
 const LABEL = { before: 'Before', after: 'After' };
+const SIGN = { before: '−', after: '+' };
 const zoom = find(document, '#zoom', HTMLDialogElement);
 const zoomView = find(zoom, '.zoom-view', HTMLElement);
 const flips = [...zoom.querySelectorAll('.flip button')].filter((node) => node instanceof HTMLButtonElement);
@@ -61,16 +62,21 @@ function frame(criterion: CriterionCard, side: Side, take: Played): HTMLElement 
   return tile;
 }
 
-function takeNode(criterion: CriterionCard, side: Side): HTMLElement {
+function takeNode(criterion: CriterionCard, side: Side, branch: string): HTMLElement {
   const take = criterion[side];
-  return el('figure', { className: `take${take?.clip ? '' : ' without-clip'}` }, [
-    el('figcaption', {}, [el('b', { textContent: LABEL[side] }), ` ${outcomeOf(take)}`]),
+  return el('figure', { className: `take ${side}` }, [
+    el('figcaption', {}, [
+      el('span', { className: 'sign', ariaHidden: 'true', textContent: SIGN[side] }),
+      el('b', { textContent: LABEL[side] }),
+      el('code', { textContent: branch }),
+      el('span', { className: 'outcome', textContent: outcomeOf(take) }),
+    ]),
     frame(criterion, side, take),
   ]);
 }
 
-export function takesNode(criterion: CriterionCard): HTMLElement {
+export function takesNode(criterion: CriterionCard, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
   const onlyAfter = criterion.before === null && criterion.options.includes('kept');
   const sides: Side[] = onlyAfter ? ['after'] : ['before', 'after'];
-  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}` }, sides.map((side) => takeNode(criterion, side)));
+  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));
 }
