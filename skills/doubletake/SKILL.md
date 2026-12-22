@@ -3,7 +3,7 @@ name: doubletake
 description: Write the "## Criteria" section of a pull request, which Doubletake plays in a browser on the base branch and on the pull request. Use it before writing code for a change that somebody can see in a web app, when opening or editing a pull request in a repository that uses Doubletake, and when a criterion failed or came back unchecked.
 ---
 
-# Writing criteria for Doubletake
+# Writing criteria
 
 Doubletake plays each criterion on the base branch and on the pull request, films both
 takes, and shows them to a reviewer. A criterion passes only when it **fails on the base

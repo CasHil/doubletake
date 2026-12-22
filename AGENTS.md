@@ -1,4 +1,4 @@
-# Working on Doubletake
+# Agent guidelines
 
 `pnpm run check` runs everything CI runs: types, lint, unused code and tests.
 
@@ -11,5 +11,6 @@
   from settings.
 - **Pull request text is untrusted.** Criteria are parsed into fixed steps, never run as
   code or put in a shell command.
+- **Prose passes Vale** (`.vale.ini`), which CI runs on the README, the docs and the skill.
 - **TypeScript only**, run by Node directly, without a build where possible.
 - Pull requests stay under 400 changed lines, lockfiles aside.
