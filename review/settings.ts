@@ -25,18 +25,26 @@ const settings = z.strictObject({
   clipsBranch: branch.default('doubletake-clips'),
   summaryWordLimit: z.number().int().positive().nullable().default(null),
   mergeMethod: z.enum(['merge', 'squash', 'rebase']).default('merge'),
+  proofChecks: z.record(repoName, z.array(z.string().min(1)).min(1)).default({}),
   mergeWithoutProof: z.boolean().default(false),
   deleteMergedBranch: z.boolean().default(true),
   sendBack: sendBack.default({ via: 'comment' }),
 });
 
 export type Settings = z.infer<typeof settings>;
+export type SendBack = Settings['sendBack'];
 
 const same = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
 
 export function shows({ show: wanted }: Pick<Settings, 'show'>, repo: string): boolean {
   if (!repoName.safeParse(repo).success) return false;
   return 'owner' in wanted ? same(repo.split('/')[0], wanted.owner) : wanted.repos.some((name) => same(name, repo));
+}
+
+export const proofChecksOf = ({ proofChecks }: Pick<Settings, 'proofChecks'>, repo: string): string[] => Object.entries(proofChecks).find(([name]) => same(name, repo))?.[1] ?? [];
+
+export function sendBackFor({ sendBack: by }: Pick<Settings, 'sendBack'>, repo: { full_name: string; private: boolean }): SendBack {
+  return by.via === 'dispatch' && repo.private && !same(by.repo, repo.full_name) ? { via: 'comment' } : by;
 }
 
 export function parseSettings(text: string): Settings {

@@ -1,14 +1,15 @@
 import { z } from 'zod';
 import { overall, type Results, type Take } from '../../format/results.ts';
-import { shows, type Settings } from '../settings.ts';
+import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
-import { checksOf, type Checks } from './checks.ts';
+import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
-import { clipsFolder, readProof, type Commit, type Proof } from './proof.ts';
+import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, type Pull } from './pull.ts';
 import { standing } from './state.ts';
+import { changedText } from './words.ts';
 
 const LONGEST_BODY = 10_000;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
@@ -72,10 +73,15 @@ function criterionCard(c: Results['criteria'][number], commit: Commit): Criterio
   return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
 }
 
+function noteOf(proof: Proof): string | null {
+  if (proof.kind === 'checks') return proof.names.join(', ');
+  return proof.kind === 'broken' ? proof.why : null;
+}
+
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [], pages: [] };
+  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [], text: proof.kind === 'text' ? proof.files : [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
+  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)), text: [] };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks };
@@ -84,12 +90,14 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [proof, checks, onto, changes] = await Promise.all([
+  const [recorded, checks, onto, changes] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
   ]);
+  const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
+  const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
   return { pr, proof, onto, change, checks, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
 }
@@ -124,5 +132,6 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     proof: proofCard(proof, { ...target, sha }),
     approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
     sentBack: sentBack === sha,
+    sendBack: sendBackFor(app.settings, pr.base.repo).via,
   };
 }

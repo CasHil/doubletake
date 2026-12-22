@@ -8,7 +8,7 @@ import type { Pull } from './pull.ts';
 const PER_PAGE = 100;
 const NAMED = 3;
 
-const fileList = z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional(), patch: z.string().optional(), sha: z.string().nullish().transform((sha) => sha ?? undefined) }));
+const fileList = z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional(), patch: z.string().optional(), changes: z.number().default(0), sha: z.string().nullish().transform((sha) => sha ?? undefined) }));
 export const comparison = z.object({ behind_by: z.number() });
 
 export type ChangedFile = z.infer<typeof fileList>[number];
@@ -59,6 +59,8 @@ export async function readChanges(github: GitHub, pr: Pull): Promise<Changes> {
 }
 
 function proofFacts(proof: Proof): Fact[] {
+  if (proof.kind === 'text') return [good('Only text changes', 'Every changed line is below')];
+  if (proof.kind === 'checks') return [good('Proven by its checks', proof.names.join(', '))];
   if (proof.kind !== 'results') return [unknown('Nothing shows what this changes')];
   const { criteria, none, pages } = proof.results;
   if (criteria.length === 0 && none === null) return [unknown('No criteria in the description')];
@@ -74,10 +76,10 @@ const CHECKS: Record<Checks, Fact> = {
   none: unknown('No checks found'),
 };
 
-function behindFact(behind: number | null, base: string): Fact {
+function behindFact(behind: number | null, base: string, proof: Proof): Fact {
   if (behind === null) return unknown(`Not compared with ${base}`);
   if (behind === 0) return good(`Up to date with ${base}`);
-  return care(`${base} has moved on`, `The clips don't include ${counted(behind, 'newer commit')}`);
+  return care(`${base} has moved on`, `${proof.kind === 'results' ? "The clips don't" : "It doesn't"} include ${counted(behind, 'newer commit')}`);
 }
 
 function pageFacts(proof: Proof): Fact[] {
@@ -124,7 +126,7 @@ export function factsOf({ pr, proof, checks, changes }: { pr: Pull; proof: Proof
     ...proofFacts(proof),
     ...pageFacts(proof),
     CHECKS[checks],
-    behindFact(changes.behind, pr.base.ref),
+    behindFact(changes.behind, pr.base.ref, proof),
     ...fileFacts(changes.files, pr.changed_files),
   ];
 }

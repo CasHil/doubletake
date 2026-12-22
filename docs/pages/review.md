@@ -19,10 +19,18 @@ reason:
 
 - a check failed or is still running, or there is a conflict
 - a criterion failed or couldn't be checked
-- the repository doesn't use Doubletake, so nothing shows what changes
+- nothing shows what it changes, for example because the repository doesn't use Doubletake
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
 - it builds on another open pull request, which has to merge first
 - you sent it back, and there is no new commit
+
+When a pull request changes only text (Markdown, reStructuredText or AsciiDoc) and has no
+clips, the changed lines are the proof. The app shows them all, before and after, with the
+changed words marked. This needs no workflow in the repository. It works for up to 1,000
+changed lines.
+
+For code without a screen, such as a library or a command-line tool, you can let named checks
+[count as proof](#settings). Without that, those pull requests stay in Not yet.
 
 You only get a notification for a pull request in For you.
 
@@ -119,7 +127,11 @@ Everything else is in `doubletake.json`:
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
 - `mergeMethod`: `merge`, `squash` or `rebase`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
-- `mergeWithoutProof`: whether you can merge in a repository that doesn't use Doubletake. By
+- `proofChecks`: checks that count as proof in a repository, for a pull request without clips.
+  For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
+  them. One of them has to pass, and nothing else may fail. Only name checks that would fail
+  when the behaviour changes by mistake.
+- `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
   default `null`, for no limit.
@@ -131,7 +143,8 @@ With `{ "via": "comment" }`, the reason becomes a comment on the pull request. I
 repository everyone can read it.
 
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
-with a `doubletake-send-back` event.
+with a `doubletake-send-back` event. A pull request in another, private repository gets a
+comment instead, so its name and your reason stay out of the logs of that workflow.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. A close variant of it has fixed a real
 pull request. This exact file is checked with a linter and its scripts were run on their own,

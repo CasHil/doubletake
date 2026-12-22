@@ -1,5 +1,5 @@
-import { cardNode, verbOf, type CardActions } from './card-view.ts';
-import { loadCards, shortName, type FeedCard, type Loaded } from './cards.ts';
+import { cardNode, placeCard, verbOf, type CardActions } from './card-view.ts';
+import { keyOf, loadCards, shortName, type FeedCard, type Part } from './cards.ts';
 import { decider, UNDO_MS, type Outcome } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
 import { showList } from './list.ts';
@@ -19,7 +19,13 @@ const views = find(document, '#views', HTMLElement);
 const tabOf = (name: View): HTMLElement => find(views, `[data-view="${name}"]`, HTMLElement);
 const WHERE = { comment: 'Posted as a comment on the pull request.', dispatch: "Sent to your automation. It isn't posted on the pull request." };
 
-let loadedNow: Extract<Loaded, { kind: 'cards' }> | null = null;
+interface Shown extends Part {
+  missing: number;
+}
+
+let shown: Shown | null = null;
+let loading: Promise<string | null> | null = null;
+let nodes = new Map<string, { made: string; node: HTMLElement }>();
 let view: View = 'now';
 let drawn = 0;
 let hideToast: ReturnType<typeof setTimeout> | undefined;
@@ -40,7 +46,10 @@ function report(result: Outcome): void {
 const notice = (title: string, text: string, next?: { label: string; run: () => void }): HTMLElement =>
   el('section', { className: 'message' }, [el('h1', { textContent: title }), el('p', { textContent: text }), next ? button('action', [next.label], next.run) : null]);
 
-const cardsIn = (name: View): FeedCard[] => (loadedNow?.cards ?? []).filter((card) => !decide.isDecided(card) && (card.held === null) === (name === 'now'));
+const cardsIn = (name: View): FeedCard[] => (shown?.cards ?? []).filter((card) => !decide.isDecided(card) && (card.held === null) === (name === 'now'));
+
+const loadingNotice = ({ left, total }: Part): HTMLElement =>
+  el('section', { className: 'message' }, [el('p', { className: 'loading', role: 'status', textContent: `Loaded ${total - left} of ${total} pull requests` })]);
 
 function emptyNotice(): HTMLElement {
   if (view === 'later') return notice('Nothing is waiting', 'Every open pull request is in For you.');
@@ -92,6 +101,7 @@ const actions: CardActions = {
 
 function askReason(card: FeedCard, about: string | null, send: (reason: string) => void): void {
   find(dialog, '.about', HTMLElement).textContent = about ? `${shortName(card)}: ${about}` : `${shortName(card)}: ${card.title}`;
+  find(dialog, '.where', HTMLElement).textContent = WHERE[card.sendBack];
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'send') return;
@@ -101,14 +111,8 @@ function askReason(card: FeedCard, about: string | null, send: (reason: string) 
   dialog.showModal();
 }
 
-function progress(done: number, total: number): void {
-  const loading = feed.querySelector('.loading');
-  if (loading) loading.textContent = `Loaded ${done} of ${total} pull requests`;
-}
-
-function show(loaded: Extract<Loaded, { kind: 'cards' }>): void {
-  find(dialog, '.where', HTMLElement).textContent = WHERE[loaded.sendBack];
-  loadedNow = loaded;
+function show(now: Shown): void {
+  shown = now;
   views.hidden = false;
   showView(view);
 }
@@ -117,29 +121,67 @@ function count(name: View, open: number): void {
   find(tabOf(name), '.counter', HTMLElement).textContent = String(open);
 }
 
+function nodeOf(card: FeedCard): HTMLElement {
+  const made = JSON.stringify({ ...card, stack: null });
+  const before = nodes.get(keyOf(card));
+  if (before?.made === made) return before.node;
+  const node = cardNode(card, actions);
+  nodes.set(keyOf(card), { made, node });
+  return node;
+}
+
+function seenSoFar(): Element[] {
+  const middle = feed.getBoundingClientRect().top + feed.clientHeight / 2;
+  return [...feed.querySelectorAll('.card')].filter((node) => node.getBoundingClientRect().top < middle);
+}
+
+function endOfFeed(): HTMLElement[] {
+  if (!shown) return [];
+  if (shown.left > 0) return [loadingNotice(shown)];
+  return shown.missing > 0 ? [notice(`${shown.missing} did not load`, 'GitHub took too long or answered with an error.', { label: 'Try again', run: () => void load() })] : [];
+}
+
+function fill(wanted: HTMLElement[]): void {
+  for (const node of feed.querySelectorAll(':scope > *')) if (!wanted.some((one) => one === node)) node.remove();
+  wanted.forEach((node, i) => { if (feed.children[i] !== node) feed.insertBefore(node, feed.children[i] ?? null); });
+}
+
 function showView(name: View): void {
+  const stay = name === view ? seenSoFar() : [];
   view = name;
   drawn += 1;
   for (const one of VIEWS) {
     tabOf(one).ariaPressed = String(one === name);
     count(one, cardsIn(one).length);
   }
-  const cards = cardsIn(name);
-  const missing = loadedNow?.missing ?? 0;
-  const gap = missing > 0 ? [notice(`${missing} did not load`, 'GitHub took too long or answered with an error.', { label: 'Try again', run: () => void load() })] : [];
-  const nodes = cards.map((card, i) => ({ card, node: cardNode(card, `${i + 1} of ${cards.length}`, actions) }));
-  feed.replaceChildren(...nodes.map(({ node }) => node), ...gap);
-  showList(feed, nodes, (open) => count(name, open));
+  const placeOf = (node: Element): number => (stay.includes(node) ? stay.indexOf(node) : stay.length);
+  const entries = cardsIn(name).map((card) => ({ card, node: nodeOf(card) })).toSorted((a, b) => placeOf(a.node) - placeOf(b.node));
+  entries.forEach(({ card, node }, i) => placeCard(node, card, `${i + 1} of ${entries.length}`));
+  fill([...entries.map(({ node }) => node), ...endOfFeed()]);
+  if (stay.length === 0) feed.scrollTop = 0;
+  showList(feed, entries, (open) => count(name, open));
   showEmpty();
 }
 
-async function load(): Promise<string | null> {
-  const loaded = await loadCards((url, init) => fetch(url, init), progress);
+function failed(why: string): void {
+  if (shown) report({ ok: false, message: `Couldn't refresh. ${why}` });
+  else feed.replaceChildren(notice("Couldn't load the pull requests", why, { label: 'Try again', run: () => void load() }));
+}
+
+async function loadNow(): Promise<string | null> {
+  const loaded = await loadCards((url, init) => fetch(url, init), { known: shown?.cards ?? [], onPart: (part) => show({ ...part, missing: 0 }) });
   if (loaded.kind === 'login') location.reload();
-  if (loaded.kind === 'failed') feed.replaceChildren(notice("Couldn't load the pull requests", loaded.why, { label: 'Try again', run: () => void load() }));
+  if (loaded.kind === 'failed') failed(loaded.why);
   if (loaded.kind !== 'cards') return null;
-  show(loaded);
+  show({ cards: loaded.cards, missing: loaded.missing, left: 0, total: loaded.cards.length });
+  const open = new Set(loaded.cards.map(keyOf));
+  nodes = new Map([...nodes].filter(([key]) => open.has(key)));
   return loaded.build;
+}
+
+function load(): Promise<string | null> {
+  loading ??= loadNow().finally(() => { loading = null; });
+  return loading;
 }
 
 async function resume(): Promise<void> {

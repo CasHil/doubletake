@@ -1,10 +1,14 @@
 import { results, type Results } from '../../format/results.ts';
+import type { TextFile } from '../shared/card.ts';
+import type { Checks } from './checks.ts';
 import type { GitHub, Target } from './github.ts';
 
 export type Proof =
   | { kind: 'results'; results: Results }
   | { kind: 'pending' }
   | { kind: 'none' }
+  | { kind: 'text'; files: TextFile[] }
+  | { kind: 'checks'; names: string[] }
   | { kind: 'broken'; why: string };
 
 export interface Commit extends Target {
@@ -32,4 +36,12 @@ export async function readProof(github: GitHub, { repo, number, sha }: Commit, b
   if (response.ok) return parsed(response, sha);
   if (response.status === 404) return missing(github, repo, branch);
   return broken(`The proof can't be read: GitHub answered ${response.status}.`);
+}
+
+export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {
+  const nothing = proof.kind === 'none' || (proof.kind === 'pending' && checks === 'passed');
+  if (!nothing) return proof;
+  if (files) return { kind: 'text', files };
+  const names = checks === 'passed' ? await passed() : [];
+  return names.length > 0 ? { kind: 'checks', names } : proof;
 }

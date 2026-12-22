@@ -2,6 +2,14 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>';
 
+const SONG = Buffer.alloc(44 + 8000 * 60, 128);
+SONG.write('RIFF');
+SONG.writeUInt32LE(SONG.length - 8, 4);
+SONG.write('WAVEfmt ', 8);
+[[16, 16, 4], [1, 20, 2], [1, 22, 2], [8000, 24, 4], [8000, 28, 4], [1, 32, 2], [8, 34, 2]].forEach(([value = 0, at = 0, size = 0]) => SONG.writeUIntLE(value, at, size));
+SONG.write('data', 36);
+SONG.writeUInt32LE(SONG.length - 44, 40);
+
 const layout = (body: string): string => `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fixture</title>
 <style>
@@ -33,6 +41,7 @@ const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => stri
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 };
@@ -41,6 +50,10 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
   const path = (request.url ?? '/').split('?')[0] ?? '/';
   if (path.endsWith('.svg')) {
     response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(PIXEL);
+    return;
+  }
+  if (path.endsWith('.wav')) {
+    response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG);
     return;
   }
   const page = PAGES[path]?.(changed, request) ?? null;
