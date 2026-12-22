@@ -115,9 +115,7 @@ runs:
 
     - name: Install the browser and ffmpeg
       shell: bash
-      run: |
-        "$GITHUB_ACTION_PATH/../node_modules/.bin/playwright" install --with-deps --only-shell chromium
-        command -v ffmpeg || sudo apt-get install -y ffmpeg
+      run: '"$GITHUB_ACTION_PATH/install-browser.sh"'
 
     - name: Record the takes
       shell: bash
