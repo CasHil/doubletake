@@ -1,5 +1,5 @@
 import { shortName, type FeedCard } from './cards.ts';
-import { button, el, icon, type IconName } from './dom.ts';
+import { button, el, find, icon, type IconName } from './dom.ts';
 import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { swipeable } from './swipe.ts';
@@ -31,28 +31,35 @@ function sizeNode({ url, size }: FeedCard): HTMLElement {
   return node;
 }
 
-function metaRow(card: FeedCard, position: string): HTMLElement {
+export function placeCard(node: HTMLElement, { stack }: FeedCard, position: string): void {
+  const label = find(node, '.meta .label', HTMLElement);
+  label.hidden = stack === null;
+  label.replaceChildren(...(stack ? [icon('stack'), `${stack.at} of ${stack.of} in stack`] : []));
+  find(node, '.position', HTMLElement).textContent = position;
+}
+
+function metaRow(card: FeedCard): HTMLElement {
   return el('div', { className: 'meta' }, [
     el('span', { className: `state ${card.state}` }, [icon('pull'), card.sentBack ? 'Sent back' : WORD[card.state]]),
     el('span', { className: 'branches' }, [el('code', { textContent: card.base }), icon('into'), el('code', { textContent: card.head })]),
     sizeNode(card),
-    card.stack ? el('span', { className: 'label' }, [icon('stack'), `${card.stack.at} of ${card.stack.of} in stack`]) : null,
+    el('span', { className: 'label', hidden: true }),
     card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null,
-    el('span', { className: 'position', textContent: position }),
+    el('span', { className: 'position' }),
   ]);
 }
 
-function headingNode(card: FeedCard, position: string): HTMLElement {
+function headingNode(card: FeedCard): HTMLElement {
   return el('header', { className: 'heading' }, [
     link(card.url, 'repo', [card.repo]),
     el('h1', {}, [card.title, ' ', el('span', { className: 'number', textContent: `#${card.number}` })]),
-    metaRow(card, position),
+    metaRow(card),
     summaryNode(card.summary),
     card.notice ? el('p', { className: 'notice', textContent: card.notice }) : null,
   ]);
 }
 
-export function cardNode(card: FeedCard, position: string, actions: CardActions): HTMLElement {
+export function cardNode(card: FeedCard, actions: CardActions): HTMLElement {
   const ready = card.state === 'ready';
   const holding = ready && card.held ? 'waiting' : card.state;
   const verb = verbOf(card);
@@ -63,7 +70,7 @@ export function cardNode(card: FeedCard, position: string, actions: CardActions)
   mergeButton.disabled = !ready;
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [headingNode(card, position), factsNode(card), proofNode(card, sendBack)]),
+    el('div', { className: 'sheet' }, [headingNode(card), factsNode(card), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
       el('p', { className: `why ${holding}` }, [icon(WHY_ICON[holding]), el('span', { textContent: card.held ?? card.why })]),
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),

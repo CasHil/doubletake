@@ -2,6 +2,7 @@ import { card as cardSchema, heldBack, listing, type Card, type Verdict } from '
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
+const RETRY_AFTER_MS = [500, 2000];
 const COUNTED: Record<Verdict, string> = { pass: 'proven', fail: 'failed', unchecked: 'unchecked' };
 const RANK = ['ready', 'waiting', 'blocked'];
 
@@ -19,7 +20,21 @@ export type Loaded =
   | { kind: 'login' }
   | { kind: 'failed'; why: string };
 
-type Progress = (done: number, total: number) => void;
+export interface Part {
+  cards: FeedCard[];
+  left: number;
+  total: number;
+}
+
+interface Loading {
+  known?: Card[];
+  onPart?: (part: Part) => void;
+  pause?: (ms: number) => Promise<void>;
+}
+
+type Answer = { kind: 'answer'; status: number; body: unknown } | { kind: 'login' } | { kind: 'dropped' };
+type Ask = (url: string) => Promise<Answer>;
+type Read = Card | 'gone' | null;
 
 export const keyOf = ({ repo, number }: PrRef): string => `${repo}#${number}`;
 
@@ -33,8 +48,34 @@ export function countsOf({ proof }: Card): string {
   }).join(', ');
 }
 
-const get = (fetcher: Fetch, url: string): Promise<Response | null> =>
-  fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'manual' }).catch(() => null);
+const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+function parsed(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
+async function askOnce(fetcher: Fetch, url: string): Promise<Answer> {
+  try {
+    const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'manual' });
+    if (response.type === 'opaqueredirect') return { kind: 'login' };
+    return { kind: 'answer', status: response.status, body: parsed(await response.text()) };
+  } catch {
+    return { kind: 'dropped' };
+  }
+}
+
+async function ask(fetcher: Fetch, url: string, pause: (ms: number) => Promise<void>): Promise<Answer> {
+  for (const ms of RETRY_AFTER_MS) {
+    const answer = await askOnce(fetcher, url);
+    if (answer.kind !== 'dropped') return answer;
+    await pause(ms);
+  }
+  return askOnce(fetcher, url);
+}
 
 function chainOf(start: Card, byHead: Map<string, Card>): Card[] {
   const chain = [start];
@@ -61,39 +102,47 @@ export function arrange(cards: Card[]): FeedCard[] {
   return inStackOrder(cards.toSorted((a, b) => rank(a) - rank(b))).filter((card) => !decided(card));
 }
 
-async function readCard(fetcher: Fetch, { repo, number }: PrRef): Promise<Card | 'gone' | null> {
-  const response = await get(fetcher, `/api/prs/${number}?repo=${encodeURIComponent(repo)}`);
-  if (response?.status === 404) return 'gone';
-  return response?.ok ? (cardSchema.safeParse(await response.json().catch(() => null)).data ?? null) : null;
+async function readCard(asking: Ask, { repo, number }: PrRef): Promise<Read> {
+  const answer = await asking(`/api/prs/${number}?repo=${encodeURIComponent(repo)}`);
+  if (answer.kind !== 'answer') return null;
+  if (answer.status === 404) return 'gone';
+  return answer.status === 200 ? (cardSchema.safeParse(answer.body).data ?? null) : null;
 }
 
-async function readAll(fetcher: Fetch, prs: PrRef[], onProgress: Progress): Promise<(Card | 'gone' | null)[]> {
-  const read: (Card | 'gone' | null)[] = [];
-  const queue = prs.entries();
+const cardsOf = (read: Iterable<Read>): Card[] => [...read].filter((one) => one !== null && one !== 'gone');
+
+async function readAll(asking: Ask, prs: PrRef[], onRead: (read: Map<PrRef, Read>) => void): Promise<Map<PrRef, Read>> {
+  const read = new Map<PrRef, Read>();
+  const queue = prs.values();
   const work = async (): Promise<void> => {
-    for (const [i, pr] of queue) {
-      read[i] = await readCard(fetcher, pr);
-      onProgress(Object.keys(read).length, prs.length);
+    for (const pr of queue) {
+      read.set(pr, await readCard(asking, pr));
+      onRead(read);
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
   return read;
 }
 
-async function whyNot(response: Response | null): Promise<Loaded> {
-  if (response?.type === 'opaqueredirect') return { kind: 'login' };
-  if (!response) return { kind: 'failed', why: 'The connection failed or took too long.' };
-  const answer: unknown = await response.json().catch(() => null);
-  const message = answer && typeof answer === 'object' && 'message' in answer ? answer.message : null;
-  return { kind: 'failed', why: typeof message === 'string' ? message : `The app answered ${response.status}.` };
+function whyNot({ status, body }: Extract<Answer, { kind: 'answer' }>): string {
+  if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string') return body.message;
+  return status === 200 ? "The app's answer made no sense. Close the app and open it again." : `The app answered ${status}.`;
 }
 
-export async function loadCards(fetcher: Fetch, onProgress: Progress = () => {}): Promise<Loaded> {
-  const response = await get(fetcher, '/api/prs');
-  const listed = response?.ok ? listing.safeParse(await response.clone().json().catch(() => null)).data : undefined;
-  if (!listed) return whyNot(response);
-  onProgress(0, listed.prs.length);
-  const read = await readAll(fetcher, listed.prs, onProgress);
-  const cards = read.filter((one) => one !== null && one !== 'gone');
-  return { kind: 'cards', cards: arrange(cards), missing: read.filter((one) => one === null).length, build: listed.build };
+export async function loadCards(fetcher: Fetch, { known = [], onPart = () => {}, pause = wait }: Loading = {}): Promise<Loaded> {
+  const asking: Ask = (url) => ask(fetcher, url, pause);
+  const answer = await asking('/api/prs');
+  if (answer.kind === 'login') return answer;
+  if (answer.kind === 'dropped') return { kind: 'failed', why: 'The connection failed or took too long.' };
+  const { data } = listing.safeParse(answer.body);
+  if (!data) return { kind: 'failed', why: whyNot(answer) };
+  const shown = new Map(known.map((card) => [keyOf(card), card]));
+  const share = (read: Map<PrRef, Read>): void => {
+    const older = data.prs.filter((pr) => !read.has(pr)).map((pr) => shown.get(keyOf(pr)) ?? null);
+    onPart({ cards: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
+  };
+  share(new Map());
+  const read = await readAll(asking, data.prs, share);
+  const inOrder = data.prs.map((pr) => read.get(pr) ?? null);
+  return { kind: 'cards', cards: arrange(cardsOf(inOrder)), missing: inOrder.filter((one) => one === null).length, build: data.build };
 }

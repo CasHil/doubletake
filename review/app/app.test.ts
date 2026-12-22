@@ -54,14 +54,33 @@ await test('the counts name each verdict once, and nothing without criteria', ()
   assert.equal(countsOf(cardOf(1, { proof: { ...base.proof, criteria: [] } })), '');
 });
 
-await test('the app loads every card, reports progress, and counts the ones that did not load', async () => {
-  const progress: string[] = [];
+await test('cards show as soon as they load, and the ones that did not load are counted', async () => {
+  const parts: string[] = [];
   const server = serverFor([pr(1), pr(2, { checks: null }), pr(3)]);
   const flaky: Fetch = async (url, init) => (url.startsWith('/api/prs/3') ? new Response('', { status: 502 }) : server(url, init));
-  const loaded = await loadCards(flaky, (done, total) => progress.push(`${done}/${total}`));
+  const loaded = await loadCards(flaky, { onPart: ({ cards, left, total }) => parts.push(`${cards.length} cards, ${left} of ${total} left`) });
   assert.ok(loaded.kind === 'cards');
   assert.deepEqual([loaded.cards.map(({ number }) => number), loaded.missing, loaded.build], [[1, 2], 1, 'b1']);
-  assert.deepEqual(progress, ['0/3', '1/3', '2/3', '3/3']);
+  assert.deepEqual([parts.length, parts[0], parts.at(-1)], [4, '0 cards, 3 of 3 left', '2 cards, 0 of 3 left']);
+});
+
+await test('a slow PR does not hold up the others', async () => {
+  const server = serverFor([pr(1), pr(2)]);
+  const slow = Promise.withResolvers<void>();
+  const fetcher: Fetch = async (url, init) => {
+    if (url.startsWith('/api/prs/1')) await slow.promise;
+    return server(url, init);
+  };
+  const seen: number[][] = [];
+  const loaded = await loadCards(fetcher, { onPart: ({ cards }) => { seen.push(cards.map(({ number }) => number)); if (cards.length === 1) slow.resolve(); } });
+  assert.deepEqual(seen, [[], [2], [2, 1]]);
+  assert.equal(loaded.kind, 'cards');
+});
+
+await test('a refresh keeps the cards on screen until their new version is there, and drops closed ones at once', async () => {
+  const seen: string[][] = [];
+  await loadCards(serverFor([pr(1, { title: 'New title' })]), { known: [cardOf(1, { title: 'Old title' }), cardOf(2)], onPart: ({ cards }) => seen.push(cards.map(({ title }) => title)) });
+  assert.deepEqual(seen, [['Old title'], ['New title']]);
 });
 
 await test('a PR that was closed while loading is left out quietly', async () => {
@@ -72,12 +91,30 @@ await test('a PR that was closed while loading is left out quietly', async () =>
   assert.deepEqual([loaded.cards.length, loaded.missing], [0, 0]);
 });
 
+const pause = async (): Promise<void> => {};
+
+const cutOff = (): Response => new Response(new ReadableStream({ start: (stream) => stream.error(new TypeError('network error')) }), { status: 200 });
+
+await test('an answer that is cut off halfway is asked for again', async () => {
+  const server = serverFor([pr(1)]);
+  const asked: string[] = [];
+  const patchy: Fetch = async (url, init) => {
+    asked.push(url);
+    return asked.filter((one) => one === url).length === 1 ? cutOff() : server(url, init);
+  };
+  const loaded = await loadCards(patchy, { pause });
+  assert.ok(loaded.kind === 'cards');
+  assert.deepEqual([loaded.cards.length, loaded.missing, asked.length], [1, 0, 4]);
+  assert.deepEqual(await loadCards(async () => cutOff(), { pause }), { kind: 'failed', why: 'The connection failed or took too long.' });
+});
+
 await test('an expired login, an error and no connection are told apart', async () => {
   const redirected = Object.defineProperty(new Response(null, { status: 200 }), 'type', { value: 'opaqueredirect' });
   Object.defineProperty(redirected, 'ok', { value: false });
   assert.deepEqual(await loadCards(async () => redirected), { kind: 'login' });
   assert.deepEqual(await loadCards(async () => Response.json({ message: 'GitHub answered 401.' }, { status: 502 })), { kind: 'failed', why: 'GitHub answered 401.' });
-  assert.deepEqual(await loadCards(async () => { throw new TypeError('offline'); }), { kind: 'failed', why: 'The connection failed or took too long.' });
+  assert.deepEqual(await loadCards(async () => new Response('<p>Hello</p>')), { kind: 'failed', why: "The app's answer made no sense. Close the app and open it again." });
+  assert.deepEqual(await loadCards(async () => { throw new TypeError('offline'); }, { pause }), { kind: 'failed', why: 'The connection failed or took too long.' });
 });
 
 function screen(fetcher: Fetch) {
