@@ -1,25 +1,25 @@
 ## Summary
 
-After a click on "Copy", the button next to the email address says where the address went: to your clipboard. In English and Dutch.
+The "Copy" button next to the email address keeps its width after a click. It used to grow when "Copy" turned into "Copied". In English and Dutch.
 
 ## Criteria
 
-1. **The copy button says where the address went**
-   Given /
+1. **The copy button still confirms the copy**
+   Given / (kept)
    - When click "Copy"
-   - Then see "to your clipboard"
+   - Then see "Copied"
 
-2. **The Dutch text fits on a phone**
-   Given / (phone, nl)
+2. **The Dutch button still fits on a phone**
+   Given / (phone, nl, kept)
    - When click "Kopiëren"
-   - Then see "naar je klembord"
+   - Then see "Gekopieerd"
 
 ## Evidence
 
-A clip per criterion, on main and on this PR.
+Measured on both builds, in English and Dutch, on screens of 1280, 390 and 320 pixels wide. On main the button grows by 12 pixels in English and 17 in Dutch. Here it stays the same width, and nothing scrolls sideways.
 
 ## Merge Danger
 
-**Door:** two-way. This PR tries out sending a PR back, so it has a mistake in it that the checks don't catch. Don't merge it before that is fixed.
+**Door:** two-way.
 
 **Blast Radius:** the contact section
