@@ -1,9 +1,11 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { MARKER } from './comment.ts';
 
 const PER_PAGE = 100;
 const TIMEOUT_MS = 10_000;
 const NOT_OURS = [403, 404];
+const RETRY_AFTER_MS = [1000, 5000, 15_000];
 
 const pull = z.object({ body: z.string().nullable() });
 const comments = z.array(z.object({ id: z.number(), body: z.string().nullish() }));
@@ -15,7 +17,7 @@ export interface PullRequest {
   pr: number;
 }
 
-const call = ({ api, token, repo }: PullRequest, method: string, path: string, body?: string): Promise<Response> =>
+const send = ({ api, token, repo }: PullRequest, method: string, path: string, body?: string): Promise<Response> =>
   fetch(`${api}/repos/${repo}/${path}`, {
     method,
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -28,6 +30,15 @@ const call = ({ api, token, repo }: PullRequest, method: string, path: string, b
     },
     ...(body === undefined ? {} : { body: JSON.stringify({ body }) }),
   });
+
+async function call(target: PullRequest, method: string, path: string, body?: string): Promise<Response> {
+  for (const wait of method === 'POST' ? [] : RETRY_AFTER_MS) {
+    const response = await send(target, method, path, body);
+    if (response.status < 500) return response;
+    await sleep(wait);
+  }
+  return send(target, method, path, body);
+}
 
 async function checked(response: Response, action: string): Promise<Response> {
   if (response.ok) return response;

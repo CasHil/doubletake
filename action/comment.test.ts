@@ -91,3 +91,10 @@ await test('a comment that belongs to someone else is left alone, and a refusal 
   assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER} not ours`, `${MARKER}\nours`]);
   await assert.rejects(postComment({ ...target, pr: 8 }, 'x'), /GitHub refused to list the comments \(403\)/);
 });
+
+await test('a moment without GitHub does not lose the comment', async (t) => {
+  const github = await fakeGitHub(t, 4390);
+  github.outage.answers = 1;
+  await postComment({ api: github.api, token: 'secret', repo: 'me/app', pr: 7 }, `${MARKER}\nposted`);
+  assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER}\nposted`]);
+});
