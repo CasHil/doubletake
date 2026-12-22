@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FORMAT_VERSION, type Results } from '../format/results.ts';
+import { commentFor, MARKER } from './comment.ts';
+import { fakeGitHub } from './fixture/github.ts';
+import { postComment } from './github.ts';
+
+type Criterion = Results['criteria'][number];
+
+const criterion = (changes: Partial<Criterion> = {}): Criterion => ({
+  n: 1,
+  title: 'Copying is confirmed',
+  path: '/',
+  options: {},
+  steps: ['click "Copy"'],
+  before: { clip: '1-before.gif', held: false, error: 'x' },
+  after: { clip: '1-after.gif', held: true, error: null },
+  verdict: 'pass',
+  reason: null,
+  ...changes,
+});
+
+const recorded = (criteria: Criterion[], changes: Partial<Results> = {}): Results => ({
+  version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, problems: [], none: null, criteria, ...changes,
+});
+
+const headline = (results: Results): string => commentFor(results, null).split('\n')[1] ?? '';
+
+const decoded = (markdown: string): string => markdown.replace(/&#(\d+);/g, (_all, code) => String.fromCodePoint(Number(code)));
+
+await test('shows the clip from before next to the one from after', () => {
+  const markdown = decoded(commentFor(recorded([criterion()], { preview: 'https://pr-7.example.com/?a=1&b="2"#top' }), 'https://github.com/me/app/raw/c0/pr-7/aaaaaaa'));
+  assert.ok(markdown.startsWith(MARKER));
+  assert.match(markdown, /✅ 1 of 1 criteria pass/);
+  assert.match(markdown, /<a href="https:\/\/pr-7\.example\.com\/\?a=1&b=%222%22#top">Preview<\/a>/);
+  assert.match(markdown, /Before: doesn't hold<\/th>.*After: holds<\/th>/);
+  assert.match(markdown, /raw\/c0\/pr-7\/aaaaaaa\/1-before\.gif".*<td><img src="https:.*1-after\.gif"/);
+});
+
+await test('unchecked never looks like a pass', () => {
+  const unchecked = criterion({ before: { clip: null, held: null, error: 'x' }, verdict: 'unchecked', reason: 'No base app.' });
+  const markdown = commentFor(recorded([unchecked]), 'https://clips');
+  assert.doesNotMatch(markdown, /✅/);
+  assert.match(markdown, /### ⚠️ 0 of 1 criteria pass, 1 unchecked/);
+  assert.match(markdown, /\[!WARNING\]\n> No base app/);
+  assert.equal(headline(recorded([criterion(), unchecked, criterion({ verdict: 'fail' })])), '### ❌ 1 of 3 criteria pass, 1 fail, 1 unchecked');
+});
+
+await test('problems, missing criteria and "None" have their own headline', () => {
+  assert.match(headline(recorded([], { problems: ['No section'] })), /❌ Criteria missing/);
+  assert.match(headline(recorded([criterion()], { problems: ['Split it'] })), /❌ 1 of 1/);
+  assert.match(headline(recorded([], { none: 'only CI' })), /✅ Nothing a visitor sees changes/);
+});
+
+await test('text from the pull request stays text', () => {
+  const nasty = '</table><img src=x onerror=y> **b** [a](https://evil.example) `c` @someone #12 www.evil.example \n\n# Big ✅ \u202Egnp';
+  const markdown = commentFor(recorded([criterion({ title: nasty, path: nasty, steps: [nasty], verdict: 'fail', reason: nasty })], { problems: [nasty], none: nasty, preview: 'javascript:alert(1)' }), null);
+  assert.doesNotMatch(markdown, /onerror=|\*\*|\]\(|`|@|https:|www\.|\n# |\u202E|javascript/);
+  assert.match(markdown, /&#64;&#8203;someone &#35;&#8203;12/);
+});
+
+await test('a very long list still fits in a comment', () => {
+  const markdown = commentFor(recorded(Array.from({ length: 200 }, (_, i) => criterion({ n: i + 1, title: '"'.repeat(500) }))), null);
+  assert.ok(markdown.length < 65_536);
+  assert.match(markdown, /more criteria don't fit here/);
+});
+
+await test('one comment is updated in place, wherever it is in the thread', async (t) => {
+  const talk = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, body: `quoting ${MARKER}` }));
+  const github = await fakeGitHub(t, 4394, talk);
+  const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
+  await postComment(target, `${MARKER}\nfirst`);
+  await postComment(target, `${MARKER}\nsecond`);
+  assert.deepEqual(github.comments.slice(120).map(({ body }) => body), [`${MARKER}\nsecond`]);
+  assert.deepEqual([...github.tokens], ['Bearer secret']);
+});
+
+await test('a comment that belongs to someone else is left alone, and a refusal is an error', async (t) => {
+  const github = await fakeGitHub(t, 4395, [{ id: 1, body: `${MARKER} not ours`, locked: true }]);
+  const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
+  await postComment(target, `${MARKER}\nours`);
+  assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER} not ours`, `${MARKER}\nours`]);
+  await assert.rejects(postComment({ ...target, pr: 8 }, 'x'), /GitHub refused to list the comments \(403\)/);
+});
