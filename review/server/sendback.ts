@@ -1,4 +1,4 @@
-import { sentBackKey, type App } from './feed.ts';
+import { approvalKey, sentBackKey, type App } from './feed.ts';
 import { refusal, type Answer, type Outcome } from './github.ts';
 import type { Commit } from './proof.ts';
 import { readPull } from './pull.ts';
@@ -21,6 +21,7 @@ export async function sendBack(app: App, target: Commit, reason: string): Promis
   if (!text) return { ok: false, message: 'Say what needs to change.' };
   const pr = shows(app.settings, target.repo) ? await readPull(app.github, target) : null;
   if (pr?.state !== 'open') return { ok: false, stale: true, message: `#${target.number} isn't open here any more.` };
+  await app.store.delete(approvalKey(target));
   const { to, sent } = deliver(app, target, text);
   const answer = await sent;
   if (!answer.ok) return refusal(to, answer);

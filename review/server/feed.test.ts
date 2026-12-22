@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
 import { card as cardSchema } from '../shared/card.ts';
+import { approvalOf } from './approval.ts';
 import { approvalKey, cardFor, openPrs, sentBackKey, summaryOf } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
@@ -73,7 +74,7 @@ await test('a PR on another open PR is stacked, and one on a plain branch says w
 
 await test('an approval or a send back only counts for the commit it was given on', async () => {
   const pr = fakePr(target);
-  const store = memoryStore(new Map([[approvalKey(target), pr.sha], [sentBackKey(target), 'an older commit']]));
+  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null })], [sentBackKey(target), 'an older commit']]));
   const card = await cardFor(appOn(fakeGitHub({ prs: [pr] }), {}, store), target);
   assert.deepEqual([card?.approved, card?.sentBack], [true, false]);
 });

@@ -26,11 +26,10 @@ reason:
 
 You only get a notification for a pull request in For you.
 
-A pull request that you approved doesn't come back when it only takes in new commits from
-its base branch, or when its checks start again: it merges by itself once everything passes
-on the new commit. It does come back when its own change differs from what you approved,
-apart from line numbers, or when something blocks it, such as a conflict. A change of more
-than 100 files can't be compared this way, so any new commit brings it back.
+A pull request that you approved doesn't come back when it only merges in its base branch,
+or when its checks start again: it merges by itself once everything passes on the new
+commit. Any other new commit brings it back, and so does a conflict or a failed check.
+A change of more than 100 files can't be compared, so then every new commit brings it back.
 
 ## What you can do
 

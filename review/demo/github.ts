@@ -17,6 +17,7 @@ export interface FakePr {
   fork: boolean;
   files: { filename: string; status: string; patch?: string; sha?: string }[] | null;
   behind: number | null;
+  commits: { sha: string; parents: string[] }[];
 }
 
 export interface FakeGitHub {
@@ -60,6 +61,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     fork: false,
     files: [{ filename: 'src/page.ts', status: 'modified' }],
     behind: 0,
+    commits: [],
     ...extra,
   };
 }
@@ -92,6 +94,7 @@ function mergePull(pr: FakePr, body: unknown): Response {
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
   if (!pr) return notFound();
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
+  if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));

@@ -1,11 +1,14 @@
+import { z } from 'zod';
 import type { ChangedFile, Changes } from './facts.ts';
+import type { GitHub, Target } from './github.ts';
 
 const HUNK_POSITION = /^@@ .*$/gm;
+const PER_PAGE = 100;
 
-export interface Version {
-  sha: string;
-  change: string | null;
-}
+const stored = z.object({ sha: z.string(), base: z.string(), change: z.string().nullable() });
+const commits = z.array(z.object({ sha: z.string(), parents: z.array(z.unknown()) }));
+
+type Version = z.infer<typeof stored>;
 
 function contentOf({ filename, status, previous_filename: before, patch, sha }: ChangedFile): string | null {
   const content = patch?.replace(HUNK_POSITION, '@@') ?? sha;
@@ -19,9 +22,30 @@ export async function changeOf({ files }: Changes, total: number): Promise<strin
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export const approvalOf = ({ sha, change }: Version): string => (change ? `${sha} ${change}` : sha);
+export const approvalOf = ({ sha, base, change }: Version): string => JSON.stringify({ sha, base, change });
 
-export function covers(approval: string | null, { sha, change }: Version): boolean {
-  const [approvedSha, approvedChange] = approval?.split(' ') ?? [];
-  return approvedSha === sha || (change !== null && approvedChange === change);
+export function moved(approval: string | null, from: string, to: string): string | null {
+  const version = readApproval(approval);
+  return version?.base === from ? approvalOf({ ...version, base: to }) : null;
+}
+
+function readApproval(approval: string | null): Version | null {
+  if (!approval?.startsWith('{')) return null;
+  return stored.safeParse(JSON.parse(approval)).data ?? null;
+}
+
+async function onlyMergesSince(github: GitHub, { repo, number }: Target, sha: string): Promise<boolean> {
+  const listed = commits.safeParse((await github.call(`/repos/${repo}/pulls/${number}/commits?per_page=${PER_PAGE}`)).data).data ?? [];
+  const at = listed.findIndex((commit) => commit.sha === sha);
+  return at !== -1 && listed.length < PER_PAGE && listed.slice(at + 1).every(({ parents }) => parents.length > 1);
+}
+
+export type Standing = 'none' | 'exact' | 'carried';
+
+export async function approvalStands(github: GitHub, target: Target, { approval, now }: { approval: string | null; now: Version }): Promise<Standing> {
+  const approved = readApproval(approval);
+  if (!approved) return 'none';
+  const sameChange = approved.change !== null && approved.change === now.change;
+  if (approved.sha === now.sha) return approved.base === now.base || sameChange ? 'exact' : 'none';
+  return sameChange && (await onlyMergesSince(github, target, approved.sha)) ? 'carried' : 'none';
 }
