@@ -27,6 +27,7 @@ export const layout = ({ page, pages, title, content }: Layout): string => `<!do
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>${page.slug === 'index' ? title : `${title} · Doubletake`}</title>
+    <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>

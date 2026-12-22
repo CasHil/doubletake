@@ -36,6 +36,6 @@ function render(page: Page): string {
 export function build(out: string): void {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const asset of ['images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
+  for (const asset of ['style.css', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page));
 }
