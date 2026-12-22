@@ -22,5 +22,4 @@ What to know before you rely on it:
 
 - Anyone who can push to the repository can fake a pass.
 - It plays in Chromium only, works with GitHub only, and skips pull requests from forks.
-- `examples/send-back.yml` and the files in `examples/review-app` haven't run on GitHub in
-  exactly this form yet.
+- With `examples/send-back.yml`, Claude can change and add files, but not delete or rename them.

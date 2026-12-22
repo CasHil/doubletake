@@ -101,8 +101,8 @@ can use its login.
 7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
    want notifications.
 
-These steps come from an installation that runs today, whose workflow does the same in one
-other repository. The files in `examples/review-app` haven't been used by anyone else yet.
+Both files in `examples/review-app` have deployed a test app on GitHub, on the address that
+Cloudflare Pages gives. An installation with its own hostname runs with the same steps.
 
 Every half hour, the same workflow merges approved pull requests that had to wait, and sends
 the notifications. That is about 1,500 minutes a month in a private repository. To use fewer,
@@ -146,9 +146,9 @@ With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that 
 with a `doubletake-send-back` event. A pull request in another, private repository gets a
 comment instead, so its name and your reason stay out of the logs of that workflow.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
-is a workflow that lets Claude fix the pull request. A close variant of it has fixed a real
-pull request. This exact file is checked with a linter and its scripts were run on their own,
-but it hasn't run on GitHub yet.
+is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
+not delete or rename them. The workflow has fixed a test pull request on GitHub, with
+`claude_code_oauth_token` from a Claude subscription in place of the API key.
 
 ## Who can open it
 
