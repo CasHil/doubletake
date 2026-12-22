@@ -24,6 +24,7 @@ const run = (script: string, env: Record<string, string>): Promise<Ran> =>
 
 interface Job {
   root: string;
+  check: Record<string, string>;
   record: Record<string, string>;
   publish: Record<string, string>;
 }
@@ -35,9 +36,11 @@ function job(t: TestContext, { body = '', head = 'me/app', api = '' }: { body?: 
   const event = path.join(root, 'event.json');
   const repo = { full_name: 'me/app' };
   fs.writeFileSync(event, JSON.stringify({ pull_request: { number: 7, body, head: { sha: 'a'.repeat(40), repo: { full_name: head } }, base: { sha: 'b'.repeat(40), repo } } }));
-  const shared = { GITHUB_EVENT_PATH: event, DOUBLETAKE_OUT: path.join(root, 'out') };
+  const github = { DOUBLETAKE_TOKEN: 'secret', GITHUB_API_URL: api || 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'me/app' };
+  const shared = { GITHUB_EVENT_PATH: event, DOUBLETAKE_DESCRIPTION: path.join(root, 'description.md'), DOUBLETAKE_OUT: path.join(root, 'out') };
   return {
     root,
+    check: { ...shared, ...github },
     record: {
       ...shared,
       DOUBLETAKE_START: 'node server.ts',
@@ -51,11 +54,9 @@ function job(t: TestContext, { body = '', head = 'me/app', api = '' }: { body?: 
     },
     publish: {
       ...shared,
+      ...github,
       DOUBLETAKE_BRANCH: 'doubletake-clips',
-      DOUBLETAKE_TOKEN: 'secret',
-      GITHUB_API_URL: api,
       GITHUB_SERVER_URL: `file://${root}`,
-      GITHUB_REPOSITORY: 'me/app',
     },
   };
 }
@@ -113,12 +114,27 @@ await test('clips that cannot be published still get a comment, and fail the che
 });
 
 await test('a fork, or another event, stops with a notice before anything runs', async (t) => {
-  const fork = await run('check-pull-request.ts', job(t, { head: 'someone/app' }).record);
+  const fork = await run('check-pull-request.ts', job(t, { head: 'someone/app' }).check);
   assert.equal(fork.code, 1);
   assert.match(fork.output, /::error title=Doubletake::Not played: this pull request comes from a fork/);
-  assert.equal((await run('check-pull-request.ts', job(t, {}).record)).code, 0);
+  assert.equal((await run('check-pull-request.ts', job(t, {}).check)).code, 0);
   const push = path.join(os.tmpdir(), `doubletake-push-${process.pid}.json`);
   fs.writeFileSync(push, '{"ref":"refs/heads/main"}');
   t.after(() => { fs.rmSync(push); });
   assert.match((await run('check-pull-request.ts', { GITHUB_EVENT_PATH: push })).output, /only runs on pull requests/);
+});
+
+await test('it plays the description as it is now, and the one from the event when GitHub has no answer', async (t) => {
+  const github = await fakeGitHub(t, 4395);
+  github.pull.body = '## Criteria\nNone: written after the push.';
+  const noneOf = async (api: string): Promise<{ none: string | null; output: string }> => {
+    const { root, check, record } = job(t, { body: '## Criteria\nNone: written before the push.', api });
+    const { output } = await run('check-pull-request.ts', check);
+    await run('record-pull-request.ts', { ...record, DOUBLETAKE_START: '' });
+    return { none: results.parse(JSON.parse(fs.readFileSync(path.join(root, 'out/results.json'), 'utf8'))).none, output };
+  };
+  assert.equal((await noneOf(github.api)).none, 'written after the push.');
+  const offline = await noneOf('');
+  assert.equal(offline.none, 'written before the push.');
+  assert.match(offline.output, /::notice title=Doubletake::Playing the description from the start of this run/);
 });

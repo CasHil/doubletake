@@ -42,7 +42,7 @@ description is escaped before it goes into the comment.
 With a `start` command, Doubletake runs the code of the pull request, just as your tests
 do. Anyone who can push a branch can run code in that job.
 
-- Only the step that publishes the clips gets the GitHub token. The app and the setup
+- Only the steps that read the description and publish the clips get the GitHub token. The app and the setup
   script don't. That is a precaution and not a wall, because all steps share one machine.
 - Anything you put in `env` on the job is readable for that code, including the password
   of a test account. Don't put production secrets there.
