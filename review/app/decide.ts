@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import type { State } from '../shared/card.ts';
 import { keyOf, type Fetch, type PrRef } from './cards.ts';
 
 export const UNDO_MS = 4000;
@@ -10,7 +11,7 @@ type Body = { action: 'merge'; sha: string } | { action: 'sendback'; sha: string
 type BringBack = () => void;
 
 export interface Decision {
-  pr: PrRef;
+  pr: PrRef & { state: State };
   body: Body;
   doing: string;
   setAside: () => BringBack;
@@ -33,11 +34,11 @@ export async function postJson(fetcher: Fetch, url: string, body: object): Promi
 export interface Decider {
   now: (decision: Decision) => Promise<void>;
   afterUndo: (decision: Decision) => void;
-  isDecided: (pr: PrRef & { sha: string }) => boolean;
+  isDecided: (pr: PrRef & { sha: string; state: State }) => boolean;
 }
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
-  const decided = new Map<string, string>();
+  const decided = new Map<string, { sha: string; state: State }>();
   const send = async ({ pr, body }: Decision, bringBack: BringBack): Promise<void> => {
     const result = await postJson(fetcher, `/api/prs/${pr.number}`, { ...body, repo: pr.repo });
     report(result);
@@ -45,7 +46,7 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     if (result.stale) reload();
   };
   const begin = ({ pr, body, setAside }: Decision): BringBack => {
-    decided.set(keyOf(pr), body.sha);
+    decided.set(keyOf(pr), { sha: body.sha, state: pr.state });
     const putBack = setAside();
     return () => {
       decided.delete(keyOf(pr));
@@ -53,7 +54,10 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     };
   };
   return {
-    isDecided: (pr) => decided.get(keyOf(pr)) === pr.sha,
+    isDecided: (pr) => {
+      const then = decided.get(keyOf(pr));
+      return then?.sha === pr.sha && (pr.state !== 'blocked' || then.state === 'blocked');
+    },
     now: async (decision) => {
       const bringBack = begin(decision);
       say(decision.doing);
