@@ -7,7 +7,10 @@ declare global {
 }
 
 function installOverlay(): void {
-  if (window.doubletakeCursor) return window.doubletakeCursor();
+  if (window.doubletakeCursor) {
+    window.doubletakeCursor();
+    return;
+  }
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;inset:0;margin:0;border:0;padding:0;width:100vw;height:100vh;background:none;overflow:visible;pointer-events:none;z-index:2147483647';
   host.popover = 'manual';
