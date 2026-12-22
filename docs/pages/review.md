@@ -11,6 +11,21 @@ in the comment on the pull request.
 To look around first, clone the repository and run `pnpm install` and
 `pnpm run review:demo`.
 
+## Which pull requests you see
+
+**For you** has only the pull requests you can decide on now: the checks are green, GitHub
+allows the merge, and the proof is complete. **Not yet** has all the others, each with the
+reason:
+
+- a check failed or is still running, or there is a conflict
+- a criterion failed or couldn't be checked
+- the repository doesn't use Doubletake, so nothing shows what changes
+- the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
+- it builds on another open pull request, which has to merge first
+- you sent it back, and there is no new commit
+
+You only get a notification for a pull request in For you.
+
 ## What you can do
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
@@ -19,8 +34,8 @@ To look around first, clone the repository and run `pnpm install` and
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to
   the previous one.
-- **Approve a stack.** When a pull request builds on another one, the button says Approve.
-  It merges after the one below it.
+- **Approve a stack.** In Not yet, when a pull request builds on another one, the button
+  says Approve. It merges after the one below it.
 - **Get a notification** when a pull request is ready, if you turn that on.
 
 ## Before you merge
