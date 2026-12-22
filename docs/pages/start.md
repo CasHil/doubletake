@@ -4,7 +4,7 @@ You need a repository on GitHub with a web app in it. The app either runs at a U
 every pull request, or starts with a command.
 
 > There is no release yet, so these steps use the `main` branch, which can change at any
-> time. The recorder has been tested on its own, but not yet in a real pull request.
+> time. They were tried word for word on a new Vite app in another, private repository.
 
 ## 1. Add the workflow
 
@@ -68,7 +68,8 @@ the heading, add it to `.github/pull_request_template.md`.
 ## 3. Open the pull request
 
 The action plays the criteria and comments with a verdict and both clips for each one. The
-check fails unless [every criterion passes](verdicts.md). To stop a pull request from
+check fails unless [every criterion passes](verdicts.md). Expect one to two minutes for a
+small app. To stop a pull request from
 merging without that, make the check required in the settings of your repository.
 
 ## 4. Tell your coding agent
@@ -76,6 +77,11 @@ merging without that, make the check required in the settings of your repository
 If an agent writes your pull requests, copy
 [`skills/doubletake`](https://github.com/CasHil/doubletake/tree/main/skills/doubletake) to
 the folder where it reads its skills. For Claude Code that is `.claude/skills/doubletake`.
+
+## 5. See what else changed
+
+Criteria show what the pull request was meant to do. List your most important pages in
+`pages`, and Doubletake also shows [which of them look different](recorder.md).
 
 After that you can set up [the review app](review.md), to approve from your phone.
 

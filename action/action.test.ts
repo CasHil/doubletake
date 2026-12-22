@@ -83,7 +83,7 @@ await test('a pull request is played, published and commented on, from its event
   const folder = 'pr-7/aaaaaaa';
   assert.deepEqual(clipsOf(root), [`${folder}/1-after.gif`, `${folder}/2-after.gif`, `${folder}/2-before.gif`, `${folder}/results.json`]);
   assert.match(github.comments[0]?.body ?? '', /✅ 2 of 2 criteria pass/);
-  assert.match(github.comments[0]?.body ?? '', /\/me\/app\/raw\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-before\.gif/);
+  assert.match(github.comments[0]?.body ?? '', /\/me\/app\/blob\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-before\.gif\?raw=true/);
 });
 
 await test('without an app the check fails after an unchecked comment', async (t) => {

@@ -25,7 +25,7 @@ async function publish(recorded: Results, pr: number): Promise<string | null> {
       files: filesOf(recorded),
       message: `Clips for #${pr} at ${recorded.sha.slice(0, 7)}`,
     });
-    return `${server}/${repo}/raw/${commit}/${folder}`;
+    return `${server}/${repo}/blob/${commit}/${folder}`;
   } catch (error) {
     annotate('error', `The clips couldn't be published: ${messageOf(error)}`);
     return null;

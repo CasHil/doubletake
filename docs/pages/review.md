@@ -40,27 +40,51 @@ safe. It goes by file names, so a risky change in an ordinary file doesn't show 
 
 ## Set it up
 
-You need a Cloudflare account with Zero Trust turned on, because Cloudflare Access handles
-the login.
+This takes about twenty minutes, most of it on two websites. You need a Cloudflare account.
+The free plan is enough, but Cloudflare
+[asks for payment details](https://developers.cloudflare.com/cloudflare-one/setup) before you
+can use its login.
 
-1. Fork the Doubletake repository.
-2. Copy `review/settings.example.json` to `review/settings.json`, fill it in and commit it.
-3. Copy `review/workflow.example.yml` to `.github/workflows/doubletake-review.yml`.
-4. Add these secrets to the fork, under Settings, then Secrets and variables, then Actions:
+1. **Turn on the login.** In the [Cloudflare dashboard](https://dash.cloudflare.com/), open
+   Zero Trust and choose a team name.
+2. **Make a Cloudflare token** on the [API tokens page](https://dash.cloudflare.com/profile/api-tokens),
+   as a custom token. Give it these permissions, all with Edit: Account, Cloudflare Pages;
+   Account, Access: Apps and Policies; Account, Workers KV Storage. If you use your own
+   hostname, add Zone, DNS.
+3. **Make a GitHub token** with
+   [this link](https://github.com/settings/personal-access-tokens/new?name=Doubletake&contents=write&pull_requests=write&actions=read),
+   which fills in the permissions. Choose **Only select repositories** and pick the ones you
+   want to review. Come back here when you add one: without it, the app can show a public
+   repository but can't merge there.
+4. **Make a private repository** for the app, with two files from
+   [`examples/review-app`](https://github.com/CasHil/doubletake/tree/main/examples/review-app):
+   `doubletake.json` at the top, with your own values, and `doubletake-review.yml` in
+   `.github/workflows`.
+5. **Add four secrets** to that repository, under Settings, Secrets and variables, Actions:
    - `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to.
-   - `CLOUDFLARE_API_TOKEN`: a token that can edit Cloudflare Pages, Access apps and
-     policies, and Workers KV storage. With your own hostname, also the DNS of that zone.
-   - `DOUBLETAKE_GITHUB_TOKEN`: a fine-grained token for the repositories you show. It reads
-     and writes contents and pull requests, and reads actions.
+   - `CLOUDFLARE_API_TOKEN`: the token from step 2.
+   - `DOUBLETAKE_GITHUB_TOKEN`: the token from step 3.
    - `REVIEWER_EMAILS`: the addresses that may log in, separated by commas.
-5. Run the workflow. It creates the project, the login and the storage, and deploys the app.
+6. **Run the workflow** under Actions, Doubletake review, Run workflow. It creates the
+   project, the login and the storage, and deploys the app. The log ends with its address.
+7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
+   want notifications.
 
-To see what would happen without changing anything, run
-`node review/deploy.ts --dry-run` with the same values in your environment.
+These steps come from an installation that runs today, whose workflow does the same in one
+other repository. The files in `examples/review-app` haven't been used by anyone else yet.
+
+Every half hour, the same workflow merges approved pull requests that had to wait, and sends
+the notifications. That is about 1,500 minutes a month in a private repository. To use fewer,
+change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
+or be skipped, and so can the notification.
+
+To see what would happen without changing anything, clone Doubletake and run
+`node review/deploy.ts --dry-run --settings doubletake.json` with the same values in your
+environment.
 
 ## Settings
 
-Everything else is in `review/settings.json`:
+Everything else is in `doubletake.json`:
 
 - `show`: which pull requests to show, such as `{ "owner": "acme" }` for all repositories of one
   account, or `{ "repos": ["acme/shop"] }`.
@@ -86,8 +110,9 @@ repository everyone can read it.
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
 with a `doubletake-send-back` event.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
-is a workflow that lets Claude fix the pull request. It is checked with a linter and its
-scripts were run on their own, but it hasn't run on GitHub yet.
+is a workflow that lets Claude fix the pull request. A close variant of it has fixed a real
+pull request. This exact file is checked with a linter and its scripts were run on their own,
+but it hasn't run on GitHub yet.
 
 ## Who can open it
 
