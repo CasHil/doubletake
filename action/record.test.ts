@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { overall, results } from '../format/results.ts';
+import { appFrom, type StartApp } from './apps.ts';
+import { record } from './record.ts';
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-record-'));
+process.on('exit', () => { fs.rmSync(out, { recursive: true, force: true }); });
+
+const fixture = (name: string): string => fileURLToPath(new URL(`fixture/${name}`, import.meta.url));
+
+const app = (branch: string, start = 'node server.ts'): StartApp =>
+  appFrom({ directory: fixture(branch), build: null, start, port: 4392, ready: { path: '/', loginAllowed: false }, buildTimeout: 5000, startTimeout: 10_000 });
+
+const notStarted: StartApp = () => assert.fail('This app should not start.');
+
+const COPIES = '1. Copying is confirmed\n   Given /\n   - When click "Copy"\n   - Then see "Copied"\n';
+
+const defaults = { sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, base: app('base'), pr: app('pr'), setup: null, out };
+
+await test('films both branches from their checkouts and judges each criterion', async () => {
+  const body = `## Criteria
+${COPIES}
+2. The page has a title
+   Given / (kept)
+   - Then see "Share this page"
+
+3. The page always had a title
+   Given /
+   - Then see "Share this page"
+
+4. Not a step
+   Given /
+   - dance "x"
+<!-- doubletake: allow-more -->`;
+  const recorded = await record({ ...defaults, body });
+  assert.deepEqual(recorded.criteria.map((c) => [c.before?.held, c.after?.held, c.verdict]), [
+    [false, true, 'pass'],
+    [undefined, true, 'pass'],
+    [true, true, 'fail'],
+    [undefined, null, 'unchecked'],
+  ]);
+  assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.gif', '1-before.gif', '2-after.gif', '3-after.gif', '3-before.gif', 'results.json']);
+  assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
+});
+
+await test('a base branch that cannot start leaves the criterion unchecked, with its after take', async () => {
+  const recorded = await record({ ...defaults, base: app('base', 'exit 1'), body: `## Criteria\n${COPIES}` });
+  const [criterion] = recorded.criteria;
+  assert.equal(criterion?.after?.clip, '1-after.gif');
+  assert.equal(criterion.verdict, 'unchecked');
+  assert.match(criterion.reason ?? '', /The base branch couldn't run: The start command exited with code 1/);
+  assert.equal(overall(recorded), 'unchecked');
+});
+
+await test('a failing setup script leaves every criterion unchecked', async (t) => {
+  t.mock.method(console, 'error', () => undefined);
+  const recorded = await record({ ...defaults, setup: fixture('broken-setup.ts'), body: `## Criteria\n${COPIES}` });
+  assert.deepEqual(recorded.criteria.map((c) => [c.verdict, c.reason]), [['unchecked', 'The setup script failed. The log says why.']]);
+});
+
+await test('nothing starts when there is nothing to play', async () => {
+  const idle = { ...defaults, base: notStarted, pr: notStarted };
+  assert.equal(overall(await record({ ...idle, body: '## Criteria\n\nNone: only CI changes.' })), 'pass');
+  assert.equal(overall(await record({ ...idle, body: 'No list.' })), 'fail');
+});

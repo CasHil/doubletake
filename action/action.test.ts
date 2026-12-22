@@ -1,0 +1,123 @@
+import test, { type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FORMAT_VERSION, results, type Results } from '../format/results.ts';
+import { fakeGitHub } from './fixture/github.ts';
+
+const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
+
+interface Ran {
+  code: number;
+  output: string;
+}
+
+const run = (script: string, env: Record<string, string>): Promise<Ran> =>
+  new Promise((resolve) => {
+    execFile('node', [here(script)], { env: { ...process.env, ...env } }, (error, stdout, stderr) => {
+      resolve({ code: error ? Number(error.code) : 0, output: stdout + stderr });
+    });
+  });
+
+interface Job {
+  root: string;
+  record: Record<string, string>;
+  publish: Record<string, string>;
+}
+
+function job(t: TestContext, { body = '', head = 'me/app', api = '' }: { body?: string; head?: string; api?: string }): Job {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-action-'));
+  t.after(() => { if (!process.env['KEEP_CLIPS']) fs.rmSync(root, { recursive: true, force: true }); });
+  execFileSync('git', ['init', '-q', '--bare', path.join(root, 'me/app.git')]);
+  const event = path.join(root, 'event.json');
+  const repo = { full_name: 'me/app' };
+  fs.writeFileSync(event, JSON.stringify({ pull_request: { number: 7, body, head: { sha: 'a'.repeat(40), repo: { full_name: head } }, base: { sha: 'b'.repeat(40), repo } } }));
+  const shared = { GITHUB_EVENT_PATH: event, DOUBLETAKE_OUT: path.join(root, 'out') };
+  return {
+    root,
+    record: {
+      ...shared,
+      DOUBLETAKE_START: 'node server.ts',
+      DOUBLETAKE_PORT: '4396',
+      DOUBLETAKE_READY_PATH: '/',
+      DOUBLETAKE_BUILD_TIMEOUT: '10',
+      DOUBLETAKE_START_TIMEOUT: '10',
+      DOUBLETAKE_CHECKOUTS: here('fixture'),
+      DOUBLETAKE_SETUP: '../setup.ts',
+      FIXTURE_SESSION: '1',
+    },
+    publish: {
+      ...shared,
+      DOUBLETAKE_BRANCH: 'doubletake-clips',
+      DOUBLETAKE_TOKEN: 'secret',
+      GITHUB_API_URL: api,
+      GITHUB_SERVER_URL: `file://${root}`,
+      GITHUB_REPOSITORY: 'me/app',
+    },
+  };
+}
+
+const clipsOf = (root: string): string[] =>
+  execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'ls-tree', '-r', '--name-only', 'doubletake-clips'], { encoding: 'utf8' }).trim().split('\n');
+
+await test('a pull request is played, published and commented on, from its event to its verdict', async (t) => {
+  const github = await fakeGitHub(t, 4397);
+  const body = `## Criteria
+1. The account page is open
+   Given /account (kept)
+   - Then see "Your account"
+
+2. There is a page with prices
+   Given / (phone, dark)
+   - When go to "/pricing"
+   - Then see "Prices"
+`;
+  const { root, record, publish } = job(t, { body, api: github.api });
+  const recorded = await run('record-pull-request.ts', record);
+  assert.equal(recorded.code, 0, recorded.output);
+  const published = await run('publish-pull-request.ts', publish);
+  assert.equal(published.code, 0, published.output);
+  const folder = 'pr-7/aaaaaaa';
+  assert.deepEqual(clipsOf(root), [`${folder}/1-after.gif`, `${folder}/2-after.gif`, `${folder}/2-before.gif`, `${folder}/results.json`]);
+  assert.match(github.comments[0]?.body ?? '', /✅ 2 of 2 criteria pass/);
+  assert.match(github.comments[0]?.body ?? '', /\/me\/app\/raw\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-before\.gif/);
+});
+
+await test('without an app the check fails after an unchecked comment', async (t) => {
+  const github = await fakeGitHub(t, 4398);
+  const { record, publish } = job(t, { body: '## Criteria\n1. A\n   Given /\n   - see "x"', api: github.api });
+  assert.equal((await run('record-pull-request.ts', { ...record, DOUBLETAKE_START: '' })).code, 0);
+  const published = await run('publish-pull-request.ts', publish);
+  assert.equal(published.code, 1);
+  assert.match(published.output, /::error title=Doubletake::The criteria did not pass \(unchecked\)/);
+  assert.match(github.comments[0]?.body ?? '', /⚠️ 0 of 1 criteria pass, 1 unchecked/);
+});
+
+await test('clips that cannot be published still get a comment, and fail the check', async (t) => {
+  const github = await fakeGitHub(t, 4399);
+  const { root, publish } = job(t, { api: github.api });
+  const take = { clip: null, held: true, error: null };
+  const passing: Results = {
+    version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: null, preview: null, problems: [], none: null,
+    criteria: [{ n: 1, title: 'A', path: '/', options: {}, steps: [], before: { ...take, held: false }, after: { ...take, clip: '1-after.gif' }, verdict: 'pass', reason: null }],
+  };
+  fs.mkdirSync(path.join(root, 'out'));
+  fs.writeFileSync(path.join(root, 'out/results.json'), JSON.stringify(results.parse(passing)));
+  const published = await run('publish-pull-request.ts', publish);
+  assert.equal(published.code, 1);
+  assert.match(github.comments[0]?.body ?? '', /The clip couldn't be published/);
+});
+
+await test('a fork, or another event, stops with a notice before anything runs', async (t) => {
+  const fork = await run('check-pull-request.ts', job(t, { head: 'someone/app' }).record);
+  assert.equal(fork.code, 1);
+  assert.match(fork.output, /::error title=Doubletake::Not played: this pull request comes from a fork/);
+  assert.equal((await run('check-pull-request.ts', job(t, {}).record)).code, 0);
+  const push = path.join(os.tmpdir(), `doubletake-push-${process.pid}.json`);
+  fs.writeFileSync(push, '{"ref":"refs/heads/main"}');
+  t.after(() => { fs.rmSync(push); });
+  assert.match((await run('check-pull-request.ts', { GITHUB_EVENT_PATH: push })).output, /only runs on pull requests/);
+});

@@ -1,0 +1,45 @@
+import { createServer, type IncomingMessage } from 'node:http';
+import type { TestContext } from 'node:test';
+
+interface FakeComment {
+  id: number;
+  body: string;
+  locked?: boolean;
+}
+
+interface FakeGitHub {
+  api: string;
+  comments: FakeComment[];
+  tokens: Set<string | undefined>;
+}
+
+async function bodyOf(request: IncomingMessage): Promise<string> {
+  let text = '';
+  for await (const chunk of request) text += String(chunk);
+  const parsed: unknown = JSON.parse(text);
+  return typeof parsed === 'object' && parsed !== null && 'body' in parsed ? String(parsed.body) : '';
+}
+
+export async function fakeGitHub(t: TestContext, port: number, comments: FakeComment[] = []): Promise<FakeGitHub> {
+  const tokens = new Set<string | undefined>();
+  const answer = async (request: IncomingMessage): Promise<[number, unknown]> => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    tokens.add(request.headers.authorization);
+    if (url.pathname === '/repos/me/app/issues/7/comments') {
+      const start = (Number(url.searchParams.get('page')) - 1) * 100;
+      if (request.method === 'GET') return [200, comments.slice(start, start + 100)];
+      comments.push({ id: comments.length + 1, body: await bodyOf(request) });
+      return [201, {}];
+    }
+    const comment = comments.find(({ id }) => url.pathname === `/repos/me/app/issues/comments/${id}`);
+    if (!comment || comment.locked || request.method !== 'PATCH') return [403, { message: 'Forbidden' }];
+    comment.body = await bodyOf(request);
+    return [200, {}];
+  };
+  const server = createServer((request, response) => {
+    void answer(request).then(([status, body]) => response.writeHead(status).end(JSON.stringify(body)));
+  });
+  await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return { api: `http://127.0.0.1:${port}`, comments, tokens };
+}

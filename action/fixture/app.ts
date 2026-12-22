@@ -1,0 +1,70 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+
+const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>';
+
+const layout = (body: string): string => `<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fixture</title>
+<style>
+  :root { color-scheme: light dark; font: 20px/1.5 system-ui, sans-serif }
+  body { margin: 0; padding: 140px 40px 40px }
+  .dark { background: #111; color: #eee }
+</style>
+<body>${body}</body>`;
+
+const home = (changed: boolean): string => layout(`
+  <h1>Share this page</h1>
+  <button id="copy">Copy</button> <output id="answer"></output>
+  <p><label>Search <input id="search"></label> <span id="found"></span></p>
+  <p id="language"></p>
+  <img src="/hero-${changed ? 'new' : 'old'}.svg" alt="">
+  <p style="margin-top:1200px">Get in touch</p>
+  <script>
+    copy.onclick = () => setTimeout(() => { answer.textContent = '${changed ? 'Copied' : ''}'; }, 200);
+    search.onkeydown = (e) => { if (e.key === 'Enter') found.textContent = 'Results for ' + search.value; };
+    language.textContent = 'Language: ' + navigator.language + ', ' + (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+    if (localStorage.theme === 'dark') document.body.classList.add('dark');
+    if (localStorage.theme) language.textContent += ', stored ' + localStorage.theme;
+  </script>`);
+
+const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
+
+const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => string | null> = {
+  '/': home,
+  '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
+  '/account': (_changed, request) => account(request.headers.cookie),
+  '/empty': () => layout(''),
+  '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
+};
+
+function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
+  const path = (request.url ?? '/').split('?')[0] ?? '/';
+  if (path.endsWith('.svg')) {
+    response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(PIXEL);
+    return;
+  }
+  const page = PAGES[path]?.(changed, request) ?? null;
+  const status = page === null ? 404 : 200;
+  response.writeHead(path === '/broken' ? 500 : status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
+}
+
+function portOf(server: Server): number {
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('The fixture app has no port.');
+  return address.port;
+}
+
+export async function serve(changed: boolean, port = 0): Promise<Server> {
+  const server = createServer((request, response) => answer(changed, request, response));
+  await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
+  return server;
+}
+
+export async function withApp(changed: boolean, use: (origin: string) => Promise<void>): Promise<void> {
+  const server = await serve(changed);
+  try {
+    await use(`http://127.0.0.1:${portOf(server)}`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
