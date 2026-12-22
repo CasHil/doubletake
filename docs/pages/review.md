@@ -75,7 +75,8 @@ other repository. The files in `examples/review-app` haven't been used by anyone
 
 Every half hour, the same workflow merges approved pull requests that had to wait, and sends
 the notifications. That is about 1,500 minutes a month in a private repository. To use fewer,
-change the `cron` line.
+change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
+or be skipped, and so can the notification.
 
 To see what would happen without changing anything, clone Doubletake and run
 `node review/deploy.ts --dry-run --settings doubletake.json` with the same values in your
