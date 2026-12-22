@@ -7,20 +7,20 @@ interface Entry {
 }
 
 const list = find(document, '#list', HTMLElement);
-const count = find(document, '#count', HTMLElement);
 let rows = new Map<Element, HTMLElement>();
+let onChange: (open: number) => void = () => {};
 
 const goTo = (node: Element): void => node.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' });
 
 function rowFor({ card, node }: Entry): HTMLElement {
-  const detail = [shortName(card), countsOf(card)].filter(Boolean).join(' · ');
+  const detail = [shortName(card), card.held ?? countsOf(card)].filter(Boolean).join(' · ');
   const row = button(`row ${card.state}`, [
-    icon(card.state === 'ready' ? 'pull' : 'waiting'),
+    icon(card.held ? 'waiting' : 'pull'),
     el('span', { className: 'name', textContent: card.title }),
     el('span', { className: 'detail', textContent: detail }),
   ], () => goTo(node));
   row.classList.toggle('stacked', (card.stack?.at ?? 1) > 1);
-  row.title = card.why;
+  row.title = card.held ?? card.why;
   return row;
 }
 
@@ -30,10 +30,8 @@ function mark(current: Element): void {
 }
 
 function refresh(): void {
-  const open = [...rows].filter(([node]) => node.isConnected);
   for (const [node, row] of rows) row.hidden = !node.isConnected;
-  count.textContent = String(open.length);
-  count.hidden = false;
+  onChange([...rows.keys()].filter((node) => node.isConnected).length);
 }
 
 const seen = new IntersectionObserver((entries) => {
@@ -41,13 +39,16 @@ const seen = new IntersectionObserver((entries) => {
   if (current) mark(current.target);
 }, { root: find(document, '#feed', HTMLElement), threshold: 0.6 });
 
-export function showList(feed: HTMLElement, entries: Entry[]): void {
+const removed = new MutationObserver(refresh);
+
+export function showList(feed: HTMLElement, entries: Entry[], changed: (open: number) => void): void {
   seen.disconnect();
+  onChange = changed;
   rows = new Map(entries.map((entry) => [entry.node, rowFor(entry)]));
   list.replaceChildren(...rows.values());
   refresh();
   for (const { node } of entries) seen.observe(node);
-  new MutationObserver(refresh).observe(feed, { childList: true });
+  removed.observe(feed, { childList: true });
 }
 
 function move(by: number): void {

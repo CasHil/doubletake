@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing } from '../demo/github.ts';
+import { fakeGitHub, fakePr, looksTheSame } from '../demo/github.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from './feed.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscribe, VAPID_PRIVATE, VAPID_PUBLIC, vapidHeaders } from './push.ts';
 
 const target = { repo: 'acme/site', number: 7 };
-const found = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: passing() })] })), target);
+const found = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: looksTheSame() })] })), target);
 assert.ok(found);
 const ready: Card = found;
 const CONTACT = 'https://review.example.com';
@@ -54,9 +54,9 @@ await test('each ready commit is announced once, and phones that unsubscribed ar
   assert.equal((await announce([{ ...ready, sha: 'new' }], store, oneGone)).sent, 1);
 });
 
-await test('a PR you already decided on is not announced', async () => {
-  const decided: Card[] = [{ ...ready, approved: true }, { ...ready, sentBack: true }];
-  assert.equal((await announce(decided, memoryStore(phones()), async () => 201)).fresh, 0);
+await test('a PR you decided on, or cannot decide on yet, is not announced', async () => {
+  const held: Card[] = [{ ...ready, approved: true }, { ...ready, sentBack: true }, { ...ready, onto: 'low' }, { ...ready, proof: { ...ready.proof, pages: [] } }];
+  assert.equal((await announce(held, memoryStore(phones()), async () => 201)).fresh, 0);
 });
 
 await test('a failed send is tried again on the next run', async () => {

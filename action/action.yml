@@ -74,7 +74,7 @@ inputs:
     description: Branch that keeps the clips. It is made when it isn't there.
     default: doubletake-clips
   token:
-    description: Token with contents and pull-requests write access. Only the publishing step gets it, never the app or the setup script.
+    description: Token with contents and pull-requests write access. Only the steps that read the description and publish get it, never the app or the setup script.
     default: ${{ github.token }}
 
 runs:
@@ -92,6 +92,9 @@ runs:
 
     - name: Check the pull request
       shell: bash
+      env:
+        DOUBLETAKE_DESCRIPTION: ${{ runner.temp }}/doubletake_description.md
+        DOUBLETAKE_TOKEN: ${{ inputs.token }}
       run: node "$GITHUB_ACTION_PATH/check-pull-request.ts"
 
     - name: Check out the base branch
@@ -130,6 +133,7 @@ runs:
         DOUBLETAKE_PR_URL: ${{ inputs.pr-url }}
         DOUBLETAKE_SETUP: ${{ inputs.setup }}
         DOUBLETAKE_PAGES: ${{ inputs.pages }}
+        DOUBLETAKE_DESCRIPTION: ${{ runner.temp }}/doubletake_description.md
         DOUBLETAKE_CHECKOUTS: ${{ github.workspace }}/.doubletake
         DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake
       run: node "$GITHUB_ACTION_PATH/record-pull-request.ts"

@@ -5,7 +5,7 @@ z.config({ jitless: true });
 const text = z.nullable(z.string());
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 const state = z.enum(['ready', 'waiting', 'blocked']);
-const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), text: z.string() });
+const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), label: z.string(), detail: text });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
 const criterion = z.object({
@@ -57,6 +57,17 @@ export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
 export type PageCard = z.infer<typeof page>;
 export type CriterionCard = z.infer<typeof criterion>;
+
+function thinProof({ kind, criteria, pages }: Card['proof']): string | null {
+  if (kind === 'none') return 'No proof of what this changes';
+  return kind === 'results' && criteria.length === 0 && pages.length === 0 ? 'Only its description says that nothing visible changes' : null;
+}
+
+export function heldBack({ sentBack, state: now, why, onto, proof }: Card): string | null {
+  if (sentBack) return 'You sent this back, and nothing changed since';
+  if (now !== 'ready') return why;
+  return onto ? `Waits for the pull request below it, ${onto}` : thinProof(proof);
+}
 
 const target = z.object({ repo: z.string(), number: z.number() });
 

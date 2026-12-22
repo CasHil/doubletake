@@ -9,7 +9,7 @@ import { sendBack } from './sendback.ts';
 
 const commit = { repo: z.string(), sha: z.string().min(1) };
 const decision = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('merge'), ...commit }),
+  z.object({ action: z.literal('merge'), base: z.string().min(1), ...commit }),
   z.object({ action: z.literal('sendback'), ...commit, reason: z.string().max(10_000) }),
 ]);
 
@@ -36,7 +36,7 @@ async function decide(app: App, number: number, request: Request): Promise<Respo
   const { data } = decision.safeParse(await bodyOf(request));
   if (!data) return says('Not a merge or a send back.', 400);
   const target = { repo: data.repo, number, sha: data.sha };
-  return told(data.action === 'merge' ? await merge(app, target) : await sendBack(app, target, data.reason));
+  return told(data.action === 'merge' ? await merge(app, { ...target, base: data.base }) : await sendBack(app, target, data.reason));
 }
 
 async function pushKey({ store }: App): Promise<Response> {

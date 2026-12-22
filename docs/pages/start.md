@@ -42,7 +42,8 @@ jobs:
           start: npm run preview -- --port "$PORT"
 ```
 
-- `edited` plays the criteria again when you change the description.
+- `edited` plays the criteria again when you change the description. Every run, also one you
+  start again, plays the description as it is at that moment.
 - `contents: write` is for the branch with the clips, and `pull-requests: write` is for the
   comment.
 - The `if` line skips pull requests from forks, which are [not supported](security.md).

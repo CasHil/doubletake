@@ -15,8 +15,9 @@ export interface FakePr {
   results: object | null;
   state: 'open' | 'closed';
   fork: boolean;
-  files: { filename: string; status: string }[] | null;
+  files: { filename: string; status: string; patch?: string; sha?: string }[] | null;
   behind: number | null;
+  commits: { sha: string; parents: string[] }[];
 }
 
 export interface FakeGitHub {
@@ -60,12 +61,15 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     fork: false,
     files: [{ filename: 'src/page.ts', status: 'modified' }],
     behind: 0,
+    commits: [],
     ...extra,
   };
 }
 
 export const passing = (criteria: object[] = [], extra: object = {}): object =>
   ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, pages: [], ...extra });
+
+export const looksTheSame = (): object => passing([], { pages: [{ path: '/', options: {}, look: 'same', reason: null, before: null, after: null }] });
 
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 
@@ -90,6 +94,7 @@ function mergePull(pr: FakePr, body: unknown): Response {
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
   if (!pr) return notFound();
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
+  if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));

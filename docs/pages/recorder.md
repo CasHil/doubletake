@@ -117,7 +117,7 @@ comment shows the pages that look different, before next to after.
 | `branch` | The branch that keeps the clips. By default `doubletake-clips`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 
-## What it leaves behind
+## The files it leaves behind
 
 - **The clips.** They are GIFs of at most 720 pixels wide, without sound, on a branch of
   their own. That branch shares no history with your code. Each commit you push gets a

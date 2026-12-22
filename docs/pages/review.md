@@ -11,16 +11,36 @@ in the comment on the pull request.
 To look around first, clone the repository and run `pnpm install` and
 `pnpm run review:demo`.
 
-## What you can do
+## Which pull requests you see
+
+**For you** has only the pull requests you can decide on now: the checks are green, GitHub
+allows the merge, and the proof is complete. **Not yet** has all the others, each with the
+reason:
+
+- a check failed or is still running, or there is a conflict
+- a criterion failed or couldn't be checked
+- the repository doesn't use Doubletake, so nothing shows what changes
+- the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
+- it builds on another open pull request, which has to merge first
+- you sent it back, and there is no new commit
+
+You only get a notification for a pull request in For you.
+
+A pull request that you approved doesn't come back when it only merges in its base branch,
+or when its checks start again: it merges by itself once everything passes on the new
+commit. Any other new commit brings it back, and so does a conflict or a failed check.
+A change of more than 100 files can't be compared, so then every new commit brings it back.
+
+## Merge or send back
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
-  only the commit you saw, and only when every criterion passes and GitHub allows it.
+  only the change you saw, and only when every criterion passes and GitHub allows it.
 - **Send back.** Swipe left or use the button, and say what needs to change. The comment
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to
   the previous one.
-- **Approve a stack.** When a pull request builds on another one, the button says Approve.
-  It merges after the one below it.
+- **Approve a stack.** In Not yet, when a pull request builds on another one, the button
+  says Approve. It merges after the one below it.
 - **Get a notification** when a pull request is ready, if you turn that on.
 
 ## Before you merge
@@ -34,8 +54,11 @@ Above the clips, each pull request lists what a developer checks before merging:
 - files that need care, such as a login, payments, the database, dependencies or deploys
 - tests that were deleted, or code that changed without one
 
-What needs a look is always visible. The rest is one tap away, and says "not checked" when
-the app doesn't know. The list never blocks a merge, and it never says that a pull request is
+Dependencies are recognised by their files, for JavaScript and TypeScript, Python, Ruby, PHP,
+Go, Rust, Java and Kotlin, .NET, Elixir, Swift and Dart.
+
+What needs a look comes first, then what the app couldn't check. The line of green ticks
+below that is what's fine. The list never blocks a merge, and it never says that a pull request is
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up.
 
 ## Set it up
@@ -100,9 +123,9 @@ Everything else is in `doubletake.json`:
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
   default `null`, for no limit.
-- `sendBack`: where your reason goes. See below.
+- `sendBack`: where your reason goes. See [below](#the-reason-you-give).
 
-## Where a reason goes
+## The reason you give
 
 With `{ "via": "comment" }`, the reason becomes a comment on the pull request. In a public
 repository everyone can read it.
