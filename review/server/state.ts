@@ -26,6 +26,7 @@ const BY_MERGE_STATE: Record<string, Standing> = {
 function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
   if (proof.kind === 'broken') return blocked(proof.why);
   if (proof.kind === 'pending') return waiting('No proof for this commit yet');
+  if (proof.kind === 'text') return READY;
   if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
   const verdict = overall(proof.results);
   if (verdict === 'pass') return READY;

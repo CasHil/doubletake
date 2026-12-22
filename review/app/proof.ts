@@ -2,6 +2,7 @@ import type { Card, CriterionCard, PageCard, Verdict } from '../shared/card.ts';
 import { countsOf } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
 import { picturesNode, takesNode } from './takes.ts';
+import { textNodes } from './text.ts';
 
 const ACTION = 'https://github.com/CasHil/doubletake';
 const WORD: Record<Verdict, string> = { pass: 'Proven', fail: 'Failed', unchecked: 'Unchecked' };
@@ -52,6 +53,7 @@ function pagesNode(card: Card): HTMLElement[] {
 function insideOf(card: Card, sendBack: SendBack): HTMLElement[] {
   const { kind, note, problems, criteria } = card.proof;
   if (kind === 'pending') return [blank('clip', 'No proof yet', ['The clips show up here once they are recorded.'])];
+  if (kind === 'text') return textNodes(card, sendBack);
   if (kind === 'broken') return [flash('fail', note ?? "The proof can't be read.")];
   if (kind === 'none') {
     const link = el('a', { href: ACTION, target: '_blank', rel: 'noopener noreferrer', textContent: 'Add the Doubletake action' });

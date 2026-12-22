@@ -29,6 +29,13 @@ const page = z.object({
   after: text,
 });
 
+const textFile = z.object({
+  path: z.string(),
+  from: text,
+  removed: z.boolean(),
+  lines: z.array(z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() })),
+});
+
 export const card = z.object({
   repo: z.string(),
   number: z.number(),
@@ -46,7 +53,7 @@ export const card = z.object({
   why: z.string(),
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
-  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page) }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
 });
@@ -55,6 +62,7 @@ export type Card = z.infer<typeof card>;
 export type Verdict = z.infer<typeof verdict>;
 export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
+export type TextFile = z.infer<typeof textFile>;
 export type PageCard = z.infer<typeof page>;
 export type CriterionCard = z.infer<typeof criterion>;
 

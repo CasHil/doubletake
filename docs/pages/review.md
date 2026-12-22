@@ -19,10 +19,15 @@ reason:
 
 - a check failed or is still running, or there is a conflict
 - a criterion failed or couldn't be checked
-- the repository doesn't use Doubletake, so nothing shows what changes
+- nothing shows what it changes, for example because the repository doesn't use Doubletake
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
 - it builds on another open pull request, which has to merge first
 - you sent it back, and there is no new commit
+
+When a pull request changes only text (Markdown, reStructuredText or AsciiDoc) and has no
+clips, the changed lines are the proof. The app shows them all, before and after, with the
+changed words marked. This needs no workflow in the repository. It works for up to 1,000
+changed lines.
 
 You only get a notification for a pull request in For you.
 
@@ -119,7 +124,7 @@ Everything else is in `doubletake.json`:
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
 - `mergeMethod`: `merge`, `squash` or `rebase`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
-- `mergeWithoutProof`: whether you can merge in a repository that doesn't use Doubletake. By
+- `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
   default `null`, for no limit.

@@ -6,9 +6,10 @@ import { approvalStands, changeOf, type Standing } from './approval.ts';
 import { checksOf, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
-import { clipsFolder, readProof, type Commit, type Proof } from './proof.ts';
+import { clipsFolder, readProof, withText, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, type Pull } from './pull.ts';
 import { standing } from './state.ts';
+import { changedText } from './words.ts';
 
 const LONGEST_BODY = 10_000;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
@@ -73,9 +74,9 @@ function criterionCard(c: Results['criteria'][number], commit: Commit): Criterio
 }
 
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [], pages: [] };
+  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [], pages: [], text: proof.kind === 'text' ? proof.files : [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
+  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)), text: [] };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks };
@@ -84,12 +85,13 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [proof, checks, onto, changes] = await Promise.all([
+  const [recorded, checks, onto, changes] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
   ]);
+  const proof = withText(recorded, checks, changedText(changes, pr.changed_files));
   const change = await changeOf(changes, pr.changed_files);
   return { pr, proof, onto, change, checks, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
 }
