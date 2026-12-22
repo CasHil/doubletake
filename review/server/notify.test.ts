@@ -1,0 +1,21 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appOn, memoryStore } from '../demo/app.ts';
+import { fakeGitHub, fakePr, passing } from '../demo/github.ts';
+import { notify } from './notify.ts';
+import { newVapidKeys, VAPID_PRIVATE, VAPID_PUBLIC } from './push.ts';
+
+await test('a run merges what you approved and announces what is ready, once', async () => {
+  const keys = await newVapidKeys();
+  const approved = fakePr({ number: 7, results: passing() });
+  const prs = [approved, fakePr({ number: 8, results: passing() }), fakePr({ number: 9, checks: null, results: passing() })];
+  const store = memoryStore(new Map([
+    [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
+    ['approved:acme/site#7', approved.sha], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
+  ]));
+  const sent: string[] = [];
+  const app = { ...appOn(fakeGitHub({ prs })), store, contact: 'https://review.example.com', post: async (endpoint: string) => { sent.push(endpoint); return 201; } };
+  assert.deepEqual(await notify(app), ['Merged #7.', '1 newly ready, 1 notifications sent.']);
+  assert.deepEqual(await notify(app), ['0 newly ready, 0 notifications sent.']);
+  assert.deepEqual(sent, ['https://push.example/1']);
+});

@@ -1,6 +1,22 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["format/*.ts", "**/*.test.ts", "action/*-pull-request.ts", "action/fixture/**/*.ts"],
-  "ignore": [".github/scripts/**"],
-  "ignoreBinaries": ["ffprobe"]
+  "entry": [
+    "format/*.ts",
+    "**/*.test.ts",
+    "action/*-pull-request.ts",
+    "action/fixture/**/*.ts",
+    "review/app/main.ts",
+    "review/app/boot.ts",
+    "review/app/sw/sw.ts",
+    "demo/app/server.ts"
+  ],
+  "ignore": [
+    ".github/scripts/**"
+  ],
+  "ignoreBinaries": [
+    "ffprobe"
+  ],
+  "ignoreDependencies": [
+    "wrangler"
+  ]
 }

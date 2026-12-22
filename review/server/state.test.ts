@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FORMAT_VERSION, type Results } from '../../format/results.ts';
+import type { Proof } from './proof.ts';
+import { standing, type Evidence } from './state.ts';
+
+const results: Results = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: 'docs only', criteria: [] };
+const proven: Proof = { kind: 'results', results };
+const stateOf = (extra: Partial<Evidence> = {}): string => standing({ mergeState: 'clean', checks: 'passed', proof: proven, mergeWithoutProof: false, ...extra }).state;
+
+await test('ready needs a passing proof, passed checks and a clean PR, all three', () => {
+  assert.equal(stateOf(), 'ready');
+  assert.equal(stateOf({ proof: { kind: 'results', results: { ...results, problems: ['no criteria'] } } }), 'blocked');
+  assert.equal(stateOf({ proof: { kind: 'results', results: { ...results, none: null } } }), 'blocked');
+  assert.equal(stateOf({ checks: 'failed' }), 'blocked');
+  assert.equal(stateOf({ checks: 'running' }), 'waiting');
+  for (const mergeState of ['dirty', 'behind', 'unstable', 'draft']) assert.equal(stateOf({ mergeState }), 'blocked', mergeState);
+  for (const mergeState of ['blocked', 'unknown', 'anything new']) assert.equal(stateOf({ mergeState }), 'waiting', mergeState);
+});
+
+await test('allowing PRs without proof opens nothing else', () => {
+  const allowed = { mergeWithoutProof: true };
+  assert.equal(stateOf({ proof: { kind: 'none' } }), 'blocked');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'none' } }), 'ready');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'none' }, checks: 'failed' }), 'blocked');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'none' }, mergeState: 'unstable' }), 'blocked');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'broken', why: 'x' } }), 'blocked');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'pending' } }), 'waiting');
+});
