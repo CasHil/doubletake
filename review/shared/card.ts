@@ -41,3 +41,9 @@ export const card = z.object({
 export type Card = z.infer<typeof card>;
 export type State = z.infer<typeof state>;
 export type CriterionCard = z.infer<typeof criterion>;
+
+const target = z.object({ repo: z.string(), number: z.number() });
+
+export const listing = z.object({ build: z.string(), sendBack: z.enum(['comment', 'dispatch']), prs: z.array(target) });
+
+export type Listing = z.infer<typeof listing>;
