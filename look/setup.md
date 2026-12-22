@@ -1,6 +1,6 @@
 ## Summary
 
-Explains the setup from scratch, for the recorder and the review app. Says at the top that anyone who can push can fake a pass, and what helps. The README opens with a clip of the review app. Clips in comments now use the address that GitHub documents for private repositories.
+Explains the setup from scratch, for the recorder and the review app. Warns that anyone who can push can fake a pass, and says what helps. The README opens with a clip of the review app. Clips in comments now use the address that GitHub documents for private repositories.
 
 ## Evidence
 
