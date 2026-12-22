@@ -54,7 +54,5 @@ jobs:
           node .github/scripts/prose.ts "$RUNNER_TEMP/vale"
       - run: pnpm install --frozen-lockfile
       - name: Browser and ffmpeg for the recording tests
-        run: |
-          pnpm exec playwright install --with-deps --only-shell chromium
-          command -v ffmpeg || sudo apt-get install -y ffmpeg
+        run: action/install-browser.sh
       - run: pnpm run check
