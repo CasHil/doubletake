@@ -14,7 +14,6 @@ concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# One job, because a private repo pays for every started minute of every job.
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -58,3 +57,11 @@ jobs:
       - name: Browser and ffmpeg for the recording tests
         run: action/install-browser.sh
       - run: pnpm run check
+
+  # After the checks, so nobody tries out a change that is broken anyway.
+  verify:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/verify.yml
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
