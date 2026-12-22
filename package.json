@@ -15,6 +15,9 @@
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
     "review:demo": "node review/demo/main.ts",
+    "review:setup": "node review/setup.ts",
+    "review:deploy": "node review/deploy.ts",
+    "review:notify": "node review/notify.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
   },
   "devDependencies": {
@@ -23,7 +26,8 @@
     "knip": "6.56.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0"
   },
   "dependencies": {
     "zod": "^4.6.7"

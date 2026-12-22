@@ -33,3 +33,7 @@ export async function buildSite(title: string, out: string): Promise<string> {
   writeFileSync(join(out, 'manifest.webmanifest'), fill(manifest, { title: inJson(title) }));
   return id;
 }
+
+export async function buildWorker(out: string): Promise<void> {
+  await build({ entryPoints: [join(HERE, 'server', 'worker.ts')], outfile: join(out, '_worker.js'), bundle: true, format: 'esm', target: 'es2024', logLevel: 'warning' });
+}

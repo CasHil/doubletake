@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["format/*.ts", "**/*.test.ts", "review/app/main.ts", "review/app/boot.ts", "review/app/sw/sw.ts"],
+  "ignoreDependencies": ["wrangler"],
   "ignore": [".github/scripts/**"]
 }
