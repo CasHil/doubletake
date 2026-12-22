@@ -14,10 +14,12 @@
     "types": "tsc -p tsconfig.json && tsc -p review/app/sw",
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
+    "review:demo": "node review/demo/main.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "knip": "6.56.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
