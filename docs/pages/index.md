@@ -39,10 +39,10 @@ not a recording.
 
 ## How it works
 
-1. You, or your coding agent, write up to three criteria in the description
+1. You, or your coding agent, write up to three [criteria](criteria.md) in the description
    of the pull request.
 2. A GitHub Action plays each one on the base branch and on the pull request.
-3. It works out a verdict and comments on the pull request with the clips.
+3. It works out a [verdict](verdicts.md) and comments on the pull request with the clips.
 4. You approve the pull request in the review app, or send it back with a reason.
 
 The review app is optional, because the clips are also in the comment.
