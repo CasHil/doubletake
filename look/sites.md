@@ -24,6 +24,6 @@ The lint ratchet refuses files nothing uses, so the old tools have to go in the 
 
 ## Merge Danger
 
-**Door:** two-way. The blog and informatica call this workflow from `main`, so it holds for their next push.
+**Door:** two-way. The blog and informatica call this workflow from `main`, so it holds for their next push. Reverting this brings the old workflow and `proof/` back together, and their push after that runs them again. The `before-N` previews and `doubletake-clips` branches stay behind unused.
 
 **Blast Radius:** CI
