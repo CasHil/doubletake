@@ -4,14 +4,14 @@ See the before and after of every pull request, and approve it from your phone.
 
 A pull request lists up to three acceptance criteria. Doubletake plays each one in a
 browser twice, on the base branch and on the pull request, and films both takes. A
-criterion passes only when it **fails on the base branch and holds on the pull
-request**, so a passing clip always shows this change.
+criterion passes only when it **fails on the base branch and holds on the pull request**,
+so a passing clip always shows this change.
 
-> In development. The format below works. The recorder and the review app are being built.
+> In development. There is no release yet, and it hasn't run on a real pull request.
 
-## Criteria
+## What a criterion looks like
 
-They go in the pull request description:
+It goes in the description of the pull request:
 
 ```md
 ## Criteria
@@ -22,42 +22,27 @@ They go in the pull request description:
    - Then see "Copied"
 ```
 
-`Given` is a path in your app. Options go in brackets: `phone`, `dark`, a language such
-as `nl` or `pt-BR`, and `kept` for behaviour that already works and must keep working.
-`None: <why>` replaces the list when nothing a visitor sees changes.
+## Documentation
 
-| Step | Does |
-| --- | --- |
-| `go to "/pricing"` | opens another page |
-| `click "Copy"` | clicks what says it |
-| `hover "Copy"` | moves the mouse onto it |
-| `type "hello" into "Search"` | types into the field with that label |
-| `press "Enter"` | presses a key |
-| `scroll to "Contact"` | scrolls it into view |
-| `see "Copied"` | holds when the text is on the page |
-| `see picture "hero-dark"` | holds when a visible picture has that in its file name |
-| `not see "Copied"` | holds when the text isn't there |
-| `wait 1s` | waits, at most 5 seconds |
+- [Get started](docs/pages/start.md)
+- [Writing criteria](docs/pages/criteria.md), with every step and option
+- [The recorder](docs/pages/recorder.md): URLs, start commands and logins
+- [The review app](docs/pages/review.md)
+- [How verdicts work](docs/pages/verdicts.md)
+- [Security and limits](docs/pages/security.md)
 
-## Verdicts
-
-| Before | After | Verdict |
-| --- | --- | --- |
-| fails | holds | pass |
-| holds | holds | fail: it doesn't show this change |
-| any | fails | fail |
-| couldn't run | holds | unchecked, never a pass |
-| any | couldn't run | unchecked, never a pass |
-
-A `kept` criterion skips the before take.
+`pnpm run docs` builds these pages into a website in `docs/dist`.
 
 ## Parts
 
-| Folder | Does |
+| Folder | What it is |
 | --- | --- |
 | `format/` | Reads criteria and defines `results.json`, the only thing the recorder and the review app share |
-| `action/` | Records the takes and comments on the pull request (planned) |
-| `review/` | The phone app to approve or send back (planned) |
+| `action/` | The recorder: a GitHub Action that films the takes and comments on the pull request |
+| `review/` | The review app, to approve a pull request or send it back |
+| `skills/` | Instructions for a coding agent on writing criteria |
+| `demo/` | A small app with one pull request that passes and one that fails |
+| `examples/` | A workflow that has a coding agent fix a pull request you sent back |
 
 ## Licence
 

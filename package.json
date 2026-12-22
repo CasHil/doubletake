@@ -18,12 +18,14 @@
     "review:setup": "node review/setup.ts",
     "review:deploy": "node review/deploy.ts",
     "review:notify": "node review/notify.ts",
+    "docs": "node docs/build.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "knip": "6.56.2",
+    "marked": "^18.4.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^5.9.3",
