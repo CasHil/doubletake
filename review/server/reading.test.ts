@@ -53,7 +53,7 @@ await test('one failed workflow fails the checks, and an unfinished one keeps th
   assert.equal(await judge([run(1, CI, 'timed_out')]), 'failed');
   assert.equal(await judge([run(1, CI, null), run(2, SIZE, 'success')]), 'running');
   assert.equal(await judge([run(1, CI, 'skipped'), run(2, SIZE, 'neutral')]), 'passed');
-  assert.equal(await judge([]), 'passed');
+  assert.equal(await judge([]), 'none');
 });
 
 await test('a failed job stops counting once a later run of the same workflow passes it', async () => {

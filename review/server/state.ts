@@ -23,10 +23,10 @@ const BY_MERGE_STATE: Record<string, Standing> = {
   blocked: waiting('GitHub still needs a check or a review'),
 };
 
-function byProof(proof: Proof, mergeWithoutProof: boolean): Standing {
+function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
   if (proof.kind === 'broken') return blocked(proof.why);
   if (proof.kind === 'pending') return waiting('No proof for this commit yet');
-  if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
+  if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
   const verdict = overall(proof.results);
   if (verdict === 'pass') return READY;
   return blocked(verdict === 'fail' ? 'The proof fails' : "Part of the proof couldn't be checked");
@@ -40,7 +40,7 @@ export interface Evidence {
 }
 
 export function standing({ mergeState, checks, proof, mergeWithoutProof }: Evidence): Standing {
-  const proven = byProof(proof, mergeWithoutProof);
+  const proven = byProof(proof, mergeWithoutProof, checks);
   if (proven.state === 'blocked') return proven;
   if (checks === 'failed') return blocked('A check failed');
   if (proven.state === 'waiting') return proven;

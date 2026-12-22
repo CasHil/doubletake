@@ -15,6 +15,8 @@ export interface FakePr {
   results: object | null;
   state: 'open' | 'closed';
   fork: boolean;
+  files: { filename: string; status: string }[] | null;
+  behind: number | null;
 }
 
 export interface FakeGitHub {
@@ -56,6 +58,8 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     results: null,
     state: 'open',
     fork: false,
+    files: [{ filename: 'src/page.ts', status: 'modified' }],
+    behind: 0,
     ...extra,
   };
 }
@@ -70,6 +74,7 @@ function pullJson(pr: FakePr): object {
   if (pr.mergeStates.length > 1) pr.mergeStates.shift();
   return {
     number: pr.number, state: pr.state, title: pr.title, body: pr.body, mergeable_state,
+    additions: 12, deletions: 4, changed_files: pr.files?.length ?? 1,
     html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
     head: { sha: pr.sha, ref: pr.head, repo: { full_name: pr.fork ? 'someone/fork' : pr.repo } },
     base: { ref: pr.base, repo: { full_name: pr.repo, default_branch: DEFAULT_BRANCH } },
@@ -84,6 +89,7 @@ function mergePull(pr: FakePr, body: unknown): Response {
 
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
   if (!pr) return notFound();
+  if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
   if (rest.endsWith('/merge')) return mergePull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));
@@ -99,6 +105,8 @@ function runsOf(pr: FakePr | undefined): object {
   return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
 }
 
+const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
+
 export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async ({ repo, rest }: Call): Promise<Response> => {
@@ -113,6 +121,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): Fake
     const inRepo = prs.filter((pr) => pr.repo === repo);
     if (rest === 'pulls') return Response.json(matching(inRepo, query).map(({ number }) => ({ number })));
     if (rest.startsWith('pulls/')) return onePull(inRepo.find((pr) => pr.number === Number(rest.split('/')[1])), call);
+    if (rest.startsWith('compare/')) return comparedWith(inRepo.find((pr) => rest.endsWith(pr.sha)));
     if (rest.startsWith('contents/')) return contents(call);
     if (rest.startsWith('branches/')) return withoutDoubletake.includes(repo) ? notFound() : Response.json({});
     if (rest === 'actions/runs') return Response.json(runsOf(inRepo.find((pr) => pr.sha === query.get('head_sha'))));
