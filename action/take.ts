@@ -28,7 +28,7 @@ export interface Scene {
 
 type Outcome = Pick<Take, 'held' | 'error'>;
 
-const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
+export const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
 
 const viewportOf = (options: PageOptions): { width: number; height: number } => (options.phone ? PHONE : DESKTOP);
 
