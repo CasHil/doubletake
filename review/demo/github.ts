@@ -1,0 +1,127 @@
+import { z } from 'zod';
+import type { Fetcher } from '../server/access.ts';
+
+export interface FakePr {
+  repo: string;
+  number: number;
+  title: string;
+  body: string;
+  sha: string;
+  head: string;
+  base: string;
+  mergeStates: string[];
+  checks: 'success' | 'failure' | null;
+  results: object | null;
+  state: 'open' | 'closed';
+  fork: boolean;
+}
+
+export interface FakeGitHub {
+  prs: FakePr[];
+  fetcher: Fetcher;
+  writes: { call: string; body: unknown }[];
+}
+
+interface Options {
+  prs: FakePr[];
+  withoutDoubletake?: string[];
+  clip?: (file: string) => Promise<Uint8Array<ArrayBuffer>>;
+}
+
+interface Call {
+  repo: string;
+  rest: string;
+  method: string;
+  query: URLSearchParams;
+  body: unknown;
+}
+
+const DEFAULT_BRANCH = 'main';
+const API = 'https://api.github.com';
+const rebase = z.object({ base: z.string() });
+const mergeAt = z.object({ sha: z.string() });
+
+export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr {
+  const number = extra.number;
+  return {
+    repo: 'acme/site',
+    title: `PR ${number}`,
+    body: '',
+    sha: number.toString(16).padStart(8, 'abcdef00').padEnd(40, '0'),
+    head: `branch-${number}`,
+    base: DEFAULT_BRANCH,
+    mergeStates: ['clean'],
+    checks: 'success',
+    results: null,
+    state: 'open',
+    fork: false,
+    ...extra,
+  };
+}
+
+const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
+
+function pullJson(pr: FakePr): object {
+  const [mergeable_state] = pr.mergeStates;
+  if (pr.mergeStates.length > 1) pr.mergeStates.shift();
+  return {
+    number: pr.number, state: pr.state, title: pr.title, body: pr.body, mergeable_state,
+    html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
+    head: { sha: pr.sha, ref: pr.head, repo: { full_name: pr.fork ? 'someone/fork' : pr.repo } },
+    base: { ref: pr.base, repo: { full_name: pr.repo, default_branch: DEFAULT_BRANCH } },
+  };
+}
+
+function mergePull(pr: FakePr, body: unknown): Response {
+  if (mergeAt.parse(body).sha !== pr.sha) return Response.json({ message: 'Head branch was modified.' }, { status: 409 });
+  pr.state = 'closed';
+  return Response.json({ merged: true });
+}
+
+function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
+  if (!pr) return notFound();
+  if (rest.endsWith('/merge')) return mergePull(pr, body);
+  if (method === 'PATCH') pr.base = rebase.parse(body).base;
+  return Response.json(pullJson(pr));
+}
+
+function matching(prs: FakePr[], query: URLSearchParams): FakePr[] {
+  const head = query.get('head')?.split(':')[1];
+  const base = query.get('base');
+  return prs.filter((pr) => pr.state === 'open' && (head ? pr.head === head && !pr.fork : pr.base === base));
+}
+
+function runsOf(pr: FakePr | undefined): object {
+  return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
+}
+
+export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): FakeGitHub {
+  const writes: FakeGitHub['writes'] = [];
+  const contents = async ({ repo, rest }: Call): Promise<Response> => {
+    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})\/(.+)$/.exec(rest) ?? [];
+    const pr = prs.find((p) => p.repo === repo && p.number === Number(number) && p.sha.startsWith(sha));
+    if (!pr?.results) return notFound();
+    if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
+    return clip ? clip(file).then((bytes) => new Response(bytes), notFound) : notFound();
+  };
+  const answer = async (call: Call): Promise<Response> => {
+    const { repo, rest, query } = call;
+    const inRepo = prs.filter((pr) => pr.repo === repo);
+    if (rest === 'pulls') return Response.json(matching(inRepo, query).map(({ number }) => ({ number })));
+    if (rest.startsWith('pulls/')) return onePull(inRepo.find((pr) => pr.number === Number(rest.split('/')[1])), call);
+    if (rest.startsWith('contents/')) return contents(call);
+    if (rest.startsWith('branches/')) return withoutDoubletake.includes(repo) ? notFound() : Response.json({});
+    if (rest === 'actions/runs') return Response.json(runsOf(inRepo.find((pr) => pr.sha === query.get('head_sha'))));
+    return call.method === 'GET' ? notFound() : new Response(null, { status: 204 });
+  };
+  const fetcher: Fetcher = async (url, init = {}) => {
+    const { pathname, searchParams: query } = new URL(url);
+    const method = init.method ?? 'GET';
+    const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
+    if (method !== 'GET') writes.push({ call: `${method} ${pathname}`, body });
+    if (pathname === '/search/issues') return Response.json({ items: prs.filter((pr) => pr.state === 'open').map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
+    const [, repo = '', rest = ''] = /^\/repos\/([^/]+\/[^/]+)\/?(.*)$/.exec(pathname) ?? [];
+    return answer({ repo, rest, method, query, body });
+  };
+  return { prs, fetcher, writes };
+}

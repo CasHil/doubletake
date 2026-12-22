@@ -18,6 +18,11 @@ export interface GitHub {
   file: (repo: string, path: string, ref: string) => Promise<Response>;
 }
 
+export interface Target {
+  repo: string;
+  number: number;
+}
+
 export interface Outcome {
   ok: boolean;
   message: string;

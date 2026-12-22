@@ -1,0 +1,33 @@
+import { z } from 'zod';
+import type { GitHub, Target } from './github.ts';
+
+const pull = z.object({
+  number: z.number(),
+  state: z.string(),
+  title: z.string(),
+  body: z.string().nullish(),
+  mergeable_state: z.string().default('unknown'),
+  html_url: z.string(),
+  head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
+  base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string() }) }),
+});
+export type Pull = z.infer<typeof pull>;
+
+const numbered = z.array(z.object({ number: z.number() }));
+
+export async function readPull(github: GitHub, { repo, number }: Target): Promise<Pull | null> {
+  return pull.safeParse((await github.call(`/repos/${repo}/pulls/${number}`)).data).data ?? null;
+}
+
+export async function openPulls(github: GitHub, repo: string, filter: { head: string } | { base: string }): Promise<number[]> {
+  const query = new URLSearchParams({ state: 'open', per_page: '100', ...filter });
+  const listed = numbered.safeParse((await github.call(`/repos/${repo}/pulls?${query}`)).data).data ?? [];
+  return listed.map(({ number }) => number);
+}
+
+export async function stackedOn(github: GitHub, pr: Pull): Promise<string | null> {
+  const { ref, repo } = pr.base;
+  if (ref === repo.default_branch) return null;
+  const below = await openPulls(github, repo.full_name, { head: `${repo.full_name.split('/')[0]}:${ref}` });
+  return below.length > 0 ? ref : null;
+}
