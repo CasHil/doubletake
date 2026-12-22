@@ -53,7 +53,7 @@ function portOf(server: Server): number {
   return address.port;
 }
 
-async function serve(changed: boolean, port = 0): Promise<Server> {
+export async function serve(changed: boolean, port = 0): Promise<Server> {
   const server = createServer((request, response) => answer(changed, request, response));
   await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
   return server;
