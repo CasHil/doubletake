@@ -143,7 +143,8 @@ With `{ "via": "comment" }`, the reason becomes a comment on the pull request. I
 repository everyone can read it.
 
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
-with a `doubletake-send-back` event.
+with a `doubletake-send-back` event. A pull request in another, private repository gets a
+comment instead, so its name and your reason stay out of the logs of that workflow.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. A close variant of it has fixed a real
 pull request. This exact file is checked with a linter and its scripts were run on their own,

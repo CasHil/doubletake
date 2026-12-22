@@ -32,6 +32,7 @@ const settings = z.strictObject({
 });
 
 export type Settings = z.infer<typeof settings>;
+export type SendBack = Settings['sendBack'];
 
 const same = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
 
@@ -41,6 +42,10 @@ export function shows({ show: wanted }: Pick<Settings, 'show'>, repo: string): b
 }
 
 export const proofChecksOf = ({ proofChecks }: Pick<Settings, 'proofChecks'>, repo: string): string[] => Object.entries(proofChecks).find(([name]) => same(name, repo))?.[1] ?? [];
+
+export function sendBackFor({ sendBack: by }: Pick<Settings, 'sendBack'>, repo: { full_name: string; private: boolean }): SendBack {
+  return by.via === 'dispatch' && repo.private && !same(by.repo, repo.full_name) ? { via: 'comment' } : by;
+}
 
 export function parseSettings(text: string): Settings {
   const parsed = settings.safeParse(JSON.parse(text));

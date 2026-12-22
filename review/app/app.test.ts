@@ -60,7 +60,7 @@ await test('the app loads every card, reports progress, and counts the ones that
   const flaky: Fetch = async (url, init) => (url.startsWith('/api/prs/3') ? new Response('', { status: 502 }) : server(url, init));
   const loaded = await loadCards(flaky, (done, total) => progress.push(`${done}/${total}`));
   assert.ok(loaded.kind === 'cards');
-  assert.deepEqual([loaded.cards.map(({ number }) => number), loaded.missing, loaded.build, loaded.sendBack], [[1, 2], 1, 'b1', 'comment']);
+  assert.deepEqual([loaded.cards.map(({ number }) => number), loaded.missing, loaded.build], [[1, 2], 1, 'b1']);
   assert.deepEqual(progress, ['0/3', '1/3', '2/3', '3/3']);
 });
 

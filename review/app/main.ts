@@ -92,6 +92,7 @@ const actions: CardActions = {
 
 function askReason(card: FeedCard, about: string | null, send: (reason: string) => void): void {
   find(dialog, '.about', HTMLElement).textContent = about ? `${shortName(card)}: ${about}` : `${shortName(card)}: ${card.title}`;
+  find(dialog, '.where', HTMLElement).textContent = WHERE[card.sendBack];
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'send') return;
@@ -107,7 +108,6 @@ function progress(done: number, total: number): void {
 }
 
 function show(loaded: Extract<Loaded, { kind: 'cards' }>): void {
-  find(dialog, '.where', HTMLElement).textContent = WHERE[loaded.sendBack];
   loadedNow = loaded;
   views.hidden = false;
   showView(view);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { overall, type Results, type Take } from '../../format/results.ts';
-import { proofChecksOf, shows, type Settings } from '../settings.ts';
+import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
 import { checksOf, passedJobs, type Checks } from './checks.ts';
@@ -132,5 +132,6 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     proof: proofCard(proof, { ...target, sha }),
     approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
     sentBack: sentBack === sha,
+    sendBack: sendBackFor(app.settings, pr.base.repo).via,
   };
 }

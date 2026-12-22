@@ -12,7 +12,7 @@ const pull = z.object({
   deletions: z.number().default(0),
   changed_files: z.number().default(0),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
-  base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string() }) }),
+  base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string(), private: z.boolean().default(true) }) }),
 });
 export type Pull = z.infer<typeof pull>;
 

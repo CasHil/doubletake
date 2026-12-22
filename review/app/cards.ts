@@ -1,4 +1,4 @@
-import { card as cardSchema, heldBack, listing, type Card, type Listing, type Verdict } from '../shared/card.ts';
+import { card as cardSchema, heldBack, listing, type Card, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
@@ -15,7 +15,7 @@ export interface FeedCard extends Card {
 export type PrRef = Pick<Card, 'repo' | 'number'>;
 
 export type Loaded =
-  | { kind: 'cards'; cards: FeedCard[]; missing: number; build: string; sendBack: Listing['sendBack'] }
+  | { kind: 'cards'; cards: FeedCard[]; missing: number; build: string }
   | { kind: 'login' }
   | { kind: 'failed'; why: string };
 
@@ -95,5 +95,5 @@ export async function loadCards(fetcher: Fetch, onProgress: Progress = () => {})
   onProgress(0, listed.prs.length);
   const read = await readAll(fetcher, listed.prs, onProgress);
   const cards = read.filter((one) => one !== null && one !== 'gone');
-  return { kind: 'cards', cards: arrange(cards), missing: read.filter((one) => one === null).length, build: listed.build, sendBack: listed.sendBack };
+  return { kind: 'cards', cards: arrange(cards), missing: read.filter((one) => one === null).length, build: listed.build };
 }
