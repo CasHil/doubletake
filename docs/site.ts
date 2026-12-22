@@ -11,6 +11,7 @@ export const pages: Page[] = [
   { slug: 'start', nav: 'Get started' },
   { slug: 'criteria', nav: 'Writing criteria' },
   { slug: 'recorder', nav: 'The recorder' },
+  { slug: 'review', nav: 'The review app' },
   { slug: 'verdicts', nav: 'Verdicts' },
   { slug: 'security', nav: 'Security and limits' },
 ];

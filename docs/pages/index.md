@@ -43,7 +43,7 @@ not a recording.
    of the pull request.
 2. A GitHub Action plays each one on the base branch and on the pull request.
 3. It works out a [verdict](verdicts.md) and comments on the pull request with the clips.
-4. You approve the pull request in the review app, or send it back with a reason.
+4. You approve the pull request in [the review app](review.md), or send it back with a reason.
 
 The review app is optional, because the clips are also in the comment.
 

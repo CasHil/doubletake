@@ -77,3 +77,5 @@ If an agent writes your pull requests, copy
 [`skills/doubletake`](https://github.com/CasHil/doubletake/tree/main/skills/doubletake) to
 the folder where it reads its skills. For Claude Code that is `.claude/skills/doubletake`.
 
+After that you can set up [the review app](review.md), to approve from your phone.
+
