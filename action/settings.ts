@@ -18,6 +18,7 @@ const recordSettings = z.object({
   DOUBLETAKE_BUILD_TIMEOUT: seconds,
   DOUBLETAKE_START_TIMEOUT: seconds,
   DOUBLETAKE_SETUP: optional,
+  DOUBLETAKE_PAGES: optional,
   DOUBLETAKE_CHECKOUTS: z.string().min(1),
   DOUBLETAKE_OUT: z.string().min(1),
 });

@@ -65,6 +65,11 @@ inputs:
       The cookies, localStorage and IndexedDB it leaves behind are there in every take. It comes from the pull request and may import only
       Node's own modules and files next to it. Pass secrets as env on the job.
     default: ""
+  pages:
+    description: >-
+      Pages to compare on both branches, one path per line, such as "/pricing (phone, nl)". It shows the ones that look different, so you see what
+      the pull request changed besides its criteria. At most 20. A difference only fails the check when the description says that nothing visible changes.
+    default: ""
   branch:
     description: Branch that keeps the clips. It is made when it isn't there.
     default: doubletake-clips
@@ -124,6 +129,7 @@ runs:
         DOUBLETAKE_BASE_URL: ${{ inputs.base-url }}
         DOUBLETAKE_PR_URL: ${{ inputs.pr-url }}
         DOUBLETAKE_SETUP: ${{ inputs.setup }}
+        DOUBLETAKE_PAGES: ${{ inputs.pages }}
         DOUBLETAKE_CHECKOUTS: ${{ github.workspace }}/.doubletake
         DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake
       run: node "$GITHUB_ACTION_PATH/record-pull-request.ts"

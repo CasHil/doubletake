@@ -15,6 +15,11 @@ const shown = (n: number, { title, clips, options = {} }: Sample): object => ({
 
 const changed = (...names: string[]): { filename: string; status: string }[] => names.map((filename) => ({ filename, status: 'modified' }));
 
+const pages = (different: string[], same: string[]): { pages: object[] } => ({ pages: [
+  ...different.map((path) => ({ path, options: { phone: true }, look: 'different', reason: null, before: 'home-before.png', after: 'home-after.png' })),
+  ...same.map((path) => ({ path, options: {}, look: 'same', reason: null, before: null, after: null })),
+] });
+
 const SHOP = 'acme/shop';
 const ALREADY = "Already holds on the base branch, so it doesn't show this change. Write the criterion from what should be new.";
 const NOT_STARTED = "The app didn't start on the base branch, so there is nothing to compare with.";
@@ -34,11 +39,11 @@ const unchecked = passing([
 
 export const samplePrs = (): FakePr[] => [
   fakePr({ repo: SHOP, number: 128, title: 'Confirm when a product link is copied', head: 'copy-link', files: changed('src/share/copy-link.ts', 'src/share/copy-link.test.ts'), results: copy, body: '## Summary\nCopying a product link now says "Link copied" next to the button, on every screen size. Until now nothing happened on screen, so people pressed the button again and again to be sure.' }),
-  fakePr({ repo: SHOP, number: 131, title: 'Filter chairs by colour', head: 'colour-filter', files: changed('src/chairs/filter.ts', 'src/chairs/filter.test.ts', 'package.json'), behind: 3, results: passing([shown(1, { title: 'Choosing Green leaves only green chairs', clips: 'filter' })]), body: '## Summary\nAdds a colour filter above the chairs.' }),
+  fakePr({ repo: SHOP, number: 131, title: 'Filter chairs by colour', head: 'colour-filter', files: changed('src/chairs/filter.ts', 'src/chairs/filter.test.ts', 'package.json'), behind: 3, results: passing([shown(1, { title: 'Choosing Green leaves only green chairs', clips: 'filter' })], pages(['/'], ['/chairs', '/lamps'])), body: '## Summary\nAdds a colour filter above the chairs.' }),
   fakePr({ repo: SHOP, number: 132, title: 'Show how many chairs a filter leaves', head: 'result-count', files: changed('src/chairs/list.ts'), base: 'colour-filter', results: passing([shown(1, { title: 'The number of results shows after filtering', clips: 'count', options: { dark: true } })]), body: '## Summary\nShows the number of results next to the heading.' }),
   fakePr({ repo: SHOP, number: 126, title: 'Close the phone menu after choosing a page', head: 'close-menu', results: failing, body: '## Summary\nThe phone menu now closes by itself.' }),
   fakePr({ repo: SHOP, number: 124, title: 'Move the chair pages to the new router', head: 'router', results: unchecked, body: '## Summary\nMoves the chair pages to the new router. Nothing should look different.' }),
-  fakePr({ repo: SHOP, number: 133, title: 'Update the build tools', head: 'build-tools', files: changed('package.json', 'pnpm-lock.yaml', '.github/workflows/ci.yml'), results: passing(), checks: null, body: '## Summary\nUpdates the build tools to their latest versions.' }),
+  fakePr({ repo: SHOP, number: 133, title: 'Update the build tools', head: 'build-tools', files: changed('package.json', 'pnpm-lock.yaml', '.github/workflows/ci.yml'), results: passing([], pages([], ['/', '/chairs', '/lamps'])), checks: null, body: '## Summary\nUpdates the build tools to their latest versions.' }),
   fakePr({ repo: 'acme/api', number: 57, title: 'Return prices in cents', head: 'cents', files: changed('migrations/0042_cents.sql', 'src/prices.ts'), body: '## Summary\nThe price endpoint returns whole cents.' }),
 ];
 

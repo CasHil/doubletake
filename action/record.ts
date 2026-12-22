@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseCriteria, type Criterion, type PageOptions } from '../format/criteria.ts';
+import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
+import { comparePage, shootPages, type Shot } from './pages.ts';
 import { setupStates, type StateFor } from './setup.ts';
 import { notPlayed, recordTake } from './take.ts';
 
@@ -15,6 +16,7 @@ interface Recording {
   base: StartApp;
   pr: StartApp;
   setup: string | null;
+  pages: AppPage[];
   out: string;
 }
 
@@ -27,7 +29,13 @@ interface Side {
   name: 'before' | 'after';
   start: StartApp;
   setup: string | null;
+  pages: AppPage[];
   out: string;
+}
+
+interface Played {
+  takes: Map<number, Take>;
+  shots: Shot[];
 }
 
 const reasonOf = (error: unknown): string => (error instanceof CouldNotRun ? error.message : `Couldn't run: ${firstLine(error)}`);
@@ -41,9 +49,10 @@ async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor
   }
 }
 
-async function playSide(side: Side, list: Numbered[]): Promise<Map<number, Take>> {
+async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   const takes = new Map<number, Take>();
-  if (list.length === 0) return takes;
+  let shots: Shot[] = [];
+  if (list.length + side.pages.length === 0) return { takes, shots };
   try {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
@@ -53,6 +62,7 @@ async function playSide(side: Side, list: Numbered[]): Promise<Map<number, Take>
         takes.set(numbered.n, take);
         console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
       }
+      shots = await shootPages(side.pages, { origin, stateFor });
     } finally {
       await stop();
     }
@@ -60,8 +70,9 @@ async function playSide(side: Side, list: Numbered[]): Promise<Map<number, Take>
     const reason = `${side.name === 'before' ? 'The base branch' : 'This branch'} couldn't run: ${reasonOf(error)}`;
     console.error(reason);
     for (const { n } of list) if (!takes.has(n)) takes.set(n, notPlayed(reason));
+    shots = side.pages.map(() => ({ problem: reason }));
   }
-  return takes;
+  return { takes, shots };
 }
 
 function chosenOptions({ phone, dark, kept, locale }: PageOptions): Results['criteria'][number]['options'] {
@@ -82,13 +93,15 @@ function resultOf({ n, criterion }: Numbered, before: Take | null, after: Take |
   };
 }
 
-export async function record({ body, sha, baseSha, preview, base, pr, setup, out }: Recording): Promise<Results> {
+export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
   await fs.mkdir(out, { recursive: true });
   const { criteria, problems, none } = parseCriteria(body);
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
-  const befores = await playSide({ name: 'before', start: base, setup, out }, playable.filter(({ criterion }) => !criterion.options.kept));
-  const afters = await playSide({ name: 'after', start: pr, setup, out }, playable);
+  const befores = await playSide({ name: 'before', start: base, setup, pages, out }, playable.filter(({ criterion }) => !criterion.options.kept));
+  const afters = await playSide({ name: 'after', start: pr, setup, pages, out }, playable);
+  const missing: Shot = { problem: 'It was not opened.' };
+  const compared = pages.map((page, i) => comparePage(i + 1, page, { before: befores.shots[i] ?? missing, after: afters.shots[i] ?? missing, out }));
   const recorded = results.parse({
     version: FORMAT_VERSION,
     sha,
@@ -97,9 +110,10 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, out
     problems,
     none,
     criteria: numbered.map((one) => {
-      const after = afters.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
-      return resultOf(one, befores.get(one.n) ?? null, after);
+      const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
+      return resultOf(one, befores.takes.get(one.n) ?? null, after);
     }),
+    pages: await Promise.all(compared),
   } satisfies Results);
   await fs.writeFile(path.join(out, 'results.json'), `${JSON.stringify(recorded, null, 2)}\n`);
   return recorded;

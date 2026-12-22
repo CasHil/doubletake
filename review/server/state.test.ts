@@ -4,7 +4,7 @@ import { FORMAT_VERSION, type Results } from '../../format/results.ts';
 import type { Proof } from './proof.ts';
 import { standing, type Evidence } from './state.ts';
 
-const results: Results = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: 'docs only', criteria: [] };
+const results: Results = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: 'docs only', criteria: [], pages: [] };
 const proven: Proof = { kind: 'results', results };
 const stateOf = (extra: Partial<Evidence> = {}): string => standing({ mergeState: 'clean', checks: 'passed', proof: proven, mergeWithoutProof: false, ...extra }).state;
 

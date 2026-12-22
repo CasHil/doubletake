@@ -65,7 +65,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
 }
 
 export const passing = (criteria: object[] = [], extra: object = {}): object =>
-  ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, ...extra });
+  ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, pages: [], ...extra });
 
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 

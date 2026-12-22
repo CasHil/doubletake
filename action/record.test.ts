@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { overall, results } from '../format/results.ts';
 import { appFrom, type StartApp } from './apps.ts';
+import { pagesFrom } from './pages.ts';
 import { record } from './record.ts';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-record-'));
@@ -20,7 +21,7 @@ const notStarted: StartApp = () => assert.fail('This app should not start.');
 
 const COPIES = '1. Copying is confirmed\n   Given /\n   - When click "Copy"\n   - Then see "Copied"\n';
 
-const defaults = { sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, base: app('base'), pr: app('pr'), setup: null, out };
+const defaults = { sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, base: app('base'), pr: app('pr'), setup: null, pages: [], out };
 
 await test('films both branches from their checkouts and judges each criterion', async () => {
   const body = `## Criteria
@@ -62,6 +63,17 @@ await test('a failing setup script leaves every criterion unchecked', async (t) 
   t.mock.method(console, 'error', () => undefined);
   const recorded = await record({ ...defaults, setup: fixture('broken-setup.ts'), body: `## Criteria\n${COPIES}` });
   assert.deepEqual(recorded.criteria.map((c) => [c.verdict, c.reason]), [['unchecked', 'The setup script failed. The log says why.']]);
+});
+
+await test('compares the listed pages on both branches, and never guesses about one it could not compare', async () => {
+  const pages = pagesFrom('/\n/pricing (phone, nl)\n\n/restless\n/broken\nhttps://evil.example');
+  const recorded = await record({ ...defaults, pages, body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'different', 'unchecked', 'unchecked', 'unchecked']);
+  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png' });
+  assert.match(recorded.pages[2]?.reason ?? '', /different on every visit/);
+  assert.match(recorded.pages[3]?.reason ?? '', /answered 500/);
+  assert.equal(overall(recorded), 'unchecked');
+  assert.equal(overall({ ...recorded, pages: [] }), 'pass');
 });
 
 await test('nothing starts when there is nothing to play', async () => {

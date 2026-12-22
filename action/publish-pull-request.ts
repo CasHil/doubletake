@@ -11,8 +11,8 @@ import { readPublishSettings, readPullRequest } from './settings.ts';
 const settings = readPublishSettings();
 const { GITHUB_REPOSITORY: repo, GITHUB_SERVER_URL: server, DOUBLETAKE_TOKEN: token, DOUBLETAKE_OUT: out } = settings;
 
-const filesOf = ({ criteria }: Results): string[] =>
-  ['results.json', ...criteria.flatMap(({ before, after }) => [before?.clip, after?.clip]).filter((clip) => typeof clip === 'string')]
+const filesOf = ({ criteria, pages }: Results): string[] =>
+  ['results.json', ...[...criteria.flatMap(({ before, after }) => [before?.clip, after?.clip]), ...pages.flatMap(({ before, after }) => [before, after])].filter((file) => typeof file === 'string')]
     .map((name) => path.join(out, path.basename(name)));
 
 async function publish(recorded: Results, pr: number): Promise<string | null> {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { shows, type Settings } from '../settings.ts';
-import type { Card, CriterionCard } from '../shared/card.ts';
+import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { checksOf } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
@@ -56,19 +56,25 @@ function noticeFor(summary: string, limit: number | null): string | null {
 
 const httpsOnly = (link: string | null): string | null => (link && URL.canParse(link) && new URL(link).protocol === 'https:' ? link : null);
 
+const clipAt = (file: string | null, { repo, number, sha }: Commit): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}` : null);
+
+function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['options']): string[] {
+  return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
+}
+
+const pageCard = ({ path, options, look, reason, before, after }: Results['pages'][number], commit: Commit): PageCard =>
+  ({ path, options: namesOf(options), phone: options.phone === true, look, reason, before: clipAt(before, commit), after: clipAt(after, commit) });
+
 function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
-  const folder = clipsFolder(commit.number, commit.sha);
   const take = (played: Take | null): CriterionCard['before'] =>
-    played && { held: played.held, clip: played.clip && CLIP_FILE.test(played.clip) ? `/clips/${commit.repo}/${folder}/${played.clip}` : null };
-  const { phone = false, dark, kept, locale } = c.options;
-  const options = [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
-  return { n: c.n, title: c.title, options, phone, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
+    played && { held: played.held, clip: clipAt(played.clip, commit) };
+  return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
 }
 
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [] };
-  const { problems, none, criteria } = proof.results;
-  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)) };
+  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: proof.kind === 'broken' ? proof.why : null, problems: [], criteria: [], pages: [] };
+  const { problems, none, criteria, pages } = proof.results;
+  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof };

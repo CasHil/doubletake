@@ -1,8 +1,9 @@
-import type { Card, CriterionCard } from '../shared/card.ts';
+import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { button, calm, el, find } from './dom.ts';
 
 type Side = 'before' | 'after';
-type Played = CriterionCard['before'];
+type Played = { clip: string | null; held?: boolean | null } | null;
+type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played>;
 
 const VIDEO = /\.(webm|mp4)$/;
 const LABEL = { before: 'Before', after: 'After' };
@@ -12,6 +13,7 @@ const zoomView = find(zoom, '.zoom-view', HTMLElement);
 const flips = [...zoom.querySelectorAll('.flip button')].filter((node) => node instanceof HTMLButtonElement);
 
 function outcomeOf(take: Played): string {
+  if (take && take.held === undefined) return '';
   if (take?.held === true) return 'holds';
   return take?.held === false ? "doesn't hold" : "couldn't run";
 }
@@ -34,7 +36,7 @@ function showSide(side: Side): void {
   for (const flip of flips) flip.ariaPressed = String(flip.dataset['side'] === side);
 }
 
-function open({ title, before, after }: CriterionCard, side: Side): void {
+function open({ title, before, after }: Pair, side: Side): void {
   const layers = ([['before', before], ['after', after]] as const).flatMap(([name, take]) => {
     if (!take?.clip) return [];
     const layer = media(take.clip, `${LABEL[name]}: ${title}`, false);
@@ -52,7 +54,7 @@ find(zoom, '.close', HTMLButtonElement).addEventListener('click', () => zoom.clo
 zoomView.addEventListener('click', () => { if (zoomView.childElementCount > 1) showSide(zoom.dataset['side'] === 'before' ? 'after' : 'before'); });
 zoom.addEventListener('close', () => zoomView.replaceChildren());
 
-function frame(criterion: CriterionCard, side: Side, take: Played): HTMLElement {
+function frame(criterion: Pair, side: Side, take: Played): HTMLElement {
   if (!take?.clip) return el('div', { className: 'frame empty-frame' }, [el('p', { textContent: 'No clip' })]);
   const still = calm();
   const shown = media(take.clip, `${LABEL[side]}: ${criterion.title}`, still);
@@ -62,7 +64,7 @@ function frame(criterion: CriterionCard, side: Side, take: Played): HTMLElement 
   return tile;
 }
 
-function takeNode(criterion: CriterionCard, side: Side, branch: string): HTMLElement {
+function takeNode(criterion: Pair, side: Side, branch: string): HTMLElement {
   const take = criterion[side];
   return el('figure', { className: `take ${side}` }, [
     el('figcaption', {}, [
@@ -75,7 +77,10 @@ function takeNode(criterion: CriterionCard, side: Side, branch: string): HTMLEle
   ]);
 }
 
-export function takesNode(criterion: CriterionCard, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
+export const picturesNode = ({ path, phone, before, after }: PageCard, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
+  takesNode({ title: path, options: [], phone, before: { clip: before }, after: { clip: after } }, branches);
+
+export function takesNode(criterion: Pair, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
   const onlyAfter = criterion.before === null && criterion.options.includes('kept');
   const sides: Side[] = onlyAfter ? ['after'] : ['before', 'after'];
   return el('div', { className: `takes${criterion.phone ? ' phone' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));

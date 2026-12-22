@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { runCommand } from './command.ts';
+import { pagesFrom } from './pages.ts';
 import { record } from './record.ts';
 import { readPullRequest, readRecordSettings, setupFile, startFor } from './settings.ts';
 
@@ -14,6 +15,7 @@ await runCommand(async () => {
     base: startFor('base', settings),
     pr: startFor('pr', settings),
     setup: setupFile(settings),
+    pages: pagesFrom(settings.DOUBLETAKE_PAGES),
     out: path.resolve(settings.DOUBLETAKE_OUT),
   });
 });

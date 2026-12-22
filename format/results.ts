@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 const take = z.object({
   clip: z.string().nullable(),
@@ -10,16 +10,27 @@ const take = z.object({
 
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 
+const pageOptions = z.object({
+  phone: z.boolean().optional(),
+  dark: z.boolean().optional(),
+  kept: z.boolean().optional(),
+  locale: z.string().optional(),
+});
+
+const pageResult = z.object({
+  path: z.string(),
+  options: pageOptions,
+  look: z.enum(['same', 'different', 'unchecked']),
+  reason: z.string().nullable(),
+  before: z.string().nullable(),
+  after: z.string().nullable(),
+});
+
 const criterionResult = z.object({
   n: z.number().int().positive(),
   title: z.string(),
   path: z.string().nullable(),
-  options: z.object({
-    phone: z.boolean().optional(),
-    dark: z.boolean().optional(),
-    kept: z.boolean().optional(),
-    locale: z.string().optional(),
-  }),
+  options: pageOptions,
   steps: z.array(z.string()),
   before: take.nullable(),
   after: take.nullable(),
@@ -35,6 +46,7 @@ export const results = z.object({
   problems: z.array(z.string()),
   none: z.string().nullable(),
   criteria: z.array(criterionResult),
+  pages: z.array(pageResult),
 });
 
 export type Take = z.infer<typeof take>;
@@ -64,9 +76,11 @@ export function judge(before: Take | null, after: Take | null, kept: boolean): J
   return kept ? pass : judgeBefore(before);
 }
 
-export function overall({ problems, none, criteria }: Pick<Results, 'problems' | 'none' | 'criteria'>): Verdict {
+export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): boolean => none !== null && pages.some(({ look }) => look === 'different');
+
+export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';
-  if (none !== null) return 'pass';
+  if (none !== null) return contradicted({ none, pages }) ? 'unchecked' : 'pass';
   if (criteria.length === 0) return 'fail';
   return criteria.every((c) => c.verdict === 'pass') ? 'pass' : 'unchecked';
 }
