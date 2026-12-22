@@ -11,17 +11,23 @@
   },
   "scripts": {
     "lint": "oxlint --type-aware --deny-warnings",
-    "types": "tsc -p tsconfig.json",
+    "types": "tsc -p tsconfig.json && tsc -p review/app/sw",
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
+    "review:demo": "node review/demo/main.ts",
+    "review:setup": "node review/setup.ts",
+    "review:deploy": "node review/deploy.ts",
+    "review:notify": "node review/notify.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "knip": "6.56.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0"
   },
   "dependencies": {
     "playwright": "1.63.0",

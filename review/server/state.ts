@@ -1,0 +1,50 @@
+import { overall } from '../../format/results.ts';
+import type { State } from '../shared/card.ts';
+import type { Checks } from './checks.ts';
+import type { Proof } from './proof.ts';
+
+export interface Standing {
+  state: State;
+  why: string;
+}
+
+const blocked = (why: string): Standing => ({ state: 'blocked', why });
+const waiting = (why: string): Standing => ({ state: 'waiting', why });
+
+const NO_PROOF = 'No proof on this PR';
+const READY: Standing = { state: 'ready', why: 'Ready to merge' };
+
+const BY_MERGE_STATE: Record<string, Standing> = {
+  clean: READY,
+  dirty: blocked('It conflicts with its base branch'),
+  behind: blocked('It is behind its base branch'),
+  unstable: blocked("A check didn't pass"),
+  draft: blocked('It is still a draft'),
+  blocked: waiting('GitHub still needs a check or a review'),
+};
+
+function byProof(proof: Proof, mergeWithoutProof: boolean): Standing {
+  if (proof.kind === 'broken') return blocked(proof.why);
+  if (proof.kind === 'pending') return waiting('No proof for this commit yet');
+  if (proof.kind === 'none') return mergeWithoutProof ? { ...READY, why: `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
+  const verdict = overall(proof.results);
+  if (verdict === 'pass') return READY;
+  return blocked(verdict === 'fail' ? 'The proof fails' : "Part of the proof couldn't be checked");
+}
+
+export interface Evidence {
+  mergeState: string;
+  checks: Checks;
+  proof: Proof;
+  mergeWithoutProof: boolean;
+}
+
+export function standing({ mergeState, checks, proof, mergeWithoutProof }: Evidence): Standing {
+  const proven = byProof(proof, mergeWithoutProof);
+  if (proven.state === 'blocked') return proven;
+  if (checks === 'failed') return blocked('A check failed');
+  if (proven.state === 'waiting') return proven;
+  if (checks === 'running') return waiting('Checks are running');
+  const merging = BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
+  return merging.state === 'ready' ? proven : merging;
+}
