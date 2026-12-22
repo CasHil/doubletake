@@ -20,6 +20,6 @@ Measured on both builds, in English and Dutch, on screens of 1280, 390 and 320 p
 
 ## Merge Danger
 
-**Door:** two-way.
+**Door:** two-way. The button takes up to 56 pixels more room, which stays empty until the click.
 
 **Blast Radius:** the contact section
