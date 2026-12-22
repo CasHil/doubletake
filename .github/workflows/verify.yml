@@ -69,6 +69,7 @@ jobs:
           pnpm --dir work/base install --frozen-lockfile
           pnpm --dir work/head install --frozen-lockfile
           judge/action/install-browser.sh
+          sudo timeout 120 apt-get install -y bubblewrap socat
           npm install --global @anthropic-ai/claude-code@2.1.356
       - name: Try it out
         if: steps.ask.outputs.go == 'true'
