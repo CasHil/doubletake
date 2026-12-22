@@ -8,7 +8,7 @@ const answer = z.object({
   notes: z.string(),
 });
 export type Verdict = z.infer<typeof answer>;
-export const answerSchema = z.toJSONSchema(answer);
+export const answerSchema = z.toJSONSchema(answer, { target: 'draft-7' });
 
 const remembered = answer.pick({ verdict: true, problem: true }).extend({ key: z.string() });
 export type Earlier = z.infer<typeof remembered>;

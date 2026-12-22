@@ -62,7 +62,7 @@ async function ask(): Promise<void> {
 }
 
 function tryOut(): void {
-  const args = ['-p', '--model', MODEL, '--max-budget-usd', MAX_USD, '--output-format', 'json', '--json-schema', JSON.stringify(answerSchema), '--dangerously-skip-permissions'];
+  const args = ['-p', '--model', MODEL, '--max-budget-usd', MAX_USD, '--output-format', 'json', '--json-schema', JSON.stringify(answerSchema), '--allowedTools', 'Bash,Read,Write,Edit,Glob,Grep'];
   const { stdout } = spawnSync('claude', args, { cwd: 'work', input: PROMPT, encoding: 'utf8', timeout: TIME_LIMIT_MS, stdio: ['pipe', 'pipe', 'inherit'] });
   writeFileSync('out/run.json', stdout);
 }
