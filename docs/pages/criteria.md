@@ -1,0 +1,121 @@
+# Writing criteria
+
+A criterion is something the person who asked for the change would check once it is
+merged, written as steps in a browser. Write criteria before the code. They then say what
+"done" means while there is still no diff, and they fail until the change exists.
+
+They go under a `## Criteria` heading in the description of the pull request:
+
+```md
+## Criteria
+
+1. **The copy button confirms the copy**
+   Given /
+   - When click "Copy"
+   - Then see "Copied"
+
+2. **The Dutch prices fit on a phone**
+   Given /pricing (phone, nl)
+   - When scroll to "Per maand"
+   - Then see "Kies een abonnement"
+```
+
+Each one has a number and a title, a `Given` line with the page to open, and at least one
+step. The page is a path in your app, never another site. `When`, `Then` and `And` are
+optional and only help you read it.
+
+## Page options
+
+Options go in brackets after the page, separated by commas. Without them the page opens on
+a desktop screen, in light mode.
+
+- `phone` opens it on a phone screen.
+- `dark` opens it in dark mode.
+- A language code, such as `nl` or `pt-BR`, sets the language of the browser.
+- `kept` marks behaviour that already works and has to keep working.
+
+## Steps
+
+| Step | What it does |
+| --- | --- |
+| `go to "/pricing"` | Opens another page. |
+| `click "Copy"` | Clicks what says it. |
+| `hover "Copy"` | Moves the mouse onto it. |
+| `type "hello" into "Search"` | Types into the field with that label. |
+| `press "Enter"` | Presses a key. |
+| `scroll to "Contact"` | Scrolls it into view. |
+| `see "Copied"` | Holds when the text is on the page. |
+| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `not see "Copied"` | Holds when the text isn't on the page. |
+| `wait 1s` | Waits, for at most 5 seconds. |
+
+Put the text in quotes. There is no step that runs code, so a criterion can only do what a
+visitor could.
+
+## It has to fail on the base branch
+
+A criterion that already holds on the base branch doesn't show the change, so it fails.
+Name what is new. If a page already says "Most are ready in 3 minutes" and you add a
+brewing time to every tea, `see "3 minutes"` proves nothing, and
+`see "Brew for 3 minutes"` does.
+
+Use `kept` for behaviour that the change could break. Doubletake then skips the base
+branch:
+
+```md
+## Criteria
+
+1. **The full list still shows without a search**
+   Given / (kept)
+   - Then see "Assam"
+```
+
+## At most three
+
+More than three criteria usually means two changes, so Doubletake asks you to split the
+pull request. If it really is one change, add this line anywhere in the description:
+
+```html
+<!-- doubletake: allow-more -->
+```
+
+## When nothing visible changes
+
+Some changes have nothing to film, such as a new CI setting. Give the reason instead of a
+list:
+
+```md
+## Criteria
+
+None: this only changes how the tests run.
+```
+
+A description without a `## Criteria` heading fails, and so does an empty section.
+
+## Mistakes that stop a criterion
+
+Doubletake can't play a criterion that it can't read, so it stays unchecked. This one has
+no `Given` line, and its text isn't in quotes:
+
+```md wrong
+## Criteria
+
+1. **The menu opens**
+   - When click Menu
+   - Then see "Pricing"
+```
+
+This is the same criterion, corrected:
+
+```md
+## Criteria
+
+1. **The menu opens**
+   Given / (phone)
+   - When click "Menu"
+   - Then see "Pricing"
+```
+
+If a coding agent writes your pull requests, give it the
+[Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),
+which has these rules and more examples.

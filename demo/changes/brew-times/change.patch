@@ -1,0 +1,37 @@
+diff --git a/page.ts b/page.ts
+index 3520d35..3d3780c 100644
+--- a/page.ts
++++ b/page.ts
+@@ -7,6 +7,7 @@ const list = (): string =>
+         <li>
+           <h2>${tea.name}</h2>
+           <p>${tea.kind} from ${tea.origin}</p>
++          <p>Brew for ${tea.minutes} minutes</p>
+         </li>`,
+     )
+     .join('');
+diff --git a/teas.ts b/teas.ts
+index 5ceaad1..f082f71 100644
+--- a/teas.ts
++++ b/teas.ts
+@@ -2,13 +2,14 @@ interface Tea {
+   name: string;
+   kind: string;
+   origin: string;
++  minutes: number;
+ }
+ 
+ export const teas: Tea[] = [
+-  { name: 'Assam', kind: 'Black tea', origin: 'India' },
+-  { name: 'Sencha', kind: 'Green tea', origin: 'Japan' },
+-  { name: 'Dragon Well', kind: 'Green tea', origin: 'China' },
+-  { name: 'Tieguanyin', kind: 'Oolong tea', origin: 'China' },
+-  { name: 'Silver Needle', kind: 'White tea', origin: 'China' },
+-  { name: 'Rooibos', kind: 'Herbal tea', origin: 'South Africa' },
++  { name: 'Assam', kind: 'Black tea', origin: 'India', minutes: 4 },
++  { name: 'Sencha', kind: 'Green tea', origin: 'Japan', minutes: 2 },
++  { name: 'Dragon Well', kind: 'Green tea', origin: 'China', minutes: 3 },
++  { name: 'Tieguanyin', kind: 'Oolong tea', origin: 'China', minutes: 3 },
++  { name: 'Silver Needle', kind: 'White tea', origin: 'China', minutes: 5 },
++  { name: 'Rooibos', kind: 'Herbal tea', origin: 'South Africa', minutes: 6 },
+ ];
