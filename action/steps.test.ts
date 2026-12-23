@@ -65,3 +65,16 @@ await test('the cursor shows once, over the page', () =>
     await showCursor(page);
     assert.equal(await page.evaluate(() => document.querySelectorAll(':popover-open').length), 1);
   }));
+
+await test('the dot is there while clicking, and gone from what the click changed', () =>
+  onPage(true, async ({ page, play }) => {
+    const button = page.locator('#copy');
+    await button.hover();
+    const plain = await button.screenshot();
+    await showCursor(page);
+    await play('hover "Copy"');
+    assert.notDeepEqual(await button.screenshot(), plain);
+    await play('click "Copy"');
+    await page.waitForTimeout(900);
+    assert.deepEqual(await button.screenshot(), plain);
+  }));
