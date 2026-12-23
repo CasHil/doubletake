@@ -37,9 +37,16 @@ await test('an approved PR leaves the feed until something blocks it', () => {
 const heldOf = (extra: Partial<Card>): string | null | undefined => arrange([cardOf(1, extra)])[0]?.held;
 
 await test('only what you can decide on now is for you, and the rest says why not', () => {
-  const page = { path: '/', options: [], phone: false, look: 'same' as const, reason: null, before: null, after: null };
+  const shown = { options: [], phone: false, reason: null, before: null, after: null };
+  const page = { ...shown, path: '/', look: 'same' as const };
+  const added = { ...shown, n: 1, title: 'x', verdict: 'pass' as const };
+  const kept = { ...added, options: ['kept'] };
   const nothing = { ...base.proof, criteria: [], pages: [] };
-  assert.equal(heldOf({ proof: { ...nothing, pages: [page] } }), null);
+  const same = 'Nothing to compare, old and new look the same';
+  assert.equal(heldOf({ proof: { ...nothing, pages: [page, { ...page, look: 'different' }] } }), null);
+  assert.equal(heldOf({ proof: { ...nothing, criteria: [kept, added] } }), null);
+  assert.equal(heldOf({ proof: { ...nothing, pages: [page] } }), same);
+  assert.equal(heldOf({ proof: { ...nothing, criteria: [kept], pages: [page] } }), same);
   assert.equal(heldOf({ proof: nothing }), 'Only its description says that nothing visible changes');
   assert.equal(heldOf({ proof: { ...nothing, kind: 'none' } }), 'No proof of what this changes');
   assert.equal(heldOf({ onto: 'low' }), 'Waits for the pull request below it, low');
