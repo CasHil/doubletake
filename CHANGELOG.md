@@ -5,6 +5,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Unreleased
 
+- Text behind a comment that never closes is ignored, because GitHub hides it too.
 - The red dot fades after a click, so it no longer covers the text that changed.
 - The caption at the end of a passing clip is green again on a pale page. It could turn grey.
 

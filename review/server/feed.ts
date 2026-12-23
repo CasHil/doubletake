@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { withoutComments } from '../../format/comments.ts';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
@@ -45,7 +46,7 @@ export async function openPrs({ github, settings }: App): Promise<Target[]> {
 }
 
 export function summaryOf(body: string | null | undefined): string {
-  const plain = (body ?? '').slice(0, LONGEST_BODY).replace(/<!--[\s\S]*?-->/g, '');
+  const plain = withoutComments((body ?? '').slice(0, LONGEST_BODY));
   const section = /^##+ +Summary\s*\n([\s\S]*?)(?=^##+ |$(?![\s\S]))/im.exec(plain)?.[1] ?? plain.split(/^##+ /m)[0] ?? '';
   const paragraph = section.trim().split(/\n\s*\n/)[0] ?? '';
   return paragraph.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/\s+/g, ' ');
