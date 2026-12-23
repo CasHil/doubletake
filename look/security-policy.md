@@ -1,24 +1,17 @@
 ## Summary
 
-Text behind a comment that never closes is now ignored, because GitHub hides it too. `SECURITY.md` says how to report a security problem privately. The test app looks its pages up in a map.
+`SECURITY.md` says how to report a security problem privately, and the security page links to it. Comments in a description are now removed by one shared function, and the test app checks that a page exists. Both work as before.
 
 ## Evidence
 
-The same description, with `<!--` after criterion 1 and no `-->`:
-
-```
-before: [ 'Shown on GitHub', 'Hidden on GitHub' ]
-after:  [ 'Shown on GitHub' ]
-```
-
-New policy, linked from the security page too:
+New policy:
 
 > Please don't open a public issue for it. Report it privately on GitHub: [Report a vulnerability](https://github.com/CasHil/doubletake/security/advisories/new).
 
-`pnpm run check` passes with 210 tests, one of them new.
+The shared function gives the same result as the old pattern on 300,000 random texts made of comment markers. `pnpm run check` passes with 210 tests; the new one keeps a stray `<!--` from hiding a criterion. CodeQL reports no alerts in the changed code.
 
 ## Merge Danger
 
 **Door:** two-way
 
-**Blast Radius:** descriptions with an unclosed comment
+**Blast Radius:** reading descriptions
