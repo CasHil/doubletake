@@ -10,9 +10,6 @@
     "review/app/sw/sw.ts",
     "demo/app/server.ts"
   ],
-  "ignore": [
-    ".github/scripts/**"
-  ],
   "ignoreBinaries": [
     "ffmpeg",
     "ffprobe"
