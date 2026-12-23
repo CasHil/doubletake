@@ -22,7 +22,11 @@ It plays the steps in the description of the pull request:
    - And not see "Assam"
 ```
 
-It passes only when the steps **fail before the change and work after it**.
+It passes only when the steps **fail before the change and work after it**. For something that
+should keep working, write [`kept`](docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
+that plays only after the change.
+
+See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
 
 ## Quick start
 
@@ -61,7 +65,7 @@ Or do it yourself:
          - uses: actions/setup-node@v7
            with:
              node-version: 22
-         - uses: CasHil/doubletake/action@v0.1.0
+         - uses: CasHil/doubletake/action@v0.1.1
            with:
              build: npm ci && npm run build
              start: npm run preview -- --port "$PORT"
@@ -72,7 +76,7 @@ Or do it yourself:
    ```sh
    mkdir -p .claude/skills/doubletake
    curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-     https://raw.githubusercontent.com/CasHil/doubletake/v0.1.0/skills/doubletake/SKILL.md
+     https://raw.githubusercontent.com/CasHil/doubletake/v0.1.1/skills/doubletake/SKILL.md
    ```
 
 3. Open a pull request with that, and see your first clip. Quote a text from your home page
@@ -112,6 +116,6 @@ account](docs/pages/review.md).
 [Get started](docs/pages/start.md) · [Criteria](docs/pages/criteria.md) ·
 [Settings](docs/pages/recorder.md) · [Verdicts](docs/pages/verdicts.md) ·
 [Security](docs/pages/security.md) · [Review app](docs/pages/review.md) ·
-[Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
 [MIT licence](LICENSE)
