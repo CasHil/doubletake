@@ -1,15 +1,15 @@
 # Doubletake
 
-Doubletake films what a pull request changes, so you can watch it before you merge.
+[![Checks](https://github.com/CasHil/doubletake/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CasHil/doubletake/actions/workflows/ci.yml?query=branch%3Amain)
 
-The pull request below adds a search field to a tea shop. Doubletake plays the same steps in
-a browser twice, first without the change and then with it:
+A GitHub Action that films your web app before and after a pull request, and puts both clips
+in a comment.
 
 | Before | After |
 | --- | --- |
 | ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](docs/images/search-before.gif) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](docs/images/search-after.gif) |
 
-You, or your coding agent, write those steps in the description of the pull request:
+It plays the steps in the description of the pull request:
 
 ```md
 ## Criteria
@@ -22,101 +22,94 @@ You, or your coding agent, write those steps in the description of the pull requ
    - And not see "Assam"
 ```
 
-Each numbered item is a criterion, and it passes only when it **fails before the change and
-works after it**. If it already worked before, the clip says nothing about this pull request.
+The check passes only when the steps **fail before the change and work after it**, so
+something that already worked never counts as proof.
 
-## Try it
+## Quick start
 
-Save this as `.github/workflows/doubletake.yml`, and change `build` and `start` to the
-commands of your app:
+Do you use a coding agent? Paste this:
 
-```yaml
-name: Doubletake
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
-
-concurrency:
-  group: doubletake-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-permissions:
-  contents: write
-  pull-requests: write
-
-jobs:
-  doubletake:
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - uses: CasHil/doubletake/action@v0.1.0
-        with:
-          build: npm ci && npm run build
-          start: npm run preview -- --port "$PORT"
+```text
+Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/CasHil/doubletake/main/docs/pages/start.md
 ```
 
-`contents: write` is there because the clips are saved on a branch of your repository.
+Or do it yourself:
 
-Then open a pull request with a `## Criteria` heading like the one above. The clips arrive in
-a comment, in one to two minutes for a small app. [Get started](docs/pages/start.md) explains
-every line, and what to do when your app already runs at a URL or needs a login.
+1. Save this as `.github/workflows/doubletake.yml`, with the `build` and `start` commands of
+   your app:
 
-## Approve it from your phone
+   ```yaml
+   name: Doubletake
 
-The clips in the comment are enough to work with. If you review a lot, there is also an app
-that shows you one pull request at a time, when its checks are green and its clips are ready.
-You merge it, or send it back with a reason.
+   on:
+     pull_request:
+       types: [opened, synchronize, reopened, edited]
+
+   concurrency:
+     group: doubletake-${{ github.event.pull_request.number }}
+     cancel-in-progress: true
+
+   permissions:
+     contents: write
+     pull-requests: write
+
+   jobs:
+     doubletake:
+       if: github.event.pull_request.head.repo.full_name == github.repository
+       runs-on: ubuntu-latest
+       timeout-minutes: 20
+       steps:
+         - uses: actions/setup-node@v7
+           with:
+             node-version: 22
+         - uses: CasHil/doubletake/action@v0.1.0
+           with:
+             build: npm ci && npm run build
+             start: npm run preview -- --port "$PORT"
+   ```
+
+2. If an agent writes your pull requests, give it the skill for writing criteria:
+
+   ```sh
+   mkdir -p .claude/skills/doubletake
+   curl -fsSL -o .claude/skills/doubletake/SKILL.md \
+     https://raw.githubusercontent.com/CasHil/doubletake/v0.1.0/skills/doubletake/SKILL.md
+   ```
+
+3. Open a pull request with both files and this description:
+
+   ```md
+   ## Criteria
+
+   None: this only adds Doubletake.
+   ```
+
+From then on, describe each change you can see in the app with
+[steps like the ones above](docs/pages/criteria.md#steps). The clips take a minute or two.
+
+## Good to know
+
+- It works with any web app on GitHub that starts with a command or
+  [already runs at a URL](docs/pages/recorder.md#use-an-app-that-already-runs), also
+  [behind a login](docs/pages/recorder.md#logins-and-stored-settings).
+- It skips pull requests from forks.
+- It's free in public repositories. Private ones use your GitHub Actions minutes.
+- Anyone who can push to your repository can fake a pass. Read
+  [what to trust](docs/pages/security.md).
+
+## Review on your phone
+
+There is also an optional app that shows the pull requests that are ready, one at a time. You
+merge one, or send it back with a reason. You host it [on your own Cloudflare
+account](docs/pages/review.md).
 
 ![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](docs/images/review.gif)
 
-To click around in it with sample pull requests, clone this repository and run
-`pnpm install` and `pnpm run review:demo`. It needs no accounts.
-[Setting it up for real](docs/pages/review.md) takes about twenty minutes.
-
-The app also points out what needs a closer look, such as logins, payments, the database,
-dependencies and deleted tests.
-
-## Before you trust a green tick
-
-A clip shows that something worked once, in Chromium. You still need your tests, and you
-still need to read the code that matters. When Doubletake couldn't check something, it says
-so, and unchecked never counts as a pass.
-
-You can also [list your important pages](docs/pages/recorder.md). It compares them before and
-after, so you see it when a pull request changes something nobody asked for.
-
-> **Anyone who can push to the repository can fake a pass.** Read
-> [what to trust](docs/pages/security.md) before you rely on it.
-
-## Works with
-
-| | Clips on every pull request | The review app |
-| --- | --- | --- |
-| **What it is** | A GitHub Action that comments with the clips | A page for your phone and computer, to merge or send back |
-| **Runs on** | GitHub Actions, on a Linux runner | Cloudflare, in your own account. The free plan is enough, but asks for payment details |
-| **Needs** | A web app that a command can start, or that already runs at a URL | The action, and a GitHub token |
-| **Doesn't work with** | Pull requests from forks, GitLab, native apps | Other hosts, such as Vercel or Netlify |
-
-Your app can be in any language, because Doubletake only looks at it in a browser.
-
 ## Documentation
 
-- [Get started](docs/pages/start.md)
-- [Writing criteria](docs/pages/criteria.md), with every step and option
-- [The recorder](docs/pages/recorder.md): URLs, start commands and logins
-- [The review app](docs/pages/review.md)
-- [Verdicts](docs/pages/verdicts.md): when a criterion passes, fails or stays unchecked
-- [Security and limits](docs/pages/security.md)
-- [What changed in each version](CHANGELOG.md)
+[Get started](docs/pages/start.md) · [Criteria](docs/pages/criteria.md) ·
+[Settings](docs/pages/recorder.md) · [Verdicts](docs/pages/verdicts.md) ·
+[Security](docs/pages/security.md) · [Review app](docs/pages/review.md) ·
+[Changelog](CHANGELOG.md)
 
-The tea shop is in [`demo/`](demo), the workflows to copy are in [`examples/`](examples), and
-[`skills/doubletake`](skills/doubletake) teaches a coding agent to write criteria.
-
-## Licence
-
-[MIT](LICENSE)
+[MIT licence](LICENSE)
