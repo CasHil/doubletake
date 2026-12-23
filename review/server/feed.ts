@@ -8,7 +8,7 @@ import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
-import { readPull, stackedOn, type Pull } from './pull.ts';
+import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
 import { changedText } from './words.ts';
 
@@ -85,22 +85,24 @@ function proofCard(proof: Proof, commit: Commit): Card['proof'] {
   return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)), text: [] };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [recorded, checks, onto, changes] = await Promise.all([
+  const [recorded, checks, onto, changes, needsMe] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
+    waitsForMyReview(github, pr),
   ]);
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
-  return { pr, proof, onto, change, checks, facts: factsOf({ pr, proof, checks, changes }), ...standing({ mergeState: pr.mergeable_state, checks, proof, mergeWithoutProof: settings.mergeWithoutProof }) };
+  const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
+  return { pr, proof, onto, change, checks, needsMe, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
 export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {

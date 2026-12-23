@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, passing, TOKEN_OWNER, type FakePr } from '../demo/github.ts';
 import { approvalOf } from './approval.ts';
 import { cardFor, read, type App } from './feed.ts';
 import { merge, mergeApproved } from './merge.ts';
@@ -46,6 +46,25 @@ await test('a commit pushed after the card was shown is never merged', async () 
   assert.deepEqual(await merge(app, { repo: 'acme/site', number: 7, sha: 'older', base: 'main' }), { ok: false, stale: true, message: '#7 got new commits since you saw it.' });
   assert.equal((await merge(app, { repo: 'other/site', number: 7, sha: 'x', base: 'main' })).stale, true);
   assert.deepEqual(writes, []);
+});
+
+await test('a merge also gives the review a branch rule asks of you, on the exact commit', async () => {
+  const seven = pr(7, { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
+  const { app, writes, calls } = setup([seven], { deleteMergedBranch: false });
+  assert.equal((await cardFor(app, seven))?.state, 'ready');
+  assert.deepEqual(await merge(app, at(seven)), { ok: true, message: 'Merged #7.' });
+  assert.deepEqual(calls(), ['POST /pulls/7/reviews', 'PUT /pulls/7/merge']);
+  assert.deepEqual(writes[0]?.body, { commit_id: seven.sha, event: 'APPROVE' });
+});
+
+await test("a review someone else has to give isn't given for them", async () => {
+  for (const asked of [{ reviewers: ['colleague'] }, { reviewers: [TOKEN_OWNER, 'colleague'] }, { reviewers: [TOKEN_OWNER], teams: ['docs'] }]) {
+    const seven = pr(7, { mergeStates: ['blocked'], ...asked });
+    const { app, writes } = setup([seven]);
+    assert.equal((await cardFor(app, seven))?.state, 'waiting');
+    await merge(app, at(seven));
+    assert.deepEqual(writes, []);
+  }
 });
 
 await test('a branch stays when the settings say so, or when it lives in a fork', async () => {

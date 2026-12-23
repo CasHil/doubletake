@@ -74,9 +74,14 @@ async function followAll(app: App, repo: string, above: number[], budget: Budget
 const putMerge = ({ github, settings }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/merge`, { method: 'PUT', body: { sha, merge_method: settings.mergeMethod } });
 
+const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
+  github.call(`/repos/${repo}/pulls/${number}/reviews`, { method: 'POST', body: { commit_id: sha, event: 'APPROVE' } });
+
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
+  const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
+  if (review?.ok === false) return writeRefused(target.repo, review);
   const merged = await putMerge(app, target);
   if (!merged.ok) return writeRefused(target.repo, merged);
   const above = await clearBranch(app, target.repo, reading.pr);

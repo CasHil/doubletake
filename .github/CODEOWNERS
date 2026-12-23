@@ -1,0 +1,10 @@
+/.github/ @CasHil
+/lint/ @CasHil
+/verify/ @CasHil
+/.oxlintrc.json @CasHil
+/knip.json @CasHil
+/package.json @CasHil
+/pnpm-workspace.yaml @CasHil
+/tsconfig.json @CasHil
+/AGENTS.md @CasHil
+/CLAUDE.md @CasHil

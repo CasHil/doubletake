@@ -11,6 +11,8 @@ export interface FakePr {
   head: string;
   base: string;
   mergeStates: string[];
+  reviewers: string[];
+  teams: string[];
   checks: 'success' | 'failure' | null;
   jobs: Record<string, string>;
   results: object | null;
@@ -46,6 +48,8 @@ const DEFAULT_BRANCH = 'main';
 const API = 'https://api.github.com';
 const rebase = z.object({ base: z.string() });
 const mergeAt = z.object({ sha: z.string() });
+const reviewAt = z.object({ commit_id: z.string(), event: z.literal('APPROVE') });
+export const TOKEN_OWNER = 'owner';
 
 export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr {
   const number = extra.number;
@@ -57,6 +61,8 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     head: `branch-${number}`,
     base: DEFAULT_BRANCH,
     mergeStates: ['clean'],
+    reviewers: [],
+    teams: [],
     checks: 'success',
     jobs: {},
     results: null,
@@ -82,6 +88,8 @@ function pullJson(pr: FakePr): object {
   if (pr.mergeStates.length > 1) pr.mergeStates.shift();
   return {
     number: pr.number, state: pr.state, title: pr.title, body: pr.body, mergeable_state,
+    requested_reviewers: pr.reviewers.map((login) => ({ login })),
+    requested_teams: pr.teams.map((slug) => ({ slug })),
     additions: 12, deletions: 4, changed_files: pr.files?.length ?? 1,
     html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
     head: { sha: pr.sha, ref: pr.head, repo: { full_name: pr.fork ? 'someone/fork' : pr.repo } },
@@ -91,8 +99,15 @@ function pullJson(pr: FakePr): object {
 
 function mergePull(pr: FakePr, body: unknown): Response {
   if (mergeAt.parse(body).sha !== pr.sha) return Response.json({ message: 'Head branch was modified.' }, { status: 409 });
+  const waitsFor = [...pr.reviewers, ...pr.teams];
+  if (waitsFor.length > 0) return Response.json({ message: `Waiting on code owner review from ${waitsFor.join(', ')}.` }, { status: 405 });
   pr.state = 'closed';
   return Response.json({ merged: true });
+}
+
+function reviewPull(pr: FakePr, body: unknown): Response {
+  if (reviewAt.parse(body).commit_id === pr.sha) pr.reviewers = pr.reviewers.filter((login) => login !== TOKEN_OWNER);
+  return Response.json({ state: 'APPROVED' });
 }
 
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
@@ -100,6 +115,7 @@ function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
   if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
+  if (rest.endsWith('/reviews')) return reviewPull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));
 }
@@ -144,6 +160,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): Fake
     const method = init.method ?? 'GET';
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     if (method !== 'GET') writes.push({ call: `${method} ${pathname}`, body });
+    if (pathname === '/user') return Response.json({ login: TOKEN_OWNER });
     if (pathname === '/search/issues') return Response.json({ items: prs.filter((pr) => pr.state === 'open').map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
     const [, repo = '', rest = ''] = /^\/repos\/([^/]+\/[^/]+)\/?(.*)$/.exec(pathname) ?? [];
     return answer({ repo, rest, method, query, body });
