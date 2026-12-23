@@ -11,7 +11,7 @@ Start the app from the branch of the pull request, and run this in that checkout
 is that of the criterion:
 
 ```sh
-npx github:CasHil/doubletake keep 1 --url http://localhost:3000
+npx @cashil/doubletake keep 1 --url http://localhost:3000
 ```
 
 For the search in the [example](https://github.com/CasHil/doubletake/tree/main/demo/changes/search) it writes

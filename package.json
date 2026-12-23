@@ -1,8 +1,24 @@
 {
-  "name": "doubletake",
-  "version": "0.1.1",
+  "name": "@cashil/doubletake",
+  "version": "0.2.0",
   "description": "See the before and after of every pull request, and approve it from your phone.",
-  "private": true,
+  "homepage": "https://github.com/CasHil/doubletake#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CasHil/doubletake.git"
+  },
+  "bugs": "https://github.com/CasHil/doubletake/issues",
+  "keywords": [
+    "pull-request",
+    "code-review",
+    "visual-diff",
+    "playwright",
+    "github-action",
+    "acceptance-criteria"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {

@@ -3,7 +3,7 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
-## Next
+## 0.2.0
 
 - `doubletake keep 1` turns a criterion into [a Playwright test](docs/pages/keep.md) that stays in your repository.
 
