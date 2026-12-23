@@ -42,6 +42,7 @@ jobs:
 - `contents: write` is for the branch that keeps the clips, and `pull-requests: write` is for
   the comment.
 - The `if` line skips pull requests from forks, which are [not supported](security.md).
+- `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
 - You don't need a checkout step.
 
 An app in a subfolder, or one with a login, needs [a few more settings](recorder.md).
@@ -84,18 +85,21 @@ None: this only changes how the tests run.
 
 ## 4. Open the first pull request
 
-Put the files in a pull request. It changes nothing a visitor sees, so its description says
-that:
+Put the files in a pull request, and quote a text from your home page in the description:
 
 ```md
 ## Criteria
 
-None: this only adds Doubletake.
+1. **The home page opens**
+   Given / (kept)
+   - Then see "Welcome"
 ```
 
-Doubletake answers with a comment and a green check. From the next pull request on, write
-[criteria](criteria.md) for what changes, and the comment has two clips for each one. Expect
-one to two minutes for a small app.
+Doubletake answers with a comment, a clip and a green check. `kept` means that this already
+worked, so it plays only on the pull request. If your app doesn't start, the comment says so.
+
+From the next pull request on, write [criteria](criteria.md) for what changes. The comment then
+has two clips for each one, before and after. Expect one to two minutes for a small app.
 
 ## After that
 
@@ -109,13 +113,9 @@ one to two minutes for a small app.
 
 ## Versions
 
-The version number says whether an update can break something:
+Always name an exact version, because there is no `v0` tag that moves along. A version such as
+0.1.1 only has fixes. One such as 0.2.0 can break your setup, and the
+[changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) says how. Version 1.0.0
+comes once the settings and the way you write criteria have stayed the same for a while.
 
-| Version | What it means |
-| --- | --- |
-| 0.1.1 | Only fixes. Always safe to take. |
-| 0.2.0 | Something new, or a change that can break your setup. The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) says which. |
-| 1.0.0 | Comes when the settings, the way you write criteria and the results file have stayed the same for a while. |
-
-There is no `v0` tag that moves along with new versions, so always name an exact one. Use the
-same version for the action and the review app, because they share the results file.
+Use the same version for the action and the review app, because they share the results file.

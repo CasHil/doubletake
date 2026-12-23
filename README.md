@@ -22,8 +22,7 @@ It plays the steps in the description of the pull request:
    - And not see "Assam"
 ```
 
-The check passes only when the steps **fail before the change and work after it**, so
-something that already worked never counts as proof.
+It passes only when the steps **fail before the change and work after it**.
 
 ## Quick start
 
@@ -36,7 +35,7 @@ Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/C
 Or do it yourself:
 
 1. Save this as `.github/workflows/doubletake.yml`, with the `build` and `start` commands of
-   your app:
+   your app. The app has to listen on the port in `$PORT`:
 
    ```yaml
    name: Doubletake
@@ -76,16 +75,19 @@ Or do it yourself:
      https://raw.githubusercontent.com/CasHil/doubletake/v0.1.0/skills/doubletake/SKILL.md
    ```
 
-3. Open a pull request with both files and this description:
+3. Open a pull request with that, and see your first clip. Quote a text from your home page
+   in the description. `kept` means that it already worked:
 
    ```md
    ## Criteria
 
-   None: this only adds Doubletake.
+   1. **The home page opens**
+      Given / (kept)
+      - Then see "Welcome"
    ```
 
-From then on, describe each change you can see in the app with
-[steps like the ones above](docs/pages/criteria.md#steps). The clips take a minute or two.
+From then on, describe what each pull request changes with
+[steps like the ones at the top](docs/pages/criteria.md#steps). The clips take a minute or two.
 
 ## Good to know
 
