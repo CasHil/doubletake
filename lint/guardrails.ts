@@ -8,7 +8,7 @@ interface RuleContext {
   report(problem: { loc: unknown; messageId: string }): void;
 }
 
-const DIRECTIVE = /^\s*(oxlint-disable|eslint-disable|@ts-expect-error|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
+const ALLOWED = /https?:\/\/\S+\.\S+|\bCopyright\b|SPDX-License-Identifier|^\s*(prettier-ignore|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
 
 const noComments = {
   meta: {
@@ -16,14 +16,14 @@ const noComments = {
     docs: { description: "Code explains itself through names, types and tests, not comments." },
     messages: {
       comment:
-        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. A real exception goes on the line as `// oxlint-disable-next-line guardrails/no-comments -- <reason>`.",
+        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. Only a comment about something outside this code (a vendor, platform or protocol) may stay, with a link to the docs, issue or RFC that shows it.",
     },
   },
   create(context: RuleContext) {
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          if (DIRECTIVE.test(comment.value)) continue;
+          if (ALLOWED.test(comment.value)) continue;
           context.report({ loc: comment.loc, messageId: "comment" });
         }
       },
