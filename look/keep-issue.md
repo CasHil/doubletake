@@ -10,7 +10,7 @@ It reads criterion 1 from the description of pull request 42, plays it on the ap
 
 It plays the criterion because a step such as `click "Copy"` can mean a button, a link, a label or plain text. The test then names the one that was found.
 
-## What comes out
+## The test it writes
 
 For the tea shop in [`demo/`](https://github.com/CasHil/doubletake/tree/main/demo/changes/search):
 
@@ -48,7 +48,7 @@ Written by hand and tried with Playwright 1.63: it fails on the demo app without
 - **`wait`** becomes `page.waitForTimeout`, with a comment that asks for something better to wait for.
 - **`see picture`** has no Playwright counterpart, so it needs a small helper in the file.
 
-## What it leaves to the user
+## Left to the user
 
 - Which criteria to keep. Most only matter once, so nothing is kept by itself.
 - Installing Playwright, starting the app and running the tests in CI.
