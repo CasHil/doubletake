@@ -12,7 +12,7 @@ None: the site stays the same, only the review app gets a new version.
 
 ```diff
 - f325a01ab85283b14dbbd9cf29a3ebcdb5c80673
-+ e2b83b7b09fa96a40094a4ddc98f2c66bf624bdb
++ 6803a7ed84c78f9d075dd859e390921efa755237
 ```
 
 ## Merge Danger
