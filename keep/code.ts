@@ -10,6 +10,14 @@ export const quote = (text: string): string =>
 
 const ONLY_VISIBLE = '.filter({ visible: true })';
 
+export type Typing = 'fill' | 'keys';
+
+interface Asked {
+  first: string;
+  second: string;
+  typing: Typing;
+}
+
 interface Candidate {
   code: string;
   locator: Locator;
@@ -39,19 +47,29 @@ async function shortest(page: Page, text: string, { how, locator }: Way): Promis
 
 const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
 
-async function seesText(page: Page, text: string): Promise<string> {
+const takesFill = (field: Locator): Promise<boolean> =>
+  field.evaluate((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value === '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() === ''));
+
+async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
+  const way = await findWay(page, field);
+  const code = await shortest(page, field, way);
+  if (typing === 'fill' && (await takesFill(way.locator))) return `await ${code}.fill(${quote(text)});`;
+  return `await ${code}.click();\nawait page.keyboard.type(${quote(text)});`;
+}
+
+async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = candidate(page, 'text', text, false);
   const { locator: found } = await findText(page, text);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
 
-async function seesNoText(page: Page, text: string): Promise<string> {
+async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = candidate(page, 'text', text, false);
   return (await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`;
 }
 
-async function seesPicture(page: Page, name: string): Promise<string> {
+async function seesPicture(page: Page, { first: name }: Asked): Promise<string> {
   const selector = `img[src*=${JSON.stringify(name)}]`;
   const pictures = page.locator(selector).filter({ visible: true });
   const count = await pictures.count();
@@ -60,25 +78,26 @@ async function seesPicture(page: Page, name: string): Promise<string> {
   return `await expect(page.locator(${quote(selector)})${all === 1 ? '' : `${ONLY_VISIBLE}.first()`}).toBeVisible();`;
 }
 
-type Write = (page: Page, first: string, second: string) => Promise<string> | string;
+type Write = (page: Page, asked: Asked) => Promise<string> | string;
 
 const BEFORE: Partial<Record<Step['verb'], Write>> = {
-  'go to': (_page, path) => `await page.goto(${quote(path)});`,
-  click: async (page, text) => `await ${await target(page, text)}.click();`,
-  hover: async (page, text) => `await ${await target(page, text)}.hover();`,
-  type: async (page, text, field) => `await ${await target(page, field)}.fill(${quote(text)});`,
-  press: (_page, key) => `await page.keyboard.press(${quote(key)});`,
-  'scroll to': async (page, text) => `await ${await target(page, text)}.scrollIntoViewIfNeeded();`,
-  wait: (_page, ms) => `await page.waitForTimeout(${ms});`,
+  'go to': (_page, { first: path }) => `await page.goto(${quote(path)});`,
+  click: async (page, { first: text }) => `await ${await target(page, text)}.click();`,
+  hover: async (page, { first: text }) => `await ${await target(page, text)}.hover();`,
+  type: types,
+  press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
+  'scroll to': async (page, { first: text }) => `await ${await target(page, text)}.scrollIntoViewIfNeeded();`,
+  wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
 
 const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see picture': seesPicture, 'not see': seesNoText };
 
-export async function translate(page: Page, step: Step, origin: string): Promise<string> {
+export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
-  const before = await BEFORE[step.verb]?.(page, first, second);
+  const asked = { first, second, typing };
+  const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);
-  const code = before ?? (await AFTER[step.verb]?.(page, first, second));
+  const code = before ?? (await AFTER[step.verb]?.(page, asked));
   if (code === undefined) throw new Error(`Can't translate "${step.source}".`);
-  return code;
+  return code.split('\n');
 }
