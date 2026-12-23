@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { withBrowser } from '../action/browser.ts';
+import { withApp } from '../action/fixture/app.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
 import { quote, translate, type Typing } from './code.ts';
 import { fileName, testFile } from './file.ts';
+import { runTest } from './run.ts';
 
 await test('a line does what the step does, or the step is refused', async () => {
   await withBrowser(async (browser) => {
@@ -54,4 +56,14 @@ test('A title', async ({ page }) => {
   done();
 });
 `);
+});
+
+await test('the file is a test that Playwright runs', async () => {
+  const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /\n   - Then see "Hello"\n').criteria;
+  assert.ok(criterion);
+  const code = testFile({ criterion, lines: ["await page.getByRole('button', { name: 'Copy' }).click();", "await expect(page.getByText('Copied')).toBeVisible();"], directory: '/app/tests', setup: null });
+  const executablePath = process.env['CHROMIUM_PATH'];
+  const run = (baseURL: string): ReturnType<typeof runTest> => runTest(code, { baseURL, setup: null, times: 1, browser: executablePath ? { executablePath } : {} });
+  await withApp(true, async (origin) => assert.equal((await run(origin)).passed, true));
+  await withApp(false, async (origin) => assert.match((await run(origin)).output, /getByText\('Copied'\)/));
 });
