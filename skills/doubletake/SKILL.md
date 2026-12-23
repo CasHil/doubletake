@@ -85,7 +85,8 @@ rescue a criterion that already holds: that criterion doesn't show your change.
    Given /
    - When type "green" into "Search teas"
    - And press "Enter"
-   - Then not see "Assam"
+   - Then see "Sencha"
+   - And not see "Assam"
 
 2. **The full list still shows without a search**
    Given / (kept)

@@ -1,15 +1,12 @@
 # Get started
 
-You need a repository on GitHub with a web app in it. The app either runs at a URL for
-every pull request, or starts with a command.
-
-> These steps were tried word for word on a new Vite app in another, private repository. The
-> examples name an exact [version](#versions), so nothing changes until you update it.
+You need a repository on GitHub with a web app in it. The app starts with a command, or
+already [runs at a URL](recorder.md#use-an-app-that-already-runs) for every pull request.
 
 ## 1. Add the workflow
 
 Save this as `.github/workflows/doubletake.yml`, and change `build` and `start` to the
-commands of your app:
+commands of your app. The app has to listen on the port in `PORT`:
 
 ```yaml
 name: Doubletake
@@ -41,60 +38,84 @@ jobs:
           start: npm run preview -- --port "$PORT"
 ```
 
-- `edited` plays the criteria again when you change the description. Every run, also one you
-  start again, plays the description as it is at that moment.
-- `contents: write` is for the branch with the clips, and `pull-requests: write` is for the
-  comment.
+- `edited` plays the steps again when you change the description.
+- `contents: write` is for the branch that keeps the clips, and `pull-requests: write` is for
+  the comment.
 - The `if` line skips pull requests from forks, which are [not supported](security.md).
+- `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
 - You don't need a checkout step.
 
-If your app already runs at a URL, or needs a login, see [the recorder](recorder.md).
+An app in a subfolder, or one with a login, needs [a few more settings](recorder.md).
 
-## 2. Write the criteria
+## 2. Give your coding agent the skill
 
-Put them in the description of a pull request:
+It teaches the agent to write criteria before the code. For Claude Code, run this in your
+repository:
 
-```md
+```sh
+mkdir -p .claude/skills/doubletake
+curl -fsSL -o .claude/skills/doubletake/SKILL.md \
+  https://raw.githubusercontent.com/CasHil/doubletake/v0.1.0/skills/doubletake/SKILL.md
+```
+
+Another agent reads the same file from its own skills folder. If you write your pull requests
+yourself, skip this step and read [writing criteria](criteria.md).
+
+## 3. Add a pull request template
+
+The check fails when a description has no criteria. With this in
+`.github/pull_request_template.md`, nobody forgets them:
+
+```text
 ## Criteria
+
+<!--
+At most three things you can see in the app when this works, such as:
 
 1. **The copy button confirms the copy**
    Given /
    - When click "Copy"
    - Then see "Copied"
+
+If nothing visible changes, write why:
+
+None: this only changes how the tests run.
+-->
 ```
 
-[Writing criteria](criteria.md) has every step and option. To give each new description
-the heading, add it to `.github/pull_request_template.md`.
+## 4. Open the first pull request
 
-## 3. Open the pull request
+Put the files in a pull request, and quote a text from your home page in the description:
 
-The action plays the criteria and comments with a verdict and both clips for each one. The
-check fails unless [every criterion passes](verdicts.md). Expect one to two minutes for a
-small app. To stop a pull request from
-merging without that, make the check required in the settings of your repository.
+```md
+## Criteria
 
-## 4. Tell your coding agent
+1. **The home page opens**
+   Given / (kept)
+   - Then see "Welcome"
+```
 
-If an agent writes your pull requests, copy
-[`skills/doubletake`](https://github.com/CasHil/doubletake/tree/main/skills/doubletake) to
-the folder where it reads its skills. For Claude Code that is `.claude/skills/doubletake`.
+Doubletake answers with a comment, a clip and a green check. `kept` means that this already
+worked, so it plays only on the pull request. If your app doesn't start, the comment says so.
 
-## 5. See what else changed
+From the next pull request on, write [criteria](criteria.md) for what changes. The comment then
+has two clips for each one, before and after. Expect one to two minutes for a small app.
 
-Criteria show what the pull request was meant to do. List your most important pages in
-`pages`, and Doubletake also shows [which of them look different](recorder.md).
+## After that
 
-After that you can set up [the review app](review.md), to approve from your phone.
+- **Block merging without proof.** Make the `doubletake` check required in the branch rules of
+  your repository.
+- **Skip Dependabot.** Its descriptions have no criteria. Add
+  `&& github.event.pull_request.user.login != 'dependabot[bot]'` to the `if` line.
+- **See what else changed.** List your most important pages in
+  [`pages`](recorder.md#see-what-else-changed), and the comment shows which ones look different.
+- **Review on your phone.** Set up [the review app](review.md).
 
 ## Versions
 
-The version number says whether an update can break something:
+Always name an exact version, because there is no `v0` tag that moves along. A version such as
+0.1.1 only has fixes. One such as 0.2.0 can break your setup, and the
+[changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) says how. Version 1.0.0
+comes once the settings and the way you write criteria have stayed the same for a while.
 
-| Version | What it means |
-| --- | --- |
-| 0.1.1 | Only fixes. Always safe to take. |
-| 0.2.0 | Something new, or a change that can break your setup. The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) says which. |
-| 1.0.0 | Comes when the settings, the way you write criteria and the results file have stayed the same for a while. |
-
-There is no `v0` tag that moves along with new versions, so always name an exact one. Use the
-same version for the action and the review app, because they share the results file.
+Use the same version for the action and the review app, because they share the results file.
