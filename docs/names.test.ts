@@ -22,9 +22,16 @@ await test('the review app page names every setting', () => {
 
 await test('the docs and examples to copy name the version of this release', () => {
   const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
-  const named = ['pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
+  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
     .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)/g)].map((match) => match[1] ?? match[2]));
   assert.ok(named.every((found) => found.length > 0));
   assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));
   assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
+});
+
+const workflow = (file: string): string | undefined => /```yaml\nname: Doubletake\n[\s\S]*?```/.exec(read(file))?.[0];
+
+await test('the README has the same workflow to copy as the start page', () => {
+  assert.ok(workflow('../README.md'));
+  assert.equal(workflow('../README.md'), workflow('pages/start.md'));
 });
