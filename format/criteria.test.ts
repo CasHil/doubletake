@@ -88,9 +88,9 @@ await test('an example inside a comment, over several lines, is not a criterion'
   assert.deepEqual(criteria.map((c) => c.title), ['Real']);
 });
 
-await test('a comment that never closes hides the rest, as on GitHub', () => {
-  const { criteria } = parseCriteria('## Criteria\n1. Real\n   Given /\n   - see "y"\n<!--\n2. Hidden\n   Given /\n   - see "x"');
-  assert.deepEqual(criteria.map((c) => c.title), ['Real']);
+await test('a stray "<!--" in the text hides no criterion', () => {
+  const { criteria } = parseCriteria('## Criteria\n1. First\n   Given /\n   - see "y"\n\nA stray `<!--` stays.\n\n2. Second\n   Given /\n   - see "x"');
+  assert.deepEqual(criteria.map((c) => c.title), ['First', 'Second']);
 });
 
 await test('steps need their text in quotes, and a wait is at most five seconds', () => {
