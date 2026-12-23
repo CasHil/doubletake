@@ -11,6 +11,7 @@ const pull = z.object({
   additions: z.number().default(0),
   deletions: z.number().default(0),
   changed_files: z.number().default(0),
+  requested_reviewers: z.array(z.object({ login: z.string() })).default([]),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
   base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string(), private: z.boolean().default(true) }) }),
 });
@@ -20,6 +21,14 @@ const numbered = z.array(z.object({ number: z.number() }));
 
 export async function readPull(github: GitHub, { repo, number }: Target): Promise<Pull | null> {
   return pull.safeParse((await github.call(`/repos/${repo}/pulls/${number}`)).data).data ?? null;
+}
+
+const account = z.object({ login: z.string() });
+
+export async function waitsForMyReview(github: GitHub, pr: Pull): Promise<boolean> {
+  if (pr.mergeable_state !== 'blocked' || pr.requested_reviewers.length === 0) return false;
+  const me = account.safeParse((await github.call('/user')).data).data?.login;
+  return pr.requested_reviewers.some(({ login }) => login === me);
 }
 
 export async function openPulls(github: GitHub, repo: string, filter: { head: string } | { base: string }): Promise<number[]> {

@@ -43,18 +43,24 @@ function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Stan
 
 export interface Evidence {
   mergeState: string;
+  waitsForMyReview: boolean;
   checks: Checks;
   proof: Proof;
   mergeWithoutProof: boolean;
 }
 
-export function standing({ mergeState, checks, proof, mergeWithoutProof }: Evidence): Standing {
+function byMergeState({ mergeState, waitsForMyReview, checks }: Pick<Evidence, 'mergeState' | 'waitsForMyReview' | 'checks'>): Standing {
+  if (checks === 'passed' && waitsForMyReview) return READY;
+  if (checks === 'passed' && mergeState === 'blocked') return waiting('Checks are green, but a branch rule or a review on GitHub still blocks it');
+  return BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
+}
+
+export function standing({ mergeState, waitsForMyReview, checks, proof, mergeWithoutProof }: Evidence): Standing {
   const proven = byProof(proof, mergeWithoutProof, checks);
   if (proven.state === 'blocked') return proven;
   if (checks === 'failed') return blocked('A check failed');
   if (proven.state === 'waiting') return proven;
   if (checks === 'running') return waiting('Checks are running');
-  if (checks === 'passed' && mergeState === 'blocked') return waiting('Checks are green, but a branch rule or a review on GitHub still blocks it');
-  const merging = BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
+  const merging = byMergeState({ mergeState, waitsForMyReview, checks });
   return merging.state === 'ready' ? proven : merging;
 }
