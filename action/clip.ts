@@ -5,6 +5,8 @@ import { CouldNotRun, messageOf } from './errors.ts';
 
 const FPS = 12;
 const MAX_WIDTH = 720;
+const LAST_CAPTION = 1.2;
+const LONGEST_FREEZE = 60;
 const PALETTE = 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
 
 export interface Footage {
@@ -18,8 +20,9 @@ function filterFor(width: number, { height, captions }: CaptionBar): string {
   const captioned = captions.map(
     ({ from, to }, i) => `[v${i}][${i + 1}:v]overlay=0:H-h:enable='gte(t,${from.toFixed(2)})*lt(t,${to.toFixed(2)})'[v${i + 1}]`,
   );
+  const end = (captions.at(-1)?.from ?? 0) + LAST_CAPTION;
   return [
-    `[0:v]pad=iw:ih+${height}:0:0:0x111827[v0]`,
+    `[0:v]tpad=stop_mode=clone:stop_duration=${LONGEST_FREEZE},trim=end=${end.toFixed(2)},pad=iw:ih+${height}:0:0:0x111827[v0]`,
     ...captioned,
     `[v${captions.length}]fps=${FPS},scale=${Math.min(width, MAX_WIDTH)}:-1:flags=lanczos,${PALETTE}`,
   ].join(';');
