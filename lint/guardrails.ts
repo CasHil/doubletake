@@ -16,7 +16,7 @@ const noComments = {
     docs: { description: "Code explains itself through names, types and tests, not comments." },
     messages: {
       comment:
-        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. Only a comment about something outside this code (a vendor, platform or protocol) may stay, with a link to the docs, issue or RFC that shows it.",
+        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. Only a comment about something outside this code (a vendor, platform or protocol) may stay, with a link to the docs, issue or RFC that shows it. Silencing a lint or type error needs such a link too.",
     },
   },
   create(context: RuleContext) {
