@@ -42,6 +42,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/account': (_changed, request) => account(request.headers.cookie),
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
+  '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));

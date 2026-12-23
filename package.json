@@ -5,6 +5,12 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "doubletake": "dist/doubletake.js"
+  },
+  "files": [
+    "dist/doubletake.js"
+  ],
   "packageManager": "pnpm@12.11.2",
   "engines": {
     "node": ">=22.18"
@@ -19,7 +25,8 @@
     "review:deploy": "node review/deploy.ts",
     "review:notify": "node review/notify.ts",
     "docs": "node docs/build.ts",
-    "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test"
+    "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test",
+    "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

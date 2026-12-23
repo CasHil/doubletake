@@ -98,6 +98,8 @@ From then on, describe what each pull request changes with
 - It works with any web app on GitHub that starts with a command or
   [already runs at a URL](docs/pages/recorder.md#use-an-app-that-already-runs), also
   [behind a login](docs/pages/recorder.md#logins-and-stored-settings).
+- It can turn a check that matters into [a Playwright test](docs/pages/keep.md) that stays in your
+  repository.
 - It skips pull requests from forks.
 - It's free in public repositories. Private ones use your GitHub Actions minutes.
 - Anyone who can push to your repository can fake a pass. Read
@@ -114,7 +116,7 @@ account](docs/pages/review.md).
 ## Documentation
 
 [Get started](docs/pages/start.md) · [Criteria](docs/pages/criteria.md) ·
-[Settings](docs/pages/recorder.md) · [Verdicts](docs/pages/verdicts.md) ·
+[Settings](docs/pages/recorder.md) · [Keep as a test](docs/pages/keep.md) · [Verdicts](docs/pages/verdicts.md) ·
 [Security](docs/pages/security.md) · [Review app](docs/pages/review.md) ·
 [Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
