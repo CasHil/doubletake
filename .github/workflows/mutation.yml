@@ -43,6 +43,11 @@ jobs:
         with:
           path: reports/stryker-incremental.json
           key: mutation-${{ github.run_id }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: ${{ runner.temp }}/mutation.txt
       - if: always() && github.event_name != 'pull_request'
         uses: CasHil/cashil.dev/.github/actions/mutation-issue@main
         with:

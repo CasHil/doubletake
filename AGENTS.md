@@ -17,4 +17,5 @@
 - **Evidence shows the change** with pictures or real output, before and after. An agent that
   didn't write it tries out every pull request (`verify/prompt.md`) and fails it otherwise.
 - **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
-  `format/`, `review/` and `verify/` in small ways. What no test catches goes into one issue.
+  `format/`, `review/` and `verify/` in small ways. One issue shows the score per file and links to
+  the run, whose `mutation-report` lists every break no test caught.
