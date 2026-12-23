@@ -3,21 +3,27 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { withBrowser } from '../action/browser.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
-import { quote, translate } from './code.ts';
+import { quote, translate, type Typing } from './code.ts';
 import { fileName, testFile } from './file.ts';
 
-await test('a locator points at one element, and a background picture is refused', async () => {
+await test('a line does what the step does, or the step is refused', async () => {
   await withBrowser(async (browser) => {
     const page = await browser.newPage();
-    const line = async (source: string): Promise<string> => {
+    const line = async (source: string, typing: Typing = 'fill'): Promise<string> => {
       const step = parseStep(source);
       assert.ok(!('error' in step));
-      return translate(page, step, 'http://localhost');
+      return (await translate(page, step, { origin: 'http://localhost', typing })).join('\n');
     };
-    await page.setContent('<button>Save</button><button>Save all</button><p hidden>Done</p><p>Done</p><p>Done</p><p style="background:url(data:hero);height:9px"></p>');
+    await page.setContent('<button>Save</button><button>Save all</button><p hidden>Done</p><p>Done</p><p>Done</p>');
     assert.equal(await line('click "Save"'), "await page.getByRole('button', { name: 'Save', exact: true }).click();");
     assert.equal(await line('click "Done"'), "await page.getByText('Done', { exact: true }).filter({ visible: true }).first().click();");
     assert.equal(await line('see "Done"'), "await expect(page.getByText('Done').filter({ visible: true }).first()).toBeVisible();");
+    await page.setContent('<label>Name <input></label><label>City <input value="Old "></label><p onclick="email.focus()">Your email</p><input id="email">');
+    assert.equal(await line('type "Ann" into "Name"'), "await page.getByLabel('Name').fill('Ann');");
+    assert.equal(await line('type "Town" into "City"'), "await page.getByLabel('City').click();\nawait page.keyboard.type('Town');");
+    assert.equal(await line('type "a@b.c" into "Your email"'), "await page.getByText('Your email').click();\nawait page.keyboard.type('a@b.c');");
+    await page.setContent('<label>Search <input></label><p style="background:url(data:hero);height:9px"></p>');
+    assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByLabel('Search').click();\nawait page.keyboard.type('tea');");
     await assert.rejects(line('see picture "hero"'), /Can't translate `see picture "hero"`/);
   });
 });
