@@ -36,7 +36,7 @@ const home = (changed: boolean): string => layout(`
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
-const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => string | null> = {
+const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
@@ -44,7 +44,7 @@ const PAGES: Record<string, (changed: boolean, request: IncomingMessage) => stri
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
-};
+}));
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
@@ -56,7 +56,8 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
     response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG);
     return;
   }
-  const page = PAGES[path]?.(changed, request) ?? null;
+  const render = PAGES.get(path);
+  const page = typeof render === 'function' ? render(changed, request) : null;
   const status = page === null ? 404 : 200;
   response.writeHead(path === '/broken' ? 500 : status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }

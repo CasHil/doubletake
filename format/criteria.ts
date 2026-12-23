@@ -1,3 +1,5 @@
+import { withoutComments } from './comments.ts';
+
 const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- doubletake: allow-more -->';
 const FLAGS = ['phone', 'dark', 'kept'] as const;
@@ -101,7 +103,7 @@ export function parseCriteria(body = ''): ParsedCriteria {
       none: null,
     };
   }
-  const lines = (section[1] ?? '').replace(/<!--[\s\S]*?-->/g, '');
+  const lines = withoutComments(section[1] ?? '');
   const none = lines.trim().match(NONE);
   if (none) return { criteria: [], problems: [], none: (none[1] ?? '').trim() };
 
