@@ -1,6 +1,6 @@
 ## Summary
 
-Moves Doubletake to the version that says once that a pull request is proven by its checks, and that sees Rust tests inside a source file.
+Moves Doubletake to the version that says once that a pull request is proven by its checks, and that sees Rust tests inside a source file. It changes three files in `.github/`, so Casper merges it.
 
 ## Criteria
 
@@ -17,6 +17,6 @@ None: the site stays the same, only the review app gets a new version.
 
 ## Merge Danger
 
-**Door:** two-way. Merge it after the change in Doubletake.
+**Door:** two-way. Merging deploys the review app. Going back is changing three lines. Merge it after the change in Doubletake.
 
-**Blast Radius:** the review app
+**Blast Radius:** `ci.yml` and `proof.yml` record the proof of every pull request here, on the blog and on the lesson site. `doubletake.yml` deploys the review app, where pull requests are merged. A bad version breaks both. The recording code itself is the same as in the version before.
