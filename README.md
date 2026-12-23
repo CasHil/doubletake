@@ -65,7 +65,7 @@ Or do it yourself:
          - uses: actions/setup-node@v7
            with:
              node-version: 22
-         - uses: CasHil/doubletake/action@v0.1.1
+         - uses: CasHil/doubletake/action@v0.2.0
            with:
              build: npm ci && npm run build
              start: npm run preview -- --port "$PORT"
@@ -76,7 +76,7 @@ Or do it yourself:
    ```sh
    mkdir -p .claude/skills/doubletake
    curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-     https://raw.githubusercontent.com/CasHil/doubletake/v0.1.1/skills/doubletake/SKILL.md
+     https://raw.githubusercontent.com/CasHil/doubletake/v0.2.0/skills/doubletake/SKILL.md
    ```
 
 3. Open a pull request with that, and see your first clip. Quote a text from your home page
