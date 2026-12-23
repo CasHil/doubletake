@@ -26,6 +26,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
       - name: The tag names the version in package.json
         run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
       - run: pnpm install --frozen-lockfile
@@ -49,5 +50,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
       - run: npx --yes npm@12.2.3 stage publish ./*.tgz --access public
       - run: echo "Approve it on https://www.npmjs.com, under Staged Packages." >> "$GITHUB_STEP_SUMMARY"
