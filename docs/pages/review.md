@@ -13,13 +13,14 @@ To look around first, clone the repository and run `pnpm install` and
 
 ## Which pull requests you see
 
-**For you** has only the pull requests you can decide on now: the checks are green, GitHub
-allows the merge, and the proof is complete. **Not yet** has all the others, each with the
-reason:
+**For you** has only the pull requests where you can compare old and new: a clip of something
+new, a page that looks different, or changed text. The checks are green, GitHub allows the
+merge, and the proof is complete. **Not yet** has all the others, each with the reason:
 
 - a check failed or is still running, or there is a conflict
 - a criterion failed or couldn't be checked
 - nothing shows what it changes, for example because the repository doesn't use Doubletake
+- old and new look the same, or the only proof is a check that passed
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
 - it builds on another open pull request, which has to merge first
 - you sent it back, and there is no new commit
@@ -30,7 +31,8 @@ changed words marked. This needs no workflow in the repository. It works for up 
 changed lines.
 
 For code without a screen, such as a library or a command-line tool, you can let named checks
-[count as proof](#settings). Without that, those pull requests stay in Not yet.
+[count as proof](#settings). Those pull requests stay in Not yet, because there is nothing to
+compare, but you can merge them there.
 
 You only get a notification for a pull request in For you.
 
