@@ -1,6 +1,6 @@
 {
   "name": "doubletake",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "See the before and after of every pull request, and approve it from your phone.",
   "private": true,
   "license": "MIT",

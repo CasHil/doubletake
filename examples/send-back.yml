@@ -12,6 +12,7 @@
 #   - The reason is untrusted text. It reaches the shell only as an environment variable,
 #     and Claude only as a file, never as part of a command or of the prompt.
 #   - The job that runs Claude has read access only, and Claude can't use a shell or the web.
+#     So it can change and add files, but not delete or rename them.
 #   - Another job pushes the fix. It never runs the changed code, and it refuses a fix
 #     that touches .github/.
 #   - Pull requests from forks are refused.
