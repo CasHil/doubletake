@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Results } from '../../format/results.ts';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { GitHub } from './github.ts';
@@ -60,15 +61,18 @@ export async function readChanges(github: GitHub, pr: Pull): Promise<Changes> {
   return { files: fileList.safeParse(listed.data).data ?? null, behind: comparison.safeParse(compared.data).data?.behind_by ?? null };
 }
 
-function proofFacts(proof: Proof): Fact[] {
-  if (proof.kind === 'text') return [good('Only text changes', 'Every changed line is below')];
-  if (proof.kind === 'checks') return [];
-  if (proof.kind !== 'results') return [unknown('Nothing shows what this changes')];
-  const { criteria, none, pages } = proof.results;
+function resultFacts({ criteria, none, pages }: Results): Fact[] {
   if (criteria.length === 0 && none === null) return [unknown('No criteria in the description')];
   if (criteria.length === 0) return pages.length > 0 ? [] : [unknown('Its author says nothing visible changes', none)];
   const proven = criteria.filter(({ verdict }) => verdict === 'pass').length;
   return [proven === criteria.length ? good(`${proven} ${proven === 1 ? 'criterion' : 'criteria'} proven`) : care(`${proven} of ${criteria.length} criteria proven`)];
+}
+
+function proofFacts(proof: Proof): Fact[] {
+  if (proof.kind === 'text') return [good('Only text changes', 'Every changed line is below')];
+  if (proof.kind === 'checks') return [];
+  if (proof.kind !== 'results') return [unknown('Nothing shows what this changes')];
+  return resultFacts(proof.results);
 }
 
 const CHECKS: Record<Checks, Fact> = {
