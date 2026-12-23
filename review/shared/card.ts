@@ -53,7 +53,7 @@ export const card = z.object({
   why: z.string(),
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
-  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile), asksAboutText: z.boolean() }),
   approved: z.boolean(),
   sentBack: z.boolean(),
   sendBack: z.enum(['comment', 'dispatch']),
@@ -78,7 +78,8 @@ function byLook({ criteria, pages }: Card['proof']): string | null {
 function nothingToCompare(proof: Card['proof']): string | null {
   if (proof.kind === 'none') return 'No proof of what this changes';
   if (proof.kind === 'checks') return 'Nothing to compare, its proof is a check that passed';
-  return proof.kind === 'results' ? byLook(proof) : null;
+  if (proof.kind === 'results') return byLook(proof);
+  return proof.asksAboutText ? null : 'It only changes text that your settings leave out';
 }
 
 export function heldBack({ sentBack, state: now, why, onto, proof }: Card): string | null {

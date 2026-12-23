@@ -20,6 +20,7 @@ merge, and the proof is complete. **Not yet** has all the others, each with the 
 - a check failed or is still running, or there is a conflict
 - a criterion failed or couldn't be checked
 - nothing shows what it changes, for example because the repository doesn't use Doubletake
+- it only changes text that you [left out](#settings)
 - old and new look the same, or the only proof is a check that passed
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
 - it builds on another open pull request, which has to merge first
@@ -137,6 +138,10 @@ Everything else is in `doubletake.json`:
   For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
   them. One of them has to pass, and nothing else may fail. Only name checks that would fail
   when the behaviour changes by mistake.
+- `textProof`: which changed text you want to see in For you, per repository. For example
+  `{ "acme/shop": ["README.md", "docs/**"] }`. Other text in that repository goes to Not yet,
+  and with `[]` all of it does. A repository that isn't listed shows every change. `*` stays in
+  one folder, `**` also goes into the folders below it.
 - `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
