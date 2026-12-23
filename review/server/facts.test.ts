@@ -6,6 +6,7 @@ import { cardFor } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
 const criterion = (verdict: string): object => ({ n: 1, title: 'x', path: '/', options: {}, steps: [], verdict, reason: null, before: null, after: null });
+const rust = (...lines: string[]) => ({ files: [{ filename: 'src/reader.rs', status: 'modified', patch: ['@@ -1,2 +1,3 @@ mod tests {', ...lines].join('\n') }] });
 const files = (...names: string[]) => names.map((filename) => ({ filename, status: 'modified' }));
 
 async function factsOf(pr: Partial<FakePr>, kind: string): Promise<string> {
@@ -31,6 +32,15 @@ await test('deleting a test and changing code without one both ask for a look', 
   assert.match(await factsOf({ files: [{ filename: 'src/a.test.ts', status: 'removed' }] }, 'care'), /Deletes 1 test file: src\/a.test.ts/);
   assert.match(await factsOf({ files: files('src/a.ts') }, 'care'), /no tests/);
   assert.equal(await factsOf({ files: files('README.md') }, 'care'), '');
+});
+
+await test('a Rust test inside the changed file counts as a test, and moving or deleting one does not', async () => {
+  for (const start of ['+    #[test]', '+    #[tokio::test(flavor = "current_thread")]', '+#[cfg(test)]']) {
+    assert.match(await factsOf(rust(start), 'good'), /Tests changed: src\/reader.rs/, start);
+  }
+  for (const lines of [['+    let test = 1;'], ['-    #[test]'], ['-    #[test]', '+    #[test]'], ['+    #[test_only]']]) {
+    assert.match(await factsOf(rust(...lines), 'care'), /no tests/, lines.join());
+  }
 });
 
 await test('what could not be read is never shown as fine', async () => {

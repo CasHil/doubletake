@@ -60,7 +60,7 @@ Above the clips, each pull request lists what a developer checks before merging:
 
 - how many criteria are proven, on this exact commit
 - which [pages you listed](recorder.md) look different, with pictures below the clips
-- whether the checks passed
+- whether the checks passed, unless they are the proof below the list
 - whether the base branch has commits that the clips don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys
 - tests that were deleted, or code that changed without one
@@ -70,7 +70,8 @@ Go, Rust, Java and Kotlin, .NET, Elixir, Swift and Dart.
 
 What needs a look comes first, then what the app couldn't check. The line of green ticks
 below that is what's fine. The list never blocks a merge, and it never says that a pull request is
-safe. It goes by file names, so a risky change in an ordinary file doesn't show up.
+safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
+it also looks inside the file, because tests often live next to the code there.
 
 ## Set it up
 

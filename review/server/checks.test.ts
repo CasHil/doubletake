@@ -19,6 +19,12 @@ await test('a named check that passed is the proof, also when it runs as a matri
   assert.deepEqual(await shownFor({ jobs }), { kind: 'checks', state: 'ready', note: 'compare', held: null });
 });
 
+await test('checks that are the proof are not repeated in the list above it', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ ...target, jobs: { compare: 'success' } })], withoutDoubletake: [target.repo] }), settings);
+  const card = await cardFor(app, target);
+  assert.deepEqual(card?.facts.map(({ label }) => label), ['Up to date with main', 'No sensitive files', 'Changes code, but no tests']);
+});
+
 await test('without a named check that ran, there is no proof', async () => {
   const none = { kind: 'none', state: 'blocked', note: null, held: 'No proof on this PR' };
   assert.deepEqual(await shownFor({ jobs: { lint: 'success', compare: 'skipped', 'compare-docs': 'success' } }), none);
