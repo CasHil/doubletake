@@ -6,24 +6,39 @@ const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const PICTURE_MARK = 'data-doubletake-picture';
 
-const waysToSay = (page: Page, text: string, exact: boolean): Locator[] => [
-  page.getByRole('button', { name: text, exact }),
-  page.getByRole('link', { name: text, exact }),
-  page.getByLabel(text, { exact }),
-  page.getByText(text, { exact }),
+export interface Way {
+  locator: Locator;
+  how: 'button' | 'link' | 'label' | 'text';
+}
+
+const waysToSay = (page: Page, text: string, exact: boolean): Way[] => [
+  { how: 'button', locator: page.getByRole('button', { name: text, exact }) },
+  { how: 'link', locator: page.getByRole('link', { name: text, exact }) },
+  { how: 'label', locator: page.getByLabel(text, { exact }) },
+  { how: 'text', locator: page.getByText(text, { exact }) },
 ];
 
-async function firstVisible(locators: Locator[]): Promise<Locator | null> {
-  for (const locator of locators) {
+async function firstVisible(ways: Way[]): Promise<Way | null> {
+  for (const { how, locator } of ways) {
     const visible = locator.filter({ visible: true });
-    if ((await visible.count()) > 0) return visible.first();
+    if ((await visible.count()) > 0) return { how, locator: visible.first() };
   }
   return null;
 }
 
-async function find(page: Page, text: string): Promise<Locator> {
+const saying = (page: Page, text: string): Way[] => [{ how: 'text', locator: page.getByText(text) }];
+
+export async function findWay(page: Page, text: string): Promise<Way> {
   const found = await until(() => firstVisible([...waysToSay(page, text, true), ...waysToSay(page, text, false)]));
   if (!found) throw new Error(`Nothing on the page says "${text}".`);
+  return found;
+}
+
+const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
+
+export async function findText(page: Page, text: string): Promise<Way> {
+  const found = await until(() => firstVisible(saying(page, text)));
+  if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
 
@@ -61,9 +76,7 @@ function markPicture([name, mark]: readonly [string, string]): true | null {
 }
 
 async function see(page: Page, text: string): Promise<void> {
-  const found = await until(() => firstVisible([page.getByText(text)]));
-  if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
-  await show(found);
+  await show((await findText(page, text)).locator);
 }
 
 async function seePicture(page: Page, name: string): Promise<void> {
@@ -74,7 +87,7 @@ async function seePicture(page: Page, name: string): Promise<void> {
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (await firstVisible([page.getByText(text)])) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  if (await firstVisible(saying(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
 async function type(page: Page, text: string, field: string): Promise<void> {

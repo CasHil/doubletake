@@ -12,7 +12,7 @@ import { open } from './page.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
-const PHONE = { width: 390, height: 844 };
+export const PHONE = { width: 390, height: 844 };
 const STEP_PAUSE = 500;
 const END_PAUSE = 1000;
 const LEAD_IN = 0.2;
