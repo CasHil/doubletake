@@ -36,6 +36,7 @@
     "types": "tsc -p tsconfig.json && tsc -p review/app/sw",
     "unused": "knip",
     "test": "node --test \"**/*.test.ts\"",
+    "mutate": "stryker run",
     "review:demo": "node review/demo/main.ts",
     "review:setup": "node review/setup.ts",
     "review:deploy": "node review/deploy.ts",
@@ -45,6 +46,8 @@
     "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "knip": "6.56.2",

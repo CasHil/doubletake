@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "tap",
+  "plugins": [
+    "@stryker-mutator/tap-runner"
+  ],
+  "coverageAnalysis": "perTest",
+  "tap": {
+    "testFiles": [
+      "format/**/*.test.ts",
+      "review/**/*.test.ts",
+      "verify/**/*.test.ts"
+    ],
+    "nodeArgs": [
+      "--test-reporter=tap",
+      "-r",
+      "{{hookFile}}",
+      "{{testFile}}"
+    ]
+  },
+  "mutate": [
+    "format/**/*.ts",
+    "review/**/*.ts",
+    "verify/**/*.ts",
+    "!**/*.test.ts",
+    "!review/demo/**"
+  ],
+  "reporters": [
+    "clear-text"
+  ],
+  "clearTextReporter": {
+    "reportTests": false,
+    "reportScoreTable": true,
+    "reportMutants": true
+  },
+  "thresholds": {
+    "high": 100,
+    "low": 100,
+    "break": 100
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": "always",
+  "ignoreStatic": true,
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json"
+}

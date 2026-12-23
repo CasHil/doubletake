@@ -16,3 +16,5 @@
 - Pull requests stay under 400 changed lines, lockfiles aside.
 - **Evidence shows the change** with pictures or real output, before and after. An agent that
   didn't write it tries out every pull request (`verify/prompt.md`) and fails it otherwise.
+- **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
+  `format/`, `review/` and `verify/` in small ways. What no test catches goes into one issue.
