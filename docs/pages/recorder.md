@@ -9,7 +9,7 @@ Doubletake checks out both branches. In each one it runs `build`, then `start`, 
 the criteria once the app answers:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.1.0
+- uses: CasHil/doubletake/action@v0.1.1
   with:
     working-directory: apps/web
     build: npm ci && npm run build
@@ -25,7 +25,7 @@ If your hosting makes a preview of every pull request, give both addresses. Noth
 built then:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.1.0
+- uses: CasHil/doubletake/action@v0.1.1
   with:
     base-url: https://example.com
     pr-url: https://pr-${{ github.event.pull_request.number }}.example.com
@@ -80,7 +80,7 @@ Criteria show what the pull request was meant to do. To see what it changed besi
 list the pages that matter most:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.1.0
+- uses: CasHil/doubletake/action@v0.1.1
   with:
     build: npm ci && npm run build
     start: npm run preview -- --port "$PORT"

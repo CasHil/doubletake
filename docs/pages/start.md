@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: CasHil/doubletake/action@v0.1.0
+      - uses: CasHil/doubletake/action@v0.1.1
         with:
           build: npm ci && npm run build
           start: npm run preview -- --port "$PORT"
@@ -55,7 +55,7 @@ repository:
 ```sh
 mkdir -p .claude/skills/doubletake
 curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-  https://raw.githubusercontent.com/CasHil/doubletake/v0.1.0/skills/doubletake/SKILL.md
+  https://raw.githubusercontent.com/CasHil/doubletake/v0.1.1/skills/doubletake/SKILL.md
 ```
 
 Another agent reads the same file from its own skills folder. If you write your pull requests
