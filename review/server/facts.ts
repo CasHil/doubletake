@@ -1,3 +1,4 @@
+import { extname } from 'node:path';
 import { z } from 'zod';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
@@ -36,6 +37,7 @@ const SENSITIVE: [label: string, path: RegExp][] = [
 ];
 const DATABASE = SENSITIVE[0]?.[0];
 const TEST = /(^|\/)(tests?|__tests__|specs?|e2e|cypress)\/|[._-](test|spec)\.\w+$|(^|\/)test_[^/]+\.py$/i;
+const TEST_IN_CODE: Record<string, RegExp> = { rs: /^#\[(\w+::)*test\b|^#\[cfg\(test\)\]/ };
 const CODE = /\.(tsx?|jsx?|[cm][jt]s|vue|svelte|astro|css|scss|html|php|py|rb|go|rs|java|kt|cs|ex|exs|swift)$/i;
 
 const factOf = (kind: Fact['kind']) => (label: string, detail: string | null = null): Fact => ({ kind, label, detail });
@@ -60,7 +62,7 @@ export async function readChanges(github: GitHub, pr: Pull): Promise<Changes> {
 
 function proofFacts(proof: Proof): Fact[] {
   if (proof.kind === 'text') return [good('Only text changes', 'Every changed line is below')];
-  if (proof.kind === 'checks') return [good('Proven by its checks', proof.names.join(', '))];
+  if (proof.kind === 'checks') return [];
   if (proof.kind !== 'results') return [unknown('Nothing shows what this changes')];
   const { criteria, none, pages } = proof.results;
   if (criteria.length === 0 && none === null) return [unknown('No criteria in the description')];
@@ -96,11 +98,17 @@ function pageFacts(proof: Proof): Fact[] {
   ];
 }
 
+function addsTest({ filename, patch = '' }: ChangedFile): boolean {
+  const start = TEST_IN_CODE[extname(filename).slice(1)];
+  const starting = (sign: string): number => patch.split('\n').filter((line) => line.startsWith(sign) && start?.test(line.slice(1).trim())).length;
+  return starting('+') > starting('-');
+}
+
 function testFacts(files: ChangedFile[]): Fact[] {
-  const tests = files.filter(({ filename }) => TEST.test(filename));
+  const tests = files.filter((file) => TEST.test(file.filename) || addsTest(file));
   const removed = tests.filter(({ status }) => status === 'removed');
   if (removed.length > 0) return [care(`Deletes ${counted(removed.length, 'test file')}`, named(removed))];
-  if (tests.length > 0) return [good('Tests changed too', named(tests))];
+  if (tests.length > 0) return [good('Tests changed', named(tests))];
   return files.some(({ filename }) => CODE.test(filename)) ? [care('Changes code, but no tests')] : [];
 }
 
@@ -125,7 +133,7 @@ export function factsOf({ pr, proof, checks, changes }: { pr: Pull; proof: Proof
   return [
     ...proofFacts(proof),
     ...pageFacts(proof),
-    CHECKS[checks],
+    ...(proof.kind === 'checks' ? [] : [CHECKS[checks]]),
     behindFact(changes.behind, pr.base.ref, proof),
     ...fileFacts(changes.files, pr.changed_files),
   ];

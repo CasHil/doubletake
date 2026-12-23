@@ -6,6 +6,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review.
+- When the checks are the proof, the review app says so once.
+- The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 
 ## 0.2.0
 
