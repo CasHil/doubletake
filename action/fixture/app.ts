@@ -56,7 +56,8 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
     response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG);
     return;
   }
-  const page = PAGES.get(path)?.(changed, request) ?? null;
+  const render = PAGES.get(path);
+  const page = typeof render === 'function' ? render(changed, request) : null;
   const status = page === null ? 404 : 200;
   response.writeHead(path === '/broken' ? 500 : status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }
