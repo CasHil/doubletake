@@ -3,6 +3,10 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
+## Unreleased
+
+- The caption at the end of a passing clip is green again on a pale page. It could turn grey.
+
 ## 0.1.0
 
 The first release.

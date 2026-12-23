@@ -5,7 +5,7 @@ import { CouldNotRun, messageOf } from './errors.ts';
 
 const FPS = 12;
 const MAX_WIDTH = 720;
-const PALETTE = 'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
+const PALETTE = 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
 
 export interface Footage {
   video: string;
