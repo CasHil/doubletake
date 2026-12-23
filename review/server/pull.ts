@@ -12,6 +12,7 @@ const pull = z.object({
   deletions: z.number().default(0),
   changed_files: z.number().default(0),
   requested_reviewers: z.array(z.object({ login: z.string() })).default([]),
+  requested_teams: z.array(z.unknown()).default([]),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
   base: z.object({ ref: z.string(), repo: z.object({ full_name: z.string(), default_branch: z.string(), private: z.boolean().default(true) }) }),
 });
@@ -26,9 +27,10 @@ export async function readPull(github: GitHub, { repo, number }: Target): Promis
 const account = z.object({ login: z.string() });
 
 export async function waitsForMyReview(github: GitHub, pr: Pull): Promise<boolean> {
-  if (pr.mergeable_state !== 'blocked' || pr.requested_reviewers.length === 0) return false;
+  const [reviewer, ...others] = pr.requested_reviewers;
+  if (pr.mergeable_state !== 'blocked' || !reviewer || others.length + pr.requested_teams.length > 0) return false;
   const me = account.safeParse((await github.call('/user')).data).data?.login;
-  return pr.requested_reviewers.some(({ login }) => login === me);
+  return reviewer.login === me;
 }
 
 export async function openPulls(github: GitHub, repo: string, filter: { head: string } | { base: string }): Promise<number[]> {

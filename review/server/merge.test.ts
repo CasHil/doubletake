@@ -58,11 +58,13 @@ await test('a merge also gives the review a branch rule asks of you, on the exac
 });
 
 await test("a review someone else has to give isn't given for them", async () => {
-  const seven = pr(7, { mergeStates: ['blocked'], reviewers: ['colleague'] });
-  const { app, writes } = setup([seven]);
-  assert.equal((await cardFor(app, seven))?.state, 'waiting');
-  await merge(app, at(seven));
-  assert.deepEqual(writes, []);
+  for (const asked of [{ reviewers: ['colleague'] }, { reviewers: [TOKEN_OWNER, 'colleague'] }, { reviewers: [TOKEN_OWNER], teams: ['docs'] }]) {
+    const seven = pr(7, { mergeStates: ['blocked'], ...asked });
+    const { app, writes } = setup([seven]);
+    assert.equal((await cardFor(app, seven))?.state, 'waiting');
+    await merge(app, at(seven));
+    assert.deepEqual(writes, []);
+  }
 });
 
 await test('a branch stays when the settings say so, or when it lives in a fork', async () => {

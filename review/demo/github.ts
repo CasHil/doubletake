@@ -12,6 +12,7 @@ export interface FakePr {
   base: string;
   mergeStates: string[];
   reviewers: string[];
+  teams: string[];
   checks: 'success' | 'failure' | null;
   jobs: Record<string, string>;
   results: object | null;
@@ -61,6 +62,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     base: DEFAULT_BRANCH,
     mergeStates: ['clean'],
     reviewers: [],
+    teams: [],
     checks: 'success',
     jobs: {},
     results: null,
@@ -87,6 +89,7 @@ function pullJson(pr: FakePr): object {
   return {
     number: pr.number, state: pr.state, title: pr.title, body: pr.body, mergeable_state,
     requested_reviewers: pr.reviewers.map((login) => ({ login })),
+    requested_teams: pr.teams.map((slug) => ({ slug })),
     additions: 12, deletions: 4, changed_files: pr.files?.length ?? 1,
     html_url: `https://github.com/${pr.repo}/pull/${pr.number}`,
     head: { sha: pr.sha, ref: pr.head, repo: { full_name: pr.fork ? 'someone/fork' : pr.repo } },
@@ -96,7 +99,8 @@ function pullJson(pr: FakePr): object {
 
 function mergePull(pr: FakePr, body: unknown): Response {
   if (mergeAt.parse(body).sha !== pr.sha) return Response.json({ message: 'Head branch was modified.' }, { status: 409 });
-  if (pr.reviewers.length > 0) return Response.json({ message: `Waiting on code owner review from ${pr.reviewers.join(', ')}.` }, { status: 405 });
+  const waitsFor = [...pr.reviewers, ...pr.teams];
+  if (waitsFor.length > 0) return Response.json({ message: `Waiting on code owner review from ${waitsFor.join(', ')}.` }, { status: 405 });
   pr.state = 'closed';
   return Response.json({ merged: true });
 }

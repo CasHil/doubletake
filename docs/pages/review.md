@@ -43,8 +43,9 @@ A change of more than 100 files can't be compared, so then every new commit brin
 
 - **Merge.** Swipe right or use the button. You have 4 seconds to undo it. The app merges
   only the change you saw, and only when every criterion passes and GitHub allows it. When
-  a branch rule asks for your review, as a code owner for example, merging also approves the
-  pull request on GitHub.
+  a branch rule asks only for your review, as a code owner for example, merging first approves
+  the pull request on GitHub. Another rule, such as open conversations, can still refuse the
+  merge after that.
 - **Send back.** Swipe left or use the button, and say what needs to change. The comment
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to
