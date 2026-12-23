@@ -15,7 +15,7 @@ before  not ok  the caption is rgb(15, 21, 38)
 after   ok      the last caption keeps its colour on a pale page
 ```
 
-All 207 tests pass. The five clips of the demo app are 1.6 MB together, and were 2.0 MB.
+All 207 tests pass. The files stay about the same size.
 
 ## Merge Danger
 
