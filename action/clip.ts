@@ -5,7 +5,7 @@ import { CouldNotRun, messageOf } from './errors.ts';
 
 const FPS = 12;
 const MAX_WIDTH = 720;
-const LAST_CAPTION = 1.2;
+const LAST_CAPTION = 2.2;
 const LONGEST_FREEZE = 60;
 const PALETTE = 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
 
