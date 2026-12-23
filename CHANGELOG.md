@@ -6,6 +6,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Unreleased
 
 - The red dot fades after a click, so it no longer covers the text that changed.
+- A clip always ends on its red or green caption, also when a busy machine cuts the film short.
 - The caption at the end of a passing clip is green again on a pale page. It could turn grey.
 
 ## 0.1.0
