@@ -8,7 +8,9 @@ interface RuleContext {
   report(problem: { loc: unknown; messageId: string }): void;
 }
 
-const ALLOWED = /https?:\/\/\S+\.\S+|\bCopyright\b|SPDX-License-Identifier|^\s*(prettier-ignore|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
+const ALLOWED = /https?:\/\/\S+\.\S+|^[\s*]*(Copyright\b|SPDX-License-Identifier|prettier-ignore|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
+const SILENCER = /^\s*(oxlint|eslint)-disable/;
+const FILE_START = { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
 
 const noComments = {
   meta: {
@@ -24,7 +26,7 @@ const noComments = {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
           if (ALLOWED.test(comment.value)) continue;
-          context.report({ loc: comment.loc, messageId: "comment" });
+          context.report({ loc: SILENCER.test(comment.value) ? FILE_START : comment.loc, messageId: "comment" });
         }
       },
     };
