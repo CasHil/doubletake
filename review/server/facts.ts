@@ -1,4 +1,3 @@
-import { extname } from 'node:path';
 import { z } from 'zod';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
@@ -37,7 +36,8 @@ const SENSITIVE: [label: string, path: RegExp][] = [
 ];
 const DATABASE = SENSITIVE[0]?.[0];
 const TEST = /(^|\/)(tests?|__tests__|specs?|e2e|cypress)\/|[._-](test|spec)\.\w+$|(^|\/)test_[^/]+\.py$/i;
-const TEST_IN_CODE: Record<string, RegExp> = { rs: /^#\[(\w+::)*test\b|^#\[cfg\(test\)\]/ };
+const RUST = /\.rs$/;
+const RUST_TEST = /^#\[(\w+::)*test\b|^#\[cfg\(test\)\]/;
 const CODE = /\.(tsx?|jsx?|[cm][jt]s|vue|svelte|astro|css|scss|html|php|py|rb|go|rs|java|kt|cs|ex|exs|swift)$/i;
 
 const factOf = (kind: Fact['kind']) => (label: string, detail: string | null = null): Fact => ({ kind, label, detail });
@@ -99,9 +99,8 @@ function pageFacts(proof: Proof): Fact[] {
 }
 
 function addsTest({ filename, patch = '' }: ChangedFile): boolean {
-  const start = TEST_IN_CODE[extname(filename).slice(1)];
-  const starting = (sign: string): number => patch.split('\n').filter((line) => line.startsWith(sign) && start?.test(line.slice(1).trim())).length;
-  return starting('+') > starting('-');
+  const starting = (sign: string): number => patch.split('\n').filter((line) => line.startsWith(sign) && RUST_TEST.test(line.slice(1).trim())).length;
+  return RUST.test(filename) && starting('+') > starting('-');
 }
 
 function testFacts(files: ChangedFile[]): Fact[] {
