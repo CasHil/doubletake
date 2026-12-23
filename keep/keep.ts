@@ -7,7 +7,7 @@ import { setupStates } from '../action/setup.ts';
 import { contextOptions } from '../action/take.ts';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
 import { withInstalledBrowser } from './browser.ts';
-import { translate } from './code.ts';
+import { translate, type Typing } from './code.ts';
 import { fileName, testFile } from './file.ts';
 import { runTest, type Run } from './run.ts';
 
@@ -32,14 +32,14 @@ function pick(body: string, n: number): Criterion {
   return criterion;
 }
 
-async function linesFor(browser: Browser, criterion: Criterion, origin: string, setup: string | null): Promise<string[]> {
+async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, typing: Typing): Promise<string[]> {
   const storageState = await setupStates(setup, origin)(criterion.options);
   const context = await browser.newContext({ ...contextOptions(criterion.options), ...(storageState ? { storageState } : {}) });
   try {
     const page = await context.newPage();
     await open(page, origin, criterion.path ?? '/');
     const lines: string[] = [];
-    for (const step of criterion.steps) lines.push(await translate(page, step, origin));
+    for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, typing }));
     return lines;
   } finally {
     await context.close();
@@ -63,15 +63,25 @@ async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { op
   return `Fails on the old version. ${firstLine(reasonIn(old))}`;
 }
 
+async function workingTest(browser: { open: Browser; launch: object }, criterion: Criterion, wanted: Wanted): Promise<string> {
+  const { directory, setup, url } = wanted;
+  let problem = '';
+  for (const typing of ['fill', 'keys'] as const) {
+    const code = testFile({ criterion, lines: await linesFor(browser.open, criterion, wanted, typing), directory, setup });
+    const run = await runTest(code, { baseURL: url, setup, times: RUNS, browser: browser.launch });
+    if (run.passed) return code;
+    problem = `${reasonIn(run)}\n\nThe test was:\n\n${code}`;
+    if (!code.includes('.fill(')) break;
+  }
+  throw new Error(`The steps hold, but not as a Playwright test, so nothing was written.\n${problem}`);
+}
+
 export async function keep(wanted: Wanted): Promise<{ file: string; notes: string[] }> {
   const criterion = pick(wanted.body, wanted.n);
   const file = path.join(wanted.directory, fileName(criterion.title, wanted.n));
   if (await fs.access(file).then(() => true, () => false)) throw new Error(`${file} already exists. Rename or remove it first.`);
   return withInstalledBrowser(async (browser, launch) => {
-    const lines = await linesFor(browser, criterion, wanted.url, wanted.setup);
-    const code = testFile({ criterion, lines, directory: wanted.directory, setup: wanted.setup });
-    const now = await runTest(code, { baseURL: wanted.url, setup: wanted.setup, times: RUNS, browser: launch });
-    if (!now.passed) throw new Error(`The steps hold, but not as a Playwright test, so nothing was written.\n${reasonIn(now)}\n\nThe test was:\n\n${code}`);
+    const code = await workingTest({ open: browser, launch }, criterion, wanted);
     const before = await checkBase(code, wanted, { open: browser, launch }, criterion);
     await fs.mkdir(wanted.directory, { recursive: true });
     await fs.writeFile(file, code, { flag: 'wx' });
