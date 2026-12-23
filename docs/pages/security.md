@@ -1,5 +1,7 @@
 # Security and limits
 
+Found a security problem? [Report it privately](https://github.com/CasHil/doubletake/security/advisories/new).
+
 ## A pass can be faked
 
 **Anyone who can push to your repository can fake a pass.** Doubletake protects you from
