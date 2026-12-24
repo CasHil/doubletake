@@ -50,6 +50,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
+  '/ask': () => layout(`<button onclick="answer.textContent = confirm('Cancel this rental?') ? 'It is cancelled' : 'It stays'">Cancel</button><p id="answer"></p>`),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));

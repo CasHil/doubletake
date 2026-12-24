@@ -1,4 +1,4 @@
-import type { Page } from 'playwright';
+import type { Dialog, Page } from 'playwright';
 import { CouldNotRun, firstLine } from './errors.ts';
 
 export const TIMEOUT = 5000;
@@ -19,6 +19,14 @@ function pageUrl(origin: string, path: string): string {
   const url = new URL(path, origin);
   if (url.origin !== new URL(origin).origin) throw new Error(`"${path}" is outside the app.`);
   return url.href;
+}
+
+export function sayOk(page: Page, heard: (question: string) => Promise<void> | void): void {
+  const answer = async (dialog: Dialog): Promise<void> => {
+    if (dialog.type() !== 'beforeunload') await heard(dialog.message());
+    await dialog.accept();
+  };
+  page.on('dialog', (dialog) => { answer(dialog).catch(() => undefined); });
 }
 
 const showsSomething = (): true | null =>

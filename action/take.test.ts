@@ -35,6 +35,14 @@ await test('films a take that holds, and one that does not', async () => {
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.webp', 'holds.webp']);
 });
 
+await test('a question of the browser itself is answered with OK, and the clip says so', async () => {
+  await withApp(true, async (origin) => {
+    const take = await recordTake(criterion('/ask', 'click "Cancel"', 'see "It is cancelled"'), { origin, storageState: null, clip: clipAt('ask.webp') });
+    assert.deepEqual(take, { clip: 'ask.webp', held: true, error: null });
+  });
+  if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('ask.webp'));
+});
+
 await test('captions sit in a bar below the page, and the last one has the colour of the outcome', async () => {
   const [holds, fails] = await watchClips([clipAt('holds.webp'), clipAt('fails.webp')]);
   assert.ok(holds && fails);

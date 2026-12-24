@@ -79,6 +79,11 @@ await test('a field that listens to keys gets key presses', async () => {
   assert.match(code, /getByLabel\('Find'\)\.click\(\);\n  await page\.keyboard\.type\('tea'\);/);
 });
 
+await test('a test says OK to a question of the browser, as the criterion did', async () => {
+  const { code } = await keepOnBoth('1. A title\n   Given /ask\n   - When click "Cancel"\n   - Then see "It is cancelled"\n', { baseUrl: null });
+  assert.match(code, /page\.on\('dialog', \(dialog\) => dialog\.accept\(\)\);\n  await page\.getByRole/);
+});
+
 await test('a setup script runs before the test, from where it is', async () => {
   const directory = newFolder();
   const setup = path.join(directory, 'log-in.ts');
