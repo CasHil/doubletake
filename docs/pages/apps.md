@@ -6,7 +6,7 @@ kind, change only the lines shown here. Each one was tried on a small new app.
 Keep `setup-node` in the workflow, also when your app doesn't use Node: Doubletake itself runs
 on it.
 
-## HTML without a build
+## A static site
 
 There is nothing to build, so leave `build` out:
 
@@ -52,6 +52,11 @@ first:
 This is for Next.js, which reads `PORT` itself. pnpm finds the lockfile at the top of the
 repository.
 
+- The version is the `packageManager` line in that `package.json`. Is it in a subfolder? Then add
+  `package_json_file: web/package.json` to the pnpm step.
+- For Vite, write `pnpm preview --port "$PORT"`. With the extra `--` that npm needs, the port is
+  ignored.
+
 ## Python
 
 ```yaml
@@ -78,6 +83,23 @@ This is for Rails. Like pnpm, the step that installs Ruby reads the version from
     build: bundle install && bin/rails db:prepare
     start: bin/rails server -p "$PORT"
 ```
+
+## Laravel
+
+```yaml
+- uses: shivammathur/setup-php@v2
+  with:
+    php-version: '8.4'
+- uses: actions/setup-node@v7
+  with:
+    node-version: 22
+- uses: CasHil/doubletake/action@v0.2.0
+  with:
+    build: composer install && cp .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --seed --force && npm ci && npm run build
+    start: LOG_CHANNEL=stderr php artisan serve --port="$PORT"
+```
+
+This is with SQLite. `LOG_CHANNEL` puts its errors in the log of the job.
 
 ## A website with its own API
 
