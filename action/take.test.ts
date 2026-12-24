@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
+import type { Look } from './focus.ts';
 import { withApp } from './fixture/app.ts';
 import { recordTake } from './take.ts';
 
@@ -40,7 +41,7 @@ await test('films a take that holds, and one that does not', async () => {
   });
   for (const name of ['holds.gif', 'fails.gif']) {
     const { width, seconds } = probe(clipAt(name));
-    assert.equal(width, 720);
+    assert.equal(width, 520);
     assert.ok(seconds > 2 && seconds < 20, `${name} lasts ${seconds} seconds`);
   }
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.gif', 'holds.gif']);
@@ -51,7 +52,19 @@ await test('captions sit in a bar below the page, and the last one has the colou
   assert.ok(green > red + 40, `holds ends on rgb ${red}, ${green}`);
   const [failRed = 0, failGreen = 0] = lastColour(clipAt('fails.gif'), 4);
   assert.ok(failRed > failGreen + 40, `fails ends on rgb ${failRed}, ${failGreen}`);
-  assert.equal(probe(clipAt('holds.gif')).height, Math.round((720 * (800 + 96)) / 1280));
+  assert.equal(probe(clipAt('holds.gif')).height, 400 + 60);
+});
+
+await test('a take that does not hold ends where the other one did', async () => {
+  const look: Look = { spots: [], top: null };
+  const plan = criterion('/long', 'see "slides 53 to 55"');
+  await withApp(true, async (origin) => { await recordTake(plan, { origin, storageState: null, clip: clipAt('low.gif'), look }); });
+  assert.ok(look.top !== null && look.top > 1000, `it scrolled to ${look.top}`);
+  assert.equal(look.spots.length, 1);
+  await withApp(false, async (origin) => { await recordTake(plan, { origin, storageState: null, clip: clipAt('low-before.gif'), look }); });
+  const shade = (name: string): number => lastColour(clipAt(name), 260)[0] ?? 0;
+  assert.equal(shade('low-before.gif'), shade('low.gif'));
+  assert.equal(probe(clipAt('low-before.gif')).width, 520);
 });
 
 await test('a step that finds nothing to click does not hold', () =>

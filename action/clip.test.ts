@@ -30,7 +30,7 @@ await test('the last caption keeps its colour on a pale page, and shows when the
   for (const verdictAt of [3, 6]) {
     const clip = path.join(folder, `verdict-at-${verdictAt}.gif`);
     const captions = [{ picture: step, from: 0, to: verdictAt }, { picture: holds, from: verdictAt, to: 99 }];
-    await makeClip({ video, start: 0, width: 720, bar: { height: 54, captions } }, clip);
+    await makeClip({ video, start: 0, view: { x: 0, y: 0, width: 720, height: 450 }, bar: { height: 54, captions } }, clip);
     endsOnGreen(clip);
   }
 });

@@ -74,6 +74,12 @@ behind. The login itself isn't filmed.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
+## Clips of a desktop page
+
+On a desktop page, a clip closes in on the part that the steps touch, so you can read it on
+a phone. The clip before the change shows the same place, also when the step fails there. When the steps are far
+apart, the clip shows more of the page. A phone page is always shown whole.
+
 ## See what else changed
 
 Criteria show what the pull request was meant to do. To see what it changed besides that,
