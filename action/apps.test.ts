@@ -38,14 +38,18 @@ await test('a start that fails says why', async () => {
   await assert.rejects(appFrom(commands({ build: 'sleep 30', buildTimeout: 200 }))(), /The build command ran over 0.2 seconds/);
   await assert.rejects(appFrom(commands({ start: 'exit 4' }))(), /The start command exited with code 4 before the app was ready/);
   await assert.rejects(appFrom(commands({ start: 'sleep 30', startTimeout: 300 }))(), /wasn't ready within 0.3 seconds/);
-  await assert.rejects(appFrom(commands({ ready: { ...ready, path: '/nowhere' }, startTimeout: 1500 }))(), /it answered 404/);
+  await assert.rejects(appFrom(commands({ ready: { ...ready, path: '/nowhere' }, startTimeout: 1500 }))(), /it answered 404\. If the app lives at another path than \/nowhere, such as \/blog\/, set "ready-path" to that\./);
   await assert.rejects(appFrom(commands({ directory: '/nowhere' }))(), /The start command .*ENOENT/);
+});
+
+await test('an app that starts with an error points to the log', async () => {
+  await assert.rejects(appFrom(commands({ ready: { ...ready, path: '/broken' }, startTimeout: 1500 }))(), /it answered 500\. Look in the log/);
 });
 
 await test('a port in use is refused, so one branch is never filmed as the other', async () => {
   const app = await appFrom(commands())();
   try {
-    await assert.rejects(appFrom(commands())(), /Port 4391 is already in use/);
+    await assert.rejects(appFrom(commands())(), /Port 4391 is already in use.* set another "port"/);
   } finally {
     await app.stop();
   }

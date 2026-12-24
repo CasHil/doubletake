@@ -30,6 +30,11 @@ export interface Commands {
   startTimeout: number;
 }
 
+const hintFor = (problem: string, path: string): string => {
+  if (problem === 'it answered 404') return ` If the app lives at another path than ${path}, such as /blog/, set "ready-path" to that.`;
+  return problem.startsWith('it answered 5') ? ' Look in the log for the error of the app.' : '';
+};
+
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 async function probe(url: URL, ready: Ready): Promise<string | null> {
@@ -51,7 +56,7 @@ async function waitUntilReady(origin: string, ready: Ready, timeout: number, gon
     const ended = gone();
     if (ended !== null) throw new CouldNotRun(ended);
     if (problem === null) return;
-    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.`);
+    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.${hintFor(problem, ready.path)}`);
     await pause(POLL);
   }
 }
@@ -123,7 +128,7 @@ export function appFrom(commands: Commands): StartApp {
   const { directory, start, port, ready, startTimeout } = commands;
   return async () => {
     await build(commands);
-    if (await portTaken(port)) throw new CouldNotRun(`Port ${port} is already in use, so the app can't be told apart from what is running there.`);
+    if (await portTaken(port)) throw new CouldNotRun(`Port ${port} is already in use, so the app can't be told apart from what is running there. Stop what started it, or set another "port".`);
     const child = run(start, directory, port);
     const ended = track(child);
     const origin = `http://localhost:${port}`;
