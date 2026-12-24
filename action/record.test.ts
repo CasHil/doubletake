@@ -77,16 +77,16 @@ await test('compares the listed pages on both branches, and never guesses about 
 });
 
 await test('cuts the changed places out of a long page, also below something new, and names the changed words', async () => {
-  const [light, dark] = (await record({ ...defaults, pages: pagesFrom('/long\n/long (dark)'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
-  assert.deepEqual(light?.words, [
+  const [first, dutch] = (await record({ ...defaults, pages: pagesFrom('/long\n/long (nl)'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
+  assert.deepEqual(first?.words, [
     { kind: 'added', text: 'A new paragraph pushes everything below it down.' },
     { kind: 'gap', text: '' }, { kind: 'removed', text: 'Step 50, slide 53 to 55' }, { kind: 'added', text: 'Step 50, slides 53 to 55' },
   ]);
-  const sizes = light.spots.map(({ before, after }) => [before, after].map((file) => fs.readFileSync(path.join(out, file))).map((png) => [png.readUInt32BE(16), png.readUInt32BE(20) < 250]));
+  const sizes = first.spots.map(({ before, after }) => [before, after].map((file) => fs.readFileSync(path.join(out, file))).map((png) => [png.readUInt32BE(16), png.readUInt32BE(20) < 250]));
   assert.equal(sizes.length, 2);
   for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
-  assert.notDeepEqual(dark?.options, light.options);
-  assert.deepEqual([dark?.before, dark?.spots], [light.before, light.spots]);
+  assert.notDeepEqual(dutch?.options, first.options);
+  assert.deepEqual([dutch?.before, dutch?.spots], [first.before, first.spots]);
 });
 
 await test('an audio player looks the same on every visit', async () => {
