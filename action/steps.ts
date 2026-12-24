@@ -1,10 +1,13 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
+import type { Spot } from './focus.ts';
 import { open, TIMEOUT, until } from './page.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const PICTURE_MARK = 'data-doubletake-picture';
+
+type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
@@ -47,16 +50,30 @@ async function glide(locator: Locator): Promise<void> {
   await locator.page().waitForTimeout(SCROLL_PAUSE);
 }
 
-async function point(page: Page, text: string): Promise<Locator> {
+async function boxOf(locator: Locator): Promise<Spot | null> {
+  const box = await locator.boundingBox({ timeout: TIMEOUT });
+  const text = await locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  }, undefined, { timeout: TIMEOUT });
+  return box && text.width > 0 && text.width < box.width ? text : box;
+}
+
+async function point(page: Page, text: string, seen: Seen): Promise<Locator> {
   const target = await find(page, text);
   await glide(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
+  if (box) seen(box);
   if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 24 });
   return target;
 }
 
-async function show(locator: Locator): Promise<void> {
+async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
+  const box = await boxOf(locator);
+  if (box) seen(box);
   await locator.evaluate((el: HTMLElement | SVGElement) => {
     const { outline, outlineOffset } = el.style;
     el.style.outline = '3px solid rgba(22,163,74,.9)';
@@ -75,14 +92,14 @@ function markPicture([name, mark]: readonly [string, string]): true | null {
   return picture ? true : null;
 }
 
-async function see(page: Page, text: string): Promise<void> {
-  await show((await findText(page, text)).locator);
+async function see(page: Page, text: string, seen: Seen): Promise<void> {
+  await show((await findText(page, text)).locator, seen);
 }
 
-async function seePicture(page: Page, name: string): Promise<void> {
+async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   const found = await until(() => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
-  await show(page.locator(`[${PICTURE_MARK}]`).first());
+  await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
 async function notSee(page: Page, text: string): Promise<void> {
@@ -90,31 +107,38 @@ async function notSee(page: Page, text: string): Promise<void> {
   if (await firstVisible(saying(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
-async function type(page: Page, text: string, field: string): Promise<void> {
-  const target = await point(page, field);
+interface Inputs {
+  first: string;
+  second: string;
+  origin: string;
+  seen: Seen;
+}
+
+async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
+  const target = await point(page, field, seen);
   await target.click({ timeout: TIMEOUT });
   await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
 }
 
-type Action = (page: Page, args: { first: string; second: string; origin: string }) => Promise<void>;
+type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': (page, { first, origin }) => open(page, origin, first),
-  click: async (page, { first }) => (await point(page, first)).click({ timeout: TIMEOUT }),
-  hover: async (page, { first }) => (await point(page, first)).hover({ timeout: TIMEOUT }),
-  type: (page, { first, second }) => type(page, first, second),
+  click: async (page, { first, seen }) => (await point(page, first, seen)).click({ timeout: TIMEOUT }),
+  hover: async (page, { first, seen }) => (await point(page, first, seen)).hover({ timeout: TIMEOUT }),
+  type,
   press: (page, { first }) => page.keyboard.press(first),
   'scroll to': async (page, { first }) => glide(await find(page, first)),
-  see: (page, { first }) => see(page, first),
-  'see picture': (page, { first }) => seePicture(page, first),
+  see: (page, { first, seen }) => see(page, first, seen),
+  'see picture': (page, { first, seen }) => seePicture(page, first, seen),
   'not see': (page, { first }) => notSee(page, first),
 };
 
-export async function runStep(page: Page, step: Step, origin: string): Promise<void> {
+export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
   if (step.verb === 'wait') {
     await page.waitForTimeout(step.args[0]);
     return;
   }
   const [first = '', second = ''] = step.args;
-  await ACTIONS[step.verb](page, { first, second, origin });
+  await ACTIONS[step.verb](page, { first, second, origin, seen });
 }
