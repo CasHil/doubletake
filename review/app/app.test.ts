@@ -18,10 +18,11 @@ const pr = (number: number, extra: Partial<FakePr> = {}): FakePr => fakePr({ num
 const base = await cardFor(appOn(fakeGitHub({ prs: [pr(1)] })), { repo: 'acme/site', number: 1 });
 assert.ok(base);
 const cardOf = (number: number, extra: Partial<Card> = {}): Card => ({ ...base, number, head: `branch-${number}`, ...extra });
+const numbers = (cards: Card[]): number[] => cards.map(({ number }) => number);
 
-await test('what is ready is for you, what has checks running says so, and the rest is left out', () => {
-  const cards = arrange([cardOf(1, { place: 'hidden' }), cardOf(2, { place: 'checking', why: 'Checks are running' }), cardOf(3)]);
-  assert.deepEqual(cards.map(({ number, held }) => [number, held]), [[2, 'Checks are running'], [3, null]]);
+await test('what is ready and what still has checks running are told apart, and the rest is left out', () => {
+  const { ready, checking } = arrange([cardOf(1, { place: 'hidden' }), cardOf(2, { place: 'checking' }), cardOf(3), cardOf(4)]);
+  assert.deepEqual([numbers(ready), numbers(checking)], [[3, 4], [2]]);
 });
 
 await test('the counts name each verdict once, and nothing without criteria', () => {
@@ -35,9 +36,9 @@ await test('cards show as soon as they load, and the ones that did not load are 
   const parts: string[] = [];
   const server = serverFor([pr(1), pr(2, { checks: null }), pr(3)]);
   const flaky: Fetch = async (url, init) => (url.startsWith('/api/prs/3') ? new Response('', { status: 502 }) : server(url, init));
-  const loaded = await loadCards(flaky, { onPart: ({ cards, left, total }) => parts.push(`${cards.length} cards, ${left} of ${total} left`) });
+  const loaded = await loadCards(flaky, { onPart: ({ feed: { ready, checking }, left, total }) => parts.push(`${ready.length + checking.length} cards, ${left} of ${total} left`) });
   assert.ok(loaded.kind === 'cards');
-  assert.deepEqual([loaded.cards.map(({ number }) => number), loaded.missing, loaded.build], [[1, 2], 1, 'b1']);
+  assert.deepEqual([numbers(loaded.feed.ready), numbers(loaded.feed.checking), loaded.missing, loaded.build], [[1], [2], 1, 'b1']);
   assert.deepEqual([parts.length, parts[0], parts.at(-1)], [4, '0 cards, 3 of 3 left', '2 cards, 0 of 3 left']);
 });
 
@@ -49,14 +50,14 @@ await test('a slow PR does not hold up the others', async () => {
     return server(url, init);
   };
   const seen: number[][] = [];
-  const loaded = await loadCards(fetcher, { onPart: ({ cards }) => { seen.push(cards.map(({ number }) => number)); if (cards.length === 1) slow.resolve(); } });
+  const loaded = await loadCards(fetcher, { onPart: ({ feed: { ready } }) => { seen.push(numbers(ready)); if (ready.length === 1) slow.resolve(); } });
   assert.deepEqual(seen, [[], [2], [2, 1]]);
   assert.equal(loaded.kind, 'cards');
 });
 
 await test('a refresh keeps the cards on screen until their new version is there, and drops closed ones at once', async () => {
   const seen: string[][] = [];
-  await loadCards(serverFor([pr(1, { title: 'New title' })]), { known: [cardOf(1, { title: 'Old title' }), cardOf(2)], onPart: ({ cards }) => seen.push(cards.map(({ title }) => title)) });
+  await loadCards(serverFor([pr(1, { title: 'New title' })]), { known: [cardOf(1, { title: 'Old title' }), cardOf(2)], onPart: ({ feed: { ready } }) => seen.push(ready.map(({ title }) => title)) });
   assert.deepEqual(seen, [['Old title'], ['New title']]);
 });
 
@@ -65,7 +66,7 @@ await test('a PR that was closed while loading is left out quietly', async () =>
   const gone: Fetch = async (url, init) => (url.startsWith('/api/prs/1') ? new Response('', { status: 404 }) : server(url, init));
   const loaded = await loadCards(gone);
   assert.ok(loaded.kind === 'cards');
-  assert.deepEqual([loaded.cards.length, loaded.missing], [0, 0]);
+  assert.deepEqual([loaded.feed.ready.length, loaded.missing], [0, 0]);
 });
 
 const pause = async (): Promise<void> => {};
@@ -81,7 +82,7 @@ await test('an answer that is cut off halfway is asked for again', async () => {
   };
   const loaded = await loadCards(patchy, { pause });
   assert.ok(loaded.kind === 'cards');
-  assert.deepEqual([loaded.cards.length, loaded.missing, asked.length], [1, 0, 4]);
+  assert.deepEqual([loaded.feed.ready.length, loaded.missing, asked.length], [1, 0, 4]);
   assert.deepEqual(await loadCards(async () => cutOff(), { pause }), { kind: 'failed', why: 'The connection failed or took too long.' });
 });
 
@@ -103,7 +104,7 @@ function screen(fetcher: Fetch) {
     reload: () => log.push('reload'),
   });
   const decision: Decision = {
-    pr: { repo: 'acme/site', number: 1, state: 'ready' },
+    pr: { repo: 'acme/site', number: 1 },
     body: { action: 'merge', sha: pr(1).sha, base: 'main' },
     doing: 'Merging',
     setAside: () => { log.push('away'); return () => log.push('back'); },
@@ -134,22 +135,6 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(posts, 1);
   assert.deepEqual(view.log.slice(-2), ['Merged #1.', 'reload']);
   assert.ok(view.decide.isDecided(shown));
-  assert.equal(view.decide.isDecided({ ...shown, state: 'blocked' }), false);
-});
-
-await test('a pull request you sent back is listed again once that is done, and a merge from there stays hidden', async () => {
-  const view = screen(async () => Response.json({ ok: true, message: 'Sent back #1.' }));
-  const listed = cardOf(1, { sha: pr(1).sha, sentBack: true });
-  const sending = view.decide.now({ ...view.decision, body: { action: 'sendback', sha: listed.sha, reason: 'Wrong colour' } });
-  assert.ok(view.decide.isDecided(listed));
-  await sending;
-  assert.equal(view.decide.isDecided(listed), false);
-  assert.ok(view.decide.isDecided({ ...listed, sentBack: false }));
-  mock.timers.enable({ apis: ['setTimeout'] });
-  view.decide.afterUndo(view.decision);
-  assert.ok(view.decide.isDecided(listed));
-  view.undo();
-  mock.timers.reset();
 });
 
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {
