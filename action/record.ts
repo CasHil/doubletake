@@ -4,7 +4,7 @@ import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '.
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import type { Look } from './focus.ts';
+import { newLook, type Look } from './focus.ts';
 import { comparePages, shootPages, type Shot } from './pages.ts';
 import { setupStates, type StateFor } from './setup.ts';
 import { notPlayed, recordTake } from './take.ts';
@@ -45,7 +45,7 @@ const reasonOf = (error: unknown): string => (error instanceof CouldNotRun ? err
 async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor }: { origin: string; stateFor: StateFor }): Promise<Take> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.gif`), look: side.looks.get(n) ?? { spots: [], top: null } });
+    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.gif`), look: side.looks.get(n) ?? newLook() });
   } catch (error) {
     return notPlayed(reasonOf(error));
   }
@@ -100,7 +100,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const { criteria, problems, none } = parseCriteria(body);
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
-  const shared = { setup, pages, out, looks: new Map(playable.map(({ n }): [number, Look] => [n, { spots: [], top: null }])) };
+  const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newLook()])) };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable.filter(({ criterion }) => !criterion.options.kept));
   const recorded = results.parse({

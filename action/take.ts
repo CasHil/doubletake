@@ -7,9 +7,10 @@ import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
 import { makeClip } from './clip.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { closeUpOf, type Look } from './focus.ts';
+import { closeUpOf, newLook, type Look, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
+import { readPicture } from './picture.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -101,6 +102,16 @@ async function perform(page: Page, criterion: Criterion, stage: Stage, captions:
   return outcome;
 }
 
+async function viewOf(page: Page, { held }: Outcome, look: Look): Promise<Spot> {
+  const whole = { x: 0, y: 0, ...(page.viewportSize() ?? DESKTOP) };
+  if (held === false && look.top === null) look.whole = true;
+  if (look.whole) return whole;
+  const close = closeUpOf(look.spots, whole);
+  if (held !== false) return close;
+  const { pixels } = await readPicture(await page.screenshot({ clip: close }));
+  return pixels.equals(Buffer.alloc(pixels.length, pixels.subarray(0, 3))) ? whole : close;
+}
+
 async function film(browser: Browser, criterion: Criterion, scene: Scene, videoDir: string): Promise<Take> {
   const viewport = viewportOf(criterion.options);
   const context = await browser.newContext({
@@ -114,11 +125,11 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, videoD
   const start = Math.max(0, (Date.now() - opened) / 1000 - LEAD_IN);
   await page.waitForTimeout(STEP_PAUSE);
   const captions = startCaptions(opened + start * 1000);
-  const look = scene.look ?? { spots: [], top: null };
+  const look = scene.look ?? newLook();
   const outcome = await perform(page, criterion, { origin: scene.origin, look }, captions);
+  const view = await viewOf(page, outcome, look).catch(() => ({ x: 0, y: 0, ...viewport }));
   await context.close();
   if (outcome.held === null) return { ...outcome, clip: null };
-  const view = closeUpOf(look.spots, viewport);
   const bar = await captions.draw(browser, view.width, videoDir);
   await makeClip({ video: (await page.video()?.path()) ?? '', start, view, bar }, scene.clip);
   return { ...outcome, clip: path.basename(scene.clip) };

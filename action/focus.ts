@@ -8,7 +8,10 @@ export interface Spot {
 export interface Look {
   spots: Spot[];
   top: number | null;
+  whole: boolean;
 }
+
+export const newLook = (): Look => ({ spots: [], top: null, whole: false });
 
 interface Size {
   width: number;

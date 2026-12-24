@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
-import type { Look } from './focus.ts';
+import { newLook } from './focus.ts';
 import { withApp } from './fixture/app.ts';
 import { recordTake } from './take.ts';
 
@@ -39,9 +39,9 @@ await test('films a take that holds, and one that does not', async () => {
     const take = await recordTake(copies, { origin, storageState: null, clip: clipAt('fails.gif') });
     assert.deepEqual(take, { clip: 'fails.gif', held: false, error: 'Expected to see "Copied", but it isn\'t on the page.' });
   });
-  for (const name of ['holds.gif', 'fails.gif']) {
+  for (const [name, wide] of [['holds.gif', 520], ['fails.gif', 720]] as const) {
     const { width, seconds } = probe(clipAt(name));
-    assert.equal(width, 520);
+    assert.equal(width, wide);
     assert.ok(seconds > 2 && seconds < 20, `${name} lasts ${seconds} seconds`);
   }
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.gif', 'holds.gif']);
@@ -56,7 +56,7 @@ await test('captions sit in a bar below the page, and the last one has the colou
 });
 
 await test('a take that does not hold ends where the other one did', async () => {
-  const look: Look = { spots: [], top: null };
+  const look = newLook();
   const plan = criterion('/long', 'see "slides 53 to 55"');
   await withApp(true, async (origin) => { await recordTake(plan, { origin, storageState: null, clip: clipAt('low.gif'), look }); });
   assert.ok(look.top !== null && look.top > 1000, `it scrolled to ${look.top}`);
@@ -68,6 +68,16 @@ await test('a take that does not hold ends where the other one did', async () =>
     return [...page].flatMap((shade, row) => (shade < 245 ? [row] : []));
   };
   assert.notDeepEqual(lines('-ss 0'), lines('-sseof -0.2'));
+});
+
+await test('the whole window shows when the change fails, or when its place was empty before', async () => {
+  const copies = criterion('/', 'click "Copy"', 'see "Copied"');
+  const look = newLook();
+  await withApp(false, async (origin) => { await recordTake(copies, { origin, storageState: null, clip: clipAt('broke.gif'), look }); });
+  await withApp(true, async (origin) => { await recordTake(copies, { origin, storageState: null, clip: clipAt('worked.gif'), look }); });
+  const empty = { ...newLook(), spots: [{ x: 1000, y: 500, width: 80, height: 30 }], top: 0 };
+  await withApp(false, async (origin) => { await recordTake(criterion('/', 'click "Buy"'), { origin, storageState: null, clip: clipAt('empty.gif'), look: empty }); });
+  assert.deepEqual(['broke.gif', 'worked.gif', 'empty.gif'].map((name) => probe(clipAt(name)).width), [720, 720, 720]);
 });
 
 await test('a step that finds nothing to click does not hold', () =>
