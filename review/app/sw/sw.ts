@@ -9,7 +9,7 @@ const worker = serviceWorker(self);
 
 async function text(): Promise<string> {
   const loaded = await loadCards((url, init) => fetch(url, init));
-  const ready = loaded.kind === 'cards' ? loaded.cards.filter((card) => card.state === 'ready' && !card.sentBack) : [];
+  const ready = loaded.kind === 'cards' ? loaded.cards.filter((card) => card.place === 'ready') : [];
   const [first] = ready;
   if (!first) return 'A pull request is ready to review.';
   return ready.length === 1 ? `${shortName(first)}: ${first.title}` : `${ready.length} pull requests are ready to review.`;

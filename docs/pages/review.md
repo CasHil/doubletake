@@ -2,7 +2,7 @@
 
 The review app is a pull request page with proof where the code would be: each criterion is
 shown like a changed file, with the clip before the change next to the one after. It works
-on your phone and on a wide screen, which also lists every open pull request. You host it yourself on Cloudflare. It's optional: the same clips are
+on your phone and on a wide screen, which also lists what is ready. You host it yourself on Cloudflare. It's optional: the same clips are
 in the comment on the pull request.
 
 > A new hostname can show "Connection timed out" for the first few minutes after the first
@@ -13,19 +13,20 @@ To look around first, clone the repository and run `pnpm install` and
 
 ## Which pull requests you see
 
-**For you** has only the pull requests where you can compare old and new: a clip of something
-new, a page that looks different, or changed text. The checks are green, GitHub allows the
-merge, and the proof is complete. **Not yet** has all the others, each with the reason:
+A pull request is in the app when you can decide on it, or while its checks run:
 
-- a check failed or is still running, or there is a conflict
-- a criterion failed or couldn't be checked
-- nothing shows what it changes, for example because the repository doesn't use Doubletake
-- it only changes text that you [left out](#settings)
-- old and new look the same, or the only proof is a check that passed
-- the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
+- **Ready.** The checks are green, GitHub allows the merge, and the proof is complete. These
+  come one by one, and only these give a notification.
+- **Checks running.** These have their own tab.
+
+Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
+
+- a check failed, there is a conflict, or it is a draft
+- a criterion failed or couldn't be checked, or there is no proof
+- it still needs a review from someone else
+- it builds on another open pull request. It shows up as soon as that one merges
 - you sent it back, and there is no new commit
-
-A pull request that builds on another open one isn't shown. It appears as soon as that one merges.
+- you left it out in the [settings](#settings), such as one where old and new look the same
 
 When a pull request changes only text (Markdown, reStructuredText or AsciiDoc) and has no
 clips, the changed lines are the proof. The app shows them all, before and after, with the
@@ -33,14 +34,11 @@ changed words marked. This needs no workflow in the repository. It works for up 
 changed lines.
 
 For code without a screen, such as a library or a command-line tool, you can let named checks
-[count as proof](#settings). Those pull requests stay in Not yet, because there is nothing to
-compare, but you can merge them there.
-
-You only get a notification for a pull request in For you.
+[count as proof](#settings).
 
 A pull request that you approved doesn't come back when it only merges in its base branch,
 or when its checks start again: it merges by itself once everything passes on the new
-commit. Any other new commit brings it back, and so does a conflict or a failed check.
+commit. Any other new commit brings it back.
 A change of more than 100 files can't be compared, so then every new commit brings it back.
 
 ## Merge or send back
@@ -138,9 +136,13 @@ Everything else is in `doubletake.json`:
   For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
   them. One of them has to pass, and nothing else may fail. Only name checks that would fail
   when the behaviour changes by mistake.
-- `textProof`: which changed text you want to see in For you, per repository. For example
-  `{ "acme/shop": ["README.md", "docs/**"] }`. Other text in that repository goes to Not yet,
-  and with `[]` all of it does. A repository that isn't listed shows every change. `*` stays in
+- `nothingToCompare`: whether to show a pull request that is ready but has nothing to compare: no
+  new clip, no page that looks different and no changed text. By default `show`. Only choose `hide`
+  when something else merges those, because then you don't see them in the app. One from a fork
+  is always shown.
+- `textProof`: which changed text you want to see, per repository. For example
+  `{ "acme/shop": ["README.md", "docs/**"] }`. A pull request that only changes
+  other text there isn't shown, and with `[]` none are. A repository that isn't listed shows every change. `*` stays in
   one folder, `**` also goes into the folders below it.
 - `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.

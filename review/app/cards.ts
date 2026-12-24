@@ -1,10 +1,9 @@
-import { card as cardSchema, heldBack, listing, type Card, type Verdict } from '../shared/card.ts';
+import { card as cardSchema, listing, type Card, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
 const RETRY_AFTER_MS = [500, 2000];
 const COUNTED: Record<Verdict, string> = { pass: 'proven', fail: 'failed', unchecked: 'unchecked' };
-const RANK = ['ready', 'waiting', 'blocked'];
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -76,12 +75,8 @@ async function ask(fetcher: Fetch, url: string, pause: (ms: number) => Promise<v
   return askOnce(fetcher, url);
 }
 
-const rank = (card: Card): number => (card.sentBack ? RANK.length : RANK.indexOf(card.state));
-const decided = (card: Card): boolean => card.approved && card.state !== 'blocked';
-
-export function arrange(cards: Card[]): FeedCard[] {
-  return cards.filter((card) => !card.onto && !decided(card)).toSorted((a, b) => rank(a) - rank(b)).map((card) => ({ ...card, held: heldBack(card) }));
-}
+export const arrange = (cards: Card[]): FeedCard[] =>
+  cards.filter(({ place }) => place !== 'hidden').map((card) => ({ ...card, held: card.place === 'ready' ? null : card.why }));
 
 async function readCard(asking: Ask, { repo, number }: PrRef): Promise<Read> {
   const answer = await asking(`/api/prs/${number}?repo=${encodeURIComponent(repo)}`);

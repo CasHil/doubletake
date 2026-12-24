@@ -7,6 +7,7 @@
   "clipsBranch": "doubletake-clips",
   "summaryWordLimit": null,
   "mergeMethod": "merge",
+  "nothingToCompare": "show",
   "mergeWithoutProof": false,
   "deleteMergedBranch": true,
   "sendBack": { "via": "comment" }
