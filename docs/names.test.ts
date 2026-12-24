@@ -7,6 +7,12 @@ const read = (file: string): string => fs.readFileSync(new URL(file, import.meta
 
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
+await test('the pictures in the README stay at one commit, because npm shows an old README with the files of today', () => {
+  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((picture) => picture[1] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+  assert.ok(pictures.length > 0);
+  for (const picture of pictures) assert.match(picture, /^https:\/\/raw\.githubusercontent\.com\/CasHil\/doubletake\/[0-9a-f]{40}\/docs\/images\//);
+});
+
 await test('the recorder page lists every input of the action, and no others', () => {
   const inputs = /\ninputs:\n([\s\S]*?)\nruns:/.exec(read('../action/action.yml'))?.[1] ?? '';
   const names = [...inputs.matchAll(/^ {2}([\w-]+):$/gm)].map((input) => input[1] ?? '');

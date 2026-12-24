@@ -7,7 +7,7 @@ in a comment.
 
 | Before | After |
 | --- | --- |
-| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](docs/images/search-after.webp) |
+| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-after.webp) |
 
 It plays the steps in the description of the pull request:
 
@@ -27,6 +27,9 @@ should keep working, write [`kept`](docs/pages/criteria.md#it-has-to-fail-on-the
 that plays only after the change.
 
 See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
+
+The npm package does one thing. `npx @cashil/doubletake keep 1` turns the first criterion into
+a Playwright test that stays in your repository.
 
 ## Quick start
 
@@ -111,7 +114,7 @@ There is also an optional app that shows the pull requests that are ready, one a
 merge one, or send it back with a reason. You host it [on your own Cloudflare
 account](docs/pages/review.md).
 
-![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](docs/images/review.gif)
+![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/review.gif)
 
 ## Documentation
 
