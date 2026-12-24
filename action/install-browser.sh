@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Installs the browser and ffmpeg. GitHub's package mirror can slow down so much that
-# this takes 20 minutes, so after 3 minutes it leaves that mirror out and tries again.
+# this takes 20 minutes, so after 90 seconds it leaves that mirror out and tries again.
 set -euo pipefail
 
 playwright="$(cd "$(dirname "$0")/.." && pwd)/node_modules/.bin/playwright"
 mirrors="${APT_MIRRORS:-/etc/apt/apt-mirrors.txt}"
-patience="${FIRST_TRY:-3m}"
+patience="${FIRST_TRY:-90s}"
 
 as_root() {
   if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi

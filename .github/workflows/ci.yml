@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,9 +27,40 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run types && pnpm run lint && pnpm run unused
+
+  tests:
+    name: tests (${{ matrix.part }} of ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Browser and ffmpeg for the recording tests
         run: action/install-browser.sh
-      - run: pnpm run check
+      - run: node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }} "**/*.test.ts"
+
+  check:
+    needs: [code, tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Everything above passed
+        env:
+          PASSED: ${{ needs.code.result == 'success' && needs.tests.result == 'success' }}
+        run: '[ "$PASSED" = true ]'
 
   # After the checks, so nobody tries out a change that is broken anyway.
   verify:
