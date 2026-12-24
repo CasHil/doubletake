@@ -142,6 +142,19 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .frame { position: relative; display: grid; place-items: center; width: 100%; min-height: 96px; padding: 8px; background: var(--inset); }
 .frame > :is(img, video, canvas) { display: block; max-width: 100%; max-height: 26dvh; border-radius: 3px; box-shadow: 0 0 0 1px var(--rule); pointer-events: none; }
 .takes.phone .frame > * { max-height: 56dvh; }
+main .takes.close-up .frame { padding: 0; min-height: 0; }
+main .takes.close-up .frame > * { max-height: none; border-radius: 0; box-shadow: none; }
+.page > header { flex-wrap: wrap; padding-right: 12px; }
+.page .lines { border-top: 1px solid var(--rule); }
+.views { display: flex; margin-left: auto; }
+.view { min-height: 32px; padding: 0 10px; font-size: 0.8125rem; color: var(--muted); border: 1px solid var(--rule); }
+.view + .view { border-left: 0; }
+.view:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.view:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.view:only-child { border-radius: var(--radius); }
+.view[aria-pressed="true"] { font-weight: 600; color: var(--ink); background: var(--page); }
+.page-actions { display: flex; flex-wrap: wrap; border-top: 1px solid var(--rule); }
+.more { min-height: var(--control); padding: 0 12px; font-size: 0.875rem; color: var(--accent); }
 .empty-frame { color: var(--muted); }
 .play { position: absolute; bottom: 20px; padding: 2px 10px; font-size: 0.8125rem; font-weight: 500; color: var(--page); background: var(--ink); border-radius: 2em; }
 .blank { display: grid; justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; color: var(--muted); }
@@ -197,6 +210,8 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
 .flip button[data-side="after"][aria-pressed="true"] { background: var(--green-muted); }
 .zoom-view { display: grid; place-items: center; min-height: 0; padding: 16px; overflow: auto; touch-action: pan-x pan-y pinch-zoom; }
 .zoom-view > * { grid-area: 1 / 1; display: block; max-width: 100%; max-height: calc(100dvh - 100px); box-shadow: 0 0 0 1px var(--rule); }
+.zoom-view.whole { place-items: start center; padding: 0; }
+.zoom-view.whole > * { max-width: none; max-height: none; }
 #zoom[data-side="before"] [data-side="after"]:not(button), #zoom[data-side="after"] [data-side="before"]:not(button) { visibility: hidden; }
 
 @media (max-width: 759px) {

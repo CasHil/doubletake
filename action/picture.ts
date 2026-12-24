@@ -47,6 +47,8 @@ export function columnsWhere(row: Buffer, other: (at: number) => number | undefi
 
 export const backgroundOf = (row: Buffer) => (at: number): number | undefined => row[at % BYTES];
 
+export const isInk = (row: Buffer, x: number): boolean => row.compare(row, 0, BYTES, x * BYTES, (x + 1) * BYTES) !== 0;
+
 export function crop(picture: Picture, { left, top, right, bottom }: Box): Picture {
   const rows = Array.from({ length: bottom - top }, (_, i) => rowAt(picture, top + i).subarray(left * BYTES, right * BYTES));
   return { width: right - left, height: bottom - top, pixels: Buffer.concat(rows) };

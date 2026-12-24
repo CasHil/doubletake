@@ -16,13 +16,15 @@ function lineNode({ kind, pieces }: MarkedLine): HTMLElement {
   ]);
 }
 
+export const linesNode = (lines: TextFile['lines']): HTMLElement => el('div', { className: 'lines' }, marked(lines).map(lineNode));
+
 function fileNode({ path, from, removed, lines }: TextFile, sendBack: (about: string) => void): HTMLElement {
   const comment = button('comment', [icon('comment')], () => sendBack(path));
   comment.ariaLabel = `Send back about: ${path}`;
   const note = removed ? 'Deleted' : from ? `Was ${from}` : null;
   return el('article', { className: 'criterion text' }, [
     el('header', {}, [el('h3', {}, [el('code', { textContent: path })]), note ? el('span', { className: 'label', textContent: note }) : null, comment]),
-    el('div', { className: 'lines' }, marked(lines).map(lineNode)),
+    linesNode(lines),
   ]);
 }
 

@@ -9,9 +9,11 @@ type Line = TextFile['lines'][number];
 
 const KINDS: Record<string, Line['kind']> = { '+': 'added', '-': 'removed', ' ': 'same', '@': 'gap' };
 
+export const withHiddenShown = (text: string): string => text.replace(HIDDEN, '\ufffd');
+
 function lineOf(raw: string): Line[] {
   const kind = KINDS[raw.slice(0, 1)];
-  return kind ? [{ kind, text: kind === 'gap' ? '' : raw.slice(1).replace(HIDDEN, '\ufffd') }] : [];
+  return kind ? [{ kind, text: kind === 'gap' ? '' : withHiddenShown(raw.slice(1)) }] : [];
 }
 
 function readFile({ filename, previous_filename: before, status, patch = '', changes }: ChangedFile): TextFile | null {

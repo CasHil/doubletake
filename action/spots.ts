@@ -1,11 +1,14 @@
 import { changesIn, type Change } from './align.ts';
-import { backgroundOf, columnsWhere, crop, outline, rowAt, rowsOf, type Box, type Picture } from './picture.ts';
+import { onlyNudged } from './nudge.ts';
+import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowsOf, type Box, type Picture } from './picture.ts';
 
 const JOIN_WITHIN = 40;
 const CONTEXT = 48;
 const MARGIN = 5;
 const LEAST_WIDTH = 440;
 const TALLEST = 800;
+const WORD_GAP = 4;
+const LONGEST_REACH = 80;
 const COLOURS = { before: [207, 34, 46], after: [31, 136, 61] };
 
 type Side = 'before' | 'after';
@@ -14,6 +17,7 @@ type Pictures = Record<Side, Picture>;
 interface Place extends Change {
   left: number;
   right: number;
+  blank: boolean;
 }
 
 function columnsOf({ before, after }: Pictures, change: Change): Place {
@@ -30,7 +34,25 @@ function columnsOf({ before, after }: Pictures, change: Change): Place {
   for (const [picture, { from, to }] of [[before, old], [after, now]] as const) {
     for (let y = from + pairs; y < to; y += 1) include(columnsWhere(rowAt(picture, y), backgroundOf(rowAt(picture, y))));
   }
-  return right === 0 ? { ...change, left: 0, right: after.width } : { ...change, left, right };
+  return right === 0 ? { ...change, left: 0, right: after.width, blank: true } : { ...change, left, right, blank: false };
+}
+
+function edgeOfWord(picture: Picture, { from, to }: Change[Side], start: number, step: 1 | -1): number {
+  const inked = (x: number): boolean => {
+    for (let y = from; y < to; y += 1) if (isInk(rowAt(picture, y), x)) return true;
+    return false;
+  };
+  let gap = 0;
+  for (let x = start; Math.abs(x - start) < LONGEST_REACH && x >= 0 && x < picture.width; x += step) {
+    gap = inked(x) ? 0 : gap + 1;
+    if (gap === WORD_GAP) return x - step * (WORD_GAP - 1);
+  }
+  return start;
+}
+
+function wholeWords({ before, after }: Pictures, place: Place): Place {
+  const edges = (start: number, step: 1 | -1): number[] => [edgeOfWord(before, place.before, start, step), edgeOfWord(after, place.after, start, step)];
+  return { ...place, left: Math.min(...edges(place.left, -1)), right: Math.max(...edges(place.right, 1)) };
 }
 
 function pieces({ before, after }: Change): Change[] {
@@ -79,8 +101,11 @@ function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
   return cut;
 }
 
+const shorterPage = ({ before, after }: Pictures, place: Place): boolean => place.blank && place.before.to === before.height && place.after.to === after.height;
+
 export function spotsIn(pictures: Pictures): Pictures[] {
-  const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces);
-  return nearby(changes.map((change) => columnsOf(pictures, change)))
+  const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
+  const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyNudged(pictures, place));
+  return nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place)))
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
 }

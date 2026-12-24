@@ -1,9 +1,10 @@
-import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
+import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find } from './dom.ts';
 
 type Side = 'before' | 'after';
 type Played = { clip: string | null; held?: boolean | null } | null;
-type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played>;
+type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played> & { close?: boolean };
+type Pictures = Record<Side, string | null>;
 
 const VIDEO = /\.(webm|mp4)$/;
 const LABEL = { before: 'Before', after: 'After' };
@@ -36,7 +37,7 @@ function showSide(side: Side): void {
   for (const flip of flips) flip.ariaPressed = String(flip.dataset['side'] === side);
 }
 
-function open({ title, before, after }: Pair, side: Side): void {
+function open({ title, before, after }: Pair, side: Side, whole = false): void {
   const layers = ([['before', before], ['after', after]] as const).flatMap(([name, take]) => {
     if (!take?.clip) return [];
     const layer = media(take.clip, `${LABEL[name]}: ${title}`, false);
@@ -45,8 +46,10 @@ function open({ title, before, after }: Pair, side: Side): void {
   });
   zoomView.replaceChildren(...layers);
   find(zoom, '.flip', HTMLElement).hidden = layers.length < 2;
+  zoomView.classList.toggle('whole', whole);
   showSide(side);
   zoom.showModal();
+  zoomView.scrollTo(0, 0);
 }
 
 for (const flip of flips) flip.addEventListener('click', () => showSide(flip.dataset['side'] === 'before' ? 'before' : 'after'));
@@ -77,11 +80,15 @@ function takeNode(criterion: Pair, side: Side, branch: string): HTMLElement {
   ]);
 }
 
-export const picturesNode = ({ path, phone, before, after }: PageCard, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
-  takesNode({ title: path, options: [], phone, before: { clip: before }, after: { clip: after } }, branches);
+const pairOf = (title: string, { before, after }: Pictures): Pair => ({ title, options: [], phone: false, before: { clip: before }, after: { clip: after } });
+
+export const enlarge = (title: string, pictures: Pictures): void => open(pairOf(title, pictures), 'after', true);
+
+export const picturesNode = ({ title, close, phone, before, after }: Pictures & Required<Pick<Pair, 'title' | 'close' | 'phone'>>, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
+  takesNode({ ...pairOf(title, { before, after }), phone: phone && !close, close }, branches);
 
 export function takesNode(criterion: Pair, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
   const onlyAfter = criterion.before === null && criterion.options.includes('kept');
   const sides: Side[] = onlyAfter ? ['after'] : ['before', 'after'];
-  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));
+  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}${criterion.close ? ' close-up' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));
 }
