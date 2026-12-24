@@ -80,8 +80,13 @@ On a desktop page, a clip closes in on the part that the steps touch, so you can
 a phone. The clip before the change shows the same place, also when the step fails there.
 When the steps are far apart, the clip shows more of the page.
 
-You get the whole window when a step fails after the change, or when that place was empty
-before it. A phone page is always shown whole.
+You get the whole window in the cases where a close-up could hide something:
+
+- a step fails after the change
+- that place was empty before the change
+- a step is `not see`, or the last step isn't `see` or `see picture`
+
+A phone page is always shown whole.
 
 ## See what else changed
 

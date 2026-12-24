@@ -5,13 +5,15 @@ export interface Spot {
   height: number;
 }
 
+export type ScrolledTo = Record<'top' | 'left', number>;
+
 export interface Look {
   spots: Spot[];
-  top: number | null;
+  scrolled: ScrolledTo[] | null;
   whole: boolean;
 }
 
-export const newLook = (): Look => ({ spots: [], top: null, whole: false });
+export const newLook = (): Look => ({ spots: [], scrolled: null, whole: false });
 
 interface Size {
   width: number;
