@@ -5,6 +5,7 @@ z.config({ jitless: true });
 const text = z.nullable(z.string());
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 const state = z.enum(['ready', 'waiting', 'blocked']);
+const place = z.enum(['ready', 'checking', 'hidden']);
 const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), label: z.string(), detail: text });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
@@ -56,9 +57,10 @@ export const card = z.object({
   notice: text,
   state,
   why: z.string(),
+  place,
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
-  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile), asksAboutText: z.boolean() }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
   sendBack: z.enum(['comment', 'dispatch']),
@@ -68,29 +70,10 @@ export type Card = z.infer<typeof card>;
 export type Verdict = z.infer<typeof verdict>;
 export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
+export type Place = z.infer<typeof place>;
 export type TextFile = z.infer<typeof textFile>;
 export type PageCard = z.infer<typeof page>;
 export type CriterionCard = z.infer<typeof criterion>;
-
-const showsNew = ({ options }: CriterionCard): boolean => !options.includes('kept');
-
-function byLook({ criteria, pages }: Card['proof']): string | null {
-  if (criteria.some(showsNew) || pages.some(({ look }) => look === 'different')) return null;
-  if (criteria.length + pages.length === 0) return 'Only its description says that nothing visible changes';
-  return 'Nothing to compare, old and new look the same';
-}
-
-function nothingToCompare(proof: Card['proof']): string | null {
-  if (proof.kind === 'none') return 'No proof of what this changes';
-  if (proof.kind === 'checks') return 'Nothing to compare, its proof is a check that passed';
-  if (proof.kind === 'results') return byLook(proof);
-  return proof.asksAboutText ? null : 'It only changes text that your settings leave out';
-}
-
-export function heldBack({ sentBack, state: now, why, proof }: Card): string | null {
-  if (sentBack) return 'You sent this back, and nothing changed since';
-  return now === 'ready' ? nothingToCompare(proof) : why;
-}
 
 const target = z.object({ repo: z.string(), number: z.number() });
 

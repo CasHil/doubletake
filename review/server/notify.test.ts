@@ -15,7 +15,7 @@ await test('a run merges what you approved and announces what is ready, once', a
     ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
   ]));
   const sent: string[] = [];
-  const app = { ...appOn(fakeGitHub({ prs })), store, contact: 'https://review.example.com', post: async (endpoint: string) => { sent.push(endpoint); return 201; } };
+  const app = { ...appOn(fakeGitHub({ prs }), { nothingToCompare: 'hide' }), store, contact: 'https://review.example.com', post: async (endpoint: string) => { sent.push(endpoint); return 201; } };
   assert.deepEqual(await notify(app), ['Merged #7.', '1 newly ready, 1 notifications sent.']);
   assert.deepEqual(await notify(app), ['0 newly ready, 0 notifications sent.']);
   assert.deepEqual(sent, ['https://push.example/1']);

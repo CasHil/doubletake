@@ -37,7 +37,7 @@ function withoutProof(allowed: boolean, checks: Checks): Standing {
 function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
   if (proof.kind === 'results') return byResults(proof.results);
   if (proof.kind === 'broken') return blocked(proof.why);
-  if (proof.kind === 'pending') return waiting('No proof for this commit yet');
+  if (proof.kind === 'pending') return checks === 'passed' ? blocked('Its checks are done, but there is no proof for this commit') : waiting('No proof for this commit yet');
   return proof.kind === 'none' ? withoutProof(mergeWithoutProof, checks) : READY;
 }
 
@@ -51,7 +51,8 @@ export interface Evidence {
 
 function byMergeState({ mergeState, waitsForMyReview, checks }: Pick<Evidence, 'mergeState' | 'waitsForMyReview' | 'checks'>): Standing {
   if (checks === 'passed' && waitsForMyReview) return READY;
-  if (checks === 'passed' && mergeState === 'blocked') return waiting('Checks are green, but a branch rule or a review on GitHub still blocks it');
+  if (!waitsForMyReview && checks === 'none' && mergeState === 'blocked') return blocked('GitHub still needs a check or a review');
+  if (checks === 'passed' && mergeState === 'blocked') return blocked('Checks are green, but a branch rule or a review on GitHub still blocks it');
   return BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
 }
 

@@ -20,17 +20,16 @@ async function feed() {
   return loaded.cards;
 }
 
-await test('the demo shows a passing, failing, unchecked, text-only, waiting and unproven PR without any account', async () => {
+await test('the demo shows what is ready and what has checks running, and leaves out the rest, without any account', async () => {
   const cards = await feed();
-  assert.deepEqual(cards.map(({ number, state, proof }) => [number, state, proof.verdict ?? proof.kind]), [
-    [128, 'ready', 'pass'], [131, 'ready', 'pass'], [135, 'ready', 'text'], [136, 'ready', 'pass'], [133, 'waiting', 'pass'],
-    [126, 'blocked', 'fail'], [124, 'blocked', 'unchecked'], [57, 'blocked', 'none'],
+  assert.deepEqual(cards.map(({ number, place, proof }) => [number, place, proof.verdict ?? proof.kind]), [
+    [128, 'ready', 'pass'], [131, 'ready', 'pass'], [133, 'checking', 'pass'], [135, 'ready', 'text'], [136, 'ready', 'pass'],
   ]);
 });
 
 await test('every clip in the demo is served', async () => {
   const clips = (await feed()).flatMap(({ proof }) => proof.criteria.flatMap(({ before, after: later }) => [before?.clip, later?.clip])).filter((clip) => typeof clip === 'string');
-  assert.equal(clips.length, 9);
+  assert.equal(clips.length, 6);
   for (const clip of clips) assert.equal((await fetcher(clip)).headers.get('content-type'), 'image/gif', clip);
 });
 
@@ -39,7 +38,7 @@ await test('merging the bottom of a stack brings up the next one', async () => {
   assert.ok(low);
   const { message } = await postJson(fetcher, '/api/prs/131', { action: 'merge', repo: low.repo, sha: low.sha, base: low.base });
   assert.equal(message, 'Merged #131.');
-  assert.deepEqual((await feed()).slice(0, 4).map(({ number }) => number), [128, 132, 135, 136]);
+  assert.deepEqual((await feed()).map(({ number }) => number), [128, 132, 133, 135, 136]);
 });
 
 await test('the page runs no inline code, and a title cannot break out of it', async () => {

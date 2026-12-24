@@ -47,16 +47,15 @@ const oneGone = async (endpoint: string): Promise<number> => (endpoint.endsWith(
 await test('each ready commit is announced once, and phones that unsubscribed are dropped', async () => {
   const data = phones();
   const store = memoryStore(data);
-  const waiting: Card = { ...ready, number: 8, state: 'waiting' };
+  const waiting: Card = { ...ready, number: 8, place: 'checking' };
   assert.deepEqual(await announce([ready, waiting], store, oneGone), { fresh: 1, sent: 1, retry: false });
   assert.equal(data.has('sub:b'), false);
   assert.equal((await announce([ready], store, oneGone)).fresh, 0);
   assert.equal((await announce([{ ...ready, sha: 'new' }], store, oneGone)).sent, 1);
 });
 
-await test('a PR you decided on, or cannot decide on yet, is not announced', async () => {
-  const held: Card[] = [{ ...ready, approved: true }, { ...ready, sentBack: true }, { ...ready, onto: 'low' }, { ...ready, proof: { ...ready.proof, criteria: [] } }];
-  assert.equal((await announce(held, memoryStore(phones()), async () => 201)).fresh, 0);
+await test('a PR that is not for you is never announced', async () => {
+  assert.equal((await announce([{ ...ready, place: 'hidden' }], memoryStore(phones()), async () => 201)).fresh, 0);
 });
 
 await test('a failed send is tried again on the next run', async () => {

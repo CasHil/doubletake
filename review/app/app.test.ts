@@ -18,37 +18,10 @@ const pr = (number: number, extra: Partial<FakePr> = {}): FakePr => fakePr({ num
 const base = await cardFor(appOn(fakeGitHub({ prs: [pr(1)] })), { repo: 'acme/site', number: 1 });
 assert.ok(base);
 const cardOf = (number: number, extra: Partial<Card> = {}): Card => ({ ...base, number, head: `branch-${number}`, ...extra });
-const numbers = (cards: Card[]): number[] => arrange(cards).map(({ number }) => number);
 
-await test('ready comes first, then waiting, then blocked, and what you sent back last', () => {
-  assert.deepEqual(numbers([cardOf(1, { state: 'blocked' }), cardOf(2, { sentBack: true }), cardOf(3, { state: 'waiting' }), cardOf(4)]), [4, 3, 1, 2]);
-});
-
-await test('a pull request that builds on another one shows up once that one merged', () => {
-  assert.deepEqual(numbers([cardOf(9, { onto: 'branch-7' }), cardOf(7)]), [7]);
-});
-
-await test('an approved PR leaves the feed until something blocks it', () => {
-  assert.deepEqual(numbers([cardOf(1, { approved: true }), cardOf(2, { approved: true, state: 'waiting' }), cardOf(3, { approved: true, state: 'blocked' })]), [3]);
-});
-
-const heldOf = (extra: Partial<Card>): string | null | undefined => arrange([cardOf(1, extra)])[0]?.held;
-
-await test('only what you can decide on now is for you, and the rest says why not', () => {
-  const shown = { options: [], phone: false, reason: null, before: null, after: null, spots: [], moreSpots: 0, words: [] };
-  const page = { ...shown, path: '/', look: 'same' as const };
-  const added = { ...shown, n: 1, title: 'x', verdict: 'pass' as const };
-  const kept = { ...added, options: ['kept'] };
-  const nothing = { ...base.proof, criteria: [], pages: [] };
-  const same = 'Nothing to compare, old and new look the same';
-  assert.equal(heldOf({ proof: { ...nothing, pages: [page, { ...page, look: 'different' }] } }), null);
-  assert.equal(heldOf({ proof: { ...nothing, criteria: [kept, added] } }), null);
-  assert.equal(heldOf({ proof: { ...nothing, pages: [page] } }), same);
-  assert.equal(heldOf({ proof: { ...nothing, criteria: [kept], pages: [page] } }), same);
-  assert.equal(heldOf({ proof: nothing }), 'Only its description says that nothing visible changes');
-  assert.equal(heldOf({ proof: { ...nothing, kind: 'none' } }), 'No proof of what this changes');
-  assert.equal(heldOf({ state: 'waiting', why: 'Checks are running' }), 'Checks are running');
-  assert.match(heldOf({ sentBack: true }) ?? '', /You sent this back/);
+await test('what is ready is for you, what has checks running says so, and the rest is left out', () => {
+  const cards = arrange([cardOf(1, { place: 'hidden' }), cardOf(2, { place: 'checking', why: 'Checks are running' }), cardOf(3)]);
+  assert.deepEqual(cards.map(({ number, held }) => [number, held]), [[2, 'Checks are running'], [3, null]]);
 });
 
 await test('the counts name each verdict once, and nothing without criteria', () => {

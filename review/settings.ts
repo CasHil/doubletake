@@ -26,6 +26,7 @@ const settings = z.strictObject({
   summaryWordLimit: z.number().int().positive().nullable().default(null),
   mergeMethod: z.enum(['merge', 'squash', 'rebase']).default('merge'),
   proofChecks: z.record(repoName, z.array(z.string().min(1)).min(1)).default({}),
+  nothingToCompare: z.enum(['show', 'hide']).default('show'),
   textProof: z.record(repoName, z.array(z.string().min(1))).default({}),
   mergeWithoutProof: z.boolean().default(false),
   deleteMergedBranch: z.boolean().default(true),

@@ -52,10 +52,10 @@ const loadingNotice = ({ left, total }: Part): HTMLElement =>
   el('section', { className: 'message' }, [el('p', { className: 'loading', role: 'status', textContent: `Loaded ${total - left} of ${total} pull requests` })]);
 
 function emptyNotice(): HTMLElement {
-  if (view === 'later') return notice('Nothing is waiting', 'Every open pull request is in For you.');
+  if (view === 'later') return notice('No checks to wait for', 'A pull request that fails or conflicts stays on GitHub until it is fixed.');
   const later = cardsIn('later').length;
   if (later === 0) return notice('Nothing to review', 'New pull requests show up here once they are ready for you.');
-  return notice('Nothing needs you', `${later === 1 ? '1 pull request is' : `${later} pull requests are`} in Not yet.`, { label: 'See why', run: () => showView('later') });
+  return notice('Nothing needs you yet', `${later === 1 ? '1 pull request is' : `${later} pull requests are`} waiting for checks.`, { label: 'See them', run: () => showView('later') });
 }
 
 function showEmpty(): void {

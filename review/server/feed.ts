@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { withoutComments } from '../../format/comments.ts';
 import { overall, type Results, type Take } from '../../format/results.ts';
-import { asksAboutText, proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
-import type { Card, CriterionCard, PageCard, TextFile } from '../shared/card.ts';
+import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
+import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
 import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
+import { placeOf } from './place.ts';
 import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
@@ -89,14 +90,11 @@ function noteOf(proof: Proof): string | null {
   return proof.kind === 'broken' ? proof.why : null;
 }
 
-const pathsOf = (files: TextFile[]): string[] => files.flatMap(({ path, from }) => (from === null ? [path] : [path, from]));
-
-function proofCard(proof: Proof, commit: Commit, settings: Settings): Card['proof'] {
+function proofCard(proof: Proof, commit: Commit): Card['proof'] {
   const text = proof.kind === 'text' ? proof.files : [];
-  const shared = { text, asksAboutText: asksAboutText(settings, commit.repo, pathsOf(text)) };
-  if (proof.kind !== 'results') return { ...shared, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
+  if (proof.kind !== 'results') return { text, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { ...shared, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
+  return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean };
@@ -130,25 +128,29 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const { pr, proof, onto, state, why, facts, checks } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
-  return {
+  const decided = {
     ...target,
+    onto,
+    state,
+    proof: proofCard(proof, { ...target, sha }),
+    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
+    sentBack: sentBack === sha,
+  };
+  return {
+    ...decided,
+    place: placeOf(decided, app.settings, pr.head.repo?.full_name !== pr.base.repo.full_name),
     title: pr.title,
     sha,
     url: pr.html_url,
     preview: proof.kind === 'results' ? httpsOnly(proof.results.preview) : null,
     head,
     base: pr.base.ref,
-    onto,
     into: !onto && pr.base.ref !== pr.base.repo.default_branch ? pr.base.ref : null,
     summary,
     notice: noticeFor(summary, app.settings.summaryWordLimit),
-    state,
     why,
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
-    proof: proofCard(proof, { ...target, sha }, app.settings),
-    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
-    sentBack: sentBack === sha,
     sendBack: sendBackFor(app.settings, pr.base.repo).via,
   };
 }
