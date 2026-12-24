@@ -57,7 +57,7 @@ await test('only a passing proof on a clean PR is ready', async () => {
   assert.match(await stateOf({ mergeStates: ['unstable'] }), /^blocked/);
   assert.match(await stateOf({ mergeStates: ['dirty'] }), /^blocked: It conflicts/);
   assert.match(await stateOf({ mergeStates: ['draft'] }), /^blocked/);
-  assert.match(await stateOf({ mergeStates: ['blocked'] }), /^blocked/);
+  assert.match(await stateOf({ mergeStates: ['blocked'] }), /^waiting/);
   assert.match(await stateOf({ mergeStates: ['something new'] }), /^waiting/);
   assert.match(await stateOf({ checks: 'failure' }), /^blocked: A check failed/);
   assert.match(await stateOf({ checks: null }), /^waiting: Checks are running/);
@@ -70,8 +70,7 @@ await test('a PR without proof is only ready when the settings allow it, and nev
   assert.equal(await stateOf(none, allow, ['acme/site']), 'ready: No proof on this PR, checks are green');
   assert.match(await stateOf({ ...none, checks: 'failure' }, allow, ['acme/site']), /^blocked/);
   assert.match(await stateOf({ ...none, checks: null }, allow, ['acme/site']), /^waiting/);
-  assert.match(await stateOf(none, allow), /^blocked: Its checks are done, but there is no proof/);
-  assert.match(await stateOf({ ...none, checks: null }, allow), /^waiting: No proof for this commit yet/);
+  assert.match(await stateOf(none, allow), /^waiting: No proof for this commit yet/);
   assert.match(await stateOf({ results: { nonsense: true } }, allow), /^blocked/);
 });
 

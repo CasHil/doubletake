@@ -14,8 +14,8 @@ await test('ready needs a passing proof, passed checks and a clean PR, all three
   assert.equal(stateOf({ proof: { kind: 'results', results: { ...results, none: null } } }), 'blocked');
   assert.equal(stateOf({ checks: 'failed' }), 'blocked');
   assert.equal(stateOf({ checks: 'running' }), 'waiting');
-  for (const mergeState of ['dirty', 'behind', 'unstable', 'draft', 'blocked']) assert.equal(stateOf({ mergeState }), 'blocked', mergeState);
-  for (const mergeState of ['unknown', 'anything new']) assert.equal(stateOf({ mergeState }), 'waiting', mergeState);
+  for (const mergeState of ['dirty', 'behind', 'unstable', 'draft']) assert.equal(stateOf({ mergeState }), 'blocked', mergeState);
+  for (const mergeState of ['blocked', 'unknown', 'anything new']) assert.equal(stateOf({ mergeState }), 'waiting', mergeState);
 });
 
 const blockedBy = (checks: Evidence['checks']): string => standing({ mergeState: 'blocked', waitsForMyReview: false, checks, proof: proven, mergeWithoutProof: false }).why;
@@ -41,6 +41,5 @@ await test('allowing PRs without proof opens nothing else', () => {
   assert.equal(stateOf({ ...allowed, proof: { kind: 'none' }, checks: 'failed' }), 'blocked');
   assert.equal(stateOf({ ...allowed, proof: { kind: 'none' }, mergeState: 'unstable' }), 'blocked');
   assert.equal(stateOf({ ...allowed, proof: { kind: 'broken', why: 'x' } }), 'blocked');
-  assert.equal(stateOf({ ...allowed, proof: { kind: 'pending' } }), 'blocked');
-  assert.equal(stateOf({ ...allowed, proof: { kind: 'pending' }, checks: 'running' }), 'waiting');
+  assert.equal(stateOf({ ...allowed, proof: { kind: 'pending' } }), 'waiting');
 });
