@@ -123,7 +123,7 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
-  const seen = await digestOf(JSON.stringify([pr.body ?? '', proof.kind === 'results' ? proof.results : proof.kind]));
+  const seen = await digestOf(JSON.stringify([pr.title, pr.body ?? '', proof.kind === 'results' ? proof.results : proof.kind]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
   return { pr, proof, onto, change, checks, needsMe, seen, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
