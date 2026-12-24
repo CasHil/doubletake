@@ -68,16 +68,16 @@ const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
 
 type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
-const BARE: Record<string, Answer> = {
+const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
   '/drop': (request) => { request.socket.destroy(); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
-};
+}));
 
 function bareFor(path: string): Answer | undefined {
   if (path.endsWith('.svg')) return (_request, response) => { response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(PIXEL); };
   if (path.endsWith('.wav')) return (_request, response) => { response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG); };
-  return BARE[path];
+  return BARE.get(path);
 }
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
