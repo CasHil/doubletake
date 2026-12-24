@@ -85,7 +85,9 @@ await test('cuts the changed places out of a long page, also below something new
   const sizes = light.spots.map(({ before, after }) => [before, after].map((file) => fs.readFileSync(path.join(out, file))).map((png) => [png.readUInt32BE(16), png.readUInt32BE(20) < 250]));
   assert.equal(sizes.length, 2);
   for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
-  assert.notDeepEqual([dark?.options, dark?.before], [light.options, light.before]);
+  assert.notDeepEqual(dark?.options, light.options);
+  assert.equal(dark?.before, light.before);
+  assert.deepEqual(dark?.spots, light.spots);
 });
 
 await test('an audio player looks the same on every visit', async () => {
