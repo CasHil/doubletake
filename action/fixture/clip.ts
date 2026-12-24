@@ -24,6 +24,7 @@ async function decode(data: string): Promise<Seen> {
     Object.assign(canvas, { width: image.displayWidth, height: image.displayHeight });
     const context = canvas.getContext('2d');
     context?.drawImage(image, 0, 0);
+    image.close();
     const greens = (row: number): number[] => [...(context?.getImageData(0, row, canvas.width, 1).data ?? [])].filter((_, i) => i % 4 === 1);
     return {
       rows: Array.from({ length: canvas.height }, (_, row) => Math.min(...greens(row))),
@@ -31,7 +32,11 @@ async function decode(data: string): Promise<Seen> {
     };
   };
   let time = 0;
-  for (let frameIndex = 0; frameIndex < count; frameIndex++) time += (await decoder.decode({ frameIndex })).image.duration ?? 0;
+  for (let frameIndex = 0; frameIndex < count; frameIndex++) {
+    const { image } = await decoder.decode({ frameIndex });
+    time += image.duration ?? 0;
+    image.close();
+  }
   return { first: await pictureOf(0), last: await pictureOf(count - 1), width: canvas.width, height: canvas.height, seconds: time / 1e6 };
 }
 
