@@ -11,3 +11,17 @@ export function withoutComments(text: string): string {
   }
   return kept.join('') + rest;
 }
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+
+export function withoutExamples(text: string): string {
+  const kept: string[] = [];
+  let fence = '';
+  for (const line of text.split('\n')) {
+    const mark = line.match(FENCE)?.[1] ?? '';
+    if (fence === '' && mark === '') kept.push(line);
+    else if (fence === '') fence = mark;
+    else if (mark.startsWith(fence) && line.trim() === mark) fence = '';
+  }
+  return kept.join('\n');
+}

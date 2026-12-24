@@ -117,6 +117,10 @@ This is the same criterion, corrected:
    - Then see "Pricing"
 ```
 
+Each step says one thing. A step with words that Doubletake can't carry out, such as
+`click "+" 3 times` or `see no "Error"`, also stops the criterion. It is never played
+without them.
+
 If a coding agent writes your pull requests, give it the
 [Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),
 which has these rules and more examples.
