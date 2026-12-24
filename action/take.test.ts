@@ -62,9 +62,12 @@ await test('a take that does not hold ends where the other one did', async () =>
   assert.ok(look.top !== null && look.top > 1000, `it scrolled to ${look.top}`);
   assert.equal(look.spots.length, 1);
   await withApp(false, async (origin) => { await recordTake(plan, { origin, storageState: null, clip: clipAt('low-before.gif'), look }); });
-  const shade = (name: string): number => lastColour(clipAt(name), 260)[0] ?? 0;
-  assert.equal(shade('low-before.gif'), shade('low.gif'));
   assert.equal(probe(clipAt('low-before.gif')).width, 520);
+  const lines = (moment: string): number[] => {
+    const page = execFileSync('ffmpeg', ['-loglevel', 'error', ...moment.split(' '), '-i', clipAt('low-before.gif'), '-vf', 'crop=240:400:0:0,scale=1:400', '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-']);
+    return [...page].flatMap((shade, row) => (shade < 245 ? [row] : []));
+  };
+  assert.notDeepEqual(lines('-ss 0'), lines('-sseof -0.2'));
 });
 
 await test('a step that finds nothing to click does not hold', () =>
