@@ -42,9 +42,9 @@ request.
 
 ## Logins and stored settings
 
-`setup` is the path of a script in your repository that prepares the browser. Its default
-export runs before filming, once for each branch and for each combination of `phone`,
-`dark` and language:
+`setup` is the path of a TypeScript file in your repository that prepares the browser, such as
+`.github/doubletake-setup.ts`. It works for an app in any language. Its default export runs
+before filming, once for each branch and for each combination of `phone`, `dark` and language:
 
 ```ts
 import type { Page } from 'playwright';

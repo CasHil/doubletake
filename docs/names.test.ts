@@ -22,7 +22,7 @@ await test('the review app page names every setting', () => {
 
 await test('the docs and examples to copy name the version of this release', () => {
   const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
-  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
+  const named = ['../README.md', 'pages/start.md', 'pages/apps.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
     .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills/g)].map((match) => match[1] ?? match[2] ?? match[3]));
   assert.ok(named.every((found) => found.length > 0));
   assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));

@@ -6,7 +6,8 @@ already [runs at a URL](recorder.md#use-an-app-that-already-runs) for every pull
 ## 1. Add the workflow
 
 Save this as `.github/workflows/doubletake.yml`, and change `build` and `start` to the
-commands of your app. The app has to listen on the port in `PORT`:
+commands of your app. The app has to listen on the port in `PORT`. For Python, Ruby, plain HTML,
+a monorepo, or a website with its own API, see [your kind of app](apps.md):
 
 ```yaml
 name: Doubletake
@@ -43,9 +44,11 @@ jobs:
   the comment.
 - The `if` line skips pull requests from forks, which are [not supported](security.md).
 - `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
-- You don't need a checkout step.
+- You don't need a checkout step, unless another step reads your files, such as the one that
+  [installs pnpm](apps.md#monorepos-and-pnpm).
 
-An app in a subfolder, or one with a login, needs [a few more settings](recorder.md).
+An app with [environment variables or a database](apps.md#environment-variables), or one with
+[a login](recorder.md#logins-and-stored-settings), needs a few more settings.
 
 ## 2. Give your coding agent the skill
 
