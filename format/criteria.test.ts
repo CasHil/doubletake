@@ -102,7 +102,8 @@ await test('steps need their text in quotes, and a wait is at most five seconds'
   assert.match(errorOf('wait a bit'), /wait 1s/);
 });
 
-const REAL = '## Criteria\n1. Real\n   Given /\n   - see "x"';
+const LIST = '1. Real\n   Given /\n   - see "x"';
+const REAL = `## Criteria\n${LIST}`;
 const EXAMPLE = '## Criteria\n1. Example\n   Given /\n   - see "old"\n';
 
 await test('an example of the whole section, in a comment or a code block, is skipped', () => {
@@ -114,12 +115,12 @@ await test('an example of the whole section, in a comment or a code block, is sk
 
 await test('a second section, or "None:" next to criteria, is a problem', () => {
   assert.match(parseCriteria(`${REAL}\n\n${EXAMPLE}`).problems[0] ?? '', /more than one "## Criteria"/);
-  for (const body of [REAL.replace('\n', '\nNone: only tests.\n\n'), `${REAL}\n\nNone: only tests.`]) {
+  for (const body of [`## Criteria\nNone: only tests.\n\n${LIST}`, `${REAL}\n\nNone: only tests.`]) {
     const { problems, none } = parseCriteria(body);
     assert.deepEqual([none, problems.length], [null, 1], body);
   }
   assert.match(parseCriteria('## Criteria\nNone: <why nothing a visitor sees changes>').problems[0] ?? '', /example text/);
-  assert.equal(parseCriteria(REAL.replace('\n', '\nNone:\n')).none, null);
+  assert.equal(parseCriteria(`## Criteria\nNone:\n${LIST}`).none, null);
 });
 
 await test('a step that says more than its verb can do is an error, never a shorter step', () => {
@@ -147,7 +148,7 @@ await test('a criterion has one page, and each criterion its own number', () => 
   const { criteria } = parseCriteria(`${REAL}\n\n**2. On a phone**\n   Given / (phone)\n   - see "x"`);
   assert.deepEqual(criteria.map((c) => [c.title, c.options.phone]), [['Real', undefined], ['On a phone', true]]);
   assert.match(first(`${REAL}\n\n**On a phone**\n   Given /b (phone)\n   - see "x"`).error ?? '', /second page, "\/b"/);
-  assert.match(parseCriteria(`## Criteria\nGiven /a\n- see "x"\n\n${REAL.replace('## Criteria\n', '')}`).problems[0] ?? '', /before the first number/);
+  assert.match(parseCriteria(`## Criteria\nGiven /a\n- see "x"\n\n${LIST}`).problems[0] ?? '', /before the first number/);
 });
 
 await test('page options need no space before the bracket, and a path in backticks keeps its brackets', () => {
