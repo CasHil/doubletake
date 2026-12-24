@@ -37,7 +37,7 @@ function criteriaNodes(card: Card, sendBack: SendBack): HTMLElement[] {
   const missing = criteria.length === 0 && !note && problems.length === 0 ? ['The pull request lists no criteria.'] : [];
   return [
     ...[...problems, ...missing].map((problem) => flash('fail', problem)),
-    ...(note ? [blank('pass', 'No visible change', [note])] : []),
+    ...(note ? [blank('pass', 'No visible change', [note.replace(/^./u, (first) => first.toUpperCase())])] : []),
     ...criteria.map((criterion) => criterionNode(card, criterion, sendBack)),
   ];
 }
