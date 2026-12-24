@@ -66,14 +66,14 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
   }
 }
 
-const RESTLESS = 'It looks different on every visit, so it could not be compared.';
+const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
 
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    return shot.picture.equals(again.picture) ? shot : { problem: RESTLESS };
+    return shot.picture.equals(again.picture) ? shot : { problem: DIFFERENT };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
@@ -96,7 +96,7 @@ export async function shootPages(pages: AppPage[], visit: Visit): Promise<Shot[]
     const settled: Shot[] = [];
     for (const [i, shot] of shots.entries()) {
       const page = pages[i];
-      settled.push(page && 'problem' in shot && shot.problem === RESTLESS ? await shootTwice(browser, page, visit) : shot);
+      settled.push(page && 'problem' in shot && shot.problem === DIFFERENT ? await shootTwice(browser, page, visit) : shot);
     }
     return settled;
   }).catch((error: unknown) => pages.map(() => ({ problem: firstLine(error) })));
