@@ -8,12 +8,14 @@ The top of a stack, before on the left. After, it only appears once #131 below i
 
 <img src="https://github.com/CasHil/doubletake/blob/da6bbaadb1d60d300eea72e7c04f3c8408e0ad7c/look/turn.png?raw=true" width="800" alt="Before, pull request 132 waits in Not yet with an Approve button. After, it is in For you with a Merge button, once 131 merged.">
 
-A pull request with green checks, after GitHub dismissed your review of it:
+What the app says about a pull request with green checks, after GitHub dismissed your review of it:
 
 ```text
-before   waiting: a branch rule or a review on GitHub still blocks it
-after    ready: Ready to merge. Merging it gives your review again
+before   waiting: Checks are green, but a branch rule or a review on GitHub still blocks it
+after    ready: Ready to merge
 ```
+
+Merging it gives your review again.
 
 ## Merge Danger
 
