@@ -86,8 +86,7 @@ await test('cuts the changed places out of a long page, also below something new
   assert.equal(sizes.length, 2);
   for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
   assert.notDeepEqual(dark?.options, light.options);
-  assert.equal(dark?.before, light.before);
-  assert.deepEqual(dark?.spots, light.spots);
+  assert.deepEqual([dark?.before, dark?.spots], [light.before, light.spots]);
 });
 
 await test('an audio player looks the same on every visit', async () => {
