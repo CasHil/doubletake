@@ -92,19 +92,20 @@ can use its login.
    you log in. A team made since June 2026
    [doesn't have it by itself](https://developers.cloudflare.com/changelog/post/2026-06-18-cloudflare-idp-default/).
 2. **Make a Cloudflare token** on the [API tokens page](https://dash.cloudflare.com/profile/api-tokens).
-   Choose Start from scratch, then Start with an Account policy. Give it these permissions, all with
-   Edit: Cloudflare Pages; Access: Apps and Policies; Workers KV Storage. If you use your own
-   hostname, add a Zone policy with DNS, Edit.
+   Choose Create token, Start from scratch, and then Start with an Account policy. Give it these
+   permissions, all with Edit: Cloudflare Pages; Access: Apps and Policies; Workers KV Storage. If
+   you use your own hostname, add a Zone policy with DNS, Edit.
 3. **Make a GitHub token** with
    [this link](https://github.com/settings/personal-access-tokens/new?name=Doubletake&contents=write&pull_requests=write&actions=read),
    which fills in the permissions. For the repositories of an organization, choose it under
-   **Resource owner**. It may have to approve the token first. Choose **Only select repositories** and pick the ones you
-   want to review. Come back here when you add one: without it, the app can show a public
-   repository but can't merge there. The token stops working after 30 days, unless you choose
-   another date.
+   **Resource owner**. It may have to approve the token first. Choose **Only select
+   repositories** and pick the ones you want to review. Come back here when you add one: without
+   it, the app can show a public repository but can't merge there. The token stops working after
+   30 days, unless you choose another date.
 4. **Make a private repository** for the app, with these four secrets under Settings, Secrets and
    variables, Actions:
-   - `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to.
+   - `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to. Search for "Copy account ID" in the
+     dashboard.
    - `CLOUDFLARE_API_TOKEN`: the token from step 2.
    - `DOUBLETAKE_GITHUB_TOKEN`: the token from step 3.
    - `REVIEWER_EMAILS`: the addresses that may log in, separated by commas.
@@ -113,8 +114,8 @@ can use its login.
    first `doubletake.json` at the top, with your own values, and then `doubletake-review.yml` in
    `.github/workflows`.
 6. **Watch it deploy** under Actions, Doubletake review. The second file starts it. It creates the
-   project, the login and the storage, and deploys the app. The log ends with its address. Is your
-   own hostname not on Cloudflare? Then the log also names the DNS record to add.
+   project, the login and the storage, and deploys the app. The step "Set up and deploy" ends with
+   its address.
 7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
    want notifications.
 
@@ -126,8 +127,8 @@ the notifications. That is about 1,500 minutes a month in a private repository. 
 change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
 or be skipped, and so can the notification.
 
-To see what would happen without changing anything, run this in the folder with your
-`doubletake.json`:
+To see what would happen before you add the files, run this in the folder with your
+`doubletake.json`. It needs Node 22.18 or newer:
 
 ```sh
 git clone --branch v0.2.0 https://github.com/CasHil/doubletake
@@ -144,7 +145,8 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
 - `cloudflareProject`: the name of the project on Cloudflare Pages.
 - `accessTeam`: the name of your Zero Trust team, which is the part before
   `.cloudflareaccess.com`.
-- `hostname`: your own address for the app, such as `"review.example.com"`. By default `null`, for the
+- `hostname`: your own address for the app, such as `"review.example.com"`, on a domain in your
+  Cloudflare account. By default `null`, for the
   one from Cloudflare Pages.
 - `title`: the name of the app.
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
