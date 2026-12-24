@@ -55,9 +55,12 @@ interface Watched {
 function watch(page: Page): Watched {
   let crashed = false;
   let status = 0;
+  let address = '';
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
-    if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) status = response.status();
+    if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
+    status = response.status();
+    address = new URL(response.url()).pathname;
   });
   return {
     lost: () => {
@@ -65,7 +68,7 @@ function watch(page: Page): Watched {
       if (page.url().startsWith('chrome-error:')) return 'The app stopped answering.';
       return status >= 500 ? `The app answered ${status}.` : null;
     },
-    refused: () => (status >= 400 ? ` ${new URL(page.url()).pathname} answered ${status}.` : ''),
+    refused: () => (status >= 400 ? ` ${address} answered ${status}.` : ''),
   };
 }
 
