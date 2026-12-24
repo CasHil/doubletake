@@ -18,6 +18,11 @@ await test('ready needs a passing proof, passed checks and a clean PR, all three
   for (const mergeState of ['unknown', 'anything new']) assert.equal(stateOf({ mergeState }), 'waiting', mergeState);
 });
 
+await test('a review from someone else is not a check that still runs, also without any checks', () => {
+  assert.equal(stateOf({ mergeState: 'blocked', checks: 'none' }), 'blocked');
+  assert.equal(stateOf({ mergeState: 'blocked', checks: 'running' }), 'waiting');
+});
+
 const blockedBy = (checks: Evidence['checks']): string => standing({ mergeState: 'blocked', waitsForMyReview: false, checks, proof: proven, mergeWithoutProof: false }).why;
 
 await test('a merge that GitHub blocks after green checks is not blamed on the checks', () => {
