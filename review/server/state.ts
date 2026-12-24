@@ -51,6 +51,7 @@ export interface Evidence {
 
 function byMergeState({ mergeState, waitsForMyReview, checks }: Pick<Evidence, 'mergeState' | 'waitsForMyReview' | 'checks'>): Standing {
   if (checks === 'passed' && waitsForMyReview) return READY;
+  if (!waitsForMyReview && checks === 'none' && mergeState === 'blocked') return blocked('GitHub still needs a check or a review');
   if (checks === 'passed' && mergeState === 'blocked') return blocked('Checks are green, but a branch rule or a review on GitHub still blocks it');
   return BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
 }

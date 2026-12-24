@@ -13,11 +13,11 @@ To look around first, clone the repository and run `pnpm install` and
 
 ## Which pull requests you see
 
-A pull request is in the app when you can decide on it, or while its checks run:
+A pull request is in the app when you can decide on it, or while it waits for its checks:
 
 - **Ready.** The checks are green, GitHub allows the merge, and the proof is complete. These
   come one by one, and only these give a notification.
-- **Checks running.** These have their own tab.
+- **Checking.** Its checks are running or about to start. These have their own tab.
 
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 
@@ -139,7 +139,7 @@ Everything else is in `doubletake.json`:
 - `nothingToCompare`: whether to show a pull request that is ready but has nothing to compare: no
   new clip, no page that looks different and no changed text. By default `show`. Only choose `hide`
   when something else merges those, because then you don't see them in the app. One from a fork
-  is always shown.
+  is still shown.
 - `textProof`: which changed text you want to see, per repository. For example
   `{ "acme/shop": ["README.md", "docs/**"] }`. A pull request that only changes
   other text there isn't shown, and with `[]` none are. A repository that isn't listed shows every change. `*` stays in
