@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { onlyNudged } from './nudge.ts';
+import type { Picture } from './picture.ts';
+
+const [WIDTH, HEIGHT] = [60, 40];
+
+function bar(top: number, { height = 6, edge = 20 }: { height?: number; edge?: number } = {}): Picture {
+  const pixels = Buffer.alloc(WIDTH * HEIGHT * 3, 250);
+  pixels.fill(edge, top * WIDTH * 3, (top + 1) * WIDTH * 3);
+  pixels.fill(20, (top + 1) * WIDTH * 3, (top + height) * WIDTH * 3);
+  return { width: WIDTH, height: HEIGHT, pixels };
+}
+
+const rows = { from: 8, to: 20 };
+const nudged = (before: Picture, after: Picture): boolean => onlyNudged({ before, after }, { before: rows, after: rows, left: 0, right: WIDTH });
+
+await test('something that moved by a pixel, or is drawn between two pixels, was only nudged', () => {
+  assert.equal(nudged(bar(10), bar(11)), true);
+  assert.equal(nudged(bar(10), bar(10, { edge: 130 })), true);
+});
+
+await test('something that moved further, grew, appeared or disappeared is a change', () => {
+  assert.equal(nudged(bar(10), bar(13)), false);
+  assert.equal(nudged(bar(10), bar(10, { height: 9 })), false);
+  assert.equal(nudged(bar(30), bar(10, { height: 1 })), false);
+  assert.equal(nudged(bar(10, { height: 1 }), bar(30)), false);
+});
