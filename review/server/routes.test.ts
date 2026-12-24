@@ -35,8 +35,9 @@ await test('a merge or a send back needs a repo, a commit and a known action', a
   for (const bad of [{}, 'x', { ...target }, { ...target, action: 'close' }, { ...target, action: 'merge' }, { action: 'merge', repo: pr.repo }, { ...target, action: 'sendback' }]) {
     assert.equal((await ask(fresh(), '/api/prs/7', bad)).status, 400);
   }
-  assert.deepEqual(outcome.parse(await (await ask(fresh(), '/api/prs/7', { ...target, action: 'merge', base: 'main' })).json()), { ok: true, message: 'Merged #7.' });
-  assert.equal((await ask(fresh(), '/api/prs/7', { ...target, sha: 'older', action: 'merge', base: 'main' })).status, 409);
+  const { seen } = card.parse(await (await ask(fresh(), '/api/prs/7?repo=acme/site')).json());
+  assert.deepEqual(outcome.parse(await (await ask(fresh(), '/api/prs/7', { ...target, action: 'merge', base: 'main', seen })).json()), { ok: true, message: 'Merged #7.' });
+  assert.equal((await ask(fresh(), '/api/prs/7', { ...target, sha: 'older', action: 'merge', base: 'main', seen })).status, 409);
   assert.equal((await ask(fresh(), '/api/prs/7', { ...target, action: 'sendback', reason: 'x' })).status, 200);
 });
 

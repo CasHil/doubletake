@@ -3,8 +3,8 @@ import { withoutComments } from '../../format/comments.ts';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
-import { approvalStands, changeOf, type Standing } from './approval.ts';
-import { checksOf, passedJobs, type Checks } from './checks.ts';
+import { approvalStands, changeOf, digestOf, type Standing } from './approval.ts';
+import { checksOf, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { placeOf } from './place.ts';
@@ -14,6 +14,8 @@ import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
 
 const LONGEST_BODY = 10_000;
+const PER_PAGE = 100;
+const MOST_PAGES = 10;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
 
 export interface Store {
@@ -36,14 +38,20 @@ const found = z.object({ items: z.array(z.object({ number: z.number(), repositor
 
 function searchFor({ show }: Settings): string {
   const scope = 'owner' in show ? `user:${show.owner}` : show.repos.map((repo) => `repo:${repo}`).join(' ');
-  return `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
+  return `/search/issues?per_page=${PER_PAGE}&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
 }
 
-export async function openPrs({ github, settings }: App): Promise<Target[]> {
-  const answer = await github.call(searchFor(settings));
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
-  const targets = found.parse(answer.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
-  return targets.filter(({ repo }) => shows(settings, repo));
+export async function openPrs(app: App): Promise<Target[]> {
+  const items: z.infer<typeof found>['items'] = [];
+  for (let page = 1; page <= MOST_PAGES; page += 1) {
+    const answer = await app.github.call(`${searchFor(app.settings)}&page=${page}`);
+    if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
+    const onPage = found.parse(answer.data).items;
+    items.push(...onPage);
+    if (onPage.length < PER_PAGE) break;
+  }
+  const targets = items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
+  return targets.filter(({ repo }) => shows(app.settings, repo));
 }
 
 export function summaryOf(body: string | null | undefined): string {
@@ -60,13 +68,15 @@ function noticeFor(summary: string, limit: number | null): string | null {
 
 const httpsOnly = (link: string | null): string | null => (link && URL.canParse(link) && new URL(link).protocol === 'https:' ? link : null);
 
-const clipAt = (file: string | null, { repo, number, sha }: Commit): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}` : null);
+type Shown = Commit & { seen: string };
+
+const clipAt = (file: string | null, { repo, number, sha, seen }: Shown): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}?${seen.slice(0, 16)}` : null);
 
 function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['options']): string[] {
   return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
-const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Commit): PageCard => ({
+const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Shown): PageCard => ({
   path,
   options: namesOf(options),
   phone: options.phone === true,
@@ -79,7 +89,7 @@ const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots
   words: words.map(({ kind, text }) => ({ kind, text: withHiddenShown(text) })),
 });
 
-function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
+function criterionCard(c: Results['criteria'][number], commit: Shown): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>
     played && { held: played.held, clip: clipAt(played.clip, commit) };
   return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
@@ -90,14 +100,14 @@ function noteOf(proof: Proof): string | null {
   return proof.kind === 'broken' ? proof.why : null;
 }
 
-function proofCard(proof: Proof, commit: Commit): Card['proof'] {
+function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   const text = proof.kind === 'text' ? proof.files : [];
   if (proof.kind !== 'results') return { text, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
   return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
@@ -113,8 +123,9 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
+  const seen = await digestOf(JSON.stringify([pr.body ?? '', proof.kind === 'results' ? proof.results : proof.kind]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
-  return { pr, proof, onto, change, checks, needsMe, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
+  return { pr, proof, onto, change, checks, needsMe, seen, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
 export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {
@@ -125,15 +136,15 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const [reading, sentBack] = await Promise.all([read(app, target), app.store.get(sentBackKey(target))]);
   if (!reading) return null;
   const approval = await approvalOn(app, target, reading);
-  const { pr, proof, onto, state, why, facts, checks } = reading;
+  const { pr, proof, onto, state, why, facts, checks, seen } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
   const decided = {
     ...target,
     onto,
     state,
-    proof: proofCard(proof, { ...target, sha }),
-    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
+    proof: proofCard(proof, { ...target, sha, seen }),
+    approved: approval === 'exact' || (approval === 'carried' && ran(checks)),
     sentBack: sentBack === sha,
   };
   return {
@@ -141,6 +152,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     place: placeOf(decided, app.settings, pr.head.repo?.full_name !== pr.base.repo.full_name),
     title: pr.title,
     sha,
+    seen,
     url: pr.html_url,
     preview: proof.kind === 'results' ? httpsOnly(proof.results.preview) : null,
     head,
@@ -151,6 +163,6 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     why,
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
-    sendBack: sendBackFor(app.settings, pr.base.repo).via,
+    sendBack: sendBackFor(app.settings, pr).via,
   };
 }

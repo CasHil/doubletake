@@ -47,6 +47,7 @@ export const card = z.object({
   number: z.number(),
   title: z.string(),
   sha: z.string(),
+  seen: z.string(),
   url: z.string(),
   preview: text,
   head: z.string(),

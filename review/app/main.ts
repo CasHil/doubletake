@@ -26,6 +26,8 @@ let shown: Shown | null = null;
 let loading: Promise<string | null> | null = null;
 let nodes = new Map<string, { made: string; node: HTMLElement }>();
 let drawn = 0;
+const DOUBLE_TAP_MS = 600;
+let leftAt = -Infinity;
 let hideToast: ReturnType<typeof setTimeout> | undefined;
 
 function say(text: string, undo?: () => void): void {
@@ -55,6 +57,7 @@ function showEmpty(): void {
 }
 
 function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
+  leftAt = performance.now();
   const focused = node.contains(document.activeElement);
   const drawnThen = drawn;
   const next = node.nextElementSibling ?? node.previousElementSibling;
@@ -75,19 +78,21 @@ function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
 
 const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
 
+const onItsOwn = (act: () => void): void => { if (performance.now() - leftAt > DOUBLE_TAP_MS) act(); };
+
 const actions: CardActions = {
-  merge: (node, card) => decide.afterUndo({
+  merge: (node, card) => onItsOwn(() => decide.afterUndo({
     pr: card,
-    body: { action: 'merge', sha: card.sha, base: card.base },
+    body: { action: 'merge', sha: card.sha, base: card.base, seen: card.seen },
     doing: `Merging ${shortName(card)}`,
     setAside: () => setAside(node, 'right'),
-  }),
-  sendBack: (node, card, about) => askReason(card, about, (reason) => void decide.now({
+  })),
+  sendBack: (node, card, about) => onItsOwn(() => askReason(card, about, (reason) => void decide.now({
     pr: card,
     body: { action: 'sendback', sha: card.sha, reason },
     doing: `Sending ${shortName(card)} back`,
     setAside: () => setAside(node, 'left'),
-  })),
+  }))),
 };
 
 function askReason(card: Card, about: string | null, send: (reason: string) => void): void {
@@ -175,11 +180,12 @@ function load(): Promise<string | null> {
 async function resume(): Promise<void> {
   if (!toast.hidden || document.querySelector('dialog[open]')) return;
   const live = await load();
-  if (live && live !== build) location.reload();
+  if (live && live !== build && toast.hidden) location.reload();
 }
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
+  else decide.sendWaiting();
 });
 
 await load();

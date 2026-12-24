@@ -45,7 +45,7 @@ function git(args: string[], input = ''): string {
 
 function changeId(): string {
   const base = spawnSync('git', ['-C', 'work/base', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-  return git(['patch-id', '--stable'], git(['diff', '--binary', base, 'HEAD'])).split(' ')[0] ?? '';
+  return git(['patch-id', '--verbatim'], git(['diff', '--binary', base, 'HEAD'])).split(' ')[0] ?? '';
 }
 
 async function ask(): Promise<void> {

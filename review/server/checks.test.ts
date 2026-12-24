@@ -30,6 +30,13 @@ await test('without a named check that ran, there is no proof', async () => {
   assert.deepEqual(await shownFor({ jobs: { compare: 'success' } }, {}), none);
 });
 
+await test('checks that were all skipped are not called passed', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ ...target, checks: 'skipped', results: looksTheSame() })] }));
+  const card = await cardFor(app, target);
+  assert.equal(card?.state, 'ready');
+  assert.deepEqual(card.facts.filter(({ label }) => /check/i.test(label)), [{ kind: 'unknown', label: 'Every check was skipped', detail: null }]);
+});
+
 await test('another check that fails or still runs holds it back', async () => {
   const jobs = { compare: 'success' };
   assert.equal((await shownFor({ jobs, checks: 'failure' })).kind, 'none');

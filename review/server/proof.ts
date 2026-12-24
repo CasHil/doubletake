@@ -1,6 +1,6 @@
 import { results, type Results } from '../../format/results.ts';
 import type { TextFile } from '../shared/card.ts';
-import type { Checks } from './checks.ts';
+import { finished, type Checks } from './checks.ts';
 import type { GitHub, Target } from './github.ts';
 
 export type Proof =
@@ -39,7 +39,7 @@ export async function readProof(github: GitHub, { repo, number, sha }: Commit, b
 }
 
 export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {
-  const nothing = proof.kind === 'none' || (proof.kind === 'pending' && checks === 'passed');
+  const nothing = proof.kind === 'none' || (proof.kind === 'pending' && finished(checks));
   if (!nothing) return proof;
   if (files) return { kind: 'text', files };
   const names = checks === 'passed' ? await passed() : [];

@@ -31,7 +31,7 @@ await test('a card shows both takes of each criterion, from this app only', asyn
   assert.equal(state, 'ready');
   assert.equal(shown.verdict, 'pass');
   assert.deepEqual(shown.criteria[0]?.options, ['phone', 'nl']);
-  assert.match(shown.criteria[0]?.before?.clip ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/1-before\.webm$/);
+  assert.match(shown.criteria[0]?.before?.clip ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/1-before\.webm\?[0-9a-f]{16}$/);
   const odd = await cardOf({ results: passing([criterion({ after: take(true, '../../secret.webm'), before: take(false, 'https://evil.example/x.webm') })]) });
   assert.equal(odd.proof.criteria[0]?.after?.clip, null);
   assert.equal(odd.proof.criteria[0]?.before?.clip, null);
@@ -43,7 +43,7 @@ await test('a changed page has its close-ups from this app only, and hidden char
     spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png' }], words: [{ kind: 'added', text: 'safe\u202e' }],
   };
   const [shown] = (await cardOf({ results: passing([criterion()], { pages: [page] }) })).proof.pages;
-  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png$/);
+  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png\?[0-9a-f]{16}$/);
   assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
 });
 
@@ -117,4 +117,12 @@ await test('a long summary gets a notice only with a limit set, and never blocks
 await test('a preview link is only kept when it is https', async () => {
   assert.equal((await cardOf({ results: passing([], { preview: 'https://pr-7.example.com' }) })).preview, 'https://pr-7.example.com');
   assert.equal((await cardOf({ results: passing([], { preview: 'javascript:alert(1)' }) })).preview, null);
+});
+
+await test('a PR that GitHub fails to answer for is missing, not closed, and none is left out of a long list', async () => {
+  const prs = Array.from({ length: 130 }, (_, i) => fakePr({ number: i + 1, results: passing() }));
+  const app = appOn(fakeGitHub({ prs, failing: (call) => (call.endsWith('/pulls/8') ? 502 : null) }));
+  assert.equal((await openPrs(app)).length, 130);
+  await assert.rejects(cardFor(app, { repo: 'acme/site', number: 8 }), /GitHub answered 502 to #8/);
+  assert.equal(await cardFor(app, { repo: 'acme/site', number: 999 }), null);
 });

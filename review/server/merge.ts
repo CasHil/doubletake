@@ -1,9 +1,9 @@
 import type { Card } from '../shared/card.ts';
 import { approvalOf, movedAfter } from './approval.ts';
 import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
-import { refusal as writeRefused, type Outcome, type Target } from './github.ts';
+import { refusal as writeRefused, type Answer, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
-import { openPulls, readPull, type Pull } from './pull.ts';
+import { headOf, openPulls, readPull, type Pull } from './pull.ts';
 
 const SETTLE_TRIES = 4;
 const SETTLE_MS = 2000;
@@ -39,8 +39,9 @@ async function lift(app: App, repo: string, pr: Pull): Promise<{ above: number[]
 async function clearBranch(app: App, repo: string, pr: Pull): Promise<number[]> {
   if (pr.head.repo?.full_name !== repo || pr.head.ref === pr.base.repo.default_branch) return [];
   const { above, moved } = await lift(app, repo, pr);
+  const others = (await openPulls(app.github, repo, { head: headOf(repo, pr.head.ref) })).filter((number) => number !== pr.number);
   const branch = pr.head.ref.split('/').map(encodeURIComponent).join('/');
-  if (moved && app.settings.deleteMergedBranch) await app.github.call(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'DELETE' });
+  if (moved && others.length === 0 && app.settings.deleteMergedBranch) await app.github.call(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'DELETE' });
   return above;
 }
 
@@ -74,6 +75,12 @@ async function followAll(app: App, repo: string, above: number[], budget: Budget
 const putMerge = ({ github, settings }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/merge`, { method: 'PUT', body: { sha, merge_method: settings.mergeMethod } });
 
+async function mergeRefused({ store }: App, target: Commit, answer: Answer): Promise<Outcome> {
+  const final = answer.status < 500 && answer.status !== 429;
+  if (final) await store.delete(approvalKey(target));
+  return writeRefused(target.repo, answer);
+}
+
 const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/reviews`, { method: 'POST', body: { commit_id: sha, event: 'APPROVE' } });
 
@@ -83,17 +90,18 @@ async function mergeRead(app: App, target: Commit, { reading, budget }: { readin
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return writeRefused(target.repo, review);
   const merged = await putMerge(app, target);
-  if (!merged.ok) return writeRefused(target.repo, merged);
-  const above = await clearBranch(app, target.repo, reading.pr);
+  if (!merged.ok) return mergeRefused(app, target, merged);
+  const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
   await Promise.all([approvalKey(target), sentBackKey(target)].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 
-export async function merge(app: App, { base, ...target }: Commit & { base: string }): Promise<Outcome> {
+export async function merge(app: App, { base, seen, ...target }: Commit & { base: string; seen?: string }): Promise<Outcome> {
   const reading = await read(app, target);
   if (!reading) return stale(`#${target.number} isn't open here any more.`);
   if (reading.pr.head.sha !== target.sha) return outdated(target.number);
   if (reading.pr.base.ref !== base) return stale(`#${target.number} now merges into ${reading.pr.base.ref}, not ${base}.`);
+  if (seen !== undefined && seen !== reading.seen) return stale(`The description or the proof of #${target.number} changed since you saw it.`);
   return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST } });
 }
 

@@ -15,11 +15,15 @@ function contentOf({ filename, status, previous_filename: before, patch, sha }: 
   return content === undefined ? null : JSON.stringify([filename, status, before ?? null, content]);
 }
 
+export async function digestOf(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export async function changeOf({ files }: Changes, total: number): Promise<string | null> {
   const contents = (files ?? []).map(contentOf);
   if (contents.length === 0 || contents.length < total || contents.includes(null)) return null;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(contents.join('\n')));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return digestOf(contents.join('\n'));
 }
 
 export const approvalOf = ({ sha, base, change }: Version): string => JSON.stringify({ sha, base, change });

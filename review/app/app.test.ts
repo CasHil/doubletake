@@ -105,7 +105,7 @@ function screen(fetcher: Fetch) {
   });
   const decision: Decision = {
     pr: { repo: 'acme/site', number: 1 },
-    body: { action: 'merge', sha: pr(1).sha, base: 'main' },
+    body: { action: 'merge', sha: pr(1).sha, base: 'main', seen: base?.seen ?? '' },
     doing: 'Merging',
     setAside: () => { log.push('away'); return () => log.push('back'); },
   };
@@ -147,4 +147,37 @@ await test('a refused or failed decision brings the card back, and a stale one r
   const stale = screen(serverFor([]));
   await stale.decide.now(stale.decision);
   assert.deepEqual(stale.log.slice(2), ["#1 isn't open here any more.", 'back', 'reload']);
+});
+
+await test('a double tap merges once, and Undo still stops it', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let posts = 0;
+  const view = screen(async () => { posts += 1; return Response.json({ ok: true, message: 'Merged #1.' }); });
+  view.decide.afterUndo(view.decision);
+  view.decide.afterUndo(view.decision);
+  view.undo();
+  mock.timers.tick(UNDO_MS + 1);
+  await settle();
+  assert.deepEqual([posts, view.log], [0, ['away', 'Merging', 'back']]);
+  view.decide.afterUndo(view.decision);
+  view.decide.sendWaiting();
+  mock.timers.tick(UNDO_MS + 1);
+  await settle();
+  mock.timers.reset();
+  assert.equal(posts, 1);
+});
+
+await test('an earlier merge never takes the Undo of a later one away, and its failure is still told', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const view = screen(async (url) => Response.json(url.endsWith('/1') ? { ok: false, message: 'Refused #1.' } : { ok: true, message: 'Merged #2.' }));
+  view.decide.afterUndo(view.decision);
+  mock.timers.tick(UNDO_MS - 1000);
+  view.decide.afterUndo({ ...view.decision, pr: { repo: 'acme/site', number: 2 }, doing: 'Merging 2' });
+  mock.timers.tick(1500);
+  await settle();
+  assert.deepEqual(view.log, ['away', 'Merging', 'away', 'Merging 2', 'back']);
+  mock.timers.tick(UNDO_MS);
+  await settle();
+  mock.timers.reset();
+  assert.deepEqual(view.log.slice(5), ['Merging 2', 'Refused #1. Merged #2.', 'reload']);
 });
