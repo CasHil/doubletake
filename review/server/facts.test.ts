@@ -54,6 +54,9 @@ await test('what could not be read is never shown as fine', async () => {
 await test('failed proof, failed checks and commits missing from the clips ask for a look', async () => {
   const care = await factsOf({ results: passing([criterion('fail')]), checks: 'failure', behind: 2 }, 'care');
   assert.match(care, /^0 of 1 criteria proven\nA check failed\nmain has moved on: The clips don't include 2 newer commits/);
+  const pages = [{ path: '/', options: {}, look: 'same', reason: null, before: null, after: null }];
+  assert.match(await factsOf({ results: passing([], { pages }), behind: 1 }, 'care'), /main has moved on: The pictures don't include 1 newer commit$/m);
+  assert.doesNotMatch(await factsOf({ results: passing(), behind: 1 }, 'care'), /moved on/);
 });
 
 const page = (path: string, look: string): object => ({ path, options: {}, look, reason: null, before: null, after: null });

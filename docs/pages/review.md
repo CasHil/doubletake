@@ -63,7 +63,7 @@ Above the clips, each pull request lists what a developer checks before merging:
 - which [pages you listed](recorder.md) look different, with the changed words and close-ups
   of each changed place below the clips
 - whether the checks passed, unless they are the proof below the list
-- whether the base branch has commits that the clips don't include
+- whether the base branch has commits that the clips or pictures don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys
 - tests that were deleted, or code that changed without one
 
