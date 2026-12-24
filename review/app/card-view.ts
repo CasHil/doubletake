@@ -49,7 +49,7 @@ export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [headingNode(card), factsNode(card), proofNode(card, sendBack)]),
+    el('div', { className: 'sheet' }, [el('div', { className: 'context' }, [headingNode(card), factsNode(card)]), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),
       button('action primary', [icon('merge'), 'Merge'], merge),

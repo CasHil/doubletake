@@ -20,7 +20,6 @@
   --red-solid: light-dark(#cf222e, #da3633);
   --yellow: light-dark(#9a6700, #d29922);
   --yellow-muted: light-dark(#fff8c5, #bb800926);
-  --grey-solid: light-dark(#59636e, #656c76);
   --control: 44px;
   --radius: 6px;
 }
@@ -86,13 +85,10 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .proof { display: grid; gap: 8px; margin: 0 -16px -24px; padding-bottom: 24px; background: var(--muted-page); border-top: 1px solid var(--rule); }
 .bar { display: flex; align-items: baseline; gap: 8px; padding: 16px 16px 4px; font-size: 0.8125rem; color: var(--muted); }
 .bar h2 { font-size: 1rem; color: var(--ink); }
-.squares { display: flex; gap: 2px; }
-.squares i { width: 8px; height: 8px; border-radius: 2px; background: var(--grey-solid); }
-.squares .pass { background: var(--green-solid); }
-.squares .fail { background: var(--red-solid); }
 .criterion, .blank { overflow: hidden; background: var(--page); border-block: 1px solid var(--rule); }
 .criterion > header { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 16px; }
 .criterion h3 { flex: 0 1 auto; padding-block: 6px; font-size: 1rem; text-wrap: pretty; }
+.criterion h3 small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 .verdict { display: flex; }
 .verdict.pass { color: var(--green); }
 .verdict.fail { color: var(--red); }
@@ -208,6 +204,18 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
 
 @media (max-width: 759px) {
   .take code { display: none; }
+  .sheet { padding-block: 0; container-type: size; }
+  .sheet:has(.clips, .page) { scroll-snap-type: y mandatory; }
+  .context { scroll-snap-align: start; }
+  .context:has(+ .proof > :is(.clips, .page)) { min-height: 60cqh; }
+  .heading { padding-top: 12px; }
+  .proof { margin-bottom: 0; padding-bottom: 0; }
+  .clips, .page { --page-height: max(100cqh - 1px, 480px); min-height: var(--page-height); scroll-snap-align: start; scroll-snap-stop: always; }
+  .clips { display: flex; flex-direction: column; height: var(--page-height); }
+  .clips .takes { flex: 1; grid-template-rows: none; grid-auto-rows: minmax(0, auto); align-content: start; min-height: 0; }
+  .clips .take { grid-template-rows: auto minmax(0, auto); }
+  .clips .frame { grid-template-rows: minmax(0, auto); min-height: 0; }
+  .clips .frame > :is(img, video, canvas) { width: 100%; height: 100%; max-height: none; object-fit: contain; }
 }
 
 @media (pointer: coarse) {

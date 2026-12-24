@@ -43,15 +43,12 @@ function pageNode(pages: PageCard[], card: Card): HTMLElement {
   });
   views.pick(0);
   return el('article', { className: 'criterion page' }, [
-    el('header', {}, [el('h3', { textContent: pages[0]?.path ?? '' }), names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' })]),
+    el('header', {}, [el('h3', { textContent: `Page ${pages[0]?.path ?? ''}` }), names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' })]),
     body,
   ]);
 }
 
 export function pagesNode(card: Card): HTMLElement[] {
-  const all = Map.groupBy(card.proof.pages, ({ path }) => path);
-  const different = [...Map.groupBy(card.proof.pages.filter(({ look }) => look === 'different'), ({ path }) => path).values()];
-  if (different.length === 0) return [];
-  const count = el('span', { textContent: `${different.length} of ${all.size} look different` });
-  return [el('header', { className: 'bar' }, [el('h2', { textContent: 'Pages' }), count]), ...different.map((views) => pageNode(views, card))];
+  const different = Map.groupBy(card.proof.pages.filter(({ look }) => look === 'different'), ({ path }) => path);
+  return [...different.values()].map((views) => pageNode(views, card));
 }
