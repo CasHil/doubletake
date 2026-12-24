@@ -4,13 +4,17 @@ Clips are twice as sharp, with 25 pictures a second and true colours. They're an
 
 ## Evidence
 
-The same spot in the same clip, at the same size:
+The clip that each version makes of the same steps. Watch the red dot move to the button:
 
 | Before | After |
 | --- | --- |
-| <img src="https://github.com/CasHil/doubletake/blob/e1648dea39771d08e9ae22aeea8ec26b6e5521a0/look/sharp-old.png?raw=true" width="400" alt="A clip of a tea list with blurred letters."> | <img src="https://github.com/CasHil/doubletake/blob/e1648dea39771d08e9ae22aeea8ec26b6e5521a0/look/sharp-new.png?raw=true" width="400" alt="The same tea list with crisp letters."> |
+| <img src="https://github.com/CasHil/doubletake/blob/681dd7b4d2a80cf1910409ffd4d79f7cee7354c5/look/moving-old.gif?raw=true" width="400" alt="The GIF of a tea search. The dot jumps and the background is patchy."> | <img src="https://github.com/CasHil/doubletake/blob/681dd7b4d2a80cf1910409ffd4d79f7cee7354c5/look/moving-new.webp?raw=true" width="400" alt="The WebP of the same search. The dot glides and the letters are crisp."> |
 
-The next pull request in this stack shows both kinds of clips moving.
+A few words from both clips, enlarged as much:
+
+| Before | After |
+| --- | --- |
+| <img src="https://github.com/CasHil/doubletake/blob/681dd7b4d2a80cf1910409ffd4d79f7cee7354c5/look/close-old.png?raw=true" width="400" alt="Letters with soft, smudged edges."> | <img src="https://github.com/CasHil/doubletake/blob/681dd7b4d2a80cf1910409ffd4d79f7cee7354c5/look/close-new.png?raw=true" width="400" alt="The same letters with clean edges."> |
 
 ## Merge Danger
 
