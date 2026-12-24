@@ -4,7 +4,7 @@ The review app only shows a pull request that is ready for you or has checks run
 
 ## Evidence
 
-The second tab of the demo, before on the left with 5 pull requests nobody can merge, after on the right with the one whose checks run:
+The second tab of the demo, before on the left, after on the right. Of its 5 pull requests, 3 can't merge and are gone, 1 looks the same and moved to For you, and 1 has checks running:
 
 <img src="https://github.com/CasHil/doubletake/blob/885e98a2f7f9aec4851757c0725134c62fb962a5/look/only-yours.png?raw=true" width="800" alt="Before, a blocked pull request in a tab called Not yet with 5 in it. After, a tab called Checks running with 1 in it.">
 
