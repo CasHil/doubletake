@@ -5,7 +5,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
-- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page that looks different on every visit gets a second try on its own.
+- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
