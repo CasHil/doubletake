@@ -34,6 +34,11 @@ const home = (changed: boolean): string => layout(`
     if (localStorage.theme) language.textContent += ', stored ' + localStorage.theme;
   </script>`);
 
+const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => {
+  const added = changed && i === 20 ? '<p>A new paragraph pushes everything below it down.</p>' : '';
+  return `${added}<p>Step ${i}, ${changed && i === 50 ? 'slides' : 'slide'} ${i + 3} to ${i + 5}</p>`;
+}).join('');
+
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
@@ -42,6 +47,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/account': (_changed, request) => account(request.headers.cookie),
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
+  '/long': (changed) => layout(plan(changed)),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),

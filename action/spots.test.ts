@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Picture } from './picture.ts';
+import { spotsIn } from './spots.ts';
+
+function drawn(height: number, ink: { x: number; y: number; w: number; h: number }[]): Picture {
+  const [width, paper] = [1000, 250];
+  const pixels = Buffer.alloc(width * height * 3, paper);
+  for (let y = 0; y < height; y += 10) pixels.writeUInt16BE(y, y * width * 3);
+  for (const { x, y, w, h } of ink) for (let row = y; row < y + h; row += 1) pixels.fill(20, (row * width + x) * 3, (row * width + x + w) * 3);
+  return { width, height, pixels };
+}
+
+const has = ({ pixels }: Picture, colour: number[]): boolean => pixels.includes(Buffer.from(colour));
+
+const sizes = (before: Picture, after: Picture): number[][] => spotsIn({ before, after }).map((spot) => [spot.before.width, spot.before.height, spot.after.width, spot.after.height]);
+
+await test('cuts a readable strip around each change, and joins the ones that touch', () => {
+  const after = drawn(3000, [{ x: 600, y: 1000, w: 30, h: 12 }, { x: 640, y: 1030, w: 30, h: 12 }, { x: 0, y: 2500, w: 700, h: 12 }]);
+  assert.deepEqual(sizes(drawn(3000, []), after), [[440, 138, 440, 138], [796, 108, 796, 108]]);
+  assert.deepEqual(sizes(after, after), []);
+});
+
+await test('a change that fills the page comes in parts, so none is shrunk', () => {
+  const heights = sizes(drawn(2000, []), drawn(2000, [{ x: 0, y: 0, w: 1000, h: 2000 }])).map(([, height]) => height ?? 0);
+  assert.equal(heights.length, 3);
+  assert.ok(heights.every((height) => height <= 896), String(heights));
+});
+
+await test('the change is outlined, in red before and in green after', () => {
+  const [spot] = spotsIn({ before: drawn(400, []), after: drawn(400, [{ x: 500, y: 200, w: 20, h: 10 }]) });
+  assert.ok(spot);
+  assert.deepEqual([has(spot.before, [207, 34, 46]), has(spot.after, [31, 136, 61]), has(spot.after, [207, 34, 46])], [true, true, false]);
+});

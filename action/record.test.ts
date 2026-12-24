@@ -69,11 +69,23 @@ await test('compares the listed pages on both branches, and never guesses about 
   const pages = pagesFrom('/\n/pricing (phone, nl)\n\n/restless\n/broken\nhttps://evil.example');
   const recorded = await record({ ...defaults, pages, body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'different', 'unchecked', 'unchecked', 'unchecked']);
-  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png' });
+  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png', spots: [{ before: 'page-2-spot-1-before.png', after: 'page-2-spot-1-after.png' }], moreSpots: 0, words: [{ kind: 'removed', text: 'Not found' }, { kind: 'added', text: 'Prices' }] });
   assert.match(recorded.pages[2]?.reason ?? '', /different on every visit/);
   assert.match(recorded.pages[3]?.reason ?? '', /answered 500/);
   assert.equal(overall(recorded), 'unchecked');
   assert.equal(overall({ ...recorded, pages: [] }), 'pass');
+});
+
+await test('cuts the changed places out of a long page, also below something new, and names the changed words', async () => {
+  const [light, dark] = (await record({ ...defaults, pages: pagesFrom('/long\n/long (dark)'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
+  assert.deepEqual(light?.words, [
+    { kind: 'added', text: 'A new paragraph pushes everything below it down.' },
+    { kind: 'gap', text: '' }, { kind: 'removed', text: 'Step 50, slide 53 to 55' }, { kind: 'added', text: 'Step 50, slides 53 to 55' },
+  ]);
+  const sizes = light.spots.map(({ before, after }) => [before, after].map((file) => fs.readFileSync(path.join(out, file))).map((png) => [png.readUInt32BE(16), png.readUInt32BE(20) < 250]));
+  assert.equal(sizes.length, 2);
+  for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
+  assert.notDeepEqual([dark?.options, dark?.before], [light.options, light.before]);
 });
 
 await test('an audio player looks the same on every visit', async () => {

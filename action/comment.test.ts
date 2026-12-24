@@ -60,7 +60,7 @@ await test('text from the pull request stays text', () => {
 });
 
 await test('pages that look different are shown, also when the description says that nothing changes', () => {
-  const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png' };
+  const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png', spots: [], moreSpots: 0, words: [] };
   const markdown = decoded(commentFor(recorded([], { none: 'only the build', pages: [page, { ...page, path: '/login', look: 'unchecked', reason: 'It stayed empty.' }] }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
   assert.match(markdown, /⚠️ The description says that nothing visible changes, but a page looks different/);
   assert.match(markdown, /1 of 2 compared pages look different, 1 unchecked/);
