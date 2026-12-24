@@ -13,7 +13,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.
 - The review app shows each page once, with a switch between phone, desktop and dark.
-- The review app only shows a pull request that is ready for you or has checks running. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
+- The review app only shows a pull request that is ready for you or waits for its checks. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.

@@ -44,6 +44,7 @@ await test('the settings say which text you are asked about, and the rest is not
   for (const glob of ['docs/**', 'docs/*.md', '**/returns.md', '**']) assert.equal(await placeWith([glob]), 'ready', glob);
   for (const glob of ['*.md', 'docs/returnsXmd', 'docs/return', 'doc?/returns.md']) assert.equal(await placeWith([glob]), 'hidden', glob);
   assert.equal(await placeWith([]), 'hidden');
+  assert.equal((await cardOf({ fork: true }, { settings: { textProof: { 'acme/site': [] } } })).place, 'hidden');
   assert.equal(await placeWith(['README.md'], { filename: 'README.md' }), 'ready');
   assert.equal(await placeWith(['old/*'], { previous_filename: 'old/returns.md', status: 'renamed' }), 'ready');
   assert.equal((await cardOf({}, { settings: { textProof: { 'acme/other': [] } } })).place, 'ready');

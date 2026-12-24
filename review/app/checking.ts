@@ -10,4 +10,4 @@ const rowOf = (card: Card): HTMLElement =>
   ])]);
 
 export const checkingNode = (cards: Card[]): HTMLElement =>
-  el('section', { className: 'checking' }, [el('h2', {}, ['Checks running ', el('span', { className: 'counter', textContent: String(cards.length) })]), el('ul', {}, cards.map(rowOf))]);
+  el('section', { className: 'checking' }, [el('h2', {}, ['Waiting for checks ', el('span', { className: 'counter', textContent: String(cards.length) })]), el('ul', {}, cards.map(rowOf))]);
