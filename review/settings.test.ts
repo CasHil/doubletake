@@ -6,9 +6,9 @@ import { parseSettings, shows } from './settings.ts';
 const least = { show: { owner: 'acme' }, cloudflareProject: 'acme-doubletake', accessTeam: 'acme' };
 const parse = (extra: object = {}) => parseSettings(JSON.stringify({ ...least, ...extra }));
 
-await test('the example file is valid and spells out every default', () => {
-  const example = parseSettings(readFileSync(new URL('../examples/review-app/doubletake.json', import.meta.url), 'utf8'));
-  assert.deepEqual(example, { ...parse(), hostname: 'review.example.com' });
+await test('the example file holds only what is required, so an older version accepts it too', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../examples/review-app/doubletake.json', import.meta.url), 'utf8')), least);
+  for (const name of Object.keys(least)) assert.throws(() => parse({ [name]: undefined }), new RegExp(name));
 });
 
 await test('the defaults are the careful ones', () => {

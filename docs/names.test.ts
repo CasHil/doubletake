@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { z } from 'zod';
+import { parseSettings } from '../review/settings.ts';
 
 const read = (file: string): string => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
 
@@ -15,15 +16,15 @@ await test('the recorder page lists every input of the action, and no others', (
 });
 
 await test('the review app page names every setting', () => {
-  const settings = z.record(z.string(), z.unknown()).parse(JSON.parse(read('../examples/review-app/doubletake.json')));
+  const settings = parseSettings(read('../examples/review-app/doubletake.json'));
   const page = read('pages/review.md');
   assert.deepEqual(Object.keys(settings).filter((name) => !page.includes(`\`${name}\``) && !page.includes(`"${name}"`)), []);
 });
 
 await test('the docs and examples to copy name the version of this release', () => {
   const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
-  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
-    .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills/g)].map((match) => match[1] ?? match[2] ?? match[3]));
+  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', 'pages/review.md', '../examples/review-app/doubletake-review.yml']
+    .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills|--branch (\S+)/g)].map((match) => match.slice(1).find(Boolean)));
   assert.ok(named.every((found) => found.length > 0));
   assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));
   assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
