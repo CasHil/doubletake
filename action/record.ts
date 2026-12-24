@@ -4,7 +4,7 @@ import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '.
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { comparePage, shootPages, type Shot } from './pages.ts';
+import { comparePages, shootPages, type Shot } from './pages.ts';
 import { setupStates, type StateFor } from './setup.ts';
 import { notPlayed, recordTake } from './take.ts';
 
@@ -100,8 +100,6 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
   const befores = await playSide({ name: 'before', start: base, setup, pages, out }, playable.filter(({ criterion }) => !criterion.options.kept));
   const afters = await playSide({ name: 'after', start: pr, setup, pages, out }, playable);
-  const missing: Shot = { problem: 'It was not opened.' };
-  const compared = pages.map((page, i) => comparePage(i + 1, page, { before: befores.shots[i] ?? missing, after: afters.shots[i] ?? missing, out }));
   const recorded = results.parse({
     version: FORMAT_VERSION,
     sha,
@@ -113,7 +111,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
       const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
       return resultOf(one, befores.takes.get(one.n) ?? null, after);
     }),
-    pages: await Promise.all(compared),
+    pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
   } satisfies Results);
   await fs.writeFile(path.join(out, 'results.json'), `${JSON.stringify(recorded, null, 2)}\n`);
   return recorded;
