@@ -7,7 +7,7 @@ in a comment.
 
 | Before | After |
 | --- | --- |
-| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](docs/images/search-before.gif) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](docs/images/search-after.gif) |
+| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](docs/images/search-after.webp) |
 
 It plays the steps in the description of the pull request:
 

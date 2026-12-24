@@ -38,7 +38,7 @@ await test('films a take that holds, and one that does not', async () => {
 await test('captions sit in a bar below the page, and the last one has the colour of the outcome', async () => {
   const [holds, fails] = await watchClips([clipAt('holds.webp'), clipAt('fails.webp')]);
   assert.ok(holds && fails);
-  assert.deepEqual([holds.width, fails.width, holds.height], [1040, 1280, 800 + 142]);
+  assert.deepEqual([holds.width, fails.width, holds.height], [1040, 1280, 800 + 152]);
   for (const { seconds } of [holds, fails]) assert.ok(seconds > 4 && seconds < 20, `a clip lasts ${seconds} seconds`);
   const [[red = 0, green = 0], [failRed = 0, failGreen = 0]] = [holds.last.corner, fails.last.corner];
   assert.ok(green > red + 40, `holds ends on rgb ${red}, ${green}`);

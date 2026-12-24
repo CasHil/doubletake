@@ -104,8 +104,8 @@ async function samePlace(page: Page, { held }: Outcome, look: Look): Promise<voi
 async function perform(page: Page, criterion: Criterion, stage: Stage, captions: Captions): Promise<Outcome> {
   const outcome = await playSteps(page, criterion, stage, captions);
   await samePlace(page, outcome, stage.look).catch(() => undefined);
-  if (outcome.held) captions.say(`✓ ${criterion.title}`, 'holds');
-  else captions.say(`✗ ${outcome.error ?? criterion.title}`, 'fails');
+  if (outcome.held) captions.say(criterion.title, 'holds');
+  else captions.say(outcome.error ?? criterion.title, 'fails');
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
 }
@@ -128,7 +128,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   const page = await context.newPage();
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
-  const captions = startCaptions();
+  const captions = startCaptions(criterion.steps.length);
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
@@ -137,7 +137,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   await stop();
   await context.close();
   const view = await viewOf(shots.at(-1), outcome, look, viewport);
-  await makeClip({ shots, captions: await captions.draw(browser, barOf(view), folder), view }, scene.clip);
+  await makeClip({ shots, captions: await captions.draw(browser, barOf(view), folder), view, whole: viewport }, scene.clip);
   return { ...outcome, clip: path.basename(scene.clip) };
 }
 

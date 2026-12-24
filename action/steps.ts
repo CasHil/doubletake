@@ -1,7 +1,9 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import type { Spot } from './focus.ts';
+import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
+import { moveTo } from './pointer.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -66,7 +68,7 @@ async function point(page: Page, text: string, seen: Seen): Promise<Locator> {
   await glide(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
   if (box) seen(box);
-  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 24 });
+  if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
   return target;
 }
 
@@ -74,12 +76,7 @@ async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
   const box = await boxOf(locator);
   if (box) seen(box);
-  await locator.evaluate((el: HTMLElement | SVGElement) => {
-    const { outline, outlineOffset } = el.style;
-    el.style.outline = '3px solid rgba(22,163,74,.9)';
-    el.style.outlineOffset = '3px';
-    setTimeout(() => Object.assign(el.style, { outline, outlineOffset }), 900);
-  }, undefined, { timeout: TIMEOUT });
+  if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
 }
 
 function markPicture([name, mark]: readonly [string, string]): true | null {

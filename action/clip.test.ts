@@ -4,10 +4,11 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { isEmpty, makeClip } from './clip.ts';
+import { isEmpty, makeClip, startOf } from './clip.ts';
 import type { Shot } from './film.ts';
 import { watchClips } from './fixture/clip.ts';
 
+const WINDOW = { width: 1280, height: 800 };
 const GREEN = [22, 101, 52];
 const page = (colour: string): string => `color=${colour}:s=2560x1600,drawbox=0:0:2560:20:black:fill`;
 
@@ -22,18 +23,25 @@ function studio(): { folder: string; draw: (name: string, source: string, at: nu
   return { folder, draw };
 }
 
-await test('a clip starts at the first caption and stays on the last caption', async () => {
+await test('a clip starts at the first caption, closes in, and stays on the last caption', async () => {
   const { folder, draw } = studio();
   const shots = [draw('loading.jpg', page('red'), 98), draw('page.jpg', page('white'), 99.9), draw('later.jpg', page('0xeeeeee'), 101)];
-  const captions = [draw('step.png', 'color=0x0d1117:s=1040x142', 100), draw('holds.png', 'color=0x166534:s=1040x142', 102)];
+  const captions = [draw('step.png', 'color=0x0d1117:s=1040x152', 100), draw('holds.png', 'color=0x166534:s=1040x152', 102)];
   const file = path.join(folder, 'clip.webp');
-  await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 } }, file);
+  await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 }, whole: WINDOW }, file);
   const [clip] = await watchClips([file]);
   assert.ok(clip);
-  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 142, 44]);
+  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 152, 56]);
+  assert.ok((clip.first.rows[0] ?? 255) < 60, 'the clip starts with the top of the window');
   assert.ok((clip.first.rows[400] ?? 0) > 245, 'the clip starts with the page as it is then');
-  assert.ok((clip.last.rows[0] ?? 0) > 225, 'the clip shows the place without the top of the window');
+  assert.ok((clip.last.rows[0] ?? 0) > 225, 'the clip closed in on a place without the top');
   assert.ok(clip.last.corner.every((value, i) => Math.abs(value - (GREEN[i] ?? 0)) < 12), `the caption is rgb(${clip.last.corner.join(', ')})`);
+});
+
+await test('a clip opens on as much of the window as fits its shape, with the place inside', () => {
+  assert.deepEqual(startOf({ x: 700, y: 380, width: 520, height: 400 }, WINDOW), { x: 240, y: 0, width: 1040, height: 800 });
+  const nearlyAll = { x: 0, y: 0, width: 1200, height: 750 };
+  assert.equal(startOf(nearlyAll, WINDOW), nearlyAll);
 });
 
 await test('a place counts as empty by what the last picture shows there', async () => {
