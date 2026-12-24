@@ -7,7 +7,7 @@ import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
 import { endsEmpty, makeClip } from './clip.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { closeUpOf, newLook, type Look, type Spot } from './focus.ts';
+import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
 import { runStep } from './steps.ts';
@@ -87,9 +87,18 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look }: Sta
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
 }
 
+const endsInView = (steps: Step[]): boolean => (steps.at(-1)?.verb.startsWith('see') ?? false) && !steps.some(({ verb }) => verb === 'not see');
+
+function scrollAll(to: ScrolledTo[] | null): ScrolledTo[] {
+  const inside = [...document.body.querySelectorAll('*')].filter((node) => (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) && /auto|scroll/.test(getComputedStyle(node).overflow));
+  const all = [document.scrollingElement ?? document.documentElement, ...inside];
+  if (to) for (const [i, node] of all.entries()) node.scrollTo({ ...to[i], behavior: 'instant' });
+  return all.map(({ scrollTop, scrollLeft }) => ({ top: scrollTop, left: scrollLeft }));
+}
+
 async function samePlace(page: Page, { held }: Outcome, look: Look): Promise<void> {
-  if (held) look.top = await page.evaluate(() => scrollY);
-  else if (held === false && look.top !== null) await page.evaluate((top) => { scrollTo({ top, behavior: 'instant' }); }, look.top);
+  if (held) look.scrolled = await page.evaluate(scrollAll, null);
+  else if (held === false && look.scrolled) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
 }
 
 async function perform(page: Page, criterion: Criterion, stage: Stage, captions: Captions): Promise<Outcome> {
@@ -103,7 +112,7 @@ async function perform(page: Page, criterion: Criterion, stage: Stage, captions:
 
 async function viewOf(video: string, { held }: Outcome, look: Look, viewport: { width: number; height: number }): Promise<Spot> {
   const whole = { x: 0, y: 0, ...viewport };
-  if (held === false && look.top === null) look.whole = true;
+  if (held === false && look.scrolled === null) look.whole = true;
   if (look.whole) return whole;
   const close = closeUpOf(look.spots, whole);
   return held === false && await endsEmpty(video, close) ? whole : close;
@@ -123,6 +132,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, videoD
   await page.waitForTimeout(STEP_PAUSE);
   const captions = startCaptions(opened + start * 1000);
   const look = scene.look ?? newLook();
+  look.whole ||= !endsInView(criterion.steps);
   const outcome = await perform(page, criterion, { origin: scene.origin, look }, captions);
   await context.close();
   if (outcome.held === null) return { ...outcome, clip: null };
