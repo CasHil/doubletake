@@ -5,8 +5,9 @@ import type { Criterion, PageOptions, Step } from '../format/criteria.ts';
 import type { Take } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
-import { endsEmpty, makeClip } from './clip.ts';
+import { barOf, isEmpty, makeClip } from './clip.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
+import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
@@ -16,7 +17,6 @@ const DESKTOP = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 844 };
 const STEP_PAUSE = 500;
 const END_PAUSE = 1000;
-const LEAD_IN = 0.2;
 const TAKE_TIMEOUT = 120_000;
 
 export type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
@@ -110,36 +110,34 @@ async function perform(page: Page, criterion: Criterion, stage: Stage, captions:
   return outcome;
 }
 
-async function viewOf(video: string, { held }: Outcome, look: Look, viewport: { width: number; height: number }): Promise<Spot> {
+async function viewOf(last: Shot | undefined, { held }: Outcome, look: Look, viewport: { width: number; height: number }): Promise<Spot> {
   const whole = { x: 0, y: 0, ...viewport };
   if (held === false && look.scrolled === null) look.whole = true;
   if (look.whole) return whole;
   const close = closeUpOf(look.spots, whole);
-  return held === false && await endsEmpty(video, close) ? whole : close;
+  return held === false && await isEmpty(last, close) ? whole : close;
 }
 
-async function film(browser: Browser, criterion: Criterion, scene: Scene, videoDir: string): Promise<Take> {
+async function film(browser: Browser, criterion: Criterion, scene: Scene, folder: string): Promise<Take> {
   const viewport = viewportOf(criterion.options);
   const context = await browser.newContext({
     ...contextOptions(criterion.options),
     ...(scene.storageState ? { storageState: scene.storageState } : {}),
-    recordVideo: { dir: videoDir, size: viewport },
+    deviceScaleFactor: SHARPNESS,
   });
-  const opened = Date.now();
   const page = await context.newPage();
   await open(page, scene.origin, criterion.path ?? '/');
-  const start = Math.max(0, (Date.now() - opened) / 1000 - LEAD_IN);
+  const { shots, stop } = await startFilm(page, folder, viewport);
+  const captions = startCaptions();
   await page.waitForTimeout(STEP_PAUSE);
-  const captions = startCaptions(opened + start * 1000);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
   const outcome = await perform(page, criterion, { origin: scene.origin, look }, captions);
-  await context.close();
   if (outcome.held === null) return { ...outcome, clip: null };
-  const video = (await page.video()?.path()) ?? '';
-  const view = await viewOf(video, outcome, look, viewport);
-  const bar = await captions.draw(browser, view.width, videoDir);
-  await makeClip({ video, start, view, bar }, scene.clip);
+  await stop();
+  await context.close();
+  const view = await viewOf(shots.at(-1), outcome, look, viewport);
+  await makeClip({ shots, captions: await captions.draw(browser, barOf(view), folder), view }, scene.clip);
   return { ...outcome, clip: path.basename(scene.clip) };
 }
 
@@ -157,12 +155,12 @@ export async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
 
 export async function recordTake(criterion: Criterion, scene: Scene): Promise<Take> {
   if (criterion.error !== null) return notPlayed(criterion.error);
-  const videoDir = await fs.mkdtemp(path.join(path.dirname(scene.clip), '.video-'));
+  const folder = await fs.mkdtemp(path.join(path.dirname(scene.clip), '.film-'));
   try {
-    return await withBrowser((browser) => within(film(browser, criterion, scene, videoDir), scene.timeout ?? TAKE_TIMEOUT));
+    return await withBrowser((browser) => within(film(browser, criterion, scene, folder), scene.timeout ?? TAKE_TIMEOUT), SHARP);
   } catch (error) {
     return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
   } finally {
-    await fs.rm(videoDir, { recursive: true, force: true });
+    await fs.rm(folder, { recursive: true, force: true });
   }
 }

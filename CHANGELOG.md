@@ -5,6 +5,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
 - A clip of a desktop page closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.

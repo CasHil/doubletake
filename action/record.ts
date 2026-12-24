@@ -45,7 +45,7 @@ const reasonOf = (error: unknown): string => (error instanceof CouldNotRun ? err
 async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor }: { origin: string; stateFor: StateFor }): Promise<Take> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.gif`), look: side.looks.get(n) ?? newLook() });
+    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newLook() });
   } catch (error) {
     return notPlayed(reasonOf(error));
   }

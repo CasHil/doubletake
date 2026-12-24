@@ -1,51 +1,70 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { promisify } from 'node:util';
-import type { CaptionBar } from './captions.ts';
-import type { Spot } from './focus.ts';
+import { BAR_HEIGHT, type Bar } from './captions.ts';
 import { CouldNotRun, messageOf } from './errors.ts';
+import { FPS, SHARPNESS, type Shot } from './film.ts';
+import type { Spot } from './focus.ts';
 
-const FPS = 12;
-const MAX_WIDTH = 720;
-const LAST_CAPTION = 2.2;
-const LONGEST_FREEZE = 60;
+const MAX_WIDTH = 640;
+const PHONE_WIDE = 440;
+const LAST_CAPTION = 2.4;
 const FAINT = 16;
-const PALETTE = 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
+const run = promisify(execFile);
 
 export interface Footage {
-  video: string;
-  start: number;
+  shots: Shot[];
+  captions: Shot[];
   view: Spot;
-  bar: CaptionBar;
 }
 
-function filterFor({ start, view: { x, y, width, height: tall }, bar: { height, captions } }: Omit<Footage, 'video'>): string {
-  const captioned = captions.map(
-    ({ from, to }, i) => `[v${i}][${i + 1}:v]overlay=0:H-h:enable='gte(t,${from.toFixed(2)})*lt(t,${to.toFixed(2)})'[v${i + 1}]`,
-  );
-  const end = (captions.at(-1)?.from ?? 0) + LAST_CAPTION;
+const widthOf = (view: Spot): number => Math.min(view.width, MAX_WIDTH) * SHARPNESS;
+
+export function barOf(view: Spot): Bar {
+  const width = Math.min(view.width, PHONE_WIDE);
+  return { width, scale: widthOf(view) / width };
+}
+
+function filterFor(view: Spot): string {
+  const wide = widthOf(view);
+  const tall = 2 * Math.round((view.height * wide) / view.width / 2);
+  const bar = 2 * Math.round((BAR_HEIGHT * barOf(view).scale) / 2);
+  const [x, y, width, height] = [view.x, view.y, view.width, view.height].map((length) => length * SHARPNESS);
   return [
-    `[0:v]fps=${FPS},trim=start=${start.toFixed(2)},setpts=PTS-STARTPTS,crop=${width}:${tall}:${x}:${y},tpad=stop_mode=clone:stop_duration=${LONGEST_FREEZE},trim=end=${end.toFixed(2)},pad=iw:ih+${height}:0:0:0x111827[v0]`,
-    ...captioned,
-    `[v${captions.length}]fps=${FPS},scale=${Math.min(width, MAX_WIDTH)}:-1:flags=lanczos,${PALETTE}`,
+    `[0:v]crop=${width}:${height}:${x}:${y},scale=${wide}:${tall}:flags=bicubic,pad=iw:ih+${bar}[page]`,
+    `[1:v]scale=${wide}:${bar}[bar]`,
+    `[page][bar]overlay=0:${tall}:format=gbrp:shortest=1`,
   ].join(';');
 }
 
-export async function makeClip({ video, start, view, bar }: Footage, file: string): Promise<void> {
-  const pictures = bar.captions.flatMap(({ picture }) => ['-i', picture]);
+async function reel(shots: Shot[], { start, count }: { start: number; count: number }, folder: string): Promise<string[]> {
+  await fs.mkdir(folder);
+  const files = shots.map(({ file }) => path.resolve(file));
+  const pattern = `%d${path.extname(files[0] ?? '')}`;
+  let shown = 0;
+  for (let n = 0; n < count; n++) {
+    while ((shots[shown + 1]?.at ?? Infinity) <= start + n / FPS + 0.001) shown++;
+    await fs.symlink(files[shown] ?? '', path.join(folder, pattern.replace('%d', String(n))));
+  }
+  return ['-framerate', String(FPS), '-i', path.join(folder, pattern)];
+}
+
+export async function makeClip({ shots, captions, view }: Footage, file: string): Promise<void> {
+  const start = captions[0]?.at ?? 0;
+  const length = { start, count: Math.ceil(((captions.at(-1)?.at ?? start) - start + LAST_CAPTION) * FPS) };
   try {
-    await promisify(execFile)('ffmpeg', ['-loglevel', 'error', '-y', '-i', video, ...pictures, '-filter_complex', filterFor({ start, view, bar }), file]);
+    const inputs = [await reel(shots, length, `${shots[0]?.file}-reel`), await reel(captions, length, `${captions[0]?.file}-reel`)].flat();
+    await run('ffmpeg', ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', filterFor(view), '-c:v', 'libwebp_anim', '-quality', '92', '-compression_level', '3', '-pix_fmt', 'yuv420p', '-loop', '0', file]);
   } catch (error) {
     console.error(messageOf(error));
     throw new CouldNotRun("Couldn't make the clip. The log says why.", { cause: error });
   }
 }
 
-export async function endsEmpty(video: string, { x, y, width, height }: Spot): Promise<boolean> {
-  const { stdout } = await promisify(execFile)(
-    'ffmpeg',
-    ['-loglevel', 'error', '-i', video, '-vf', `fps=4,crop=${width}:${height}:${x}:${y}`, '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'],
-    { encoding: 'buffer', maxBuffer: Infinity },
-  );
-  const last = stdout.subarray(-width * height).toSorted();
-  return (last.at(-1) ?? 0) - (last[0] ?? 0) < FAINT;
+export async function isEmpty(shot: Shot | undefined, spot: Spot): Promise<boolean> {
+  const [x, y, width, height] = [spot.x, spot.y, spot.width, spot.height].map((length) => length * SHARPNESS);
+  const { stdout } = await run('ffmpeg', ['-loglevel', 'error', '-i', shot?.file ?? '', '-vf', `crop=${width}:${height}:${x}:${y}`, '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'], { encoding: 'buffer', maxBuffer: Infinity });
+  const shades = stdout.toSorted();
+  return (shades.at(-1) ?? 0) - (shades[0] ?? 0) < FAINT;
 }
