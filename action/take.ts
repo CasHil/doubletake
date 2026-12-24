@@ -15,7 +15,6 @@ import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
 export const PHONE = { width: 390, height: 844 };
-const OPENING = 1300;
 const STEP_PAUSE = 500;
 const END_PAUSE = 1000;
 const TAKE_TIMEOUT = 120_000;
@@ -73,10 +72,9 @@ type Stage = Required<Pick<Scene, 'origin' | 'look'>>;
 
 async function playSteps(page: Page, criterion: Criterion, { origin, look }: Stage, captions: Captions): Promise<Outcome> {
   const trouble = watch(page);
-  for (const [i, step] of criterion.steps.entries()) {
+  for (const step of criterion.steps) {
     captions.say(spoken(step), 'step');
     await showCursor(page);
-    if (i === 0) await page.waitForTimeout(OPENING).catch(() => undefined);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
     } catch (error) {
@@ -131,6 +129,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
   const captions = startCaptions(criterion.steps.length);
+  await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
   const outcome = await perform(page, criterion, { origin: scene.origin, look }, captions);

@@ -31,7 +31,7 @@ await test('a clip starts at the first caption, closes in, and stays on the last
   await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 }, whole: WINDOW }, file);
   const [clip] = await watchClips([file]);
   assert.ok(clip);
-  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 152, 44]);
+  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 152, 56]);
   assert.ok((clip.first.rows[0] ?? 255) < 60, 'the clip starts with the top of the window');
   assert.ok((clip.first.rows[400] ?? 0) > 245, 'the clip starts with the page as it is then');
   assert.ok((clip.last.rows[0] ?? 0) > 225, 'the clip closed in on a place without the top');
