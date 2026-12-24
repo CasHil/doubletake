@@ -48,8 +48,36 @@ export function button(className: string, children: Child[], onClick: () => void
   return node;
 }
 
+export function switcher(label: string, names: string[], onPick: (at: number) => void): { node: HTMLElement; pick: (at: number) => void } {
+  const node = el('div', { className: 'switch', role: 'group', ariaLabel: label });
+  const pick = (at: number): void => {
+    node.style.setProperty('--at', String(at));
+    for (const [i, tab] of tabs.entries()) tab.ariaPressed = String(i === at);
+    onPick(at);
+  };
+  const tabs = names.map((name, i) => button('', [name], () => pick(i)));
+  node.style.setProperty('--of', String(names.length));
+  node.append(...tabs);
+  return { node, pick };
+}
+
 export const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function buzz(ms: number): void {
   if ('vibrate' in navigator) navigator.vibrate(ms);
+}
+
+export async function morph(from: HTMLElement | undefined, change: () => HTMLElement | undefined): Promise<void> {
+  if (calm() || !('startViewTransition' in document)) {
+    change();
+    return;
+  }
+  from?.classList.add('morphing');
+  let to: HTMLElement | undefined;
+  await document.startViewTransition(() => {
+    from?.classList.remove('morphing');
+    to = change();
+    to?.classList.add('morphing');
+  }).finished.catch(() => undefined);
+  to?.classList.remove('morphing');
 }

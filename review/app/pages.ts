@@ -1,5 +1,5 @@
 import type { Card, PageCard } from '../shared/card.ts';
-import { button, el, icon } from './dom.ts';
+import { button, el, switcher } from './dom.ts';
 import { enlarge, picturesNode } from './takes.ts';
 import { linesNode } from './text.ts';
 
@@ -25,29 +25,25 @@ function changesNode(page: PageCard, card: Card): HTMLElement {
   });
   const whole = button('more', [moreSpots > 0 ? `See the whole page, with ${places(moreSpots)} more` : 'See the whole page'], () => enlarge(page.path, page));
   const all = hidden.length > 0 || words.length > lines.length;
-  return el('div', {}, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, el('footer', { className: 'page-actions' }, [all ? more : null, whole])]);
+  return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, el('footer', { className: 'page-actions' }, [all ? more : null, whole])]);
 }
 
-function pageNode(views: PageCard[], card: Card): HTMLElement {
-  const distinct = [...Map.groupBy(views, pictureOf).values()];
+function pageNode(pages: PageCard[], card: Card): HTMLElement {
+  const distinct = [...Map.groupBy(pages, pictureOf).values()];
   const inOrder = distinct.toSorted(([a], [b]) => (Number(b?.phone) - Number(a?.phone)) * (narrow.matches ? 1 : -1));
   const body = el('div', {});
-  const tabs = inOrder.flatMap((alike) => {
-    const [page] = alike;
-    if (!page) return [];
-    const tab = button('view', [alike.map(nameOf).join(' and ')], () => {
-      for (const other of tabs) other.ariaPressed = String(other === tab);
-      body.replaceChildren(changesNode(page, card));
-    });
-    return [tab];
+  const names = inOrder.map((alike) => alike.map(nameOf).join(' + '));
+  const built = new Map<number, HTMLElement>();
+  const views = switcher('Seen on', names.map((name) => name.replace(/^./, (first) => first.toUpperCase())), (at) => {
+    const page = inOrder[at]?.[0];
+    if (!page) return;
+    const changes = built.get(at) ?? changesNode(page, card);
+    built.set(at, changes);
+    body.replaceChildren(changes);
   });
-  tabs[0]?.click();
+  views.pick(0);
   return el('article', { className: 'criterion page' }, [
-    el('header', {}, [
-      el('span', { className: 'verdict unchecked', role: 'img', ariaLabel: 'Looks different', title: 'Looks different' }, [icon('alert')]),
-      el('h3', {}, [el('code', { textContent: views[0]?.path ?? '' })]),
-      el('div', { className: 'views', role: 'group', ariaLabel: 'Seen on' }, tabs),
-    ]),
+    el('header', {}, [el('h3', { textContent: pages[0]?.path ?? '' }), names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' })]),
     body,
   ]);
 }
