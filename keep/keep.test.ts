@@ -65,6 +65,8 @@ test('It\\'s all there', async ({ page }) => {
   await page.getByRole('button', { name: 'Copy' }).hover();
   await page.waitForTimeout(10);
   await expect(page.getByText('Results for shoes')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1000);
   await expect(page.getByText('Missing')).toBeHidden();
   await expect(page.locator('img[src*="hero-new"]')).toBeVisible();
   await page.getByText('Get in touch').scrollIntoViewIfNeeded();

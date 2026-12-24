@@ -45,9 +45,9 @@ a desktop screen, in light mode.
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
-| `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
-| `not see "Copied"` | Holds when the text isn't on the page. |
+| `see "Copied"` | Holds when a visitor can see the text on the page. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. |
+| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake

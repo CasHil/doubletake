@@ -82,6 +82,15 @@ await test('a changed page shows its words and close-ups, once for the views tha
   assert.match(markdown, /3 more places changed\..*Whole page: <a href="[^"]+a\.png\?raw=true">before<\/a>/s);
 });
 
+await test('many changed pages leave room for the criteria', () => {
+  const words = Array.from({ length: 12 }, () => ({ kind: 'added' as const, text: '"'.repeat(500) }));
+  const pages = Array.from({ length: 20 }, (_, i) => ({ path: `/page-${i}`, options: {}, look: 'different' as const, reason: null, before: `${i}-a.png`, after: `${i}-b.png`, spots: [], moreSpots: 0, words }));
+  const markdown = decoded(commentFor(recorded([criterion()], { pages }), null));
+  assert.match(markdown, /Copying is confirmed: pass/);
+  assert.match(markdown, /\d+ more compared pages don't fit here/);
+  assert.ok(commentFor(recorded([criterion()], { pages }), null).length < 65_536);
+});
+
 await test('a very long list still fits in a comment', () => {
   const markdown = commentFor(recorded(Array.from({ length: 200 }, (_, i) => criterion({ n: i + 1, title: '"'.repeat(500) }))), null);
   assert.ok(markdown.length < 65_536);

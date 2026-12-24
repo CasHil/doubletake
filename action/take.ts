@@ -10,7 +10,7 @@ import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
-import { open, sayOk } from './page.ts';
+import { open, sayOk, watchRequests } from './page.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -50,17 +50,29 @@ export function contextOptions(options: PageOptions): BrowserContextOptions {
 interface Watched {
   lost: () => string | null;
   refused: () => string;
+  silent: () => string | null;
+  saw: () => void;
+  unseen: () => string | null;
 }
 
-function watch(page: Page): Watched {
+const NO_ANSWER = /ERR_(CONNECTION_(REFUSED|RESET|CLOSED)|EMPTY_RESPONSE)/;
+
+function watch(page: Page, origin: string): Watched {
   let crashed = false;
   let status = 0;
   let address = '';
+  let seen = false;
+  let silent: string | null = null;
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
     if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
+    seen = false;
     status = response.status();
     address = new URL(response.url()).pathname;
+  });
+  page.on('requestfailed', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === new URL(origin).origin && NO_ANSWER.test(request.failure()?.errorText ?? '')) silent = `The app stopped answering at ${url.pathname}.`;
   });
   return {
     lost: () => {
@@ -69,6 +81,9 @@ function watch(page: Page): Watched {
       return status >= 500 ? `The app answered ${status}.` : null;
     },
     refused: () => (status >= 400 ? ` ${address} answered ${status}.` : ''),
+    silent: () => silent,
+    saw: () => { seen = true; },
+    unseen: () => (seen || status < 400 ? null : `${address} answered ${status}, and no step sees anything on that page.`),
   };
 }
 
@@ -87,13 +102,14 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look, watch
     await showCursor(page);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
+      if (step.verb.startsWith('see')) watched.saw();
     } catch (error) {
-      const lost = error instanceof CouldNotRun ? error.message : watched.lost();
+      const lost = error instanceof CouldNotRun ? error.message : watched.lost() ?? watched.silent();
       return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
     }
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
   }
-  const lost = watched.lost();
+  const lost = watched.lost() ?? watched.unseen();
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
 }
 
@@ -136,7 +152,8 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
     deviceScaleFactor: SHARPNESS,
   });
   const page = await context.newPage();
-  const watched = watch(page);
+  const watched = watch(page, scene.origin);
+  watchRequests(page);
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
   const captions = startCaptions(criterion.steps.length);

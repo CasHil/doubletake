@@ -134,6 +134,22 @@ await test('an app that errors, freezes or stops answering could not run', async
   assert.equal(down.held, null);
 });
 
+await test('a page that is gone, elsewhere or loses its app could not run', async () => {
+  await withApp(true, async (origin) => {
+    const played = async (given: string, ...steps: string[]): Promise<string | null> => {
+      const { held, error } = await recordTake(criterion(given, ...steps), { origin, storageState: null, clip: clipAt('gone.webp') });
+      return held === null ? error : `held: ${held}`;
+    };
+    assert.equal(await played('/sale', 'not see "Old banner"'), '/sale answered 404, and no step sees anything on that page.');
+    assert.equal(await played('/sale', 'see "Not found"', 'not see "Old banner"'), 'held: true');
+    await withApp(true, async (other) => {
+      assert.equal(await played(`/away?to=${other}/`, 'see "Share"'), `/away?to=${other}/ went to ${new URL(other).host}, which isn't the app.`);
+    });
+    assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');
+    assert.equal(await played('/cut-off', 'see "Welcome"'), 'The app stopped answering at /drop.');
+  });
+});
+
 await test('a browser that crashes or is missing could not run', async () => {
   await withApp(true, async (origin) => {
     const playing = recordTake(criterion('/', 'wait 5s'), { origin, storageState: null, clip: clipAt('crash.webp') });

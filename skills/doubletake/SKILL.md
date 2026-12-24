@@ -190,7 +190,7 @@ in dark mode with the menu open. If that text is on the base branch too, the cri
 
 ### It only says what is gone
 
-`not see` also holds on a page that is broken or empty. Put a `see` before it, for text that
+`not see` also holds on a page that shows the wrong thing. Put a `see` before it, for text that
 has to be there.
 
 ### There are four or more

@@ -59,12 +59,12 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
     try {
+      shots = await shootPages(side.pages, { origin, stateFor });
       for (const numbered of list) {
         const take = await playOn(numbered, side, { origin, stateFor });
         takes.set(numbered.n, take);
         console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
       }
-      shots = await shootPages(side.pages, { origin, stateFor });
     } finally {
       await stop();
     }

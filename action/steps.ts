@@ -3,11 +3,13 @@ import type { Step } from '../format/criteria.ts';
 import { chooseFrom, fieldsNamed, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { open, TIMEOUT, until } from './page.ts';
+import { open, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
+import { firstInSight, SIGHT } from './sight.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
+const STAYS_AWAY = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
 type Seen = (spot: Spot) => void;
@@ -32,7 +34,11 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-const saying = (page: Page, text: string): Way[] => [{ how: 'text', locator: page.getByText(text) }];
+async function visibleText(page: Page, text: string): Promise<Way | null> {
+  const visible = page.getByText(text).filter({ visible: true });
+  const at = await visible.evaluateAll(firstInSight, { ...SIGHT, text });
+  return at === -1 ? null : { how: 'text', locator: visible.nth(at) };
+}
 
 type Ways = (page: Page, text: string, exact: boolean) => Way[];
 
@@ -47,7 +53,7 @@ export async function findWay(page: Page, text: string, ways: Ways = waysToSay):
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
 export async function findText(page: Page, text: string): Promise<Way> {
-  const found = await until(() => firstVisible(saying(page, text)));
+  const found = await until(() => visibleText(page, text));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
@@ -84,14 +90,19 @@ async function show(locator: Locator, seen: Seen): Promise<void> {
   if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
 }
 
-function markPicture([name, mark]: readonly [string, string]): true | null {
+type Found = 'loaded' | 'broken';
+
+async function markPicture([name, mark]: readonly [string, string]): Promise<Found | null> {
   for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
   const picture = [...document.querySelectorAll('body, body *')].find((el) => {
-    const source = el instanceof HTMLImageElement ? el.currentSrc : '';
+    const source = el instanceof HTMLImageElement ? el.currentSrc || el.src : '';
     return el.checkVisibility({ visibilityProperty: true }) && `${getComputedStyle(el).backgroundImage} ${source}`.includes(name);
   });
   picture?.setAttribute(mark, '');
-  return picture ? true : null;
+  if (!(picture instanceof HTMLImageElement)) return picture ? 'loaded' : null;
+  if (!picture.complete) picture.scrollIntoView({ block: 'center' });
+  else if (await picture.decode().then(() => true, () => false)) return 'loaded';
+  return 'broken';
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
@@ -99,14 +110,23 @@ async function see(page: Page, text: string, seen: Seen): Promise<void> {
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
-  const found = await until(() => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
+  let found: Found | null = null;
+  await until(async () => {
+    found = await page.evaluate(markPicture, [name, PICTURE_MARK] as const);
+    return found === 'loaded' ? found : null;
+  });
+  if (found === 'broken') throw new Error(`Expected to see a picture named "${name}", but it didn't load.`);
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (await firstVisible(saying(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  await quiet(page, TIMEOUT);
+  const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
+  const gone = await until(isGone);
+  const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
+  if (!gone || back) throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
 interface Inputs {
@@ -127,7 +147,7 @@ async function choose(page: Page, { first: option, second: field, seen }: Inputs
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
-  'go to': (page, { first, origin }) => open(page, origin, first),
+  'go to': async (page, { first, origin }) => { await open(page, origin, first); },
   click: async (page, { first, seen }) => (await point(page, first, seen)).click({ timeout: TIMEOUT }),
   hover: async (page, { first, seen }) => (await point(page, first, seen)).hover({ timeout: TIMEOUT }),
   type,

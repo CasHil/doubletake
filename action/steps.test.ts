@@ -107,3 +107,40 @@ await test('the pointer is there while clicking, and gone from what the click ch
     await page.waitForTimeout(900);
     assert.deepEqual(await button.screenshot(), plain);
   }));
+
+const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<void> =>
+  onPage(true, async (player) => {
+    await player.page.setContent(html);
+    await use(player);
+  });
+
+await test('text counts as seen only where a visitor can see it', async () => {
+  const unseen = ['<p style="opacity:0">Saved</p>', '<div style="max-height:0;overflow:hidden"><p>Saved</p></div>', '<p>Sa<span hidden>ved</span></p>', '<div style="overflow:hidden;width:200px"><p style="margin-left:300px;width:90px">Saved</p></div>'];
+  for (const html of unseen) {
+    await onHtml(html, async ({ play }) => {
+      await assert.rejects(play('see "Saved"'), /isn't on the page/, html);
+      await play('not see "Saved"');
+    });
+  }
+  const seen = [
+    '<div style="position:fixed;inset:0;overflow:hidden"><div style="height:100%;overflow:auto"><p style="margin-top:3000px">Saved</p></div></div>',
+    '<nav style="overflow:hidden;height:20px">Menu<p style="position:absolute;top:60px">Saved</p></nav>',
+    '<p style="text-transform:uppercase">Sa<b>v</b>ed</p>', '<input type="submit" value="Saved">', '<p hidden>Saved</p><p>Saved</p>',
+  ];
+  for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
+});
+
+await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
+  await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
+  await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {
+    await assert.rejects(play('not see "Failed"'), /Expected not to see "Failed"/);
+  });
+});
+
+await test('a picture that did not load is not seen, and one far down the page is', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
+    await play('see picture "far"');
+    await assert.rejects(play('see picture "gone"'), /but it didn't load/);
+  });
+});
