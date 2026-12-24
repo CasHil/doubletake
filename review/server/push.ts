@@ -71,7 +71,7 @@ const transient = (status: number): boolean => status === 0 || status === 429 ||
 
 const endpointIn = (value: string | null): string => subscribed.parse(JSON.parse(value ?? 'null')).endpoint;
 
-const announceable = (card: Card): boolean => !card.approved && heldBack(card) === null;
+const announceable = (card: Card): boolean => !card.approved && !card.onto && heldBack(card) === null;
 
 interface Announced {
   fresh: number;

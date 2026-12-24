@@ -87,10 +87,9 @@ function nothingToCompare(proof: Card['proof']): string | null {
   return proof.asksAboutText ? null : 'It only changes text that your settings leave out';
 }
 
-export function heldBack({ sentBack, state: now, why, onto, proof }: Card): string | null {
+export function heldBack({ sentBack, state: now, why, proof }: Card): string | null {
   if (sentBack) return 'You sent this back, and nothing changed since';
-  if (now !== 'ready') return why;
-  return onto ? `Waits for the pull request below it, ${onto}` : nothingToCompare(proof);
+  return now === 'ready' ? nothingToCompare(proof) : why;
 }
 
 const target = z.object({ repo: z.string(), number: z.number() });

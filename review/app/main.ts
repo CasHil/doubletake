@@ -1,4 +1,4 @@
-import { cardNode, placeCard, verbOf, type CardActions } from './card-view.ts';
+import { cardNode, placeCard, type CardActions } from './card-view.ts';
 import { keyOf, loadCards, shortName, type FeedCard, type Part } from './cards.ts';
 import { decider, UNDO_MS, type Outcome } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
@@ -88,7 +88,7 @@ const actions: CardActions = {
   merge: (node, card) => decide.afterUndo({
     pr: card,
     body: { action: 'merge', sha: card.sha, base: card.base },
-    doing: `${verbOf(card) === 'Merge' ? 'Merging' : 'Approving'} ${shortName(card)}`,
+    doing: `Merging ${shortName(card)}`,
     setAside: () => setAside(node, 'right'),
   }),
   sendBack: (node, card, about) => askReason(card, about, (reason) => void decide.now({
@@ -122,7 +122,7 @@ function count(name: View, open: number): void {
 }
 
 function nodeOf(card: FeedCard): HTMLElement {
-  const made = JSON.stringify({ ...card, stack: null });
+  const made = JSON.stringify(card);
   const before = nodes.get(keyOf(card));
   if (before?.made === made) return before.node;
   const node = cardNode(card, actions);
@@ -156,7 +156,7 @@ function showView(name: View): void {
   }
   const placeOf = (node: Element): number => (stay.includes(node) ? stay.indexOf(node) : stay.length);
   const entries = cardsIn(name).map((card) => ({ card, node: nodeOf(card) })).toSorted((a, b) => placeOf(a.node) - placeOf(b.node));
-  entries.forEach(({ card, node }, i) => placeCard(node, card, `${i + 1} of ${entries.length}`));
+  entries.forEach(({ node }, i) => placeCard(node, `${i + 1} of ${entries.length}`));
   fill([...entries.map(({ node }) => node), ...endOfFeed()]);
   if (stay.length === 0) feed.scrollTop = 0;
   showList(feed, entries, (open) => count(name, open));

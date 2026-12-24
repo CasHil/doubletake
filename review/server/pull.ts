@@ -25,12 +25,19 @@ export async function readPull(github: GitHub, { repo, number }: Target): Promis
 }
 
 const account = z.object({ login: z.string() });
+const reviews = z.array(z.object({ user: account.nullable(), state: z.string() }));
+
+async function dismissed(github: GitHub, pr: Pull, login: string): Promise<boolean> {
+  const listed = reviews.safeParse((await github.call(`/repos/${pr.base.repo.full_name}/pulls/${pr.number}/reviews?per_page=100`)).data).data ?? [];
+  return listed.findLast(({ user, state }) => user?.login === login && state !== 'COMMENTED')?.state === 'DISMISSED';
+}
 
 export async function waitsForMyReview(github: GitHub, pr: Pull): Promise<boolean> {
   const [reviewer, ...others] = pr.requested_reviewers;
-  if (pr.mergeable_state !== 'blocked' || !reviewer || others.length + pr.requested_teams.length > 0) return false;
+  if (pr.mergeable_state !== 'blocked' || others.length + pr.requested_teams.length > 0) return false;
   const me = account.safeParse((await github.call('/user')).data).data?.login;
-  return reviewer.login === me;
+  if (!me) return false;
+  return reviewer ? reviewer.login === me : dismissed(github, pr, me);
 }
 
 export async function openPulls(github: GitHub, repo: string, filter: { head: string } | { base: string }): Promise<number[]> {

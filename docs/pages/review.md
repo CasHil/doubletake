@@ -23,8 +23,9 @@ merge, and the proof is complete. **Not yet** has all the others, each with the 
 - it only changes text that you [left out](#settings)
 - old and new look the same, or the only proof is a check that passed
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
-- it builds on another open pull request, which has to merge first
 - you sent it back, and there is no new commit
+
+A pull request that builds on another open one isn't shown. It appears as soon as that one merges.
 
 When a pull request changes only text (Markdown, reStructuredText or AsciiDoc) and has no
 clips, the changed lines are the proof. The app shows them all, before and after, with the
@@ -53,8 +54,6 @@ A change of more than 100 files can't be compared, so then every new commit brin
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to
   the previous one.
-- **Approve a stack.** In Not yet, when a pull request builds on another one, the button
-  says Approve. It merges after the one below it.
 - **Get a notification** when a pull request is ready, if you turn that on.
 
 ## Before you merge

@@ -24,10 +24,8 @@ await test('ready comes first, then waiting, then blocked, and what you sent bac
   assert.deepEqual(numbers([cardOf(1, { state: 'blocked' }), cardOf(2, { sentBack: true }), cardOf(3, { state: 'waiting' }), cardOf(4)]), [4, 3, 1, 2]);
 });
 
-await test('a stack stays together, bottom first, each card marked with its place', () => {
-  const stack = [cardOf(9, { base: 'branch-7' }), cardOf(5), cardOf(7, { base: 'branch-6' }), cardOf(6), cardOf(3, { state: 'blocked' })];
-  assert.deepEqual(arrange(stack).map(({ number, stack: place }) => [number, place?.at, place?.of]), [[6, 1, 3], [7, 2, 3], [9, 3, 3], [5, undefined, undefined], [3, undefined, undefined]]);
-  assert.equal(numbers([cardOf(1, { base: 'branch-2' }), cardOf(2, { base: 'branch-1' })]).length, 2);
+await test('a pull request that builds on another one shows up once that one merged', () => {
+  assert.deepEqual(numbers([cardOf(9, { onto: 'branch-7' }), cardOf(7)]), [7]);
 });
 
 await test('an approved PR leaves the feed until something blocks it', () => {
@@ -49,8 +47,7 @@ await test('only what you can decide on now is for you, and the rest says why no
   assert.equal(heldOf({ proof: { ...nothing, criteria: [kept], pages: [page] } }), same);
   assert.equal(heldOf({ proof: nothing }), 'Only its description says that nothing visible changes');
   assert.equal(heldOf({ proof: { ...nothing, kind: 'none' } }), 'No proof of what this changes');
-  assert.equal(heldOf({ onto: 'low' }), 'Waits for the pull request below it, low');
-  assert.equal(heldOf({ state: 'waiting', why: 'Checks are running', onto: 'low' }), 'Checks are running');
+  assert.equal(heldOf({ state: 'waiting', why: 'Checks are running' }), 'Checks are running');
   assert.match(heldOf({ sentBack: true }) ?? '', /You sent this back/);
 });
 
@@ -162,7 +159,7 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   await settle();
   mock.timers.reset();
   assert.equal(posts, 1);
-  assert.equal(view.log.at(-1), 'Merged #1.');
+  assert.deepEqual(view.log.slice(-2), ['Merged #1.', 'reload']);
   assert.ok(view.decide.isDecided(shown));
   assert.equal(view.decide.isDecided({ ...shown, state: 'blocked' }), false);
 });
