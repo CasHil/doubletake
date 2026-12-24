@@ -58,6 +58,7 @@ jobs:
             /pnpm-lock.yaml
             /pnpm-workspace.yaml
             /.node-version
+            /tsconfig.json
             /action/install-browser.sh
             ${{ steps.list.outputs.files }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
