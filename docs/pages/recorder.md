@@ -141,8 +141,8 @@ close-up, and the comment says how many more there are.
 
 ## The files it leaves behind
 
-- **The clips.** They are GIFs of at most 720 pixels wide, without sound, on a branch of
-  their own. That branch shares no history with your code. Each commit you push gets a
+- **The clips.** They are animated WebP pictures of at most 1280 pixels wide, without
+  sound, on a branch of their own. That branch shares no history with your code. Each commit you push gets a
   folder, such as `pr-12/3f9c2ab`, which also holds `results.json`. Nothing deletes old
   clips yet, so the branch keeps growing.
 - **One comment.** Doubletake updates it on every run.

@@ -46,14 +46,14 @@ ${COPIES}
     [undefined, null, 'unchecked'],
   ]);
   assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
-  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.gif', '1-before.gif', '2-after.gif', '3-after.gif', '3-before.gif', 'results.json']);
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '3-after.webp', '3-before.webp', 'results.json']);
   assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
 });
 
 await test('a base branch that cannot start leaves the criterion unchecked, with its after take', async () => {
   const recorded = await record({ ...defaults, base: app('base', 'exit 1'), body: `## Criteria\n${COPIES}` });
   const [criterion] = recorded.criteria;
-  assert.equal(criterion?.after?.clip, '1-after.gif');
+  assert.equal(criterion?.after?.clip, '1-after.webp');
   assert.equal(criterion.verdict, 'unchecked');
   assert.match(criterion.reason ?? '', /The base branch couldn't run: The start command exited with code 1/);
   assert.equal(overall(recorded), 'unchecked');
