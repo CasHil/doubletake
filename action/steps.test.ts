@@ -43,6 +43,21 @@ await test('a step that does not hold says what is missing', () =>
     await assert.rejects(play('click "Buy"'), /Nothing on the page says "Buy"/);
   }));
 
+await test('a form is filled in the way a person means it', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/form"', 'type "new" into "Find"', 'type "Ann" into "Your name"', 'type "2026-12-31" into "Due"', 'choose "Large" from "Size"');
+    await play('see "new, Ann, 2026-12-31, Large"', 'not see "Button"');
+  }));
+
+await test('a form step that does not fit the field says what to write', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/form"');
+    await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
+    await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
+    await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
+    await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+  }));
+
 await test('"go to" stays in the app, whatever the pull request says', () =>
   onPage(true, async ({ page, play }) => {
     const before = page.url();

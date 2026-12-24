@@ -22,10 +22,16 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('see "Done"'), "await expect(page.getByText('Done').filter({ visible: true }).first()).toBeVisible();");
     await page.setContent('<label>Name <input></label><label>City <input value="Old "></label><p onclick="email.focus()">Your email</p><input id="email">');
     assert.equal(await line('type "Ann" into "Name"'), "await page.getByLabel('Name').fill('Ann');");
-    assert.equal(await line('type "Town" into "City"'), "await page.getByLabel('City').click();\nawait page.keyboard.type('Town');");
+    assert.equal(await line('type "Town" into "City"'), "await page.getByLabel('City').fill('Town');");
     assert.equal(await line('type "a@b.c" into "Your email"'), "await page.getByText('Your email').click();\nawait page.keyboard.type('a@b.c');");
     await page.setContent('<label>Search <input></label><p style="background:url(data:hero);height:9px"></p>');
     assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByLabel('Search').click();\nawait page.keyboard.type('tea');");
+    await page.setContent('<label>City <input value="Old"></label><input type="date" aria-label="Due"><input placeholder="Name"><label>Size <select><option>S</option><option>L</option></select></label>');
+    assert.equal(await line('type "Town" into "City"', 'keys'), "await page.getByLabel('City').click();\nawait page.getByLabel('City').fill('');\nawait page.keyboard.type('Town');");
+    assert.equal(await line('type "2026-12-31" into "Due"', 'keys'), "await page.getByLabel('Due').fill('2026-12-31');");
+    assert.equal(await line('type "Ann" into "Name"'), "await page.getByPlaceholder('Name').fill('Ann');");
+    assert.equal(await line('choose "L" from "Size"'), "await page.getByLabel('Size').selectOption({ label: 'L' });");
+    await page.setContent('<p style="background:url(data:hero);height:9px"></p>');
     await assert.rejects(line('see picture "hero"'), /Can't translate `see picture "hero"`/);
   });
 });

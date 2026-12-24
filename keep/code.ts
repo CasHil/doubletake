@@ -1,5 +1,6 @@
 import type { Locator, Page } from 'playwright';
-import { findText, findWay, runStep, type Way } from '../action/steps.ts';
+import { fieldWays, findText, findWay, runStep, type Way } from '../action/steps.ts';
+import { kindOf } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
@@ -26,6 +27,7 @@ interface Candidate {
 function candidate(page: Page, how: Way['how'], text: string, exact: boolean): Candidate {
   const name = quote(text);
   const options = exact ? ', { exact: true }' : '';
+  if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
   if (how === 'text') return { code: `page.getByText(${name}${options})`, locator: page.getByText(text, { exact }) };
   return { code: `page.getByRole('${how}', { name: ${name}${exact ? ', exact: true' : ''} })`, locator: page.getByRole(how, { name: text, exact }) };
@@ -48,13 +50,20 @@ async function shortest(page: Page, text: string, { how, locator }: Way): Promis
 const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
 
 const takesFill = (field: Locator): Promise<boolean> =>
-  field.evaluate((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value === '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() === ''));
+  field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() === ''));
 
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
-  const way = await findWay(page, field);
+  const way = await findWay(page, field, fieldWays);
   const code = await shortest(page, field, way);
-  if (typing === 'fill' && (await takesFill(way.locator))) return `await ${code}.fill(${quote(text)});`;
-  return `await ${code}.click();\nawait page.keyboard.type(${quote(text)});`;
+  const { kind } = await kindOf(way.locator);
+  if (kind === 'picker' || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
+  const emptied = kind === 'filled' ? `\nawait ${code}.fill('');` : '';
+  return `await ${code}.click();${emptied}\nawait page.keyboard.type(${quote(text)});`;
+}
+
+async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
+  const way = await findWay(page, field, fieldWays);
+  return `await ${await shortest(page, field, way)}.selectOption({ label: ${quote(option)} });`;
 }
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
@@ -85,6 +94,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   click: async (page, { first: text }) => `await ${await target(page, text)}.click();`,
   hover: async (page, { first: text }) => `await ${await target(page, text)}.hover();`,
   type: types,
+  choose: chooses,
   press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
   'scroll to': async (page, { first: text }) => `await ${await target(page, text)}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,

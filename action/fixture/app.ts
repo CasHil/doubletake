@@ -50,6 +50,11 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
+  '/form': () => layout(`<button onclick="said.textContent = 'Button'">Find</button> <label>Find <input value="old"></label>
+    <input placeholder="Your name"> <label>Due <input type="date"></label>
+    <label>Size <select><option>Small</option><option>Large</option></select></label>
+    <button>Colour</button><p id="said"></p>
+    <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));

@@ -120,6 +120,7 @@ const STEPS = {
   click: { args: 1, example: 'click "Copy"' },
   hover: { args: 1, example: 'hover "Copy"' },
   type: { args: 2, example: 'type "hello" into "Search"' },
+  choose: { args: 2, example: 'choose "Large" from "Size"' },
   press: { args: 1, example: 'press "Enter"' },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"' },
   see: { args: 1, example: 'see "Copied"' },
