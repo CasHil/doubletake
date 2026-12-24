@@ -11,6 +11,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
 - A clip of a desktop page opens on the window, and then closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
+- When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.
 - The review app shows each page once, with a switch between phone, desktop and dark.
 - For you only has pull requests where you can compare old and new. The others are in Not yet, without a notification, and you can still merge them there.
