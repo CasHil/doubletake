@@ -57,7 +57,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     await open(tab, origin, page.path ?? '/');
     await until(() => tab.evaluate(playersLoaded));
     await tab.evaluate(redrawPlayers);
-    const lines = linesOf(await tab.evaluate(() => document.body.innerText));
+    const lines = linesOf(await tab.evaluate(() => document.body?.innerText ?? ''));
     return { picture: await tab.screenshot({ fullPage: true, animations: 'disabled' }), lines };
   } finally {
     await context.close();

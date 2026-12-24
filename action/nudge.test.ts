@@ -5,10 +5,10 @@ import type { Picture } from './picture.ts';
 
 const [WIDTH, HEIGHT] = [60, 40];
 
-function bar(top: number, { height = 6, edge = 20 }: { height?: number; edge?: number } = {}): Picture {
+function bar(top: number, { height = 6, colour = 20, edge = colour }: { height?: number; colour?: number; edge?: number } = {}): Picture {
   const pixels = Buffer.alloc(WIDTH * HEIGHT * 3, 250);
   pixels.fill(edge, top * WIDTH * 3, (top + 1) * WIDTH * 3);
-  pixels.fill(20, (top + 1) * WIDTH * 3, (top + height) * WIDTH * 3);
+  pixels.fill(colour, (top + 1) * WIDTH * 3, (top + height) * WIDTH * 3);
   return { width: WIDTH, height: HEIGHT, pixels };
 }
 
@@ -25,4 +25,10 @@ await test('something that moved further, grew, appeared or disappeared is a cha
   assert.equal(nudged(bar(10), bar(10, { height: 9 })), false);
   assert.equal(nudged(bar(30), bar(10, { height: 1 })), false);
   assert.equal(nudged(bar(10, { height: 1 }), bar(30)), false);
+});
+
+await test('something that only got a slightly different colour is a change', () => {
+  assert.equal(nudged(bar(10), bar(10, { colour: 24 })), false);
+  assert.equal(nudged(bar(10, { colour: 24 }), bar(11)), false);
+  assert.equal(nudged(bar(10, { height: 1, colour: 230 }), bar(10, { height: 1, colour: 220 })), false);
 });
