@@ -1,6 +1,6 @@
 ## Summary
 
-A clip of a desktop page now closes in on the part that the steps touch, so you can read it on a phone. The clip of the old version ends at the same place, also when the step fails there. When the change itself fails, or that place was empty before, you get the whole window.
+A clip of a desktop page now closes in on the part that the steps touch, so you can read it on a phone. The old version ends at the same place. If the change itself fails, or that place was empty before, you get the whole window.
 
 ## Evidence
 
