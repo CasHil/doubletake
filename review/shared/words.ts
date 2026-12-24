@@ -14,6 +14,7 @@ export interface MarkedLine {
 }
 
 const MOST_WORDS = 1500;
+const LEAST_SHARED = 0.5;
 const SPACE = /^\s+$/;
 
 const wordsOf = (lines: Line[]): string[] => lines.map(({ text }) => text).join('\n').match(/\s+|[\p{L}\p{N}_'’]+|./gu) ?? [];
@@ -72,10 +73,16 @@ function inLines(kind: Side, pieces: Piece[]): MarkedLine[] {
 
 const plain = (lines: Line[]): MarkedLine[] => lines.map(({ kind, text }) => ({ kind, pieces: [{ text, changed: false }] }));
 
+function sharedPart({ removed, added }: Record<Side, Piece[]>): number {
+  const [old, now] = [removed, added].map((pieces) => pieces.filter(({ text }) => !SPACE.test(text)));
+  return (old?.filter(({ changed }) => !changed).length ?? 0) / Math.max(old?.length ?? 0, now?.length ?? 0, 1);
+}
+
 function markedPair(removed: Line[], added: Line[]): MarkedLine[] {
   const [before, after] = [wordsOf(removed), wordsOf(added)];
   if (Math.max(before.length, after.length) > MOST_WORDS) return [...plain(removed), ...plain(added)];
   const pieces = compare(before, after);
+  if (sharedPart(pieces) < LEAST_SHARED) return [...plain(removed), ...plain(added)];
   return [...inLines('removed', pieces.removed), ...inLines('added', pieces.added)];
 }
 
