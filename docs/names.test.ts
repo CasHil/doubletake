@@ -23,8 +23,8 @@ await test('the review app page names every setting', () => {
 
 await test('the docs and examples to copy name the version of this release', () => {
   const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
-  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', 'pages/review.md', '../examples/review-app/doubletake-review.yml']
-    .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills|--branch (\S+)/g)].map((match) => match.slice(1).find(Boolean)));
+  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
+    .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills/g)].map((match) => match[1] ?? match[2] ?? match[3]));
   assert.ok(named.every((found) => found.length > 0));
   assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));
   assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
@@ -38,4 +38,9 @@ function workflow(file: string): string | undefined {
 await test('the README has the same workflow to copy as the start page', () => {
   assert.ok(workflow('../README.md'));
   assert.equal(workflow('../README.md'), workflow('pages/start.md'));
+});
+
+await test('the dry run of the review app uses the version of this release', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  assert.equal(/git clone --branch v(\S+)/.exec(read('pages/review.md'))?.[1], version);
 });
