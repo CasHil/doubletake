@@ -30,26 +30,50 @@ jobs:
       - run: pnpm run types && pnpm run lint && pnpm run unused
 
   tests:
-    name: tests (${{ matrix.part }} of ${{ strategy.job-total }})
+    name: tests (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        include:
+          - { name: action 1, part: 1/4, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 2, part: 2/4, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 3, part: 3/4, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 4, part: 4/4, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: keep, part: 1/1, files: "/keep/ /action/ /format/ !/action/*.test.ts !/format/*.test.ts" }
+          - { name: review, part: 1/1, files: "/review/ /format/ /examples/ !/format/*.test.ts !/examples/*.test.ts" }
+          - { name: everything else, part: 1/1, files: "/* !/action/*.test.ts !/keep/*.test.ts !/review/**/*.test.ts" }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        env:
+          FILES: ${{ matrix.files }}
+        run: |
+          { echo "files<<END"; tr ' ' '\n' <<< "$FILES"; echo END; } >> "$GITHUB_OUTPUT"
+      - uses: CasHil/cashil.dev/.github/actions/once@a7447add90dcd313449f273a52e661573fe655fe # main
+        id: once
         with:
-          persist-credentials: false
+          files: |
+            /package.json
+            /pnpm-lock.yaml
+            /pnpm-workspace.yaml
+            /.node-version
+            /action/install-browser.sh
+            ${{ steps.list.outputs.files }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.once.outputs.passed != 'true'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.once.outputs.passed != 'true'
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.once.outputs.passed != 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Browser and ffmpeg for the recording tests
+        if: steps.once.outputs.passed != 'true'
         run: action/install-browser.sh
-      - run: node --test --test-shard=${{ matrix.part }}/${{ strategy.job-total }} "**/*.test.ts"
+      - if: steps.once.outputs.passed != 'true'
+        run: node --test --test-shard=${{ matrix.part }} "**/*.test.ts"
 
   check:
     needs: [code, tests]
@@ -62,9 +86,7 @@ jobs:
           PASSED: ${{ needs.code.result == 'success' && needs.tests.result == 'success' }}
         run: '[ "$PASSED" = true ]'
 
-  # After the checks, so nobody tries out a change that is broken anyway.
   verify:
-    needs: check
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
