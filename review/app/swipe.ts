@@ -5,7 +5,7 @@ const DRAG_PX = 10;
 const LEAVE_MS = 200;
 
 export interface Swipes {
-  right: { label: string; run: (() => void) | null };
+  right: { label: string; run: () => void };
   left: { label: string; run: () => void };
 }
 
@@ -22,8 +22,7 @@ function follow(node: HTMLElement, dx: number, { right, left }: Swipes): void {
   if (armed && !node.classList.contains('armed')) buzz(10);
   node.classList.add('dragging');
   node.classList.toggle('armed', armed);
-  const towardRight = right.run ? 'right' : 'nowhere';
-  node.dataset['toward'] = dx > 0 ? towardRight : 'left';
+  node.dataset['toward'] = dx > 0 ? 'right' : 'left';
   find(node, '.stamp', HTMLElement).textContent = dx > 0 ? right.label : left.label;
   sheetOf(node).style.transform = `translateX(${dx}px)`;
 }
@@ -47,7 +46,7 @@ export function swipeable(node: HTMLElement, swipes: Swipes): void {
     const dx = start && dragging ? event.clientX - start.x : 0;
     start = null;
     rest(node);
-    if (dx > COMMIT_PX) swipes.right.run?.();
+    if (dx > COMMIT_PX) swipes.right.run();
     if (dx < -COMMIT_PX) swipes.left.run();
   });
   node.addEventListener('pointercancel', () => {

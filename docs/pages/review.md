@@ -17,7 +17,7 @@ A pull request is in the app when you can decide on it, or while its checks run:
 
 - **Ready.** The checks are green, GitHub allows the merge, and the proof is complete. These
   come one by one, and only these give a notification.
-- **Checks running.** These have their own tab.
+- **Checks running.** A short list below the last one, with links to GitHub.
 
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 

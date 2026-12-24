@@ -1,8 +1,9 @@
-import { countsOf, shortName, type FeedCard } from './cards.ts';
+import type { Card } from '../shared/card.ts';
+import { countsOf, shortName } from './cards.ts';
 import { button, calm, el, find, icon } from './dom.ts';
 
 interface Entry {
-  card: FeedCard;
+  card: Card;
   node: HTMLElement;
 }
 
@@ -13,13 +14,12 @@ let onChange: (open: number) => void = () => {};
 const goTo = (node: Element): void => node.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' });
 
 function rowFor({ card, node }: Entry): HTMLElement {
-  const detail = [shortName(card), card.held ?? countsOf(card)].filter(Boolean).join(' · ');
-  const row = button(`row ${card.state}`, [
-    icon(card.held ? 'waiting' : 'pull'),
+  const detail = [shortName(card), countsOf(card)].filter(Boolean).join(' · ');
+  const row = button('row', [
+    icon('pull'),
     el('span', { className: 'name', textContent: card.title }),
     el('span', { className: 'detail', textContent: detail }),
   ], () => goTo(node));
-  row.title = card.held ?? card.why;
   return row;
 }
 

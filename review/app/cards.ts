@@ -1,4 +1,4 @@
-import { card as cardSchema, listing, type Card, type Verdict } from '../shared/card.ts';
+import { card as cardSchema, listing, type Card, type Place, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
@@ -7,19 +7,20 @@ const COUNTED: Record<Verdict, string> = { pass: 'proven', fail: 'failed', unche
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-export interface FeedCard extends Card {
-  held: string | null;
+export interface Feed {
+  ready: Card[];
+  checking: Card[];
 }
 
 export type PrRef = Pick<Card, 'repo' | 'number'>;
 
 export type Loaded =
-  | { kind: 'cards'; cards: FeedCard[]; missing: number; build: string }
+  | { kind: 'cards'; feed: Feed; missing: number; build: string }
   | { kind: 'login' }
   | { kind: 'failed'; why: string };
 
 export interface Part {
-  cards: FeedCard[];
+  feed: Feed;
   left: number;
   total: number;
 }
@@ -75,8 +76,10 @@ async function ask(fetcher: Fetch, url: string, pause: (ms: number) => Promise<v
   return askOnce(fetcher, url);
 }
 
-export const arrange = (cards: Card[]): FeedCard[] =>
-  cards.filter(({ place }) => place !== 'hidden').map((card) => ({ ...card, held: card.place === 'ready' ? null : card.why }));
+export function arrange(cards: Card[]): Feed {
+  const at = (place: Place): Card[] => cards.filter((card) => card.place === place);
+  return { ready: at('ready'), checking: at('checking') };
+}
 
 async function readCard(asking: Ask, { repo, number }: PrRef): Promise<Read> {
   const answer = await asking(`/api/prs/${number}?repo=${encodeURIComponent(repo)}`);
@@ -115,10 +118,10 @@ export async function loadCards(fetcher: Fetch, { known = [], onPart = () => {},
   const shown = new Map(known.map((card) => [keyOf(card), card]));
   const share = (read: Map<PrRef, Read>): void => {
     const older = data.prs.filter((pr) => !read.has(pr)).map((pr) => shown.get(keyOf(pr)) ?? null);
-    onPart({ cards: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
+    onPart({ feed: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
   };
   share(new Map());
   const read = await readAll(asking, data.prs, share);
   const inOrder = data.prs.map((pr) => read.get(pr) ?? null);
-  return { kind: 'cards', cards: arrange(cardsOf(inOrder)), missing: inOrder.filter((one) => one === null).length, build: data.build };
+  return { kind: 'cards', feed: arrange(cardsOf(inOrder)), missing: inOrder.filter((one) => one === null).length, build: data.build };
 }
