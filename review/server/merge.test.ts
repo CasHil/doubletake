@@ -57,11 +57,19 @@ await test('a merge also gives the review a branch rule asks of you, on the exac
   assert.deepEqual(writes[0]?.body, { commit_id: seven.sha, event: 'APPROVE' });
 });
 
+const blockedState = async (extra: Partial<FakePr>) => (await cardFor(setup([pr(7, { mergeStates: ['blocked'], ...extra })]).app, pr(7)))?.state;
+
+await test('a dismissed review of yours is asked again, and nobody asks for a first one', async () => {
+  assert.equal(await blockedState({ dismissed: true }), 'ready');
+  assert.equal(await blockedState({}), 'blocked');
+  assert.equal(await blockedState({ dismissed: true, reviewers: ['colleague'] }), 'blocked');
+});
+
 await test("a review someone else has to give isn't given for them", async () => {
   for (const asked of [{ reviewers: ['colleague'] }, { reviewers: [TOKEN_OWNER, 'colleague'] }, { reviewers: [TOKEN_OWNER], teams: ['docs'] }]) {
     const seven = pr(7, { mergeStates: ['blocked'], ...asked });
     const { app, writes } = setup([seven]);
-    assert.equal((await cardFor(app, seven))?.state, 'waiting');
+    assert.equal((await cardFor(app, seven))?.state, 'blocked');
     await merge(app, at(seven));
     assert.deepEqual(writes, []);
   }

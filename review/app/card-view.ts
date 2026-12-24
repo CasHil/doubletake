@@ -12,8 +12,6 @@ export interface CardActions {
   sendBack: (node: HTMLElement, card: FeedCard, about: string | null) => void;
 }
 
-export const verbOf = ({ onto }: FeedCard): string => (onto ? 'Approve' : 'Merge');
-
 function link(href: string, className: string, children: (Node | string)[]): HTMLAnchorElement {
   return el('a', { href, className, target: '_blank', rel: 'noopener noreferrer' }, children);
 }
@@ -31,10 +29,7 @@ function sizeNode({ url, size }: FeedCard): HTMLElement {
   return node;
 }
 
-export function placeCard(node: HTMLElement, { stack }: FeedCard, position: string): void {
-  const label = find(node, '.meta .label', HTMLElement);
-  label.hidden = stack === null;
-  label.replaceChildren(...(stack ? [icon('stack'), `${stack.at} of ${stack.of} in stack`] : []));
+export function placeCard(node: HTMLElement, position: string): void {
   find(node, '.position', HTMLElement).textContent = position;
 }
 
@@ -43,7 +38,6 @@ function metaRow(card: FeedCard): HTMLElement {
     el('span', { className: `state ${card.state}` }, [icon('pull'), card.sentBack ? 'Sent back' : WORD[card.state]]),
     el('span', { className: 'branches' }, [el('code', { textContent: card.base }), icon('into'), el('code', { textContent: card.head })]),
     sizeNode(card),
-    el('span', { className: 'label', hidden: true }),
     card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null,
     el('span', { className: 'position' }),
   ]);
@@ -62,11 +56,10 @@ function headingNode(card: FeedCard): HTMLElement {
 export function cardNode(card: FeedCard, actions: CardActions): HTMLElement {
   const ready = card.state === 'ready';
   const holding = ready && card.held ? 'waiting' : card.state;
-  const verb = verbOf(card);
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
   const merge = (): void => actions.merge(node, card);
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
-  const mergeButton = button('action primary', [icon('merge'), verb], merge);
+  const mergeButton = button('action primary', [icon('merge'), 'Merge'], merge);
   mergeButton.disabled = !ready;
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
@@ -77,6 +70,6 @@ export function cardNode(card: FeedCard, actions: CardActions): HTMLElement {
       mergeButton,
     ]),
   );
-  swipeable(node, { right: { label: ready ? verb : `Can't ${verb.toLowerCase()} yet`, run: ready ? merge : null }, left: { label: 'Send back', run: () => sendBack(null) } });
+  swipeable(node, { right: { label: ready ? 'Merge' : "Can't merge yet", run: ready ? merge : null }, left: { label: 'Send back', run: () => sendBack(null) } });
   return node;
 }

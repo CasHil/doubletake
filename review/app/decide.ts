@@ -44,7 +44,7 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     report(result);
     if (!result.ok) bringBack();
     else if (body.action === 'sendback') decided.set(keyOf(pr), { sha: body.sha, state: pr.state, sentBack: true });
-    if (result.stale) reload();
+    if (result.stale || (result.ok && body.action === 'merge')) reload();
   };
   const begin = ({ pr, body, setAside }: Decision): BringBack => {
     decided.set(keyOf(pr), { sha: body.sha, state: pr.state, sentBack: false });

@@ -13,6 +13,7 @@ export interface FakePr {
   mergeStates: string[];
   reviewers: string[];
   teams: string[];
+  dismissed: boolean;
   checks: 'success' | 'failure' | null;
   jobs: Record<string, string>;
   results: object | null;
@@ -63,6 +64,7 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
     mergeStates: ['clean'],
     reviewers: [],
     teams: [],
+    dismissed: false,
     checks: 'success',
     jobs: {},
     results: null,
@@ -120,7 +122,7 @@ function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
   if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
-  if (rest.endsWith('/reviews')) return reviewPull(pr, body);
+  if (rest.endsWith('/reviews')) return method === 'GET' ? Response.json(pr.dismissed ? [{ user: { login: TOKEN_OWNER }, state: 'DISMISSED' }] : []) : reviewPull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));
 }

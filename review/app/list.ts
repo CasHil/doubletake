@@ -19,7 +19,6 @@ function rowFor({ card, node }: Entry): HTMLElement {
     el('span', { className: 'name', textContent: card.title }),
     el('span', { className: 'detail', textContent: detail }),
   ], () => goTo(node));
-  row.classList.toggle('stacked', (card.stack?.at ?? 1) > 1);
   row.title = card.held ?? card.why;
   return row;
 }
