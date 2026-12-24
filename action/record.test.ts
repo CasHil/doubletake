@@ -46,14 +46,14 @@ ${COPIES}
     [undefined, null, 'unchecked'],
   ]);
   assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
-  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.gif', '1-before.gif', '2-after.gif', '3-after.gif', '3-before.gif', 'results.json']);
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '3-after.webp', '3-before.webp', 'results.json']);
   assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
 });
 
 await test('a base branch that cannot start leaves the criterion unchecked, with its after take', async () => {
   const recorded = await record({ ...defaults, base: app('base', 'exit 1'), body: `## Criteria\n${COPIES}` });
   const [criterion] = recorded.criteria;
-  assert.equal(criterion?.after?.clip, '1-after.gif');
+  assert.equal(criterion?.after?.clip, '1-after.webp');
   assert.equal(criterion.verdict, 'unchecked');
   assert.match(criterion.reason ?? '', /The base branch couldn't run: The start command exited with code 1/);
   assert.equal(overall(recorded), 'unchecked');
@@ -69,11 +69,24 @@ await test('compares the listed pages on both branches, and never guesses about 
   const pages = pagesFrom('/\n/pricing (phone, nl)\n\n/restless\n/broken\nhttps://evil.example');
   const recorded = await record({ ...defaults, pages, body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'different', 'unchecked', 'unchecked', 'unchecked']);
-  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png' });
+  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png', spots: [{ before: 'page-2-spot-1-before.png', after: 'page-2-spot-1-after.png' }], moreSpots: 0, words: [{ kind: 'removed', text: 'Not found' }, { kind: 'added', text: 'Prices' }] });
   assert.match(recorded.pages[2]?.reason ?? '', /different on every visit/);
   assert.match(recorded.pages[3]?.reason ?? '', /answered 500/);
   assert.equal(overall(recorded), 'unchecked');
   assert.equal(overall({ ...recorded, pages: [] }), 'pass');
+});
+
+await test('cuts the changed places out of a long page, also below something new, and names the changed words', async () => {
+  const [first, dutch] = (await record({ ...defaults, pages: pagesFrom('/long\n/long (nl)'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
+  assert.deepEqual(first?.words, [
+    { kind: 'added', text: 'A new paragraph pushes everything below it down.' },
+    { kind: 'gap', text: '' }, { kind: 'removed', text: 'Step 50, slide 53 to 55' }, { kind: 'added', text: 'Step 50, slides 53 to 55' },
+  ]);
+  const sizes = first.spots.map(({ before, after }) => [before, after].map((file) => fs.readFileSync(path.join(out, file))).map((png) => [png.readUInt32BE(16), png.readUInt32BE(20) < 250]));
+  assert.equal(sizes.length, 2);
+  for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
+  assert.notDeepEqual(dutch?.options, first.options);
+  assert.deepEqual([dutch?.before, dutch?.spots], [first.before, first.spots]);
 });
 
 await test('an audio player looks the same on every visit', async () => {

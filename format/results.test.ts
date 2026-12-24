@@ -38,7 +38,7 @@ await test('one failure or problem fails the PR, and one unchecked criterion kee
   assert.equal(run([], [], 'only CI changes'), 'pass');
 });
 
-const page = (look: Results['pages'][number]['look']) => ({ path: '/', options: {}, look, reason: null, before: null, after: null });
+const page = (look: Results['pages'][number]['look']) => ({ path: '/', options: {}, look, reason: null, before: null, after: null, spots: [], moreSpots: 0, words: [] });
 
 await test('a description that says nothing visible changes only passes when every compared page looks the same', () => {
   const none = { problems: [], none: 'only CI changes', criteria: [] };
@@ -51,4 +51,11 @@ await test('results from another format version are refused', () => {
   const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')], pages: [] };
   assert.equal(results.safeParse(valid).success, true);
   assert.equal(results.safeParse({ ...valid, version: FORMAT_VERSION + 1 }).success, false);
+  assert.equal(results.safeParse({ ...valid, version: 1 }).success, false);
+});
+
+await test('results from version 2 can still be read, without the changed places', () => {
+  const { spots: _spots, moreSpots: _moreSpots, words: _words, ...old } = page('different');
+  const read = results.parse({ version: 2, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [], pages: [old] });
+  assert.deepEqual(read.pages, [page('different')]);
 });

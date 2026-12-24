@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, looksTheSame } from '../demo/github.ts';
+import { fakeGitHub, fakePr, looksTheSame, showsNew } from '../demo/github.ts';
 import { approvalOf } from './approval.ts';
 import { notify } from './notify.ts';
 import { newVapidKeys, VAPID_PRIVATE, VAPID_PUBLIC } from './push.ts';
 
 await test('a run merges what you approved and announces what is ready, once', async () => {
   const keys = await newVapidKeys();
-  const approved = fakePr({ number: 7, results: looksTheSame() });
-  const prs = [approved, fakePr({ number: 8, results: looksTheSame() }), fakePr({ number: 9, checks: null, results: looksTheSame() })];
+  const approved = fakePr({ number: 7, results: showsNew() });
+  const prs = [approved, fakePr({ number: 8, results: showsNew() }), fakePr({ number: 9, checks: null, results: showsNew() }), fakePr({ number: 10, results: looksTheSame() })];
   const store = memoryStore(new Map([
     [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
     ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],

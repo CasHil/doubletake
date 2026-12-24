@@ -13,13 +13,15 @@ To look around first, clone the repository and run `pnpm install` and
 
 ## Which pull requests you see
 
-**For you** has only the pull requests you can decide on now: the checks are green, GitHub
-allows the merge, and the proof is complete. **Not yet** has all the others, each with the
-reason:
+**For you** has only the pull requests where you can compare old and new: a clip of something
+new, a page that looks different, or changed text. The checks are green, GitHub allows the
+merge, and the proof is complete. **Not yet** has all the others, each with the reason:
 
 - a check failed or is still running, or there is a conflict
 - a criterion failed or couldn't be checked
 - nothing shows what it changes, for example because the repository doesn't use Doubletake
+- it only changes text that you [left out](#settings)
+- old and new look the same, or the only proof is a check that passed
 - the description says that nothing visible changes, and no [listed page](recorder.md) backs that up
 - it builds on another open pull request, which has to merge first
 - you sent it back, and there is no new commit
@@ -30,7 +32,8 @@ changed words marked. This needs no workflow in the repository. It works for up 
 changed lines.
 
 For code without a screen, such as a library or a command-line tool, you can let named checks
-[count as proof](#settings). Without that, those pull requests stay in Not yet.
+[count as proof](#settings). Those pull requests stay in Not yet, because there is nothing to
+compare, but you can merge them there.
 
 You only get a notification for a pull request in For you.
 
@@ -59,7 +62,8 @@ A change of more than 100 files can't be compared, so then every new commit brin
 Above the clips, each pull request lists what a developer checks before merging:
 
 - how many criteria are proven, on this exact commit
-- which [pages you listed](recorder.md) look different, with pictures below the clips
+- which [pages you listed](recorder.md) look different, with the changed words and close-ups
+  of each changed place below the clips
 - whether the checks passed, unless they are the proof below the list
 - whether the base branch has commits that the clips don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys
@@ -135,6 +139,10 @@ Everything else is in `doubletake.json`:
   For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
   them. One of them has to pass, and nothing else may fail. Only name checks that would fail
   when the behaviour changes by mistake.
+- `textProof`: which changed text you want to see in For you, per repository. For example
+  `{ "acme/shop": ["README.md", "docs/**"] }`. Other text in that repository goes to Not yet,
+  and with `[]` all of it does. A repository that isn't listed shows every change. `*` stays in
+  one folder, `**` also goes into the folders below it.
 - `mergeWithoutProof`: whether you can merge code in a repository that doesn't use Doubletake. By
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By

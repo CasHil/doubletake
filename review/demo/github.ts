@@ -81,6 +81,11 @@ export const passing = (criteria: object[] = [], extra: object = {}): object =>
 
 export const looksTheSame = (): object => passing([], { pages: [{ path: '/', options: {}, look: 'same', reason: null, before: null, after: null }] });
 
+export const showsNew = (): object => passing([{
+  n: 1, title: 'x', path: '/', options: {}, steps: [], verdict: 'pass', reason: null,
+  before: { clip: null, held: false, error: null }, after: { clip: null, held: true, error: null },
+}]);
+
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 
 function pullJson(pr: FakePr): object {

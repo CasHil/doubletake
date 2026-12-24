@@ -55,7 +55,7 @@ function emptyNotice(): HTMLElement {
   if (view === 'later') return notice('Nothing is waiting', 'Every open pull request is in For you.');
   const later = cardsIn('later').length;
   if (later === 0) return notice('Nothing to review', 'New pull requests show up here once they are ready for you.');
-  return notice('Nothing needs you', `${later === 1 ? '1 pull request is' : `${later} pull requests are`} not ready for you yet.`, { label: 'See why', run: () => showView('later') });
+  return notice('Nothing needs you', `${later === 1 ? '1 pull request is' : `${later} pull requests are`} in Not yet.`, { label: 'See why', run: () => showView('later') });
 }
 
 function showEmpty(): void {

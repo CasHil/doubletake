@@ -4,33 +4,48 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { makeClip } from './clip.ts';
+import { isEmpty, makeClip, startOf } from './clip.ts';
+import type { Shot } from './film.ts';
+import { watchClips } from './fixture/clip.ts';
 
-const PALE_PAGE = 'gradients=s=720x450:c0=0xf4fbf6:c1=0xfdf9f6:x0=0:y0=0:x1=720:y1=450:speed=0.02:r=12:d=4';
+const WINDOW = { width: 1280, height: 800 };
 const GREEN = [22, 101, 52];
+const page = (colour: string): string => `color=${colour}:s=2560x1600,drawbox=0:0:2560:20:black:fill`;
 
-const lastPixel = (clip: string): number[] => [...execFileSync('ffmpeg', ['-loglevel', 'error', '-sseof', '-0.2', '-i', clip, '-vf', 'crop=1:1:4:ih-4', '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'])];
-
-function endsOnGreen(clip: string): void {
-  const pixel = lastPixel(clip);
-  assert.ok(pixel.length === 3 && pixel.every((value, i) => Math.abs(value - (GREEN[i] ?? 0)) < 12), `the caption is rgb(${pixel.join(', ')})`);
+function studio(): { folder: string; draw: (name: string, source: string, at: number) => Shot } {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-clip-'));
+  process.on('exit', () => { fs.rmSync(folder, { recursive: true, force: true }); });
+  const draw = (name: string, source: string, at: number): Shot => {
+    const file = path.join(folder, name);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', source, '-frames:v', '1', '-update', '1', file]);
+    return { file, at };
+  };
+  return { folder, draw };
 }
 
-await test('the last caption keeps its colour on a pale page, and shows when the film stops too early', async (t) => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-clip-'));
-  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
-  const make = (source: string, name: string, ...options: string[]): string => {
-    const file = path.join(folder, name);
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', source, ...options, file]);
-    return file;
-  };
-  const video = make(PALE_PAGE, 'page.webm');
-  const step = make('color=0x111827:s=720x54', 'step.png', '-frames:v', '1');
-  const holds = make('color=0x166534:s=720x54', 'holds.png', '-frames:v', '1');
-  for (const verdictAt of [3, 6]) {
-    const clip = path.join(folder, `verdict-at-${verdictAt}.gif`);
-    const captions = [{ picture: step, from: 0, to: verdictAt }, { picture: holds, from: verdictAt, to: 99 }];
-    await makeClip({ video, start: 0, width: 720, bar: { height: 54, captions } }, clip);
-    endsOnGreen(clip);
-  }
+await test('a clip starts at the first caption, closes in, and stays on the last caption', async () => {
+  const { folder, draw } = studio();
+  const shots = [draw('loading.jpg', page('red'), 98), draw('page.jpg', page('white'), 99.9), draw('later.jpg', page('0xeeeeee'), 101)];
+  const captions = [draw('step.png', 'color=0x0d1117:s=1040x152', 100), draw('holds.png', 'color=0x166534:s=1040x152', 102)];
+  const file = path.join(folder, 'clip.webp');
+  await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 }, whole: WINDOW }, file);
+  const [clip] = await watchClips([file]);
+  assert.ok(clip);
+  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 152, 56]);
+  assert.ok((clip.first.rows[0] ?? 255) < 60, 'the clip starts with the top of the window');
+  assert.ok((clip.first.rows[400] ?? 0) > 245, 'the clip starts with the page as it is then');
+  assert.ok((clip.last.rows[0] ?? 0) > 225, 'the clip closed in on a place without the top');
+  assert.ok(clip.last.corner.every((value, i) => Math.abs(value - (GREEN[i] ?? 0)) < 12), `the caption is rgb(${clip.last.corner.join(', ')})`);
+});
+
+await test('a clip opens on as much of the window as fits its shape, with the place inside', () => {
+  assert.deepEqual(startOf({ x: 700, y: 380, width: 520, height: 400 }, WINDOW), { x: 240, y: 0, width: 1040, height: 800 });
+  const nearlyAll = { x: 0, y: 0, width: 1200, height: 750 };
+  assert.equal(startOf(nearlyAll, WINDOW), nearlyAll);
+});
+
+await test('a place counts as empty by what the last picture shows there', async () => {
+  const last = studio().draw('last.jpg', 'color=0xf4f4f5:s=2560x1600,drawbox=40:40:160:40:black:fill', 1);
+  assert.equal(await isEmpty(last, { x: 0, y: 0, width: 200, height: 100 }), false);
+  assert.equal(await isEmpty(last, { x: 300, y: 200, width: 300, height: 200 }), true);
 });

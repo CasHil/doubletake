@@ -1,7 +1,8 @@
-import type { Card, CriterionCard, PageCard, Verdict } from '../shared/card.ts';
+import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
 import { countsOf } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
-import { picturesNode, takesNode } from './takes.ts';
+import { pagesNode } from './pages.ts';
+import { takesNode } from './takes.ts';
 import { textNodes } from './text.ts';
 
 const ACTION = 'https://github.com/CasHil/doubletake';
@@ -29,25 +30,6 @@ function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack)
     reason ? flash(verdict, reason) : null,
     takesNode(criterion, card),
   ]);
-}
-
-function pageNode(card: Card, page: PageCard): HTMLElement {
-  return el('article', { className: 'criterion' }, [
-    el('header', {}, [
-      el('span', { className: 'verdict unchecked', role: 'img', ariaLabel: 'Looks different', title: 'Looks different' }, [icon('alert')]),
-      el('h3', {}, [el('code', { textContent: page.path })]),
-      ...page.options.map((option) => el('span', { className: 'label', textContent: option })),
-    ]),
-    picturesNode(page, card),
-  ]);
-}
-
-function pagesNode(card: Card): HTMLElement[] {
-  const { pages } = card.proof;
-  const different = pages.filter(({ look }) => look === 'different');
-  if (different.length === 0) return [];
-  const count = el('span', { textContent: `${different.length} of ${pages.length} look different` });
-  return [el('header', { className: 'bar' }, [el('h2', { textContent: 'Pages' }), count]), ...different.map((page) => pageNode(card, page))];
 }
 
 function criteriaNodes(card: Card, sendBack: SendBack): HTMLElement[] {

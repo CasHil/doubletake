@@ -16,7 +16,7 @@ async function shownFor(pr: Partial<FakePr>, extra: object = settings) {
 
 await test('a named check that passed is the proof, also when it runs as a matrix', async () => {
   const jobs = { 'compare (arm64)': 'success', lint: 'success', wasm: 'skipped' };
-  assert.deepEqual(await shownFor({ jobs }), { kind: 'checks', state: 'ready', note: 'compare', held: null });
+  assert.deepEqual(await shownFor({ jobs }), { kind: 'checks', state: 'ready', note: 'compare', held: 'Nothing to compare, its proof is a check that passed' });
 });
 
 await test('checks that are the proof are not repeated in the list above it', async () => {
