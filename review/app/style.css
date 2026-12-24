@@ -257,3 +257,20 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.heading { gap: 4px; padding-bottom: 12px; }
+.meta .size { margin-left: auto; }
+.meta .repo { font-size: 0.8125rem; }
+.care-line { display: flex; gap: 8px; padding: 0 0 12px; font-size: 0.8125rem; color: var(--muted); }
+.care-line svg { margin-top: 2px; color: var(--yellow); }
+.sheet > .proof { margin-bottom: 0; padding-bottom: 0; gap: 0; }
+.sheet > .proof > .criterion:first-child { border-top: 0; }
+.sheet > .proof > .criterion + .criterion { margin-top: 8px; }
+.sheet > .facts { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: -1px; }
+.facts h2 { padding: 0 16px 4px; }
+.criterion > header { min-height: 44px; }
+.take figcaption { padding-block: 4px; font-size: 0.75rem; }
+#bar .place { flex: 1; display: flex; align-items: center; gap: 4px; margin-left: 12px; padding: 0; background: none; }
+#bar .place i { flex: 1; max-width: 40px; height: 4px; border-radius: 2px; background: var(--rule); }
+#bar .place i.now { background: var(--accent); }
+#bar .place span { margin-left: auto; font-size: 0.8125rem; color: var(--muted); }

@@ -9,7 +9,7 @@ interface Entry {
 
 const list = find(document, '#list', HTMLElement);
 let rows = new Map<Element, HTMLElement>();
-let onChange: (open: number) => void = () => {};
+let onChange: (open: number, at: number) => void = () => {};
 
 const goTo = (node: Element): void => node.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' });
 
@@ -26,11 +26,13 @@ function rowFor({ card, node }: Entry): HTMLElement {
 function mark(current: Element): void {
   for (const [node, row] of rows) row.ariaCurrent = node === current ? 'true' : null;
   rows.get(current)?.scrollIntoView({ block: 'nearest' });
+  refresh();
 }
 
 function refresh(): void {
   for (const [node, row] of rows) row.hidden = !node.isConnected;
-  onChange([...rows.keys()].filter((node) => node.isConnected).length);
+  const open = [...rows].filter(([node]) => node.isConnected);
+  onChange(open.length, Math.max(0, open.findIndex(([, row]) => row.ariaCurrent === 'true')));
 }
 
 const seen = new IntersectionObserver((entries) => {
@@ -40,7 +42,7 @@ const seen = new IntersectionObserver((entries) => {
 
 const removed = new MutationObserver(refresh);
 
-export function showList(feed: HTMLElement, entries: Entry[], changed: (open: number) => void): void {
+export function showList(feed: HTMLElement, entries: Entry[], changed: (open: number, at: number) => void): void {
   seen.disconnect();
   onChange = changed;
   rows = new Map(entries.map((entry) => [entry.node, rowFor(entry)]));

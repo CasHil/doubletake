@@ -1,7 +1,7 @@
 import type { Card } from '../shared/card.ts';
 import { shortName } from './cards.ts';
-import { button, el, find, icon } from './dom.ts';
-import { factsNode } from './facts.ts';
+import { button, el, icon } from './dom.ts';
+import { careNode, factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { swipeable } from './swipe.ts';
 
@@ -20,24 +20,19 @@ function sizeNode({ url, size }: Card): HTMLElement {
   return node;
 }
 
-export function placeCard(node: HTMLElement, position: string): void {
-  find(node, '.position', HTMLElement).textContent = position;
-}
-
 function metaRow(card: Card): HTMLElement {
   return el('div', { className: 'meta' }, [
-    sizeNode(card),
+    link(card.url, 'repo', [shortName(card)]),
     card.into ? el('span', { className: 'label', textContent: `Into ${card.into}` }) : null,
     card.preview ? link(card.preview, 'preview', ['Preview', icon('open')]) : null,
-    el('span', { className: 'position' }),
+    sizeNode(card),
   ]);
 }
 
 function headingNode(card: Card): HTMLElement {
   return el('header', { className: 'heading' }, [
-    link(card.url, 'repo', [card.repo]),
-    el('h1', {}, [card.title, ' ', el('span', { className: 'number', textContent: `#${card.number}` })]),
     metaRow(card),
+    el('h1', { textContent: card.title }),
     card.summary ? el('p', { className: 'summary', textContent: card.summary }) : null,
     card.notice ? el('p', { className: 'notice', textContent: card.notice }) : null,
   ]);
@@ -49,7 +44,7 @@ export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [headingNode(card), factsNode(card), proofNode(card, sendBack)]),
+    el('div', { className: 'sheet' }, [headingNode(card), careNode(card), proofNode(card, sendBack), factsNode(card)]),
     el('footer', { className: 'merge-box' }, [
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),
       button('action primary', [icon('merge'), 'Merge'], merge),

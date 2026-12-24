@@ -59,6 +59,6 @@ const INSIDE: Record<Card['proof']['kind'], (card: Card, sendBack: SendBack) => 
 export function proofNode(card: Card, sendBack: SendBack): HTMLElement {
   const { criteria } = card.proof;
   const squares = el('span', { className: 'squares', ariaHidden: 'true' }, criteria.map(({ verdict }) => el('i', { className: verdict })));
-  const bar = criteria.length > 0 ? el('header', { className: 'bar' }, [el('h2', { textContent: 'Proof' }), el('span', { textContent: countsOf(card) }), squares]) : null;
+  const bar = criteria.some(({ verdict }) => verdict !== 'pass') ? el('header', { className: 'bar' }, [el('h2', { textContent: 'Proof' }), el('span', { textContent: countsOf(card) }), squares]) : null;
   return el('section', { className: 'proof', ariaLabel: 'Proof' }, [bar, ...INSIDE[card.proof.kind](card, sendBack), ...pagesNode(card)]);
 }

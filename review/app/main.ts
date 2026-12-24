@@ -1,5 +1,5 @@
 import type { Card } from '../shared/card.ts';
-import { cardNode, placeCard, type CardActions } from './card-view.ts';
+import { cardNode, type CardActions } from './card-view.ts';
 import { keyOf, loadCards, shortName, type Part } from './cards.ts';
 import { checkingNode } from './checking.ts';
 import { decider, UNDO_MS, type Outcome } from './decide.ts';
@@ -107,9 +107,9 @@ function show(now: Shown): void {
   draw();
 }
 
-function count(ready: number): void {
+function count(ready: number, at: number): void {
   counter.hidden = ready === 0;
-  counter.textContent = String(ready);
+  counter.replaceChildren(...Array.from({ length: ready }, (_, i) => el('i', { className: i === at ? 'now' : '' })), el('span', { textContent: `${at + 1} of ${ready}` }));
 }
 
 function nodeOf(card: Card): HTMLElement {
@@ -143,7 +143,6 @@ function draw(): void {
   const checking = open(shown?.feed.checking);
   const placeOf = (node: Element): number => (stay.includes(node) ? stay.indexOf(node) : stay.length);
   const entries = open(shown?.feed.ready).map((card) => ({ card, node: nodeOf(card) })).toSorted((a, b) => placeOf(a.node) - placeOf(b.node));
-  entries.forEach(({ node }, i) => placeCard(node, `${i + 1} of ${entries.length}`));
   fill([...entries.map(({ node }) => node), ...endOfFeed(), ...(checking.length > 0 ? [checkingNode(checking)] : [])]);
   if (stay.length === 0) feed.scrollTop = 0;
   showList(feed, entries, count);
