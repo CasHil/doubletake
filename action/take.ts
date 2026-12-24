@@ -10,7 +10,7 @@ import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
-import { open } from './page.ts';
+import { open, sayOk } from './page.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -140,6 +140,10 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
   const captions = startCaptions(criterion.steps.length);
+  sayOk(page, async (question) => {
+    captions.say(`Answers OK to "${question.replaceAll('"', '')}"`, 'aside');
+    await new Promise((resolve) => { setTimeout(resolve, END_PAUSE); });
+  });
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);

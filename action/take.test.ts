@@ -67,6 +67,14 @@ await test('captions sit in a bar below the page, and the last one has the colou
   assert.ok(failRed > failGreen + 40, `fails ends on rgb ${failRed}, ${failGreen}`);
 });
 
+await test('a question of the browser itself is answered with OK, and the clip says so', async () => {
+  await withApp(true, async (origin) => {
+    const take = await recordTake(criterion('/ask', 'click "Cancel"', 'see "It is cancelled"'), { origin, storageState: null, clip: clipAt('ask.webp') });
+    assert.deepEqual(take, { clip: 'ask.webp', held: true, error: null });
+  });
+  if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('ask.webp'));
+});
+
 async function endsLikeTheOther(address: string): Promise<void> {
   const look = newLook();
   const plan = criterion(address, 'see "slides 53 to 55"');
