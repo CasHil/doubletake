@@ -8,6 +8,7 @@ const FPS = 12;
 const MAX_WIDTH = 720;
 const LAST_CAPTION = 2.2;
 const LONGEST_FREEZE = 60;
+const FAINT = 16;
 const PALETTE = 'split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4';
 
 export interface Footage {
@@ -37,4 +38,14 @@ export async function makeClip({ video, start, view, bar }: Footage, file: strin
     console.error(messageOf(error));
     throw new CouldNotRun("Couldn't make the clip. The log says why.", { cause: error });
   }
+}
+
+export async function endsEmpty(video: string, { x, y, width, height }: Spot): Promise<boolean> {
+  const { stdout } = await promisify(execFile)(
+    'ffmpeg',
+    ['-loglevel', 'error', '-i', video, '-vf', `fps=4,crop=${width}:${height}:${x}:${y}`, '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'],
+    { encoding: 'buffer', maxBuffer: Infinity },
+  );
+  const last = stdout.subarray(-width * height).toSorted();
+  return (last.at(-1) ?? 0) - (last[0] ?? 0) < FAINT;
 }
