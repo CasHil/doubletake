@@ -130,7 +130,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   const { shots, stop } = await startFilm(page, folder, viewport);
   const captions = startCaptions(criterion.steps.length);
   sayOk(page, async (question) => {
-    captions.say(`The page asks "${question.replaceAll('"', '')}". Answered with OK`, 'aside');
+    captions.say(`Answers OK to "${question.replaceAll('"', '')}"`, 'aside');
     await new Promise((resolve) => { setTimeout(resolve, END_PAUSE); });
   });
   await page.waitForTimeout(STEP_PAUSE);
