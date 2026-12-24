@@ -46,6 +46,13 @@ await test('an app that starts with an error points to the log', async () => {
   await assert.rejects(appFrom(commands({ ready: { ...ready, path: '/broken' }, startTimeout: 1500 }))(), /it answered 500\. Look in the log/);
 });
 
+await test('an app on another port, or behind a login, gets the setting to change', async () => {
+  await assert.rejects(appFrom(commands({ start: 'PORT=4389 node server.ts', startTimeout: 1500 }))(), /listen on \$PORT, which is 4391\?/);
+  await withApp(true, async (origin) => {
+    await assert.rejects(appAt(origin, { ...ready, path: '/private' }, 300)(), /it answered 401\. If it needs a login, write a "setup" script/);
+  });
+});
+
 await test('a port in use is refused, so one branch is never filmed as the other', async () => {
   const app = await appFrom(commands())();
   try {
