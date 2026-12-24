@@ -1,5 +1,4 @@
 import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
-import { countsOf } from './cards.ts';
 import { button, el, icon, type IconName } from './dom.ts';
 import { pagesNode } from './pages.ts';
 import { takesNode } from './takes.ts';
@@ -20,7 +19,7 @@ function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack)
   const comment = button('comment', [icon('comment')], () => sendBack(title));
   comment.ariaLabel = `Send back about: ${title}`;
   comment.title = 'Send back about this';
-  return el('article', { className: 'criterion' }, [
+  return el('article', { className: 'criterion clips' }, [
     el('header', {}, [
       el('span', { className: `verdict ${verdict}`, role: 'img', ariaLabel: WORD[verdict], title: WORD[verdict] }, [icon(verdict)]),
       el('h3', { textContent: title }),
@@ -57,8 +56,8 @@ const INSIDE: Record<Card['proof']['kind'], (card: Card, sendBack: SendBack) => 
 };
 
 export function proofNode(card: Card, sendBack: SendBack): HTMLElement {
-  const { criteria } = card.proof;
-  const squares = el('span', { className: 'squares', ariaHidden: 'true' }, criteria.map(({ verdict }) => el('i', { className: verdict })));
-  const bar = criteria.length > 0 ? el('header', { className: 'bar' }, [el('h2', { textContent: 'Proof' }), el('span', { textContent: countsOf(card) }), squares]) : null;
-  return el('section', { className: 'proof', ariaLabel: 'Proof' }, [bar, ...INSIDE[card.proof.kind](card, sendBack), ...pagesNode(card)]);
+  const node = el('section', { className: 'proof', ariaLabel: 'Proof' }, [...INSIDE[card.proof.kind](card, sendBack), ...pagesNode(card)]);
+  const titles = [...node.querySelectorAll('.clips h3, .page h3')];
+  if (titles.length > 1) for (const [i, title] of titles.entries()) title.prepend(el('small', { textContent: `Proof ${i + 1} of ${titles.length}` }));
+  return node;
 }

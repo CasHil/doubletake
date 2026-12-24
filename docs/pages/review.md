@@ -57,11 +57,10 @@ A change of more than 100 files can't be compared, so then every new commit brin
 
 ## Before you merge
 
-Above the clips, each pull request lists what a developer checks before merging:
+Each pull request opens with its summary and what a developer checks before merging:
 
 - how many criteria are proven, on this exact commit
-- which [pages you listed](recorder.md) look different, with the changed words and close-ups
-  of each changed place below the clips
+- which [pages you listed](recorder.md) look different
 - whether the checks passed, unless they are the proof below the list
 - whether the base branch has commits that the clips or pictures don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys
@@ -74,6 +73,11 @@ What needs a look comes first, then what the app couldn't check. The line of gre
 below that is what's fine. The list never blocks a merge, and it never says that a pull request is
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
 it also looks inside the file, because tests often live next to the code there.
+
+The proof comes right below that. On a phone, each criterion fills the screen, with before and
+after together, and a swipe up shows the next one. Each page that looks different comes after
+that, with the changed words and close-ups of each changed place. On a wide screen it's
+all one page.
 
 ## Set it up
 
