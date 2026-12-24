@@ -83,7 +83,7 @@ function bareFor(path: string): Answer | undefined {
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
   const bare = bareFor(path);
-  if (bare) {
+  if (typeof bare === 'function') {
     bare(request, response);
     return;
   }
