@@ -62,7 +62,8 @@ A change of more than 100 files can't be compared, so then every new commit brin
 Above the clips, each pull request lists what a developer checks before merging:
 
 - how many criteria are proven, on this exact commit
-- which [pages you listed](recorder.md) look different, with pictures below the clips
+- which [pages you listed](recorder.md) look different, with the changed words and close-ups
+  of each changed place below the clips
 - whether the checks passed, unless they are the proof below the list
 - whether the base branch has commits that the clips don't include
 - files that need care, such as a login, payments, the database, dependencies or deploys

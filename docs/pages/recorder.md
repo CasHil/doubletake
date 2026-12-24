@@ -90,8 +90,16 @@ list the pages that matter most:
       /pricing (phone, dark)
 ```
 
-Doubletake opens each page on both branches and takes a picture of the whole page. The
-comment shows the pages that look different, before next to after.
+Doubletake opens each page on both branches and compares the whole page. For a page that
+looks different, you see:
+
+- the words that changed
+- a close-up of each place that changed, before and after, with an outline around the change
+- a link to the whole page
+
+When something new pushes the rest of the page down, only the new part counts. A place that
+moved by just a pixel is left out when something else changed too. Up to 12 places get a
+close-up, and the comment says how many more there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.

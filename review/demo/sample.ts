@@ -16,7 +16,7 @@ const shown = (n: number, { title, clips, options = {} }: Sample): object => ({
 const changed = (...names: string[]): { filename: string; status: string }[] => names.map((filename) => ({ filename, status: 'modified' }));
 
 const pages = (different: string[], same: string[]): { pages: object[] } => ({ pages: [
-  ...different.map((path) => ({ path, options: { phone: true }, look: 'different', reason: null, before: 'home-before.png', after: 'home-after.png' })),
+  ...different.map((path) => ({ path, options: { phone: true }, look: 'different', reason: null, before: 'home-before.png', after: 'home-after.png', spots: [{ before: 'home-spot-before.png', after: 'home-spot-after.png' }], words: [{ kind: 'added', text: 'All colours' }] })),
   ...same.map((path) => ({ path, options: {}, look: 'same', reason: null, before: null, after: null })),
 ] });
 

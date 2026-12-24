@@ -10,7 +10,7 @@ import type { GitHub, Target } from './github.ts';
 import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
-import { changedText } from './words.ts';
+import { changedText, withHiddenShown } from './words.ts';
 
 const LONGEST_BODY = 10_000;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
@@ -65,8 +65,18 @@ function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['opt
   return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
-const pageCard = ({ path, options, look, reason, before, after }: Results['pages'][number], commit: Commit): PageCard =>
-  ({ path, options: namesOf(options), phone: options.phone === true, look, reason, before: clipAt(before, commit), after: clipAt(after, commit) });
+const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Commit): PageCard => ({
+  path,
+  options: namesOf(options),
+  phone: options.phone === true,
+  look,
+  reason,
+  before: clipAt(before, commit),
+  after: clipAt(after, commit),
+  spots: spots.map((spot) => ({ before: clipAt(spot.before, commit), after: clipAt(spot.after, commit) })),
+  moreSpots,
+  words: words.map(({ kind, text }) => ({ kind, text: withHiddenShown(text) })),
+});
 
 function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>

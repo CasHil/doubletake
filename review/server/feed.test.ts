@@ -37,6 +37,16 @@ await test('a card shows both takes of each criterion, from this app only', asyn
   assert.equal(odd.proof.criteria[0]?.before?.clip, null);
 });
 
+await test('a changed page has its close-ups from this app only, and hidden characters in its words show', async () => {
+  const page = {
+    path: '/', options: {}, look: 'different', reason: null, before: 'b.png', after: 'a.png', moreSpots: 2,
+    spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png' }], words: [{ kind: 'added', text: 'safe\u202e' }],
+  };
+  const [shown] = (await cardOf({ results: passing([criterion()], { pages: [page] }) })).proof.pages;
+  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png$/);
+  assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
+});
+
 await test('only a passing proof on a clean PR is ready', async () => {
   assert.equal(await stateOf({}), 'ready: Ready to merge');
   assert.equal(await stateOf({ results: passing() }), 'ready: Ready to merge');

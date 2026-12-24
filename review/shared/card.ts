@@ -19,6 +19,8 @@ const criterion = z.object({
   after: take,
 });
 
+const line = z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() });
+
 const page = z.object({
   path: z.string(),
   options: z.array(z.string()),
@@ -27,13 +29,16 @@ const page = z.object({
   reason: text,
   before: text,
   after: text,
+  spots: z.array(z.object({ before: text, after: text })),
+  moreSpots: z.number(),
+  words: z.array(line),
 });
 
 const textFile = z.object({
   path: z.string(),
   from: text,
   removed: z.boolean(),
-  lines: z.array(z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() })),
+  lines: z.array(line),
 });
 
 export const card = z.object({
