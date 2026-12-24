@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import { FPS, type Shot } from './film.ts';
+import { takePicture } from './screenshot.ts';
 
 type Tone = 'step' | 'holds' | 'fails';
 
@@ -96,7 +97,7 @@ async function drawLines(browser: Browser, script: Script, { width, scale }: Bar
     for (let step = i === 0 ? steps : 0; step <= steps; step++) {
       await page.evaluate(moveTo, (step * 1000) / FPS);
       const file = path.join(folder, `caption-${i}-${step}.png`);
-      await page.screenshot({ path: file });
+      await takePicture(page, { path: file });
       shots.push({ file, at: line.at + (i === 0 ? 0 : step / FPS) });
     }
   }

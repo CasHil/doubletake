@@ -8,6 +8,7 @@ import { withBrowser } from './browser.ts';
 import { CouldNotRun, firstLine, messageOf } from './errors.ts';
 import { open, until } from './page.ts';
 import { readPicture, toPng, type Picture } from './picture.ts';
+import { takePicture } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
 import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
@@ -58,7 +59,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     await until(() => tab.evaluate(playersLoaded));
     await tab.evaluate(redrawPlayers);
     const lines = linesOf(await tab.evaluate(() => document.body?.innerText ?? ''));
-    return { picture: await tab.screenshot({ fullPage: true, animations: 'disabled' }), lines };
+    return { picture: await takePicture(tab, { fullPage: true, animations: 'disabled' }), lines };
   } finally {
     await context.close();
   }
