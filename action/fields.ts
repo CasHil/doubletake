@@ -20,7 +20,7 @@ export type Kind = 'filled' | 'picker' | 'drop-down' | 'other';
 export async function kindOf(locator: Locator): Promise<{ kind: Kind; example: string }> {
   const { tag, type, filled } = await locator.evaluate((el) => {
     const typed = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-    return { tag: el.tagName, type: el instanceof HTMLInputElement ? el.type : '', filled: typed && el.value !== '' };
+    return { tag: el.tagName, type: el instanceof HTMLInputElement ? el.type : '', filled: typed ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== '' };
   }, undefined, { timeout: TIMEOUT });
   const example = PICKERS[type] ?? '';
   if (example !== '') return { kind: 'picker', example };

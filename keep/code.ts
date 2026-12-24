@@ -50,7 +50,7 @@ async function shortest(page: Page, text: string, { how, locator }: Way): Promis
 const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
 
 const takesFill = (field: Locator): Promise<boolean> =>
-  field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() === ''));
+  field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
   const way = await findWay(page, field, fieldWays);

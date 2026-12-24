@@ -31,6 +31,8 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "2026-12-31" into "Due"', 'keys'), "await page.getByLabel('Due').fill('2026-12-31');");
     assert.equal(await line('type "Ann" into "Name"'), "await page.getByPlaceholder('Name').fill('Ann');");
     assert.equal(await line('choose "L" from "Size"'), "await page.getByLabel('Size').selectOption({ label: 'L' });");
+    await page.setContent('<div contenteditable aria-label="Note">Old</div>');
+    assert.equal(await line('type "New" into "Note"'), "await page.getByLabel('Note').fill('New');");
     await page.setContent('<p style="background:url(data:hero);height:9px"></p>');
     await assert.rejects(line('see picture "hero"'), /Can't translate `see picture "hero"`/);
   });
