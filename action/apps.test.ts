@@ -65,6 +65,6 @@ await test('a port in use is refused, so one branch is never filmed as the other
 await test('an address has to answer', () =>
   withApp(true, async (origin) => {
     assert.equal((await appAt(`${origin}/some/page`, ready)()).origin, origin);
-    await assert.rejects(appAt('http://127.0.0.1:9', ready, 100)(), /wasn't ready/);
+    await assert.rejects(appAt('http://127.0.0.1:9', ready, 100)(), /Is that the address in "base-url" or "pr-url"/);
     await assert.rejects(appAt('file:///etc/passwd', ready)(), /isn't an http or https address/);
   }));

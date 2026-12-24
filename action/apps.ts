@@ -33,9 +33,9 @@ export interface Commands {
 function hintFor(problem: string, path: string, port: number | null): string {
   if (problem === 'it answered 404') return ` If the app lives at another path than ${path}, such as /blog/, set "ready-path" to that.`;
   if (/ 40[13]$/.test(problem)) return ' If it needs a login, write a "setup" script, or set "ready-path" to a page without one.';
-  if (port === null) return '';
-  if (problem.startsWith('it answered 5')) return ' Look in the log for the error of the app.';
-  return problem.startsWith('it answered') ? '' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port.`;
+  const answered = problem.startsWith('it answered');
+  if (port === null) return answered ? ' Look in the log of that deployment.' : ' Is that the address in "base-url" or "pr-url", and was it deployed by then?';
+  return answered ? ' Look in the log for the error of the app.' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port.`;
 }
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
