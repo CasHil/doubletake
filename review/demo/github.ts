@@ -17,6 +17,7 @@ export interface FakePr {
   checks: 'success' | 'failure' | 'skipped' | null;
   jobs: Record<string, string>;
   results: object | null;
+  recording?: string;
   state: 'open' | 'closed';
   fork: boolean;
   hidden: boolean;
@@ -150,9 +151,10 @@ const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== 
 export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async ({ repo, rest }: Call): Promise<Response> => {
-    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})\/(.+)$/.exec(rest) ?? [];
+    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})(?:\/(.+))?$/.exec(rest) ?? [];
     const pr = prs.find((p) => p.repo === repo && p.number === Number(number) && p.sha.startsWith(sha));
     if (!pr?.results) return notFound();
+    if (!file) return Response.json([{ name: '1-after.webp', sha: pr.recording ?? 'first' }]);
     if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
     return clip ? clip(file).then((bytes) => new Response(bytes), notFound) : notFound();
   };

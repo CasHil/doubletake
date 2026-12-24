@@ -59,6 +59,14 @@ await test('a description that changed after the card was shown is never merged'
   assert.equal((await merge(app, { ...at(seven), seen: now })).ok, true);
 });
 
+await test('a new recording of the same commit has to be seen before it is merged', async () => {
+  const seven = pr(7);
+  const { app } = setup([seven]);
+  const seen = (await cardFor(app, seven))?.seen ?? '';
+  seven.recording = 'second';
+  assert.equal((await merge(app, { ...at(seven), seen })).stale, true);
+});
+
 await test('a branch stays when another PR needs it, or when that is unknown', async () => {
   const twice = setup([pr(7, { head: 'fix' }), pr(8, { head: 'fix', base: 'release' })]);
   assert.equal((await merge(twice.app, at(pr(7)))).ok, true);
