@@ -3,7 +3,6 @@ import { rowAt, type Picture } from './picture.ts';
 
 const AROUND = 2;
 const FURTHEST = 2;
-const TOLERANCE = 48;
 const NEIGHBOURS = [-3, 0, 3];
 
 interface Area {
@@ -22,7 +21,7 @@ function fits(value: number, near: Buffer[], at: number): boolean {
       if (other !== undefined) [low, high] = [Math.min(low, other), Math.max(high, other)];
     }
   }
-  return value >= low - TOLERANCE && value <= high + TOLERANCE;
+  return value >= low && value <= high;
 }
 
 function foundIn(one: Area, other: Area, { left, right }: Columns): boolean {
