@@ -20,4 +20,4 @@ nothingToCompare: hide, from a fork     ready
 
 **Door:** two-way.
 
-**Blast Radius:** what the review app lists. Failing pull requests are only on GitHub from now on.
+**Blast Radius:** what the review app lists. Pull requests that fail, conflict or wait for a colleague are only on GitHub from now on, also when you approved them earlier. That approval still counts once they pass.
