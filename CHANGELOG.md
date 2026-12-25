@@ -3,7 +3,14 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
-## Next
+## 0.3.0
+
+Move the action and the review app to this version together. An older app can't read the
+results of this action.
+
+One thing to know: `not see` still passes when the text is on the page only as the content of a
+form field, a choice in a drop-down, a page in a frame (`<iframe>`) or text that comes from the
+style sheet. For those, look at the clip.
 
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The npm page says what the package is for, and its pictures keep working after a release.
