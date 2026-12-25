@@ -8,9 +8,10 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 Move the action and the review app to this version together. An older app can't read the
 results of this action.
 
-**`not see` can pass while the text is on the page.** It doesn't look at what is filled in in a
-form field, at the choices of a drop-down, inside a frame (`<iframe>`), at text on a canvas, or at
-text that the style sheet adds. Watch the clip for those.
+**`not see` can pass while the text is on the page.**
+It misses text that isn't plain text of the page itself, such as what is filled in in a form field or
+its grey hint, the choices of a drop-down, a frame (`<iframe>`), a canvas or picture, and text that the
+style sheet adds. Watch the clip for those.
 
 - The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
