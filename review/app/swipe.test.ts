@@ -143,3 +143,13 @@ await test('with reduced motion, "Tap to play" opens the clip, and a tap next to
   await page.locator('#zoom').waitFor({ state: 'hidden' });
   await tapped(page, NEXT, 'The confirmation fits on a phone');
 });
+
+await test('a page with close-ups keeps the text that changed one tap away', async (t) => {
+  const page = await (await demo(t)).newPage();
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  const proof = page.locator('.page').first();
+  await proof.waitFor();
+  assert.equal(await proof.getByText('All colours').count(), 0);
+  await proof.getByRole('button', { name: 'Show the text that changed' }).click();
+  assert.equal(await proof.getByText('All colours').count(), 1);
+});
