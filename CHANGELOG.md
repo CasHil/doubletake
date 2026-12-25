@@ -20,7 +20,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
 - With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead. The workflow no longer starts for a pull request that got new commits since you saw it: that one comes back for another look.
-- The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it.
+- The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
