@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
-import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, TOKEN_OWNER, type FakePr } from '../demo/github.ts';
 import { looksTheSame } from '../demo/results.ts';
 import { cardFor } from './feed.ts';
 
@@ -29,6 +29,28 @@ await test('without a named check that ran, there is no proof', async () => {
   const none = { kind: 'none', state: 'blocked', note: null };
   assert.deepEqual(await shownFor({ jobs: { lint: 'success', compare: 'skipped', 'compare-docs': 'success' } }), none);
   assert.deepEqual(await shownFor({ jobs: { compare: 'success' } }, {}), none);
+});
+
+await test('checks that were all skipped are not called passed', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ ...target, checks: 'skipped', results: looksTheSame() })] }));
+  const card = await cardFor(app, target);
+  assert.equal(card?.state, 'ready');
+  assert.deepEqual(card.facts.filter(({ label }) => /check/i.test(label)), [{ kind: 'unknown', label: 'Every check was skipped', detail: null }]);
+});
+
+await test('a pull request that waits for your review also waits for the checks outside GitHub Actions', async () => {
+  const mine = { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER], results: looksTheSame() };
+  const stateWith = async (outside: FakePr['outside'], failing?: (call: string) => number | null): Promise<unknown> => {
+    const fake = fakeGitHub({ prs: [fakePr({ ...target, ...mine, ...(outside && { outside }) })], ...(failing && { failing }) });
+    const card = await cardFor(appOn(fake), target);
+    return [card?.state, card?.why];
+  };
+  const ready = ['ready', 'Ready to merge'];
+  assert.deepEqual(await stateWith({ checks: { circleci: 'failure' } }), ['blocked', 'A check failed']);
+  assert.deepEqual(await stateWith({ statuses: ['success', 'error'] }), ['blocked', 'A check failed']);
+  assert.deepEqual(await stateWith({ checks: { vercel: null } }), ['waiting', 'Checks are running']);
+  assert.deepEqual(await stateWith({ checks: { circleci: 'success', codeql: 'neutral' }, statuses: ['success'] }), ready);
+  assert.deepEqual(await stateWith({ checks: { circleci: 'failure' } }, (call) => (call.includes('/commits/') ? 403 : null)), ready);
 });
 
 await test('another check that fails or still runs holds it back', async () => {

@@ -10,6 +10,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `choose "Large" from "Size"` chooses from a drop-down.
 - Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
 - `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
+- The `send-back.yml` example also fixes pull requests in your other public repositories.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
@@ -37,6 +38,11 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A swipe up shows the next one.
+- The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
+- A pull request that GitHub fails to answer for now counts as "did not load", and one that you approved comes back when GitHub refuses to merge it. Both used to disappear.
+- Merging keeps the branch when another open pull request needs it.
+- Checks that were all skipped no longer count as passed.
+- A pull request that waits for your review also waits for checks outside GitHub Actions, such as CircleCI or Vercel. When GitHub only shows them after your review, a failing one stops the merge.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
 
 ## 0.2.0

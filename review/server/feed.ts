@@ -3,12 +3,13 @@ import { withoutComments } from '../../format/comments.ts';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
-import { approvalStands, changeOf, type Standing } from './approval.ts';
-import { checksOf, passedJobs, type Checks } from './checks.ts';
+import { approvalStands, changeOf, digestOf, promiseOf, type Standing } from './approval.ts';
+import { checksOf, finished, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
+import { withOutside } from './outside-checks.ts';
 import { placeOf } from './place.ts';
-import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
+import { clipsFolder, readProof, recordedFiles, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
@@ -60,13 +61,15 @@ function noticeFor(summary: string, limit: number | null): string | null {
 
 const httpsOnly = (link: string | null): string | null => (link && URL.canParse(link) && new URL(link).protocol === 'https:' ? link : null);
 
-const clipAt = (file: string | null, { repo, number, sha }: Commit): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}` : null);
+type Shown = Commit & { seen: string };
+
+const clipAt = (file: string | null, { repo, number, sha, seen }: Shown): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}?${seen.slice(0, 16)}` : null);
 
 function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['options']): string[] {
   return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
-const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Commit): PageCard => ({
+const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Shown): PageCard => ({
   path,
   options: namesOf(options),
   phone: options.phone === true,
@@ -79,7 +82,7 @@ const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots
   words: words.map(({ kind, text }) => ({ kind, text: withHiddenShown(text) })),
 });
 
-function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
+function criterionCard(c: Results['criteria'][number], commit: Shown): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>
     played && { held: played.held, clip: clipAt(played.clip, commit) };
   return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
@@ -90,50 +93,53 @@ function noteOf(proof: Proof): string | null {
   return proof.kind === 'broken' ? proof.why : null;
 }
 
-function proofCard(proof: Proof, commit: Commit): Card['proof'] {
+function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   const text = proof.kind === 'text' ? proof.files : [];
   if (proof.kind !== 'results') return { text, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
   return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [recorded, checks, onto, changes, needsMe] = await Promise.all([
+  const [recorded, inActions, onto, changes, needsMe] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
     waitsForMyReview(github, pr),
   ]);
+  const checks = needsMe && (finished(inActions) || inActions === 'none') ? await withOutside(inActions, github, { repo: target.repo, sha: pr.head.sha }) : inActions;
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
+  const promise = await promiseOf(pr);
+  const seen = await digestOf(JSON.stringify([promise, proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
-  return { pr, proof, onto, change, checks, needsMe, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
+  return { pr, proof, onto, change, checks, needsMe, seen, promise, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
-export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {
-  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change } });
+export async function approvalOn({ github, store }: App, target: Target, { pr, change, promise }: Reading): Promise<Standing> {
+  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change, promise } });
 }
 
 export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const [reading, sentBack] = await Promise.all([read(app, target), app.store.get(sentBackKey(target))]);
   if (!reading) return null;
   const approval = await approvalOn(app, target, reading);
-  const { pr, proof, onto, state, why, facts, checks } = reading;
+  const { pr, proof, onto, state, why, facts, checks, seen } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
   const decided = {
     ...target,
     onto,
     state,
-    proof: proofCard(proof, { ...target, sha }),
-    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
+    proof: proofCard(proof, { ...target, sha, seen }),
+    approved: approval === 'exact' || (approval === 'carried' && ran(checks)),
     sentBack: sentBack === sha,
   };
   return {
@@ -141,6 +147,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     place: placeOf(decided, app.settings, pr.head.repo?.full_name !== pr.base.repo.full_name),
     title: pr.title,
     sha,
+    seen,
     url: pr.html_url,
     preview: proof.kind === 'results' ? httpsOnly(proof.results.preview) : null,
     head,

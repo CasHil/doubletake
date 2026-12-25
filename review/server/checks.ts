@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { GitHub } from './github.ts';
 
-const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
+export const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const runList = z.object({
   workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), status: z.string(), conclusion: z.string().nullable() })),
@@ -12,7 +12,10 @@ type Run = z.infer<typeof runList>['workflow_runs'][number];
 type Job = z.infer<typeof jobList>['jobs'][number];
 type JobsOf = (runId: number) => Promise<Job[]>;
 
-export type Checks = 'passed' | 'failed' | 'running' | 'none';
+export type Checks = 'passed' | 'skipped' | 'failed' | 'running' | 'none';
+
+export const ran = (checks: Checks): boolean => checks !== 'none' && checks !== 'skipped';
+export const finished = (checks: Checks): boolean => checks === 'passed' || checks === 'skipped';
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -32,7 +35,8 @@ export async function judgeRuns(runs: Run[], jobsOf: JobsOf): Promise<Checks> {
   const workflows = [...Map.groupBy(oldestFirst, (run) => run.workflow_id).values()];
   const failing = await Promise.all(workflows.map((group) => stillFailing(group, jobsOf)));
   if (failing.includes(true)) return 'failed';
-  return runs.some((run) => run.status !== 'completed') ? 'running' : 'passed';
+  if (runs.some((run) => run.status !== 'completed')) return 'running';
+  return runs.every(({ conclusion }) => conclusion === 'skipped') ? 'skipped' : 'passed';
 }
 
 const jobsIn = (github: GitHub, repo: string): JobsOf => async (id) => jobList.safeParse((await github.call(`/repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
