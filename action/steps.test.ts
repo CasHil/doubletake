@@ -75,6 +75,16 @@ await test('"choose" and "type" only do what a visitor can do', () =>
     assert.equal(await page.locator('select').inputValue(), 'XL');
   }));
 
+await test('a "type" step that ends up nowhere fails', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
+    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
+    await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
+    await page.setContent('<div contenteditable><p>Old words</p></div>');
+    await play('type "New" into "Old words"', 'see "New"', 'not see "Old words"');
+  }));
+
 await test('"choose" waits for options that arrive later', () =>
   onPage(true, async ({ play }) => {
     await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
@@ -179,6 +189,29 @@ await test('text counts as seen only where a visitor can see it', async () => {
   }
   const contents = '<div style="opacity:0"><p style="display:contents">Saved</p></div>';
   await onHtml(contents, ({ play }) => play('not see "Saved"'));
+});
+
+const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
+
+await test('text in a frame counts, when the frame is in sight', async () => {
+  await onHtml(framedText(''), async ({ play }) => {
+    await play('see "Saved"', 'see "Deep"');
+    await assert.rejects(play('not see "Saved"'), /but it is on the page/);
+  });
+  await onHtml(framedText('display:none'), ({ play }) => play('not see "Saved"', 'not see "Deep"'));
+});
+
+await test('dots and quotes match however they are typed', async () => {
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) {
+    await onHtml(`<p>${shown}</p>`, async ({ play }) => {
+      await play(`see "${named}"`);
+      await assert.rejects(play(`not see "${named}"`), /but it is on the page/);
+    });
+  }
+});
+
+await test('a step finds a name however its dots and quotes are typed', async () => {
+  await onHtml('<input placeholder="Search…"><button onclick="said.textContent = box.value">Don’t “stop”</button><p id="said"></p><script>const box = document.querySelector("input")</script>', ({ play }) => play('type "tea" into "Search..."', 'click "Don\'t"', 'see "tea"'));
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {

@@ -15,7 +15,7 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['several lines of text', '<label>A <textarea>one\ntwo</textarea></label>', 'type "8" into "A"', '8'],
   ['a password', '<label>A <input type="password" value="old"></label>', 'type "8" into "A"', '8'],
   ['a field that unlocks when you click it', '<label>A <input readonly value="4" onfocus="this.removeAttribute(\'readonly\')"></label>', 'type "8" into "A"', '8'],
-  ['a field that stays locked', '<label>A <input readonly value="4"></label>', 'type "8" into "A"', '4'],
+  ['a field that opens a moment later', '<button onclick="setTimeout(() => { box.hidden = false; box.focus(); }, 500)">A</button><input id="box" hidden value="4">', 'type "8" into "A"', '8'],
   ['a field found by its placeholder', '<input placeholder="A" value="4">', 'type "8" into "A"', '8'],
   ['a field next to a button with its name', '<button aria-label="A">x</button><input aria-label="A" value="4">', 'type "8" into "A"', '8'],
   ['a hidden copy of the field', '<div hidden><input aria-label="A" value="no"></div><input aria-label="A" value="4">', 'type "8" into "A"', 'no,8'],

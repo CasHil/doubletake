@@ -9,6 +9,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
+- A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
@@ -19,6 +20,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - `see` no longer holds for text that nobody can see, such as a message that stays transparent or sits in a closed panel. `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it.
+- `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - `not see` waits for the text to go, for at most 5 seconds, and for text that still has to load. It used to look once, so it could hold on a page that was still loading.
 - A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page sends the browser to another site, such as a company login, and when the app stops answering during the steps.
 - Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
