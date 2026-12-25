@@ -51,6 +51,14 @@ async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor
   }
 }
 
+async function playAll(list: Numbered[], side: Side, { origin, stateFor, takes }: { origin: string; stateFor: StateFor; takes: Map<number, Take> }): Promise<void> {
+  for (const numbered of list) {
+    const take = await playOn(numbered, side, { origin, stateFor });
+    takes.set(numbered.n, take);
+    console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
+  }
+}
+
 async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   const takes = new Map<number, Take>();
   let shots: Shot[] = [];
@@ -60,11 +68,7 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
     const stateFor = setupStates(side.setup, origin);
     try {
       shots = await shootPages(side.pages, { origin, stateFor });
-      for (const numbered of list) {
-        const take = await playOn(numbered, side, { origin, stateFor });
-        takes.set(numbered.n, take);
-        console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
-      }
+      await playAll(list, side, { origin, stateFor, takes });
     } finally {
       await stop();
     }

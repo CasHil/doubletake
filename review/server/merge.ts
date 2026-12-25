@@ -1,7 +1,7 @@
 import type { Card } from '../shared/card.ts';
 import { approvalOf, movedAfter } from './approval.ts';
 import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
-import { refusal as writeRefused, type Outcome, type Target } from './github.ts';
+import { refusal, type Answer, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
 import { openPulls, readPull, type Pull } from './pull.ts';
 
@@ -77,13 +77,19 @@ const putMerge = ({ github, settings }: App, { repo, number, sha }: Commit) =>
 const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/reviews`, { method: 'POST', body: { commit_id: sha, event: 'APPROVE' } });
 
+function refused({ repo, number }: Target, answer: Answer, url: string): Outcome {
+  const needs = answer.needs ? ` It needs at least ${answer.needs.replaceAll(',', ', ')}.` : '';
+  const why = answer.status === 403 ? `The app's token isn't allowed to.${needs}` : refusal(repo, answer).message;
+  return { ok: false, message: `GitHub didn't merge #${number}. ${why}`, refused: { why, url } };
+}
+
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
-  if (review?.ok === false) return writeRefused(target.repo, review);
+  if (review?.ok === false) return refused(target, review, reading.pr.html_url);
   const merged = await putMerge(app, target);
-  if (!merged.ok) return writeRefused(target.repo, merged);
+  if (!merged.ok) return refused(target, merged, reading.pr.html_url);
   const above = await clearBranch(app, target.repo, reading.pr);
   await Promise.all([approvalKey(target), sentBackKey(target)].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };

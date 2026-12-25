@@ -54,13 +54,15 @@ export function crop(picture: Picture, { left, top, right, bottom }: Box): Pictu
   return { width: right - left, height: bottom - top, pixels: Buffer.concat(rows) };
 }
 
+function walkEdges({ left, top, right, bottom }: Box, visit: (x: number, y: number) => void): void {
+  for (let x = left; x < right; x += 1) for (const y of [top, bottom - 1]) visit(x, y);
+  for (let y = top; y < bottom; y += 1) for (const x of [left, right - 1]) visit(x, y);
+}
+
 export function outline(picture: Picture, { left, top, right, bottom }: Box, colour: number[]): void {
   const { width, height, pixels } = picture;
   const paint = (x: number, y: number): void => {
     if (x >= 0 && y >= 0 && x < width && y < height) pixels.set(colour, (y * width + x) * BYTES);
   };
-  for (const inset of [0, 1]) {
-    for (let x = left + inset; x < right - inset; x += 1) for (const y of [top + inset, bottom - 1 - inset]) paint(x, y);
-    for (let y = top + inset; y < bottom - inset; y += 1) for (const x of [left + inset, right - 1 - inset]) paint(x, y);
-  }
+  for (const inset of [0, 1]) walkEdges({ left: left + inset, top: top + inset, right: right - inset, bottom: bottom - inset }, paint);
 }

@@ -7,7 +7,8 @@
     "import"
   ],
   "jsPlugins": [
-    "./lint/guardrails.ts"
+    "./lint/guardrails.ts",
+    "eslint-plugin-sonarjs"
   ],
   "categories": {
     "correctness": "error",
@@ -20,6 +21,10 @@
       {
         "max": 10
       }
+    ],
+    "sonarjs/cognitive-complexity": [
+      "error",
+      10
     ],
     "max-depth": [
       "error",

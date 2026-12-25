@@ -34,6 +34,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A swipe up shows the next one.
+- When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
 
 ## 0.2.0
 
