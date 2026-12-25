@@ -94,6 +94,11 @@ function explain(step: Step, error: unknown): string {
   return /^(Expected|Nothing on)/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
 }
 
+function failed(step: Step, error: unknown, watched: Watched): Outcome {
+  const lost = error instanceof CouldNotRun ? error.message : watched.lost() ?? watched.silent();
+  return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
+}
+
 type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched };
 
 async function playSteps(page: Page, criterion: Criterion, { origin, look, watched }: Stage, captions: Captions): Promise<Outcome> {
@@ -104,8 +109,7 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look, watch
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
       if (step.verb.startsWith('see')) watched.saw();
     } catch (error) {
-      const lost = error instanceof CouldNotRun ? error.message : watched.lost() ?? watched.silent();
-      return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
+      return failed(step, error, watched);
     }
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
   }
