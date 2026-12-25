@@ -24,7 +24,7 @@ function pageUrl(origin: string, path: string): string {
 export function sayOk(page: Page, heard: (question: string) => Promise<void> | void): void {
   const answer = async (dialog: Dialog): Promise<void> => {
     if (dialog.type() !== 'beforeunload') await heard(dialog.message());
-    await dialog.accept();
+    await dialog.accept(dialog.defaultValue());
   };
   page.on('dialog', (dialog) => { answer(dialog).catch(() => undefined); });
 }

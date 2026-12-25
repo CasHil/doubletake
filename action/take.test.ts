@@ -83,6 +83,26 @@ await test('a question while the first page loads is answered too', async () => 
   if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('draft.webp'));
 });
 
+await test('a question after the verdict is answered, and the clip still ends on the verdict', async () => {
+  await withApp(true, async (origin) => {
+    const clip = clipAt('late.webp');
+    const take = await recordTake(criterion('/late', 'click "Delete"'), { origin, storageState: null, clip });
+    assert.equal(take.held, true);
+    const [seen] = await watchClips([clip]);
+    const [red = 0, green = 0] = seen?.last.corner ?? [];
+    assert.ok(green > red + 40, `ends on rgb ${red}, ${green}`);
+  });
+  if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('late.webp'));
+});
+
+await test('a prompt is answered with its default', async () => {
+  await withApp(true, async (origin) => {
+    const take = await recordTake(criterion('/name', 'click "Name"', 'see "Untitled"'), { origin, storageState: null, clip: clipAt('name.webp') });
+    assert.deepEqual(take, { clip: 'name.webp', held: true, error: null });
+  });
+  if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('name.webp'));
+});
+
 async function endsLikeTheOther(address: string): Promise<void> {
   const look = newLook();
   const plan = criterion(address, 'see "slides 53 to 55"');
