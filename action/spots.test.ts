@@ -32,3 +32,12 @@ await test('the change is outlined, in red before and in green after', () => {
   assert.ok(spot);
   assert.deepEqual([has(spot.before, [207, 34, 46]), has(spot.after, [31, 136, 61]), has(spot.after, [207, 34, 46])], [true, true, false]);
 });
+
+await test('changes that touch get one outline, not two on top of each other', () => {
+  const [spot] = spotsIn({ before: drawn(400, []), after: drawn(400, [{ x: 500, y: 200, w: 60, h: 10 }, { x: 500, y: 214, w: 60, h: 1 }]) });
+  assert.ok(spot);
+  const { pixels, width, height } = spot.after;
+  const middle = Array.from({ length: height }, (_, y) => pixels.subarray((y * width + Math.round(width / 2)) * 3, (y * width + Math.round(width / 2)) * 3 + 3));
+  const lines = middle.filter((pixel, y) => pixel.equals(Buffer.from([31, 136, 61])) && !middle[y - 1]?.equals(pixel));
+  assert.equal(lines.length, 2);
+});

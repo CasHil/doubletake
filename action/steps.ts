@@ -14,7 +14,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'placeholder' | 'text';
+  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'text';
 }
 
 const waysToSay = (page: Page, text: string, exact: boolean): Way[] => [
@@ -125,15 +125,15 @@ interface Inputs {
   seen: Seen;
 }
 
-async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<boolean> {
-  return typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field);
+async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
+  await typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field);
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
   await chooseFrom(await point(page, await findOffering(page, option, field), seen), option, field);
 }
 
-type Action = (page: Page, args: Inputs) => Promise<boolean | void>;
+type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': (page, { first, origin }) => open(page, origin, first),
@@ -148,11 +148,11 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'not see': (page, { first }) => notSee(page, first),
 };
 
-export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<boolean> {
+export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
   if (step.verb === 'wait') {
     await page.waitForTimeout(step.args[0]);
-    return false;
+    return;
   }
   const [first = '', second = ''] = step.args;
-  return (await ACTIONS[step.verb](page, { first, second, origin, seen })) === true;
+  await ACTIONS[step.verb](page, { first, second, origin, seen });
 }

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import type { Browser, Page } from 'playwright';
+import { withBrowser } from '../action/browser.ts';
+import { runStep } from '../action/steps.ts';
+import { parseStep, type Step } from '../format/criteria.ts';
+import { translate } from './code.ts';
+
+const FORMS: [name: string, html: string, step: string, holds: string][] = [
+  ['an empty field', '<label>A <input></label>', 'type "8" into "A"', '8'],
+  ['a filled field', '<label>A <input value="4"></label>', 'type "8" into "A"', '8'],
+  ['a number', '<label>A <input type="number" value="4"></label>', 'type "8" into "A"', '8'],
+  ['several lines of text', '<label>A <textarea>one\ntwo</textarea></label>', 'type "8" into "A"', '8'],
+  ['a password', '<label>A <input type="password" value="old"></label>', 'type "8" into "A"', '8'],
+  ['a field that unlocks when you click it', '<label>A <input readonly value="4" onfocus="this.removeAttribute(\'readonly\')"></label>', 'type "8" into "A"', '8'],
+  ['a field that stays locked', '<label>A <input readonly value="4"></label>', 'type "8" into "A"', '4'],
+  ['a field found by its placeholder', '<input placeholder="A" value="4">', 'type "8" into "A"', '8'],
+  ['a field next to a button with its name', '<button aria-label="A">x</button><input aria-label="A" value="4">', 'type "8" into "A"', '8'],
+  ['a hidden copy of the field', '<div hidden><input aria-label="A" value="no"></div><input aria-label="A" value="4">', 'type "8" into "A"', 'no,8'],
+  ['a button that opens the field', '<button onclick="box.hidden = !box.hidden; box.focus()">A</button><input id="box" hidden value="4">', 'type "8" into "A"', '8'],
+  ['a button that turns into the field', '<button onclick="const box = document.createElement(\'input\'); this.replaceWith(box); box.focus()">A</button>', 'type "8" into "A"', '8'],
+  ['a text that moves to the field', '<p onclick="box.focus()">A</p><input id="box" value="4">', 'type "8" into "A"', '8'],
+  ['a field that only knows keys', '<label>A <input value="4" onkeydown="if (event.key === \'8\') this.dataset.key = \'8\'"></label>', 'type "8" into "A"', '8'],
+  ['a field with a mask', '<label>A <input value="4" oninput="value = value.replace(/\\D/g, \'\')"></label>', 'type "8x" into "A"', '8'],
+  ['a date', '<label>A <input type="date" value="2020-01-01"></label>', 'type "2026-12-31" into "A"', '2026-12-31'],
+  ['a colour', '<label>A <input type="color"></label>', 'type "#ff8800" into "A"', '#ff8800'],
+  ['a drop-down', '<label>A <select><option>S</option><option>L</option></select></label>', 'choose "L" from "A"', 'L'],
+  ['an option with a disabled namesake', '<label>A <select><option disabled value="gone">L</option><option value="free">L</option></select></label>', 'choose "L" from "A"', 'free'],
+  ['an option with a hidden namesake', '<label>A <select><option hidden value="gone">L</option><option value="free">L</option></select></label>', 'choose "L" from "A"', 'free'],
+  ['two options with one name', '<label>A <select><option>S</option><option value="one">L</option><option value="two">L</option></select></label>', 'choose "L" from "A"', 'one'],
+  ['a drop-down with spaces in its options', '<label>A <select><option>S</option><option value="big">  Extra\n large </option></select></label>', 'choose "Extra large" from "A"', 'big'],
+  ['a drop-down next to a button with its name', '<button aria-label="A">x</button><select aria-label="A"><option>S</option><option>L</option></select>', 'choose "L" from "A"', 'L'],
+];
+
+const stepFrom = (source: string): Step => {
+  const step = parseStep(source);
+  assert.ok(!('error' in step));
+  return step;
+};
+
+const values = (page: Page): Promise<string> =>
+  page.locator('input, textarea, select').evaluateAll((fields) => fields.map((field) => ('value' in field ? field.value : '')).join(','));
+
+async function pageWith(browser: Browser, html: string): Promise<Page> {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2000);
+  await page.setContent(html);
+  return page;
+}
+
+async function replay(page: Page, lines: string[]): Promise<void> {
+  await runInNewContext(`(async () => { ${lines.join('\n')} })()`, { page });
+}
+
+await test('a form step does the same as a step and as a kept test', () =>
+  withBrowser(async (browser) => {
+    for (const [name, html, source, holds] of FORMS) {
+      const step = stepFrom(source);
+      const played = await pageWith(browser, html);
+      await runStep(played, step, 'http://localhost');
+      assert.equal(await values(played), holds, name);
+      const translated = await pageWith(browser, html);
+      const lines = await translate(translated, step, { origin: 'http://localhost', typing: 'keys' });
+      const kept = await pageWith(browser, html);
+      await replay(kept, lines);
+      assert.equal(await values(kept), holds, `${name}, kept as:\n${lines.join('\n')}`);
+      for (const page of [played, translated, kept]) await page.close();
+    }
+  }));

@@ -14,6 +14,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
 - A clip of a desktop page opens on the window, and then closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
+- When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.
 - The review app shows each page once, with a switch between phone, desktop and dark.
@@ -24,7 +25,12 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
-- On a phone, the review app shows one proof at a time, with before and after on the same screen. A swipe up shows the next one.
+- On a phone, the review app shows one proof at a time, with before and after on the same screen. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
+- On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The button at the top turns this off.
+- When the same text changed on several pages, such as a new link in the footer, the review app shows it once, and names the other pages. Tap one to see it there.
+- The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
+- When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
+- When close-ups show every changed place of a page, the review app puts the text that changed behind a button. A close-up has one outline around changes that touch, no longer several on top of each other.
 
 ## 0.2.0
 

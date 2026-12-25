@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
@@ -33,6 +34,27 @@ await test('films a take that holds, and one that does not', async () => {
     assert.deepEqual(take, { clip: 'fails.webp', held: false, error: 'Expected to see "Copied", but it isn\'t on the page.' });
   });
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['fails.webp', 'holds.webp']);
+});
+
+await test('a step that fails on a page that is not there says so', async () => {
+  await withApp(false, async (origin) => {
+    const take = await recordTake(criterion('/pricing', 'see "Prices"'), { origin, storageState: null, clip: clipAt('missing.webp') });
+    assert.deepEqual(take, { clip: 'missing.webp', held: false, error: 'Expected to see "Prices", but it isn\'t on the page. /pricing answered 404.' });
+  });
+  fs.rmSync(clipAt('missing.webp'));
+});
+
+await test('the message names the address that was refused, also when the page changed its own address', async () => {
+  const server = http.createServer((_, response) => { response.writeHead(403, { 'content-type': 'text/html' }).end("<script>history.pushState(null, '', '/moved')</script>No entry"); });
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  const origin = `http://127.0.0.1:${address.port}`;
+  const take = await recordTake(criterion('/members', 'see "Prices"'), { origin, storageState: null, clip: clipAt('members.webp') });
+  assert.equal(take.error, 'Expected to see "Prices", but it isn\'t on the page. /members answered 403.');
+  server.closeAllConnections();
+  server.close();
+  fs.rmSync(clipAt('members.webp'));
 });
 
 await test('captions sit in a bar below the page, and the last one has the colour of the outcome', async () => {

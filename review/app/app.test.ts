@@ -1,7 +1,8 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
+import { passing } from '../demo/results.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from '../server/feed.ts';
 import { handle } from '../server/routes.ts';
@@ -141,6 +142,11 @@ await test('a refused or failed decision brings the card back, and a stale one r
   const refused = screen(serverFor([pr(1, { checks: 'failure' })]));
   await refused.decide.now(refused.decision);
   assert.deepEqual(refused.log, ['away', 'Merging', "#1 can't merge. A check failed.", 'back']);
+  const forbidden = { why: 'Not allowed.', url: 'https://github.com/acme/site/pull/1' };
+  const byGitHub = screen(async () => Response.json({ ok: false, message: "GitHub didn't merge #1.", refused: forbidden }, { status: 409 }));
+  const heard: unknown[] = [];
+  await byGitHub.decide.now({ ...byGitHub.decision, setAside: () => (why) => { heard.push(why); } });
+  assert.deepEqual(heard, [forbidden]);
   const offline = screen(async () => { throw new TypeError('offline'); });
   await offline.decide.now(offline.decision);
   assert.deepEqual(offline.log.slice(2), ['No connection. Try again.', 'back']);
