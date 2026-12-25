@@ -231,6 +231,6 @@ await test('a merge GitHub refuses is reported with its reason and a link to it'
   const answers = [Response.json({ message: 'Merge commits are not allowed on this repository.' }, { status: 405 }), Response.json({ message: 'Resource not accessible by personal access token' }, { status: 403, headers: { 'x-accepted-github-permissions': 'contents=write' } })];
   const app = appOn({ ...fake, fetcher: async (url, init) => (init?.method === 'PUT' ? (answers.shift() ?? new Response()) : fake.fetcher(url, init)) });
   const url = 'https://github.com/acme/site/pull/7';
-  assert.deepEqual(await merge(app, at(seven)), { ok: false, message: "GitHub didn't merge #7.", refused: { why: 'Merge commits are not allowed on this repository.', url } });
-  assert.deepEqual(await merge(app, at(seven)), { ok: false, message: "GitHub didn't merge #7.", refused: { why: "The app's token isn't allowed to. It needs at least contents=write.", url } });
+  assert.deepEqual(await merge(app, at(seven)), { ok: false, message: "GitHub didn't merge #7. Merge commits are not allowed on this repository.", refused: { why: 'Merge commits are not allowed on this repository.', url } });
+  assert.deepEqual(await merge(app, at(seven)), { ok: false, message: "GitHub didn't merge #7. The app's token isn't allowed to. It needs at least contents=write.", refused: { why: "The app's token isn't allowed to. It needs at least contents=write.", url } });
 });

@@ -80,7 +80,7 @@ const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
 function refused({ repo, number }: Target, answer: Answer, url: string): Outcome {
   const needs = answer.needs ? ` It needs at least ${answer.needs.replaceAll(',', ', ')}.` : '';
   const why = answer.status === 403 ? `The app's token isn't allowed to.${needs}` : refusal(repo, answer).message;
-  return { ok: false, message: `GitHub didn't merge #${number}.`, refused: { why, url } };
+  return { ok: false, message: `GitHub didn't merge #${number}. ${why}`, refused: { why, url } };
 }
 
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
