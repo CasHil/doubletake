@@ -1,6 +1,6 @@
 ## Summary
 
-In the review app, a changed page no longer lists the changed text above close-ups that already show it. Without a close-up the list stays, now titled "Text that changed". Outlines that touch become one.
+In the review app, a changed page no longer lists the changed text above close-ups that already show it. Where some places have no close-up, the list stays, now titled "Text that changed". Outlines that touch become one.
 
 ## Evidence
 
