@@ -29,6 +29,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app only shows a pull request that is ready for you or waits for its checks. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
 - A pull request in the review app shows its whole summary, and no longer its branches, unless it merges into another branch than the main one. It warns about newer commits on the main branch only when there are clips or pictures without them.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
+- The changed words of a page leave out text that is on the page but not in sight, such as another page that waits beside this one.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.

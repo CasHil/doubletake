@@ -12,6 +12,7 @@ import { takePicture } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
 import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
+import { takeWords } from './words.ts';
 
 const SHOT_TIMEOUT = 60_000;
 const QUIET_TIMEOUT = 8000;
@@ -67,8 +68,6 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
   root.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-
 async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
@@ -80,8 +79,8 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     await quiet(tab, QUIET_TIMEOUT);
     await until(() => tab.evaluate(playersLoaded));
     await tab.evaluate(redrawPlayers);
-    const lines = linesOf(await tab.evaluate(() => document.body?.innerText ?? ''));
-    return { picture: await takePicture(tab, { fullPage: true, animations: 'disabled' }), lines, status };
+    const picture = await takePicture(tab, { fullPage: true, animations: 'disabled' });
+    return { picture, lines: await takeWords(tab), status };
   } finally {
     await context.close();
   }
