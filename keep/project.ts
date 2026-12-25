@@ -27,11 +27,13 @@ export async function lookAt(root: string): Promise<Project> {
   return { config: null, tests: 'tests', hasBaseURL: false, installed };
 }
 
-export const configFor = (url: string): string => `import { defineConfig } from '@playwright/test';
+const quoted = (text: string): string => `'${JSON.stringify(text).slice(1, -1).replaceAll("'", "\\'")}'`;
+
+export const configFor = (url: string, tests: string): string => `import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: 'tests',
-  use: { baseURL: ${JSON.stringify(url).replaceAll('"', "'")} },
+  testDir: ${quoted(tests)},
+  use: { baseURL: ${quoted(url)} },
 });
 `;
 
