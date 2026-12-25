@@ -1,5 +1,6 @@
 import type { Card, PageCard } from '../shared/card.ts';
 import { button, el, switcher } from './dom.ts';
+import { loadNow } from './preload.ts';
 import { enlarge, picturesNode } from './takes.ts';
 import { linesNode } from './text.ts';
 
@@ -11,24 +12,29 @@ const nameOf = ({ options }: PageCard): string => options.join(', ') || 'desktop
 const pictureOf = ({ before, after }: PageCard): string => `${before} ${after}`;
 const places = (count: number): string => (count === 1 ? '1 place' : `${count} places`);
 
+const textNodes = (lines: PageCard['words']): HTMLElement[] => (lines.length > 0 ? [el('h4', { textContent: 'Text that changed' }), linesNode(lines)] : []);
+
 function changesNode(page: PageCard, card: Card): HTMLElement {
   const { spots, moreSpots, words } = page;
   const pairs = spots.length > 0 ? spots : [page];
   const spotNodes = pairs.map((pair) => picturesNode({ title: page.path, ...pair, close: spots.length > 0, phone: page.phone }, card));
-  const [lines, hidden] = [words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
-  const text = el('div', {}, lines.length > 0 ? [linesNode(lines)] : []);
-  const rest = el('div', {});
+  const [lines, hidden] = [spots.length > 0 && moreSpots === 0 ? [] : words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
+  const text = el('div', {}, textNodes(lines));
+  const [rest, below] = [el('div', {}), el('div', { className: 'wording' })];
   const more = button('more', [`Show all ${places(spots.length)} that changed`], () => {
-    text.replaceChildren(linesNode(words));
     rest.replaceChildren(...hidden);
     more.remove();
   });
+  const wording = button('more', [lines.length > 0 ? 'Show all the text that changed' : 'Show the text that changed'], () => {
+    (lines.length > 0 ? text : below).replaceChildren(...textNodes(words));
+    wording.remove();
+  });
   const whole = button('more', [moreSpots > 0 ? `See the whole page, with ${places(moreSpots)} more` : 'See the whole page'], () => enlarge(page.path, page));
-  const all = hidden.length > 0 || words.length > lines.length;
-  return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, el('footer', { className: 'page-actions' }, [all ? more : null, whole])]);
+  const actions = [hidden.length > 0 ? more : null, words.length > lines.length ? wording : null, whole];
+  return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, below, el('footer', { className: 'page-actions' }, actions)]);
 }
 
-function pageNode(pages: PageCard[], card: Card): HTMLElement {
+function viewsNode(pages: PageCard[], card: Card): { views: HTMLElement; body: HTMLElement } {
   const distinct = [...Map.groupBy(pages, pictureOf).values()];
   const inOrder = distinct.toSorted(([a], [b]) => (Number(b?.phone) - Number(a?.phone)) * (narrow.matches ? 1 : -1));
   const body = el('div', {});
@@ -40,15 +46,39 @@ function pageNode(pages: PageCard[], card: Card): HTMLElement {
     const changes = built.get(at) ?? changesNode(page, card);
     built.set(at, changes);
     body.replaceChildren(changes);
+    if (at > 0) loadNow(changes);
   });
   views.pick(0);
-  return el('article', { className: 'criterion page' }, [
-    el('header', {}, [el('h3', { textContent: `Page ${pages[0]?.path ?? ''}` }), names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' })]),
-    body,
-  ]);
+  return { views: names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' }), body };
+}
+
+function alikeNode(paths: string[], pick: (path: string) => void): HTMLElement {
+  const buttons = paths.map((path) => button('path', [path], () => pick(path)));
+  return el('p', { className: 'alike' }, ['The same text changed on ', ...buttons]);
+}
+
+function pageNode(alike: Map<string, PageCard[]>, card: Card): HTMLElement {
+  const node = el('article', { className: 'criterion page' });
+  const title = el('span', {});
+  const heading = el('h3', {}, [title]);
+  const show = (path: string): void => {
+    const { views, body } = viewsNode(alike.get(path) ?? [], card);
+    const others = [...alike.keys()].filter((other) => other !== path);
+    title.textContent = `Page ${path}`;
+    node.replaceChildren(el('header', {}, [heading, views]), body, ...(others.length > 0 ? [alikeNode(others, (other) => { show(other); loadNow(node); })] : []));
+  };
+  show([...alike.keys()][0] ?? '');
+  return node;
+}
+
+const changeOf = ({ words, spots, moreSpots }: PageCard): string => JSON.stringify([words, spots.length + moreSpots]);
+
+function whatChanged(pages: PageCard[]): string {
+  if (pages.some(({ words }) => words.length === 0)) return pages[0]?.path ?? '';
+  return [...new Set(pages.map(changeOf))].toSorted().join('\n');
 }
 
 export function pagesNode(card: Card): HTMLElement[] {
   const different = Map.groupBy(card.proof.pages.filter(({ look }) => look === 'different'), ({ path }) => path);
-  return [...different.values()].map((views) => pageNode(views, card));
+  return [...Map.groupBy(different, ([, pages]) => whatChanged(pages)).values()].map((alike) => pageNode(new Map(alike), card));
 }
