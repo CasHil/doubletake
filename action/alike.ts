@@ -9,7 +9,7 @@ const SPELLINGS: Record<string, string> = { '...': DOTS, '…': DOTS, "'": SINGL
 
 const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`);
 
-const anySpelling = (text: string): string =>
+export const anySpelling = (text: string): string =>
   text.split(/(\.{3}|[…‘’'“”"])/).map((part) => SPELLINGS[part] ?? escaped(part)).join('').replace(/\s+/g, String.raw`\s+`);
 
 export const alike = (text: string): string | RegExp => (/\.{3}|[…‘’'“”"]/.test(text) ? new RegExp(anySpelling(text), 'iu') : text);
