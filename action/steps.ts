@@ -39,10 +39,18 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-async function textIn(page: Page | Frame, text: string): Promise<Way | null> {
-  const visible = page.getByText(alike(text)).filter({ visible: true });
-  const at = await visible.evaluateAll(firstInSight, { ...SIGHT, text });
-  return at === -1 ? null : { how: 'text', locator: visible.nth(at), said: { name: text, exact: false } };
+interface Text {
+  locator: Locator;
+  added: boolean;
+}
+
+async function textIn(page: Page | Frame, text: string): Promise<Text | null> {
+  const written = page.getByText(alike(text)).filter({ visible: true });
+  for (const [added, locator] of [[false, written], [true, page.locator('body *')]] as const) {
+    const at = await locator.evaluateAll(firstInSight, { ...SIGHT, text, added });
+    if (at !== -1) return { locator: locator.nth(at), added };
+  }
+  return null;
 }
 
 async function isShown(frame: Frame): Promise<boolean> {
@@ -50,10 +58,10 @@ async function isShown(frame: Frame): Promise<boolean> {
   return !parent || ((await (await frame.frameElement()).isVisible()) && isShown(parent));
 }
 
-async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
+async function visibleText(page: Page, text: string): Promise<Text & { framed: boolean } | null> {
   for (const frame of page.frames()) {
     const framed = frame !== page.mainFrame();
-    const look = async (): Promise<Way | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
+    const look = async (): Promise<Text | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
     const found = framed ? await look().catch(() => null) : await textIn(page, text);
     if (found) return { ...found, framed };
   }
@@ -83,7 +91,7 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
+export async function findText(page: Page, text: string): Promise<Text & { framed: boolean }> {
   const found = await onceLoaded(page, () => visibleText(page, text));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
@@ -94,8 +102,9 @@ async function glide(locator: Locator): Promise<void> {
   await locator.page().waitForTimeout(SCROLL_PAUSE);
 }
 
-async function boxOf(locator: Locator): Promise<Spot | null> {
+async function boxOf(locator: Locator, whole: boolean): Promise<Spot | null> {
   const box = await locator.boundingBox({ timeout: TIMEOUT });
+  if (whole) return box;
   const text = await locator.evaluate((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -113,9 +122,9 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function show(locator: Locator, seen: Seen): Promise<void> {
+async function show(locator: Locator, seen: Seen, whole = false): Promise<void> {
   await glide(locator);
-  const box = await boxOf(locator);
+  const box = await boxOf(locator, whole);
   if (box) seen(box);
   if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
 }
@@ -142,8 +151,8 @@ async function markPicture([name, mark]: readonly [string, string]): Promise<Fou
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
-  const { locator, framed } = await findText(page, text);
-  await (framed ? showFramed(locator, seen) : show(locator, seen));
+  const { locator, framed, added } = await findText(page, text);
+  await (framed ? showFramed(locator, seen) : show(locator, seen, added));
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {

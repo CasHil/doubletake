@@ -83,8 +83,9 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);
-  const { locator: found, framed } = await findText(page, text);
+  const { locator: found, framed, added } = await findText(page, text);
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`keep\` doesn't write tests for those.`);
+  if (added) throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
