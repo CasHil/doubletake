@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { chooseFrom, fieldShows, fieldsNamed, offers, typeInto } from './fields.ts';
+import { besideOf, chooseFrom, fieldShows, fieldsNamed, isDropDown, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
@@ -81,12 +81,26 @@ export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSa
   return found;
 }
 
-export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
+export interface Offering {
+  way: Way;
+  dropDown: Locator;
+  beside: boolean;
+}
+
+async function offeringOf(way: Way, option: string): Promise<Offering | null> {
+  const besides = besideOf(way.locator);
+  if ((await isDropDown(way.locator)) || (await besides.count()) !== 1) return (await offers(way.locator, option)) ? { way, dropDown: way.locator, beside: false } : null;
+  return (await offers(besides, option)) ? { way, dropDown: besides, beside: true } : null;
+}
+
+export async function findOffering(page: Page, option: string, field: string): Promise<Offering> {
   const offering = await onceLoaded(page, async () => {
     const way = await visibleWay(page, field, fieldWays);
-    return way && (await offers(way.locator, option)) ? visibleWay(page, field, fieldWays) : null;
+    return way && (await offeringOf(way, option)) ? visibleWay(page, field, fieldWays).then((again) => again && offeringOf(again, option)) : null;
   });
-  return offering ?? findWay(page, field, fieldWays);
+  if (offering) return offering;
+  const way = await findWay(page, field, fieldWays);
+  return { way, dropDown: way.locator, beside: false };
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
@@ -188,7 +202,8 @@ async function type(page: Page, { first: text, second: field, seen }: Inputs): P
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
-  await chooseFrom(await point(page, await findOffering(page, option, field), seen), option, field);
+  const { way, dropDown } = await findOffering(page, option, field);
+  await chooseFrom(await point(page, { ...way, locator: dropDown }, seen), option, field);
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;

@@ -31,6 +31,7 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['two options with one name', '<label>A <select><option>S</option><option value="one">L</option><option value="two">L</option></select></label>', 'choose "L" from "A"', 'one'],
   ['a drop-down with spaces in its options', '<label>A <select><option>S</option><option value="big">  Extra\n large </option></select></label>', 'choose "Extra large" from "A"', 'big'],
   ['a drop-down next to a button with its name', '<button aria-label="A">x</button><select aria-label="A"><option>S</option><option>L</option></select>', 'choose "L" from "A"', 'L'],
+  ['a drop-down beside the field that has the label', '<p><label for="n">A</label> <input id="n" value="3"> <select><option>days</option><option>hours</option></select></p><select><option>hours</option></select>', 'choose "hours" from "A"', '3,hours,hours'],
 ];
 
 const stepFrom = (source: string): Step => {

@@ -64,6 +64,12 @@ interface Option {
 const optionsOf = (target: Locator): Promise<Option[] | null> =>
   target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map((option) => ({ index: option.index, label: option.label.trim(), off: option.matches(':disabled'), hidden: option.hidden })) : null), undefined, { timeout: TIMEOUT });
 
+export const BESIDE = ['xpath=..', 'select'] as const;
+
+export const besideOf = (field: Locator): Locator => field.locator(BESIDE[0]).locator(BESIDE[1]);
+
+export const isDropDown = async (field: Locator): Promise<boolean> => (await optionsOf(field).catch(() => null)) !== null;
+
 export async function offers(target: Locator, wanted: string): Promise<boolean> {
   const options = await optionsOf(target).catch((): Option[] => []);
   return options?.some(({ label, off, hidden }) => label === wanted && !off && !hidden) ?? true;

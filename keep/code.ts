@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
-import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { fieldWays, findOffering, findText, findToPoint, findWay, runStep, type Way } from '../action/steps.ts';
+import { BESIDE, choiceIn, EDITABLE, isPicker, SELECT_ALL } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
@@ -43,32 +43,38 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
   return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
 }
 
+async function whichOf(visible: Locator, target: Locator): Promise<string> {
+  if ((await visible.count()) === 1) return '';
+  const at = await visible.evaluateAll((found, wanted) => found.findIndex((one) => one === wanted), await target.elementHandle());
+  return at > 0 ? `.nth(${at})` : '.first()';
+}
+
 async function shortest(page: Page, text: string, { how, locator, said }: Way): Promise<string> {
   const plain = [{ name: text, exact: false }, { name: text, exact: true }, said].map((words) => candidate(page, how, words));
   const all = how === 'field' ? [...plain, ...plain.map((one) => onlyFields(page, one))] : plain;
   for (const { code, locator: found } of all) if (await pointsAt(found, locator)) return code;
   const best = all.at(-1);
   if (!best) throw new Error(`Nothing on the page says "${text}".`);
-  const visible = best.locator.filter({ visible: true });
-  return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
+  return `${best.code}${ONLY_VISIBLE}${await whichOf(best.locator.filter({ visible: true }), locator)}`;
 }
 
-const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
+const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findToPoint(page, text));
 
 const takesFill = (field: Locator): Promise<boolean> =>
   field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
-  const way = await findWay(page, field, fieldWays);
+  const way = await findToPoint(page, field, fieldWays);
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   return `await ${code}.click();\nawait page.keyboard.press(${quote(SELECT_ALL)});\nawait page.keyboard.type(${quote(text)});`;
 }
 
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
-  const way = await findOffering(page, option, field);
-  const choice = await choiceIn(way.locator, option, field);
-  return `await ${await shortest(page, field, way)}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
+  const { way, dropDown, beside } = await findOffering(page, option, field);
+  const choice = await choiceIn(dropDown, option, field);
+  const next = beside ? BESIDE.map((step) => `.locator(${quote(step)})`).join('') : '';
+  return `await ${await shortest(page, field, way)}${next}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
@@ -103,7 +109,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   type: types,
   choose: chooses,
   press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
-  'scroll to': async (page, { first: text }) => `await ${await target(page, text)}.scrollIntoViewIfNeeded();`,
+  'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findWay(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
 

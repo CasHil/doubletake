@@ -5,6 +5,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
+- `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - `choose "Large" from "Size"` chooses from a drop-down.
