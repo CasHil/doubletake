@@ -101,6 +101,12 @@ await test('a change is never "same" when it scrolls inside the page, appears on
   assert.equal(pages[3]?.reason, 'It answered 404, before and after.');
 });
 
+await test('tries a page again when its pictures differ, never when it answered with an error', async () => {
+  const recorded = await record({ ...defaults, pages: pagesFrom('/settles\n/stumbles'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'unchecked']);
+  assert.match(recorded.pages[1]?.reason ?? '', /answered 500/);
+});
+
 await test('an audio player looks the same on every visit', async () => {
   const recorded = await record({ ...defaults, pages: pagesFrom('/song'), body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same']);

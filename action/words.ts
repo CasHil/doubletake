@@ -48,7 +48,7 @@ function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least
   };
   const texts: Text[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) if (walker.currentNode instanceof Text) texts.push(walker.currentNode);
+  while (walker.nextNode()) if (walker.currentNode instanceof Text && walker.currentNode.data.trim()) texts.push(walker.currentNode);
   for (const text of texts.filter(cutOff)) text.data = '';
   return document.body.innerText;
 }
