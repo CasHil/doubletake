@@ -24,7 +24,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
-- The review app lists the text that changed on a page only when there is no close-up of it. A close-up has one outline around changes that touch, no longer several on top of each other.
+- The review app lists the text that changed on a page only when not every changed place has a close-up. A close-up has one outline around changes that touch, no longer several on top of each other.
 
 ## 0.2.0
 
