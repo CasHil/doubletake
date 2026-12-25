@@ -1,7 +1,8 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
+import { passing } from '../demo/results.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from '../server/feed.ts';
 import { handle } from '../server/routes.ts';

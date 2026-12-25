@@ -54,6 +54,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
+const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
+
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
   if (path.endsWith('.svg')) {
@@ -67,7 +69,7 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
   const render = PAGES.get(path);
   const page = typeof render === 'function' ? render(changed, request) : null;
   const status = page === null ? 404 : 200;
-  response.writeHead(path === '/broken' ? 500 : status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
+  response.writeHead(ERRORS[path] ?? status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }
 
 function portOf(server: Server): number {

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, showsNew } from '../demo/github.ts';
+import { fakeGitHub, fakePr } from '../demo/github.ts';
+import { showsNew } from '../demo/results.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from './feed.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscribe, VAPID_PRIVATE, VAPID_PUBLIC, vapidHeaders } from './push.ts';
