@@ -30,8 +30,9 @@ function along(starts: number[], ends: number[], { least, most }: { least: numbe
 }
 
 export function closeUpOf(spots: Spot[], whole: Size): Spot {
-  const inside = spots.filter(({ x, y, width, height }) => x < whole.width && y < whole.height && x + width > 0 && y + height > 0);
-  if (inside.length === 0 || whole.width <= CLOSE_UP.width) return { x: 0, y: 0, ...whole };
+  const isInside = ({ x, y, width, height }: Spot): boolean => x < whole.width && y < whole.height && x + width > 0 && y + height > 0;
+  const inside = spots.filter(isInside);
+  if (inside.length === 0 || spots.slice(-1).some((last) => !isInside(last)) || whole.width <= CLOSE_UP.width) return { x: 0, y: 0, ...whole };
   const across = along(inside.map(({ x }) => x), inside.map(({ x, width }) => x + width), { least: CLOSE_UP.width, most: whole.width });
   const down = along(inside.map(({ y }) => y), inside.map(({ y, height }) => y + height), { least: CLOSE_UP.height, most: whole.height });
   return { x: across.start, y: down.start, width: across.length, height: down.length };
