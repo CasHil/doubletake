@@ -157,3 +157,27 @@ await test('a page with close-ups keeps the text that changed one tap away', asy
   await proof.getByRole('button', { name: 'Show the text that changed' }).click();
   assert.equal(await proof.getByText('All colours').count(), 1);
 });
+
+await test('a line drags between before and after, without swiping the card or moving on', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await running(page);
+  const stage = page.locator('.compare:visible');
+  assert.equal(await stage.getAttribute('data-side'), 'before');
+  await page.locator('.compare[data-side="after"]:visible').waitFor({ timeout: 10_000 });
+  const line = stage.getByRole('slider');
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('.compare input')].some((one) => one.checkVisibility() && one.value === '0'));
+  const { x, y, width, height } = (await line.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const touch = await page.context().newCDPSession(page);
+  const at = (part: number): { x: number; y: number }[] => [{ x: x + 22 + (width - 44) * part, y: y + height / 2 }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (const part of [0.2, 0.4, 0.6]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(part) });
+  assert.equal(await page.locator('.card.dragging').count(), 0);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(Math.round(Number(await line.inputValue())), 60);
+  assert.equal(await stage.getAttribute('data-side'), 'before');
+  assert.equal(await finish(page), 0);
+  await stage.getByRole('button', { name: 'After' }).tap();
+  await page.locator('.compare[data-side="after"]:visible').waitFor();
+  await shows(page, 'Copying a link confirms the copy');
+});

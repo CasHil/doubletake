@@ -75,9 +75,10 @@ below that is what's fine. The list never blocks a merge, and it never says that
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
 it also looks inside the file, because tests often live next to the code there.
 
-The proof comes after that. On a phone, each criterion fills the screen, with before and
-after together. A tap on the right shows the next one, a tap on the left goes back, and the
-button next to a picture shows it on the whole screen. Each proof moves on by itself after
+The proof comes after that. On a phone, each criterion fills the screen: before plays first,
+then a line moves across and after plays. Drag the line to compare the two. A tap on the right
+shows the next one, a tap on the left goes back, and the button above the picture shows it on
+the whole screen. Each proof moves on by itself after
 its clips have played, and stops at the last one. Hold it to stay, or turn this off with the
 button at the top. Each page that looks different comes after
 that, with a close-up of each changed place, and the changed words one tap away. When
