@@ -7,6 +7,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
+- A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.

@@ -62,7 +62,8 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
-  return `await ${code}.click();\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
+  const leadsThere = way.how === 'field' || way.how === 'placeholder' ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
+  return `await ${code}.click();${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
