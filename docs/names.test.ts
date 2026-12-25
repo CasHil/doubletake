@@ -9,7 +9,7 @@ const read = (file: string): string => fs.readFileSync(new URL(file, import.meta
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
 await test('the pictures in the README stay at one commit, because npm shows an old README with the files of today', () => {
-  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((picture) => picture[1] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
   assert.ok(pictures.length > 0);
   for (const picture of pictures) assert.match(picture, /^https:\/\/raw\.githubusercontent\.com\/CasHil\/doubletake\/[0-9a-f]{40}\/docs\/images\//);
 });
