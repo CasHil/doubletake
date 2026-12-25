@@ -4,6 +4,8 @@ import { CouldNotRun, firstLine } from './errors.ts';
 export const TIMEOUT = 5000;
 const LOAD_TIMEOUT = 30_000;
 const IDLE_TIMEOUT = 3000;
+export const PATIENCE = 25_000;
+const AFTER_LOADING = 1000;
 const POLL = 100;
 
 export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
@@ -30,17 +32,31 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
 }
 
 const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
-const pending = new WeakMap<Page, Set<Request>>();
+const pending = new WeakMap<Page, Map<Request, number>>();
 
 export function watchRequests(page: Page): void {
-  const busy = new Set<Request>();
+  const busy = new Map<Request, number>();
   pending.set(page, busy);
-  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
+  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.set(request, Date.now()); });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }
 
-export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => ((pending.get(page)?.size ?? 0) === 0 ? true : null), timeout);
+const isBusy = (page: Page): boolean => [...(pending.get(page)?.values() ?? [])].some((since) => Date.now() - since < PATIENCE);
+
+export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => (isBusy(page) ? null : true), timeout);
+
+export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): Promise<T | null> {
+  const soon = await until(look);
+  if (soon !== null || !isBusy(page)) return soon;
+  let calmSince = Infinity;
+  const late = await until(async () => {
+    const found = await look();
+    calmSince = isBusy(page) ? Infinity : Math.min(calmSince, Date.now());
+    return found !== null || Date.now() - calmSince > AFTER_LOADING ? { found } : null;
+  }, PATIENCE);
+  return late?.found ?? null;
+}
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 

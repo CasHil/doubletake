@@ -74,6 +74,9 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/late': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
+  '/report': () => layout(`<button onclick="fetch('/slower').then((r) => r.text()).then((text) => { news.textContent = text; })">Load</button><p id="news">Old news</p>`),
+  '/sign-up': () => layout(`<label>Username <input></label> <label>Name * <input></label> <label>City <input value="Paris"></label><p id="said"></p>
+    <script>oninput = () => { said.textContent = [...document.querySelectorAll('input')].map(({ value }) => value).join(' / '); };</script>`),
   '/empty': () => layout(''),
   '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
@@ -86,6 +89,7 @@ type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
   '/drop': (request) => { request.socket.destroy(); },
+  '/slower': (_request, response) => { setTimeout(() => response.end('Slower news'), 7000); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 

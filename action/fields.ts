@@ -1,6 +1,7 @@
 import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
 import { TIMEOUT } from './page.ts';
+import type { Said } from './said.ts';
 
 const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53' };
@@ -10,10 +11,22 @@ export interface Field {
   how: 'label' | 'placeholder';
 }
 
-export const fieldsNamed = (page: Page, text: string, exact: boolean): Field[] => [
-  { how: 'label', locator: page.getByLabel(text, { exact }).and(page.locator(EDITABLE)) },
-  { how: 'placeholder', locator: page.getByPlaceholder(text, { exact }) },
+export const fieldsNamed = (page: Page, { name, exact }: Said): Field[] => [
+  { how: 'label', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)) },
+  { how: 'placeholder', locator: page.getByPlaceholder(name, { exact }) },
 ];
+
+const SHOWN = 'input:not([type=password], [type=hidden], [type=checkbox], [type=radio]), textarea, select';
+
+const squeezed = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+export async function fieldShows(page: Page, text: string): Promise<boolean> {
+  const shown = await page.locator(SHOWN).filter({ visible: true }).evaluateAll((fields) => fields.map((field) => {
+    if (field instanceof HTMLSelectElement) return field.selectedOptions[0]?.label ?? '';
+    return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value || field.placeholder : '';
+  }));
+  return shown.some((words) => squeezed(words).includes(squeezed(text)));
+}
 
 export type Kind = 'filled' | 'picker' | 'drop-down' | 'other';
 

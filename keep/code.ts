@@ -24,8 +24,8 @@ interface Candidate {
   locator: Locator;
 }
 
-function candidate(page: Page, how: Way['how'], text: string, exact: boolean): Candidate {
-  const name = quote(text);
+function candidate(page: Page, how: Way['how'], { name: text, exact }: Way['said']): Candidate {
+  const name = typeof text === 'string' ? quote(text) : text.toString();
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
@@ -39,12 +39,11 @@ async function pointsAt(locator: Locator, target: Locator): Promise<boolean> {
   return element !== null && (await locator.evaluate((found, wanted) => found === wanted, element));
 }
 
-async function shortest(page: Page, text: string, { how, locator }: Way): Promise<string> {
-  const [loose, exact] = [candidate(page, how, text, false), candidate(page, how, text, true)];
-  for (const { code, locator: found } of [loose, exact]) if (await pointsAt(found, locator)) return code;
-  const best = (await exact.locator.filter({ visible: true }).count()) > 0 ? exact : loose;
-  const visible = best.locator.filter({ visible: true });
-  return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
+async function shortest(page: Page, text: string, { how, locator, said }: Way): Promise<string> {
+  const [loose, exact, asFound] = [candidate(page, how, { name: text, exact: false }), candidate(page, how, { name: text, exact: true }), candidate(page, how, said)];
+  for (const { code, locator: found } of [loose, exact, asFound]) if (await pointsAt(found, locator)) return code;
+  const visible = asFound.locator.filter({ visible: true });
+  return `${asFound.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
 }
 
 const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
@@ -67,7 +66,7 @@ async function chooses(page: Page, { first: option, second: field }: Asked): Pro
 }
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = candidate(page, 'text', text, false);
+  const { code, locator } = candidate(page, 'text', { name: text, exact: false });
   const { locator: found } = await findText(page, text);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
@@ -76,7 +75,7 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
 const SETTLED = "await page.waitForLoadState('networkidle');\nawait page.waitForTimeout(1000);";
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = candidate(page, 'text', text, false);
+  const { code, locator } = candidate(page, 'text', { name: text, exact: false });
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
 
