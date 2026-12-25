@@ -156,11 +156,11 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
   For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
   them. One of them has to pass, and nothing else may fail. Only name checks that would fail
   when the behaviour changes by mistake.
-- `nothingToCompare`: whether to show a pull request that is ready but has nothing to compare: no
+- `nothingToCompare`: not in v0.2.0, which rejects it. It comes with the next version. Whether to show a pull request that is ready but has nothing to compare: no
   new clip, no page that looks different and no changed text. By default `show`. Only choose `hide`
   when something else merges those, because then you don't see them in the app. One from a fork
   is still shown.
-- `textProof`: which changed text you want to see, per repository. For example
+- `textProof`: not in v0.2.0, which rejects it. It comes with the next version. Which changed text you want to see, per repository. For example
   `{ "acme/shop": ["README.md", "docs/**"] }`. A pull request that only changes
   other text there isn't shown, and with `[]` none are. A repository that isn't listed shows every change. `*` stays in
   one folder, `**` also goes into the folders below it.
