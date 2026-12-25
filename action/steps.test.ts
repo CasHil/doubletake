@@ -7,7 +7,7 @@ import { CouldNotRun } from './errors.ts';
 import { withApp } from './fixture/app.ts';
 import { showCursor } from './overlay.ts';
 import { open, watchRequests } from './page.ts';
-import { runStep } from './steps.ts';
+import { findToPoint, runStep } from './steps.ts';
 
 interface Player {
   page: Page;
@@ -73,6 +73,16 @@ await test('"choose" and "type" only do what a visitor can do', () =>
     await page.setContent('<label>Size <select><option>S</option><option id="late" disabled>XL</option></select></label><script>setTimeout(() => { late.disabled = false; }, 1500)</script>');
     await play('choose "XL" from "Size"');
     assert.equal(await page.locator('select').inputValue(), 'XL');
+  }));
+
+await test('a "type" step that ends up nowhere fails', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
+    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
+    await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
+    await page.setContent('<div contenteditable><p>Old words</p></div>');
+    await play('type "New" into "Old words"', 'see "New"', 'not see "Old words"');
   }));
 
 await test('"choose" waits for options that arrive later', () =>
@@ -170,6 +180,38 @@ await test('text counts as seen only where a visitor can see it', async () => {
     '<p style="text-transform:uppercase">Sa<b>v</b>ed</p>', '<input type="submit" value="Saved">', '<p hidden>Saved</p><p>Saved</p>',
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
+  const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted]) {
+    await onHtml(html, async ({ play }) => {
+      await play('see "Saved"');
+      await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);
+    });
+  }
+  const contents = '<div style="opacity:0"><p style="display:contents">Saved</p></div>';
+  await onHtml(contents, ({ play }) => play('not see "Saved"'));
+});
+
+const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
+
+await test('text in a frame counts, when the frame is in sight', async () => {
+  await onHtml(framedText(''), async ({ play }) => {
+    await play('see "Saved"', 'see "Deep"');
+    await assert.rejects(play('not see "Saved"'), /but it is on the page/);
+  });
+  await onHtml(framedText('display:none'), ({ play }) => play('not see "Saved"', 'not see "Deep"'));
+});
+
+await test('dots and quotes match however they are typed', async () => {
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) {
+    await onHtml(`<p>${shown}</p>`, async ({ play }) => {
+      await play(`see "${named}"`);
+      await assert.rejects(play(`not see "${named}"`), /but it is on the page/);
+    });
+  }
+});
+
+await test('a step finds a name however its dots and quotes are typed', async () => {
+  await onHtml('<input placeholder="Search…"><button onclick="said.textContent = box.value">Don’t “stop”</button><p id="said"></p><script>const box = document.querySelector("input")</script>', ({ play }) => play('type "tea" into "Search..."', 'click "Don\'t"', 'see "tea"'));
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
@@ -186,3 +228,35 @@ await test('a picture that did not load is not seen, and one far down the page i
     await assert.rejects(play('see picture "gone"'), /but it didn't load/);
   });
 });
+
+const COVERED: [name: string, html: string, step: string][] = [
+  ['behind an open dialog', '<button>Save</button><dialog id="box"><button onclick="document.title = \'done\'">Save</button></dialog><script>box.showModal()</script>', 'click "Save"'],
+  ['in a menu that waits outside the screen', '<nav style="position:fixed;left:-300px;width:200px"><button>Save</button></nav><button onclick="document.title = \'done\'">Save</button>', 'click "Save"'],
+  ['under its own look', '<label style="position:relative" onclick="document.title = \'done\'"><input type="checkbox" style="position:absolute;inset:0;opacity:0.1"><span style="position:relative;background:red">Save</span></label>', 'click "Save"'],
+  ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
+  ['under a screen that goes away', '<div id="busy" style="position:fixed;inset:0;background:red"></div><button onclick="document.title = \'done\'">Save</button><script>setTimeout(() => busy.remove(), 2500)</script>', 'click "Save"'],
+  ['in a web component', '<x-a></x-a><script>document.querySelector("x-a").attachShadow({ mode: "open" }).innerHTML = "<button onclick=\\"document.title = \'done\'\\"><b>Save</b></button>"</script>', 'click "Save"'],
+  ['as a hidden label under an icon', '<details><summary onclick="document.title = \'done\'" style="width:40px"><img alt="" width="20" height="20" style="position:relative;z-index:2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Save</span></summary><p>Edit</p></details>', 'click "Save"'],
+  ['a field behind an open dialog', '<input aria-label="Name"><dialog id="box"><input aria-label="Name" oninput="document.title = \'done\'"></dialog><script>box.showModal()</script>', 'type "Ann" into "Name"'],
+];
+
+await test('a step takes what a visitor can click, not what is covered', async () => {
+  for (const [name, html, step] of COVERED) {
+    await onHtml(html, async ({ page, play }) => {
+      await play(step);
+      assert.equal(await page.title(), 'done', name);
+    });
+  }
+});
+
+await test('a step on something that stays covered says what is in the way', async () => {
+  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
+  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
+});
+
+await test('looking for what can be clicked does not move the page', () =>
+  onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
+    await page.evaluate(() => { scrollTo(0, 100); document.title = '0'; addEventListener('scroll', () => { if (scrollY !== 100) document.title = 'moved'; }); });
+    await findToPoint(page, 'Save');
+    assert.deepEqual([await page.title(), await page.evaluate(() => scrollY)], ['0', 100]);
+  }));
