@@ -181,3 +181,30 @@ await test('a line drags between before and after, without swiping the card or m
   await page.locator('.compare[data-side="after"]:visible').waitFor();
   await shows(page, 'Copying a link confirms the copy');
 });
+
+await test('the first page shows the result when there is room, and never scrolls because of it', async (t) => {
+  const browser = await demo(t);
+  for (const { height, seen } of [{ height: 780, seen: true }, { height: 420, seen: false }]) {
+    const page = await browser.newPage({ viewport: { width: 390, height }, isMobile: true, hasTouch: true });
+    await page.goto(`http://127.0.0.1:${PORT}/`);
+    const card = page.getByRole('article', { name: 'shop #128' });
+    const result = card.locator('.result > *');
+    await result.waitFor({ state: 'attached' });
+    assert.equal(await result.getAttribute('aria-label'), 'After: Copying a link confirms the copy');
+    assert.equal(await result.isVisible(), seen);
+    for (let tall = 500; tall < 720; tall += 10) {
+      await page.setViewportSize({ width: 390, height: tall });
+      const [withIt, without] = await card.locator('.sheet').evaluate((sheet) => {
+        const node = sheet.querySelector('.result');
+        const before = sheet.scrollHeight;
+        const parent = node?.parentElement;
+        node?.remove();
+        const after = sheet.scrollHeight;
+        if (node) parent?.append(node);
+        return [before, after];
+      });
+      assert.equal(withIt, without, `at ${tall} pixels`);
+    }
+    await page.close();
+  }
+});
