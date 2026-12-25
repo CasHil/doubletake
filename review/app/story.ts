@@ -12,7 +12,7 @@ const goTo = (card: Element | null | undefined): void => {
   if (card?.matches('.card, .checking, .message')) card.scrollIntoView({ block: 'start', behavior: 'instant' });
 };
 
-const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, .play, button:not(.frame)') !== null;
+const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, input, .play, button:not(.frame)') !== null;
 
 const readingTime = (step: HTMLElement): number => Math.min(MOST_MS, Math.max(LEAST_MS, step.innerText.split(/\s+/).length * PER_WORD_MS));
 
@@ -63,6 +63,7 @@ export function tapThrough(card: HTMLElement): void {
     else goTo(by === 1 ? card.nextElementSibling : card.previousElementSibling);
   };
   const wasHeld = holdable(card, sheet);
+  sheet.addEventListener('input', () => { delete marks[at]?.dataset['running']; });
   sheet.addEventListener('click', (event) => {
     if (isControl(event.target)) delete marks[at]?.dataset['running'];
     if (!phone.matches || event.detail === 0 || isControl(event.target)) return;
