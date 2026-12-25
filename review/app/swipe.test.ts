@@ -31,6 +31,10 @@ async function demo(t: TestContext): Promise<Browser> {
 
 async function openDemo(browser: Browser, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
+  await page.route(/\/api\/prs\/(?!128\b)/, async (route) => {
+    await page.locator('.card').first().waitFor();
+    await route.continue();
+  });
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.locator('.card').nth(3).waitFor();
   return page;
