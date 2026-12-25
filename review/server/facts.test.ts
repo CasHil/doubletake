@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
+import { passing } from '../demo/results.ts';
 import { cardFor } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
