@@ -11,7 +11,7 @@ on it.
 There is nothing to build, so leave `build` out:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     start: python3 -m http.server "$PORT"
 ```
@@ -22,7 +22,7 @@ A site on GitHub Pages often lives under a path, such as `/blog/`, and answers 4
 where to look for it:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: npm ci && npm run build
     start: npm run preview -- --port "$PORT"
@@ -44,7 +44,7 @@ first:
 - uses: actions/setup-node@v7
   with:
     node-version: 22
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     working-directory: apps/web
     build: pnpm install --frozen-lockfile && pnpm build
@@ -66,7 +66,7 @@ repository.
 - uses: actions/setup-python@v7
   with:
     python-version: '3.13'
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: pip install -r requirements.txt && python manage.py migrate && python manage.py loaddata demo
     start: python manage.py runserver "$PORT"
@@ -83,7 +83,7 @@ This is for Rails. Like pnpm, the step that installs Ruby reads the version from
   with:
     persist-credentials: false
 - uses: ruby/setup-ruby@v1
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: bundle install && bin/rails db:prepare
     start: bin/rails server -p "$PORT"
@@ -95,7 +95,7 @@ For a Jekyll site without a `.ruby-version` file, name the version and the path 
 - uses: ruby/setup-ruby@v1
   with:
     ruby-version: '3.4'
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: bundle install
     start: bundle exec jekyll serve --port "$PORT" --baseurl /docs
@@ -111,7 +111,7 @@ For a Jekyll site without a `.ruby-version` file, name the version and the path 
 - uses: actions/setup-node@v7
   with:
     node-version: 22
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: composer install && cp .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --seed --force && npm ci && npm run build
     start: LOG_CHANNEL=stderr php artisan serve --port="$PORT"
@@ -124,7 +124,7 @@ This is with SQLite. `LOG_CHANNEL` puts its errors in the log of the job.
 The machine already has PHP, and its own server is enough for an app without a build step:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: php scripts/seed.php
     start: php -S localhost:"$PORT"
@@ -141,7 +141,7 @@ This is for an app that takes its port as a flag:
 - uses: actions/setup-go@v6
   with:
     go-version-file: go.mod
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: go build -o app .
     start: ./app --port "$PORT"
@@ -152,7 +152,7 @@ This is for an app that takes its port as a flag:
 This is for an app that reads `PORT` itself, with a program called `shop`:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: cargo build --locked
     start: ./target/debug/shop
@@ -170,7 +170,7 @@ This is for Spring Boot with Maven:
   with:
     java-version: '21'
     distribution: temurin
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: ./mvnw -B -DskipTests package
     start: java -jar target/*.jar --server.port="$PORT"
@@ -182,7 +182,7 @@ This is for Spring Boot with Maven:
 - uses: actions/setup-dotnet@v6
   with:
     dotnet-version: 10.0.x
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: dotnet publish src/Web -o out
     start: cd out && dotnet Web.dll --urls "http://localhost:$PORT"
@@ -194,7 +194,7 @@ Start both in one command, and give the API its own port. Otherwise it also list
 `PORT` that is meant for the website:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
     start: PORT=3001 npm start --prefix server & npm run preview --prefix client -- --port "$PORT"
@@ -210,7 +210,7 @@ Data from the network differs per run, and when that server is down, a good chan
 the app, and point the app to it:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: npm ci && VITE_API_URL=http://localhost:3001 npm run build
     start: node .github/pretend-api.ts & npm run preview -- --port "$PORT"
@@ -224,7 +224,7 @@ fails.
 Doubletake checks out each branch without its submodules. Fetch them at the start of `build`:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: git submodule update --init && npm ci && npm run build
 ```
@@ -279,7 +279,7 @@ jobs:
       SERVER_URL: postgresql://postgres:postgres@localhost:5432/postgres
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shop
     steps:
-      - uses: CasHil/doubletake/action@v0.2.0
+      - uses: CasHil/doubletake/action@v0.3.0
         with:
           build: >-
             psql "$SERVER_URL" -c 'DROP DATABASE IF EXISTS shop WITH (FORCE)' -c 'CREATE DATABASE shop'
