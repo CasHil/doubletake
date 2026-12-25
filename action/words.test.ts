@@ -24,6 +24,7 @@ const LAYOUTS: Record<string, [html: string, words: string]> = {
   'columns from right to left': ['<style>html { writing-mode: vertical-rl }</style><p style="margin-right:3000px">FAR</p>', 'FAR'],
   'a slider': ['<div dir="rtl" style="overflow-x:auto;display:flex"><p style="min-width:2000px">ONE</p><p>TWO</p></div>', 'ONE TWO'],
   'shortened with dots': ['<p style="width:50px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A long text</p>', 'A long text'],
+  'lines of code': ['<pre><span><b>npm</b> install</span>\n<span><b>npm</b> test</span></pre>', 'npm install npm test'],
   'folded away': ['<p style="height:0;overflow:hidden">GONE</p>IN', 'IN'],
   'for screen readers': ['<span style="position:absolute;width:1px;height:1px;overflow:hidden">GONE</span>IN', 'IN'],
   'a bar that stays in sight': [`<div>${FIXED}</div>`, 'LOW'],

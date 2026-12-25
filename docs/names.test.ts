@@ -7,6 +7,12 @@ const read = (file: string): string => fs.readFileSync(new URL(file, import.meta
 
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
+await test('the pictures in the README stay at one commit, because npm shows an old README with the files of today', () => {
+  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((picture) => picture[1] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+  assert.ok(pictures.length > 0);
+  for (const picture of pictures) assert.match(picture, /^https:\/\/raw\.githubusercontent\.com\/CasHil\/doubletake\/[0-9a-f]{40}\/docs\/images\//);
+});
+
 await test('the recorder page lists every input of the action, and no others', () => {
   const inputs = /\ninputs:\n([\s\S]*?)\nruns:/.exec(read('../action/action.yml'))?.[1] ?? '';
   const names = [...inputs.matchAll(/^ {2}([\w-]+):$/gm)].map((input) => input[1] ?? '');
@@ -22,11 +28,18 @@ await test('the review app page names every setting', () => {
 
 await test('the docs and examples to copy name the version of this release', () => {
   const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
-  const named = ['../README.md', 'pages/start.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
+  const named = ['../README.md', 'pages/start.md', 'pages/apps.md', 'pages/recorder.md', '../examples/review-app/doubletake-review.yml']
     .map((file) => [...read(file).matchAll(/doubletake\/action@(\S+)|repository: CasHil\/doubletake\n +ref: (\S+)|CasHil\/doubletake\/(v[^/]+)\/skills/g)].map((match) => match[1] ?? match[2] ?? match[3]));
   assert.ok(named.every((found) => found.length > 0));
   assert.deepEqual(new Set(named.flat()), new Set([`v${version}`]));
   assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
+});
+
+await test('the README links to the docs of the version it installs, not to those of the next one', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  const linked = [...read('../README.md').matchAll(/(\S*)docs\/pages\//g)].map((match) => match[1] ?? '');
+  assert.ok(linked.length > 0);
+  for (const before of linked) assert.match(before, new RegExp(`CasHil/doubletake/(blob/)?v${version.replaceAll('.', '\\.')}/$`));
 });
 
 function workflow(file: string): string | undefined {

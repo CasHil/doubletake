@@ -9,7 +9,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
+- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
+- The npm page says what the package is for, and its pictures keep working after a release.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - Doubletake answers OK when a page asks "Are you sure?" in a pop-up of the browser. It used to cancel it without a word.
