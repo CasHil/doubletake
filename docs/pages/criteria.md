@@ -42,7 +42,7 @@ a desktop screen, in light mode.
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label. |
-| `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. A capital letter is with Shift. |
+| `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
 | `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
