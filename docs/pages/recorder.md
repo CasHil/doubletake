@@ -76,14 +76,16 @@ behind. The login itself isn't filmed.
 
 ## Clips of a desktop page
 
-On a desktop page, a clip opens on the window and then closes in on the part that the steps
-touch, so you can read it on a phone. The clip before the change shows the same place, also when the step fails there.
+On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on
+the part that the steps touch, so you can read it on a phone. When a step touches something in a
+dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step fails there.
 When the steps are far apart, the clip shows more of the page.
 
 You get the whole window in the cases where a close-up could hide something:
 
 - a step fails after the change
 - that place was empty before the change
+- what the last step finds isn't on the screen
 - a step is `not see`, or the last step isn't `see` or `see picture`
 
 A phone page is always shown whole.

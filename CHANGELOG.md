@@ -27,7 +27,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - Doubletake answers OK when a page asks "Are you sure?" in a pop-up of the browser. It used to cancel it without a word.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
-- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
+- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch, with the whole dialog or the start of the table row around it. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - `see` no longer holds for text that nobody can see, such as a message that stays transparent or sits in a closed panel. `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it.
@@ -64,6 +64,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the same text changed on several pages, such as a new link in the footer, the review app shows it once, and names the other pages. Tap one to see it there.
 - The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
+- The review app uses far fewer of the 5,000 questions an hour that GitHub allows. With many open pull requests it could run out.
 - When close-ups show every changed place of a page, the review app puts the text that changed behind a button. A close-up has one outline around changes that touch, no longer several on top of each other.
 
 ## 0.2.0
