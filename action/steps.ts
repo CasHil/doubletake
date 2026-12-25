@@ -55,7 +55,7 @@ export async function findWay(page: Page, text: string, ways: Ways = waysToSay):
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
   const offering = await until(async () => {
     const way = await visibleWay(page, field, fieldWays);
-    return way && (await offers(way.locator, option)) ? way : null;
+    return way && (await offers(way.locator, option)) ? visibleWay(page, field, fieldWays) : null;
   });
   return offering ?? findWay(page, field, fieldWays);
 }
