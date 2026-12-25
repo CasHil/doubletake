@@ -36,7 +36,9 @@ const saying = (page: Page, text: string): Way[] => [{ how: 'text', locator: pag
 
 type Ways = (page: Page, text: string, exact: boolean) => Way[];
 
-export const fieldWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...(exact ? [] : [...waysToSay(page, text, true), ...waysToSay(page, text, false)])];
+export const fieldWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...waysToSay(page, text, exact)];
+
+const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...(exact ? [] : [...waysToSay(page, text, true), ...waysToSay(page, text, false)])];
 
 const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
 
@@ -48,10 +50,10 @@ export async function findWay(page: Page, text: string, ways: Ways = waysToSay):
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
   const offering = await until(async () => {
-    const way = await visibleWay(page, field, fieldWays);
-    return way && (await offers(way.locator, option)) ? visibleWay(page, field, fieldWays) : null;
+    const way = await visibleWay(page, field, dropDownWays);
+    return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
   });
-  return offering ?? findWay(page, field, fieldWays);
+  return offering ?? findWay(page, field, dropDownWays);
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
