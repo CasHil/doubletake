@@ -5,23 +5,28 @@ const SIGHT = {
     { start: 'left', end: 'right', overflow: 'overflowX', scrolled: 'scrollLeft', page: 'scrollWidth', screen: 'clientWidth' },
     { start: 'top', end: 'bottom', overflow: 'overflowY', scrolled: 'scrollTop', page: 'scrollHeight', screen: 'clientHeight' },
   ],
-  holdsFixed: ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter'],
+  holdsFixed: ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter', 'backdropFilter'],
+  willHoldFixed: /transform|translate|scale|rotate|perspective|filter/,
+  contains: /paint|layout|strict|content/,
   least: 1,
 } as const;
 
-function textInSight({ axes, holdsFixed, least }: typeof SIGHT): string {
+function textInSight({ axes, holdsFixed, willHoldFixed, contains, least }: typeof SIGHT): string {
   const root = document.scrollingElement ?? document.documentElement;
-  const startsRight = getComputedStyle(document.body).direction === 'rtl';
+  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
+  const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
+  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
   const cutOff = (text: Text): boolean => {
     const range = document.createRange();
     range.selectNodeContents(text);
     if (range.getClientRects().length === 0) return false;
     const containers: Element[] = [];
     let position = '';
-    for (let at = text.parentElement; at && at !== document.body; at = at.parentElement) {
+    for (let at = text.parentElement; at && at !== last; at = at.parentElement) {
       const style = getComputedStyle(at);
       const passesBy = position === 'fixed' || (position === 'absolute' && style.position === 'static');
-      if (passesBy && holdsFixed.every((property) => style[property] === 'none')) continue;
+      const holds = holdsFixed.some((property) => style[property] !== 'none') || willHoldFixed.test(style.willChange) || contains.test(style.contain);
+      if (passesBy && !holds) continue;
       containers.push(at);
       ({ position } = style);
     }
