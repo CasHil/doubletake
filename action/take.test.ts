@@ -100,6 +100,19 @@ await test('the whole window shows when the change fails, or when its place was 
   assert.deepEqual(await widthsOf('broke.webp', 'worked.webp', 'empty.webp'), [1280, 1280, 1280]);
 });
 
+await test('a clip holds the whole dialog, and the start of the row that a step looks at', async () => {
+  const [dialog, row] = [newLook(), newLook()];
+  await withApp(true, async (origin) => {
+    await recordTake(criterion('/far', 'click "Export"', 'see "1260 px"'), { origin, storageState: null, clip: clipAt('dialog.webp'), look: dialog });
+    await recordTake(criterion('/far', 'see "Done"'), { origin, storageState: null, clip: clipAt('row.webp'), look: row });
+  });
+  const wide = dialog.spots.find(({ width }) => width > 700);
+  assert.ok(wide && wide.height > 500, JSON.stringify(dialog.spots));
+  const [first, last] = [row.spots[0], row.spots.at(-1)];
+  assert.ok(first && last && first.x === 42 && last.x > 1100, JSON.stringify(row.spots));
+  assert.ok(row.spots.every(({ y }) => y > 0 && y < 800), JSON.stringify(row.spots));
+});
+
 await test('a step that finds nothing to click does not hold', () =>
   withApp(false, async (origin) => {
     const take = await recordTake(criterion('/', 'click "Buy"'), { origin, storageState: null, clip: clipAt('button.webp') });
