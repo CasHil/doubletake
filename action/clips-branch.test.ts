@@ -39,8 +39,8 @@ const listed = ({ git }: Bare): string[] => git('ls-tree', '-r', '--name-only', 
 
 await test('clips land in the folder of their commit, next to earlier ones', async (t) => {
   const repo = bareRepo(t);
-  await repo.publish(clipsFolder(1, 'aaaaaaabbbb'), { '1-after.gif': 'one', 'results.json': '{}' });
-  const commit = await repo.publish(clipsFolder(2, 'ccccccc'), { '1-after.gif': 'two' });
+  await repo.publish(clipsFolder(1, 'aaaaaaabbbb', null), { '1-after.gif': 'one', 'results.json': '{}' });
+  const commit = await repo.publish(clipsFolder(2, 'ccccccc', null), { '1-after.gif': 'two' });
   assert.deepEqual(listed(repo), ['pr-1/aaaaaaa/1-after.gif', 'pr-1/aaaaaaa/results.json', 'pr-2/ccccccc/1-after.gif']);
   assert.equal(repo.git('rev-parse', BRANCH), commit);
   assert.equal(repo.git('rev-list', '--count', BRANCH), '2');

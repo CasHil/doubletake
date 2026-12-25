@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMAT_VERSION, type Results } from '../format/results.ts';
-import { commentFor, MARKER } from './comment.ts';
+import { commentFor, markerOf } from './comment.ts';
 import { fakeGitHub } from './fixture/github.ts';
 import { postComment } from './github.ts';
 
@@ -30,7 +30,7 @@ const decoded = (markdown: string): string => markdown.replace(/&#(\d+);/g, (_al
 
 await test('shows the clip from before next to the one from after', () => {
   const markdown = decoded(commentFor(recorded([criterion()], { preview: 'https://pr-7.example.com/?a=1&b="2"#top' }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
-  assert.ok(markdown.startsWith(MARKER));
+  assert.ok(markdown.startsWith(markerOf(null)));
   assert.match(markdown, /✅ 1 of 1 criteria pass/);
   assert.match(markdown, /<a href="https:\/\/pr-7\.example\.com\/\?a=1&b=%222%22#top">Preview<\/a>/);
   assert.match(markdown, /Before: doesn't hold<\/th>.*After: holds<\/th>/);
@@ -98,26 +98,38 @@ await test('a very long list still fits in a comment', () => {
 });
 
 await test('one comment is updated in place, wherever it is in the thread', async (t) => {
-  const talk = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, body: `quoting ${MARKER}` }));
+  const talk = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, body: `quoting ${markerOf(null)}` }));
   const github = await fakeGitHub(t, 4394, talk);
   const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
-  await postComment(target, `${MARKER}\nfirst`);
-  await postComment(target, `${MARKER}\nsecond`);
-  assert.deepEqual(github.comments.slice(120).map(({ body }) => body), [`${MARKER}\nsecond`]);
+  await postComment(target, `${markerOf(null)}\nfirst`);
+  await postComment(target, `${markerOf(null)}\nsecond`);
+  assert.deepEqual(github.comments.slice(120).map(({ body }) => body), [`${markerOf(null)}\nsecond`]);
   assert.deepEqual([...github.tokens], ['Bearer secret']);
 });
 
-await test('a comment that belongs to someone else is left alone, and a refusal is an error', async (t) => {
-  const github = await fakeGitHub(t, 4395, [{ id: 1, body: `${MARKER} not ours`, locked: true }]);
+const of = (name: string, criteria: Criterion[]): string => commentFor(recorded(criteria, { app: { name, all: ['shop', 'admin'], elsewhere: 1 } }), null);
+
+await test('two apps in one repository each keep their own comment', async (t) => {
+  const github = await fakeGitHub(t, 4396);
   const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
-  await postComment(target, `${MARKER}\nours`);
-  assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER} not ours`, `${MARKER}\nours`]);
+  for (const body of [of('shop', [criterion()]), of('admin', []), of('shop', [criterion({ verdict: 'fail' })])]) await postComment(target, body);
+  assert.deepEqual(github.comments.map(({ body }) => decoded(body).split('\n').slice(0, 2)), [
+    ['<!-- doubletake: shop -->', '### ❌ shop: 0 of 1 criteria pass, 1 fail'],
+    ['<!-- doubletake: admin -->', '### ✅ admin: No criterion is about this app'],
+  ]);
+});
+
+await test('a comment that belongs to someone else is left alone, and a refusal is an error', async (t) => {
+  const github = await fakeGitHub(t, 4395, [{ id: 1, body: `${markerOf(null)} not ours`, locked: true }]);
+  const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
+  await postComment(target, `${markerOf(null)}\nours`);
+  assert.deepEqual(github.comments.map(({ body }) => body), [`${markerOf(null)} not ours`, `${markerOf(null)}\nours`]);
   await assert.rejects(postComment({ ...target, pr: 8 }, 'x'), /GitHub refused to list the comments \(403\)/);
 });
 
 await test('a moment without GitHub does not lose the comment', async (t) => {
   const github = await fakeGitHub(t, 4390);
   github.outage.answers = 1;
-  await postComment({ api: github.api, token: 'secret', repo: 'me/app', pr: 7 }, `${MARKER}\nposted`);
-  assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER}\nposted`]);
+  await postComment({ api: github.api, token: 'secret', repo: 'me/app', pr: 7 }, `${markerOf(null)}\nposted`);
+  assert.deepEqual(github.comments.map(({ body }) => body), [`${markerOf(null)}\nposted`]);
 });

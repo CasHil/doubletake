@@ -106,6 +106,23 @@ await test('an audio player looks the same on every visit', async () => {
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same']);
 });
 
+const about = (name: string): string => COPIES.replace('Given /', `Given /${name}`);
+
+await test('a run for one of two apps plays the criteria about that app, and no criterion gets lost', async () => {
+  const body = `## Criteria\n${[' (app shop)', ' (app admin)', '', ' (app shpo)'].map(about).join('\n')}\n<!-- doubletake: allow-more -->`;
+  const idle = { ...defaults, body, base: notStarted, pr: notStarted };
+  const admin = await record({ ...idle, body: `## Criteria\n${about(' (app shop)')}`, app: { name: 'admin', all: ['shop', 'admin'] } });
+  assert.deepEqual([admin.criteria, overall(admin)], [[], 'pass']);
+  const shop = await record({ ...defaults, body, app: { name: 'shop', all: ['shop', 'admin'] } });
+  assert.deepEqual(shop.criteria.map(({ n, verdict, reason }) => [n, verdict, reason]), [
+    [1, 'pass', null],
+    [3, 'unchecked', 'This repository has more than one app, so say which one it is about, such as "Given / (app shop)". The apps are shop, admin.'],
+    [4, 'unchecked', 'There is no app "shpo". The apps are shop, admin.'],
+  ]);
+  const only = await record({ ...idle, body: `## Criteria\n${about(' (app shop)')}` });
+  assert.match(only.criteria[0]?.reason ?? '', /the workflow has no "app" input/);
+});
+
 await test('nothing starts when there is nothing to play', async () => {
   const idle = { ...defaults, base: notStarted, pr: notStarted };
   assert.equal(overall(await record({ ...idle, body: '## Criteria\n\nNone: only CI changes.' })), 'pass');

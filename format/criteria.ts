@@ -5,6 +5,9 @@ export const ALLOW_MORE = '<!-- doubletake: allow-more -->';
 const FLAGS = ['phone', 'dark', 'kept'] as const;
 type Flag = (typeof FLAGS)[number];
 const isFlag = (option: string): option is Flag => FLAGS.some((known) => known === option);
+export const APP_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+export const STATES_APP = 'app';
+const APP = new RegExp(String.raw`^${STATES_APP}\s+(\S+)$`, 'i');
 const LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(`[^`]+`|\S+?)(?:\s*\(([^)]*)\))?\s*$/i;
 const NONE = /^None[:.][ \t]*(\S[^\n]*)/im;
@@ -14,7 +17,7 @@ const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const KEYWORD = /^(?:when|then|and)\s+/i;
 
-export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
+export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string; app?: string };
 
 export interface AppPage {
   path: string | null;
@@ -35,9 +38,11 @@ interface ParsedCriteria {
 
 function readOption(current: AppPage, option: string): void {
   const word = option.toLowerCase();
+  const [, app] = APP.exec(option) ?? [];
   if (isFlag(word)) current.options[word] = true;
+  else if (app !== undefined) current.options.app = app.toLowerCase();
   else if (LOCALE.test(option)) current.options.locale = option;
-  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR).`;
+  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, a language like nl or pt-BR, or an app like app shop).`;
 }
 
 function readPage(current: AppPage, page: RegExpMatchArray): void {

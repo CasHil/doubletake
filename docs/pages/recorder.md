@@ -121,6 +121,31 @@ close-up, and the comment says how many more there are.
   because of a clock or an advertisement, is unchecked.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
+## More than one app in a repository
+
+Run the action once per app, and give each run a name:
+
+```yaml
+jobs:
+  doubletake:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shop, admin]
+    steps:
+      - uses: CasHil/doubletake/action@v0.2.0
+        with:
+          app: ${{ matrix.app }}
+          apps: shop, admin
+          working-directory: apps/${{ matrix.app }}
+          start: npm start
+```
+
+- Each app gets its own comment and its own clips. The review app shows them on one card, once
+  every app has its results.
+- A criterion says which app it is about: `Given /pricing (app shop)`. Without that it is
+  unchecked, and so is one that names an app that isn't in `apps`.
+
 ## All inputs
 
 | Input | What it is |
@@ -136,6 +161,8 @@ close-up, and the comment says how many more there are.
 | `pr-url` | The address where the pull request runs. |
 | `setup` | The path of the setup script. |
 | `pages` | The pages to compare on both branches, one per line. By default none. |
+| `app` | The name of the app this run plays, when there is [more than one](#more-than-one-app-in-a-repository). |
+| `apps` | The names of all apps, separated by commas, the same in every run. |
 | `branch` | The branch that keeps the clips. By default `doubletake-clips`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 
@@ -145,7 +172,7 @@ close-up, and the comment says how many more there are.
   sound, on a branch of their own. That branch shares no history with your code. Each commit you push gets a
   folder, such as `pr-12/3f9c2ab`, which also holds `results.json`. Nothing deletes old
   clips yet, so the branch keeps growing.
-- **One comment.** Doubletake updates it on every run.
+- **One comment**, or one per app. Doubletake updates it on every run.
 
 ## When a take can't run
 

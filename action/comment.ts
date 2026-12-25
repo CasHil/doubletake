@@ -1,6 +1,6 @@
 import { contradicted, overall, type Results, type Take, type Verdict } from '../format/results.ts';
 
-export const MARKER = '<!-- doubletake -->';
+export const markerOf = (app: string | null): string => (app === null ? '<!-- doubletake -->' : `<!-- doubletake: ${app} -->`);
 
 const MAX_TEXT = 500;
 const MOST_SPOTS = 3;
@@ -60,12 +60,17 @@ function criterionLines(criterion: Criterion, clipsAt: string | null): string[] 
 }
 
 function heading(recorded: Results): string {
+  const [level, icon, ...words] = headingFor(recorded).split(' ');
+  return [level, icon, ...(recorded.app ? [`${plain(recorded.app.name)}:`] : []), ...words].join(' ');
+}
+
+function headingFor(recorded: Results): string {
   const { criteria, none } = recorded;
   const verdict = overall(recorded);
   if (contradicted(recorded)) return `### ${ICONS[verdict]} The description says that nothing visible changes, but a page looks different`;
   if (none !== null && verdict === 'unchecked') return `### ${ICONS[verdict]} The description says that nothing visible changes, but not every page could be compared`;
   if (none !== null) return `### ${ICONS[verdict]} Nothing a visitor sees changes`;
-  if (criteria.length === 0) return `### ${ICONS[verdict]} Criteria missing`;
+  if (criteria.length === 0) return `### ${ICONS[verdict]} ${recorded.app && verdict === 'pass' ? 'No criterion is about this app' : 'Criteria missing'}`;
   const count = (wanted: Verdict): number => criteria.filter((c) => c.verdict === wanted).length;
   const parts = [`${count('pass')} of ${criteria.length} criteria pass`];
   if (count('fail') > 0) parts.push(`${count('fail')} fail`);
@@ -74,8 +79,8 @@ function heading(recorded: Results): string {
 }
 
 function optionsOf(options: Criterion['options']): string {
-  const { locale, ...flags } = options;
-  const chosen = [...Object.entries(flags).filter(([, on]) => on).map(([name]) => name), ...(locale ? [locale] : [])];
+  const { locale, app, ...flags } = options;
+  const chosen = [...Object.entries(flags).filter(([, on]) => on).map(([name]) => name), ...(locale ? [locale] : []), ...(app ? [`app ${app}`] : [])];
   return chosen.length > 0 ? ` (${chosen.join(', ')})` : '';
 }
 
@@ -150,7 +155,7 @@ function fitting(blocks: string[][], what: string, room: number): string[] {
 }
 
 export function commentFor(recorded: Results, clipsAt: string | null): string {
-  const lines = [MARKER, heading(recorded), played(recorded)];
+  const lines = [markerOf(recorded.app?.name ?? null), heading(recorded), played(recorded)];
   if (recorded.none !== null) lines.push('', plain(recorded.none));
   for (const problem of recorded.problems) lines.push('', `> [!${ALERTS.fail}]`, `> ${plain(problem)}`);
   const pages = pageBlocks(recorded, clipsAt);

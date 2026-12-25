@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
+import { parseCriteria, type AppPage, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
@@ -8,6 +8,7 @@ import { newLook, type Look } from './focus.ts';
 import { comparePages, shootPages, type Shot } from './pages.ts';
 import { setupStates, type StateFor } from './setup.ts';
 import { notPlayed, recordTake } from './take.ts';
+import { shareOf, type AppOfMany, type Numbered } from './which-app.ts';
 
 interface Recording {
   body: string;
@@ -19,11 +20,7 @@ interface Recording {
   setup: string | null;
   pages: AppPage[];
   out: string;
-}
-
-interface Numbered {
-  n: number;
-  criterion: Criterion;
+  app?: AppOfMany | null;
 }
 
 interface Side {
@@ -81,8 +78,8 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   return { takes, shots };
 }
 
-function chosenOptions({ phone, dark, kept, locale }: PageOptions): Results['criteria'][number]['options'] {
-  return { ...(phone ? { phone } : {}), ...(dark ? { dark } : {}), ...(kept ? { kept } : {}), ...(locale ? { locale } : {}) };
+function chosenOptions({ phone, dark, kept, locale, app }: PageOptions): Results['criteria'][number]['options'] {
+  return { ...(phone ? { phone } : {}), ...(dark ? { dark } : {}), ...(kept ? { kept } : {}), ...(locale ? { locale } : {}), ...(app ? { app } : {}) };
 }
 
 function resultOf({ n, criterion }: Numbered, before: Take | null, after: Take | null): Results['criteria'][number] {
@@ -99,10 +96,11 @@ function resultOf({ n, criterion }: Numbered, before: Take | null, after: Take |
   };
 }
 
-export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
+export async function record({ body, sha, baseSha, preview, base, pr, setup, pages: listed, out, app = null }: Recording): Promise<Results> {
   await fs.mkdir(out, { recursive: true });
   const { criteria, problems, none } = parseCriteria(body);
-  const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
+  const numbered = shareOf(criteria.map((criterion, i) => ({ n: i + 1, criterion })), app);
+  const pages = listed.map((page) => ({ ...page, options: { ...page.options, ...(app ? { app: app.name } : {}) } }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
   const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newLook()])) };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
@@ -119,6 +117,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
       return resultOf(one, befores.takes.get(one.n) ?? null, after);
     }),
     pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
+    ...(app ? { app: { ...app, elsewhere: criteria.length - numbered.length } } : {}),
   } satisfies Results);
   await fs.writeFile(path.join(out, 'results.json'), `${JSON.stringify(recorded, null, 2)}\n`);
   return recorded;

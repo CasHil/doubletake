@@ -17,7 +17,7 @@ import { changedText, withHiddenShown } from './words.ts';
 const LONGEST_BODY = 10_000;
 const PER_PAGE = 100;
 const MOST_PAGES = 10;
-const CLIP_FILE = /^[\w-][\w.-]*$/;
+const CLIP_FILE = /^(?:[a-z0-9-]+\/)?[\w-][\w.-]*$/;
 
 export interface Store {
   get: (key: string) => Promise<string | null>;
@@ -73,8 +73,8 @@ type Shown = Commit & { seen: string };
 
 const clipAt = (file: string | null, { repo, number, sha, seen }: Shown): string | null => (file && CLIP_FILE.test(file) ? `/clips/${repo}/${clipsFolder(number, sha)}/${file}?${seen.slice(0, 16)}` : null);
 
-function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['options']): string[] {
-  return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
+function namesOf({ app, phone, dark, kept, locale }: Results['criteria'][number]['options']): string[] {
+  return [app, phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
 const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Shown): PageCard => ({

@@ -33,6 +33,8 @@ a desktop screen, in light mode.
 - `dark` opens it in dark mode.
 - A language code, such as `nl` or `pt-BR`, sets the language of the browser.
 - `kept` marks behaviour that already works and has to keep working.
+- `app shop` says which app it is about, in a repository with
+  [more than one](recorder.md#more-than-one-app-in-a-repository).
 
 ## Steps
 
@@ -41,14 +43,17 @@ a desktop screen, in light mode.
 | `go to "/pricing"` | Opens another page. |
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. A field that is called exactly that goes before one that only contains it. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text on the page. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. |
-| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
+| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. Text inside a field counts too. |
 | `wait 1s` | Waits, for at most 5 seconds. |
+
+A step waits up to 5 seconds for what it needs. While the page is still loading something, it
+waits for up to 25 seconds more.
 
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
 answers OK, and the clip says so.

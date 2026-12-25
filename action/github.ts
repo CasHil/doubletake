@@ -1,6 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import { MARKER } from './comment.ts';
 
 const PER_PAGE = 100;
 const TIMEOUT_MS = 10_000;
@@ -50,18 +49,19 @@ export async function readDescription(target: PullRequest): Promise<string> {
   return pull.parse(await response.json()).body ?? '';
 }
 
-async function ourComments(target: PullRequest): Promise<number[]> {
+async function commentsWith(marker: string, target: PullRequest): Promise<number[]> {
   const ids: number[] = [];
   for (let page = 1; ; page += 1) {
     const response = await call(target, 'GET', `issues/${target.pr}/comments?per_page=${PER_PAGE}&page=${page}`);
     const list = comments.parse(await (await checked(response, 'list the comments')).json());
-    ids.push(...list.filter(({ body }) => body?.startsWith(MARKER)).map(({ id }) => id));
+    ids.push(...list.filter(({ body }) => body?.startsWith(marker)).map(({ id }) => id));
     if (list.length < PER_PAGE) return ids;
   }
 }
 
 export async function postComment(target: PullRequest, body: string): Promise<void> {
-  for (const id of await ourComments(target)) {
+  const [marker = ''] = body.split('\n');
+  for (const id of await commentsWith(marker, target)) {
     const response = await call(target, 'PATCH', `issues/comments/${id}`, body);
     if (NOT_OURS.includes(response.status)) continue;
     await checked(response, 'update the comment');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT_VERSION } from '../../format/results.ts';
+import { FORMAT_VERSION, overall } from '../../format/results.ts';
 import type { Fetcher } from './access.ts';
 import { checksOf, judgeRuns } from './checks.ts';
 import { github, refusal } from './github.ts';
@@ -28,6 +28,23 @@ await test('proof is read from the clips branch with the token, by PR and commit
   assert.equal(proof.kind, 'results');
   assert.equal(asked[0]?.headers.get('authorization'), 'Bearer t0ken');
   assert.equal(asked[0]?.headers.get('accept'), 'application/vnd.github.raw+json');
+});
+
+const folder = (...names: string[]) => ({ '/contents/pr-7/abcdef1?ref': () => Response.json(names.map((name) => ({ name, type: 'dir' }))) });
+
+await test('proof of two apps is one proof, once every app has its results', async () => {
+  const take = { clip: '1-after.webp', held: true, error: null };
+  const of = (name: string, n: number, verdict = 'pass') => ({
+    ...valid, none: null, pages: [], app: { name, all: ['shop', 'admin'], elsewhere: 1 },
+    criteria: [{ n, title: name, path: '/', options: { app: name }, steps: [], before: null, after: take, verdict, reason: null }],
+  });
+  const routes = { '/contents/pr-7/abcdef1/shop/results.json': () => Response.json(of('shop', 2)), '/contents/pr-7/abcdef1/admin/results.json': () => Response.json(of('admin', 1, 'fail')) };
+  assert.equal((await proofFrom({ ...routes, ...folder('shop') })).kind, 'pending');
+  const proof = await proofFrom({ ...routes, ...folder('shop', 'admin') });
+  assert.ok(proof.kind === 'results');
+  assert.equal(overall(proof.results), 'fail');
+  assert.deepEqual(proof.results.criteria.map(({ n, after }) => [n, after?.clip]), [[1, 'admin/1-after.webp'], [2, 'shop/1-after.webp']]);
+  assert.equal((await proofFrom({ ...routes, ...folder('shop', 'admin'), '/contents/pr-7/abcdef1/admin/results.json': () => new Response('', { status: 502 }) })).kind, 'broken');
 });
 
 await test('proof that is damaged, from another version or for another commit is broken, not missing', async () => {

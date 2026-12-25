@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
+const WITHOUT_APPS = 3;
 const WITHOUT_SPOTS = 2;
 
 const take = z.object({
@@ -16,6 +17,7 @@ const pageOptions = z.object({
   dark: z.boolean().optional(),
   kept: z.boolean().optional(),
   locale: z.string().optional(),
+  app: z.string().optional(),
 });
 
 const pageResult = z.object({
@@ -43,7 +45,7 @@ const criterionResult = z.object({
 });
 
 export const results = z.object({
-  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(FORMAT_VERSION)]),
+  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_APPS), z.literal(FORMAT_VERSION)]),
   sha: z.string(),
   baseSha: z.string().nullable(),
   preview: z.string().nullable(),
@@ -51,6 +53,7 @@ export const results = z.object({
   none: z.string().nullable(),
   criteria: z.array(criterionResult),
   pages: z.array(pageResult),
+  app: z.object({ name: z.string(), all: z.array(z.string()), elsewhere: z.number() }).optional(),
 });
 
 export type Take = z.infer<typeof take>;
@@ -82,9 +85,9 @@ export function judge(before: Take | null, after: Take | null, kept: boolean): J
 
 export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): boolean => none !== null && pages.some(({ look }) => look === 'different');
 
-export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
+export function overall({ problems, none, criteria, pages, app }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages' | 'app'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';
   if (none !== null) return pages.every(({ look }) => look === 'same') ? 'pass' : 'unchecked';
-  if (criteria.length === 0) return 'fail';
+  if (criteria.length === 0) return app && app.elsewhere > 0 ? 'pass' : 'fail';
   return criteria.every((c) => c.verdict === 'pass') ? 'pass' : 'unchecked';
 }

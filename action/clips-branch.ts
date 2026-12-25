@@ -26,7 +26,7 @@ interface Clips {
 
 type Git = (...args: string[]) => Promise<string>;
 
-export const clipsFolder = (pr: number, sha: string): string => `pr-${pr}/${sha.slice(0, 7)}`;
+export const clipsFolder = (pr: number, sha: string, app: string | null): string => `pr-${pr}/${sha.slice(0, 7)}${app === null ? '' : `/${app}`}`;
 
 function signIn({ url, token }: Remote): Record<string, string> {
   if (token === null) return {};

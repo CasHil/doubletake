@@ -10,7 +10,7 @@ const TYPES: Record<string, string> = {
   webm: 'video/webm',
   mp4: 'video/mp4',
 };
-const CLIP = /^\/clips\/([\w-]+\/[\w.-]+)\/(pr-\d+\/[0-9a-f]{7})\/([\w-][\w.-]*\.(\w+))$/;
+const CLIP = /^\/clips\/([\w-]+\/[\w.-]+)\/(pr-\d+\/[0-9a-f]{7}(?:\/[a-z0-9-]+)?)\/([\w-][\w.-]*\.(\w+))$/;
 const MAX_BYTES = 25 * 1024 * 1024;
 
 const refuse = (text: string, status: number): Response => new Response(text, { status });

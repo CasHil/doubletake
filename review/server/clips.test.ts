@@ -32,6 +32,7 @@ await test('nothing else is served: other repos, folders, branches or file types
     `${folder}/x.png?ref=main`,
     '/clips/acme/site/src/abcdef1/x.png',
     '/clips/acme/site/x.png',
+    `${folder}/shop/more/x.png`,
   ];
   for (const path of refused) assert.equal((await clip(app, path, null)).status, 404, path);
   assert.equal(asked.length, before);

@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { APP_NAME } from '../../format/criteria.ts';
 import { results, type Results } from '../../format/results.ts';
 import type { TextFile } from '../shared/card.ts';
 import { finished, type Checks } from './checks.ts';
 import type { GitHub, Target } from './github.ts';
+import { together } from './per-app.ts';
 
 export type Proof =
   | { kind: 'results'; results: Results }
@@ -29,14 +31,29 @@ async function parsed(response: Response, sha: string): Promise<Proof> {
 async function missing(github: GitHub, repo: string, branch: string): Promise<Proof> {
   const { ok, status } = await github.call(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
   if (ok) return { kind: 'pending' };
-  return status === 404 ? { kind: 'none' } : broken(`The proof can't be read: GitHub answered ${status}.`);
+  return status === 404 ? { kind: 'none' } : unreadable(status);
 }
 
-export async function readProof(github: GitHub, { repo, number, sha }: Commit, branch: string): Promise<Proof> {
-  const response = await github.file(repo, `${clipsFolder(number, sha)}/results.json`, branch);
-  if (response.ok) return parsed(response, sha);
-  if (response.status === 404) return missing(github, repo, branch);
-  return broken(`The proof can't be read: GitHub answered ${response.status}.`);
+const unreadable = (status: number): Proof => broken(`The proof can't be read: GitHub answered ${status}.`);
+const listing = z.array(z.object({ name: z.string(), type: z.string() }));
+
+async function readPerApp(github: GitHub, { repo, number, sha }: Commit, branch: string): Promise<Proof> {
+  const folder = clipsFolder(number, sha);
+  const { ok, status, data } = await github.call(`/repos/${repo}/contents/${folder}?ref=${encodeURIComponent(branch)}`);
+  if (!ok) return status === 404 ? missing(github, repo, branch) : unreadable(status);
+  const apps = listing.parse(data).filter(({ name, type }) => type === 'dir' && APP_NAME.test(name));
+  const proofs = await Promise.all(apps.map(async ({ name }) => {
+    const response = await github.file(repo, `${folder}/${name}/results.json`, branch);
+    return response.ok ? parsed(response, sha) : unreadable(response.status);
+  }));
+  const joined = together(proofs.flatMap((proof) => (proof.kind === 'results' ? [proof.results] : [])));
+  return proofs.find(({ kind }) => kind !== 'results') ?? (joined ? { kind: 'results', results: joined } : { kind: 'pending' });
+}
+
+export async function readProof(github: GitHub, commit: Commit, branch: string): Promise<Proof> {
+  const response = await github.file(commit.repo, `${clipsFolder(commit.number, commit.sha)}/results.json`, branch);
+  if (response.ok) return parsed(response, commit.sha);
+  return response.status === 404 ? readPerApp(github, commit, branch) : unreadable(response.status);
 }
 
 export async function recordedFiles(github: GitHub, { repo, number, sha }: Commit, branch: string): Promise<{ name: string; sha: string }[]> {

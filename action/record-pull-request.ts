@@ -2,12 +2,13 @@ import path from 'node:path';
 import { runCommand } from './command.ts';
 import { pagesFrom } from './pages.ts';
 import { record } from './record.ts';
-import { readPullRequest, readRecordSettings, setupFile, startFor } from './settings.ts';
+import { appOfMany, readPullRequest, readRecordSettings, setupFile, startFor } from './settings.ts';
 
 await runCommand(async () => {
   const { body, sha, baseSha } = readPullRequest();
   const settings = readRecordSettings();
   await record({
+    app: appOfMany(settings.DOUBLETAKE_APP, settings.DOUBLETAKE_APPS),
     body,
     sha,
     baseSha,

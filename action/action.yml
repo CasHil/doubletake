@@ -70,6 +70,12 @@ inputs:
       Pages to compare on both branches, one path per line, such as "/pricing (phone, nl)". It shows the ones that look different, so you see what
       the pull request changed besides its criteria. At most 20. A difference fails the check only when the description says that nothing visible changes.
     default: ""
+  app:
+    description: Name of the app this run plays, when the repository has more than one. Use the workflow once per app. Each app gets its own comment, and a criterion says which app it is about, such as "Given /pricing (app shop)".
+    default: ""
+  apps:
+    description: The names of all apps in the repository, separated by commas, the same in every run. Needed with app.
+    default: ""
   branch:
     description: Branch that keeps the clips. It is made when it isn't there.
     default: doubletake-clips
@@ -131,6 +137,8 @@ runs:
         DOUBLETAKE_PR_URL: ${{ inputs.pr-url }}
         DOUBLETAKE_SETUP: ${{ inputs.setup }}
         DOUBLETAKE_PAGES: ${{ inputs.pages }}
+        DOUBLETAKE_APP: ${{ inputs.app }}
+        DOUBLETAKE_APPS: ${{ inputs.apps }}
         DOUBLETAKE_DESCRIPTION: ${{ runner.temp }}/doubletake_description.md
         DOUBLETAKE_CHECKOUTS: ${{ github.workspace }}/.doubletake
         DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake

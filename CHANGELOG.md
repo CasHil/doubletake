@@ -5,6 +5,10 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- Two apps in one repository: with `app` and `apps`, each app gets its own comment and clips, and a criterion says which app it is about. The second run used to replace the comment and clips of the first.
+- A step waits longer while the page is still loading something. A slow base branch could count as proof that the change was new.
+- `type "Ann" into "Name"` types into "Name *" and no longer into "Username".
+- `not see` also looks at the text inside fields.
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
 - `type` works for a date or a time, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - `choose "Large" from "Size"` chooses from a drop-down.

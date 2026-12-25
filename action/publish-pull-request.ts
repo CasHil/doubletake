@@ -16,7 +16,7 @@ const filesOf = ({ criteria, pages }: Results): string[] =>
     .map((name) => path.join(out, path.basename(name)));
 
 async function publish(recorded: Results, pr: number): Promise<string | null> {
-  const folder = clipsFolder(pr, recorded.sha);
+  const folder = clipsFolder(pr, recorded.sha, recorded.app?.name ?? null);
   try {
     const commit = await publishClips({
       remote: { url: `${server}/${repo}.git`, token },

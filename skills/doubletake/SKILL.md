@@ -49,6 +49,8 @@ be in Dutch too? Someone sent me a screenshot from their phone and it was all En
 - `Given` takes a path in the app that starts with one `/`, never a full URL.
 - Options go in brackets after the path, separated by commas: `phone`, `dark`, `kept`, and
   a language such as `nl` or `pt-BR`. The default is a desktop screen in light mode.
+- In a repository where the workflow sets `apps`, every criterion also names its app, such as
+  `Given /pricing (app shop)`.
 - A step starts with `-`. `When`, `Then` and `And` in front of it are optional.
 - Text goes in double quotes, and each step says one thing.
 
@@ -67,7 +69,7 @@ These are all the steps. Don't invent others.
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
 | `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
-| `not see "Copied"` | Holds when the text isn't on the page. |
+| `not see "Copied"` | Holds when the text isn't on the page, also not inside a field. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.

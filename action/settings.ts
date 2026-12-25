@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { appAt, appFrom, type StartApp } from './apps.ts';
+import { APP_NAME } from '../format/criteria.ts';
 import { CouldNotRun } from './errors.ts';
+import type { AppOfMany } from './which-app.ts';
 
 const optional = z.string().optional().transform((value) => value?.trim() || null);
 const seconds = z.coerce.number().positive().transform((value) => value * 1000);
@@ -19,6 +21,8 @@ const recordSettings = z.object({
   DOUBLETAKE_START_TIMEOUT: seconds,
   DOUBLETAKE_SETUP: optional,
   DOUBLETAKE_PAGES: optional,
+  DOUBLETAKE_APP: optional,
+  DOUBLETAKE_APPS: optional,
   DOUBLETAKE_CHECKOUTS: z.string().min(1),
   DOUBLETAKE_OUT: z.string().min(1),
 });
@@ -82,6 +86,15 @@ export const readRecordSettings = (): RecordSettings => recordSettings.parse(pro
 export const readCheckSettings = (): z.infer<typeof checkSettings> => checkSettings.parse(process.env);
 
 export const readPublishSettings = (): z.infer<typeof publishSettings> => publishSettings.parse(process.env);
+
+export function appOfMany(name: string | null, list: string | null): AppOfMany | null {
+  if (name === null && list === null) return null;
+  const all = [...new Set((list ?? '').split(',').map((one) => one.trim()).filter(Boolean))];
+  if (name === null || !all.includes(name)) throw new Error('For more than one app, set "app" to the name of this one and "apps" to all names, such as "app: shop" and "apps: shop, admin".');
+  const odd = all.find((one) => !APP_NAME.test(one));
+  if (odd !== undefined) throw new Error(`"${odd}" can't be the name of an app. Use at most 40 small letters, digits and dashes.`);
+  return { name, all };
+}
 
 export const setupFile = ({ DOUBLETAKE_SETUP: file, DOUBLETAKE_CHECKOUTS: checkouts }: RecordSettings): string | null =>
   file === null ? null : path.resolve(checkouts, 'pr', file);
