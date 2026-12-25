@@ -10,6 +10,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type "Ann" into "Name"` types into "Name *" and no longer into "Username".
 - `not see` also looks at the text inside fields.
 - `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
+- `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.
+- `type` finds a field right after a label that isn't tied to it.
+- `press "Control+K"` sends a small k, as a keyboard does without Shift.
 - `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.

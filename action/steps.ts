@@ -16,11 +16,13 @@ const STAYS_AWAY = 1000;
 const FIRST_COMES_FREE = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
+export const keysOf = (keys: string): string => (/shift/i.test(keys) ? keys : keys.replace(/(?<=\+)[A-Z]$/, (letter) => letter.toLowerCase()));
+
 type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'text';
+  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'beside' | 'text';
   said: Said;
 }
 
@@ -62,7 +64,13 @@ async function visibleText(page: Page, text: string): Promise<Way & { framed: bo
   return null;
 }
 
-export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...waysToSay(page, said)]];
+const PRESSED = ':is(button, a[href], [role=button], [role=link], input[type=button], input[type=submit], input[type=reset])';
+
+const leadsToField: Ways = (page, said) => waysToSay(page, said)
+  .filter(({ how }) => how === 'label' || how === 'text')
+  .map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${PRESSED}, ${PRESSED} *)`)) }));
+
+export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...leadsToField(page, said)]];
 
 const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
@@ -223,6 +231,9 @@ interface Inputs {
 }
 
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
+  if (!(await onceLoaded(page, () => visibleWay(page, field, fieldWays))) && (await visibleWay(page, field, [waysToSay]))) {
+    throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);
+  }
   await reach(page, field, { ways: fieldWays, seen }, (target, how) => typeInto(target, text, { field, how }));
 }
 
@@ -239,7 +250,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   hover: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.hover(how)),
   type,
   choose,
-  press: (page, { first }) => page.keyboard.press(first),
+  press: (page, { first }) => page.keyboard.press(keysOf(first)),
   'scroll to': async (page, { first }) => glide(await find(page, first)),
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),

@@ -78,7 +78,7 @@ await test('"choose" and "type" only do what a visitor can do', () =>
 await test('a "type" step that ends up nowhere fails', () =>
   onPage(true, async ({ page, play }) => {
     await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
-    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Comment"'), /"Comment" is a button or a link/);
     await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
     await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
     await page.setContent('<div contenteditable><p>Old words</p></div>');
@@ -253,6 +253,19 @@ await test('a step on something that stays covered says what is in the way', asy
   await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
   await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
 });
+
+await test('"type" never presses a button or a link to get to a field', async () => {
+  for (const opener of ['<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>']) {
+    await onHtml(`${opener}<dialog id="d"><input autofocus></dialog>`, async ({ page, play }) => {
+      await assert.rejects(play('type "tea" into "Search"'), /"Search" is a button or a link/, opener);
+      assert.equal(await page.locator('dialog').getAttribute('open'), null);
+    });
+  }
+});
+
+await test('a shortcut is sent the way a keyboard sends it', () =>
+  onHtml('<p id="said"></p><script>onkeydown = ({ key }) => { said.textContent += `[${key}]`; }</script>', ({ play }) =>
+    play('press "Control+K"', 'press "Control+Shift+K"', 'press "K"', 'press "Escape"', 'see "[Control][k][Control][Shift][K][K][Escape]"')));
 
 await test('looking for what can be clicked does not move the page', () =>
   onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
