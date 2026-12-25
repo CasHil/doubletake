@@ -236,6 +236,7 @@ const COVERED: [name: string, html: string, step: string][] = [
   ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
   ['under a screen that goes away', '<div id="busy" style="position:fixed;inset:0;background:red"></div><button onclick="document.title = \'done\'">Save</button><script>setTimeout(() => busy.remove(), 2500)</script>', 'click "Save"'],
   ['in a web component', '<x-a></x-a><script>document.querySelector("x-a").attachShadow({ mode: "open" }).innerHTML = "<button onclick=\\"document.title = \'done\'\\"><b>Save</b></button>"</script>', 'click "Save"'],
+  ['as a hidden label under an icon', '<details ontoggle="document.title = \'done\'"><summary style="width:40px"><img alt="" width="20" height="20" style="position:relative;z-index:2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Save</span></summary><p>Edit</p></details>', 'click "Save"'],
   ['a field behind an open dialog', '<input aria-label="Name"><dialog id="box"><input aria-label="Name" oninput="document.title = \'done\'"></dialog><script>box.showModal()</script>', 'type "Ann" into "Name"'],
 ];
 
@@ -249,8 +250,8 @@ await test('a step takes what a visitor can click, not what is covered', async (
 });
 
 await test('a step on something that stays covered says what is in the way', async () => {
-  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but <div> covers it, so a visitor can't click it/));
-  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it's outside the screen/));
+  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
+  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
 });
 
 await test('looking for what can be clicked does not move the page', () =>

@@ -6,7 +6,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { REACH, whatCovers } from './reach.ts';
+import { passesOn, REACH, whatCovers } from './reach.ts';
 import { saidWays, type Said } from './said.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 
@@ -153,12 +153,12 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator) => Promise<void>): Promise<void> {
+async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
   const target = await point(page, await findToPoint(page, text, ways), seen);
-  await act(target).catch(async (error: unknown) => {
+  await act(target, { force: await passesOn(target), timeout: TIMEOUT }).catch(async (error: unknown) => {
     const cover = (await target.evaluateAll(whatCovers, REACH))[0];
     if (typeof cover !== 'string') throw error;
-    throw new Error(`"${text}" is on the page, but ${cover === '' ? "it's outside the screen" : `${cover} covers it`}, so a visitor can't click it.`);
+    throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
   });
 }
 
@@ -223,7 +223,7 @@ interface Inputs {
 }
 
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  await reach(page, field, { ways: fieldWays, seen }, (target) => typeInto(target, text, field));
+  await reach(page, field, { ways: fieldWays, seen }, (target, how) => typeInto(target, text, { field, how }));
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
@@ -235,8 +235,8 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: (page, { first, seen }) => reach(page, first, { seen }, (target) => target.click({ timeout: TIMEOUT })),
-  hover: (page, { first, seen }) => reach(page, first, { seen }, (target) => target.hover({ timeout: TIMEOUT })),
+  click: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.click(how)),
+  hover: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.hover(how)),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(first),

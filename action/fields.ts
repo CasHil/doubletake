@@ -61,20 +61,25 @@ async function waitForField(page: Page, field: string): Promise<void> {
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
 }
 
-async function typeOver(target: Locator, text: string, field: string): Promise<void> {
+interface Entry {
+  field: string;
+  how: { force: boolean; timeout: number };
+}
+
+async function typeOver(target: Locator, text: string, { field, how }: Entry): Promise<void> {
   const page = target.page();
   const { keyboard } = page;
-  await target.click({ timeout: TIMEOUT });
+  await target.click(how);
   await waitForField(page, field);
   await keyboard.press(SELECT_ALL);
   if (text === '') await keyboard.press('Delete');
   else await keyboard.type(text, { delay: 60 });
 }
 
-export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+export async function typeInto(target: Locator, text: string, { field, how }: Entry): Promise<void> {
   if ((await optionsOf(target)) !== null) throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
   const example = await exampleFor(target);
-  await (example === undefined ? typeOver(target, text, field) : pick(target, text, { field, example }));
+  await (example === undefined ? typeOver(target, text, { field, how }) : pick(target, text, { field, example }));
 }
 
 interface Option {
