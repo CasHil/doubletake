@@ -1,6 +1,7 @@
 import type { Card } from '../shared/card.ts';
 import { shortName } from './cards.ts';
 import { button, el, find, icon } from './dom.ts';
+import type { Refusal } from './decide.ts';
 import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { swipeable } from './swipe.ts';
@@ -18,6 +19,13 @@ function sizeNode({ url, size }: Card): HTMLElement {
   const node = link(`${url}/files`, 'size', [el('span', { className: 'added', textContent: `+${size.added}` }), el('span', { className: 'removed', textContent: `−${size.removed}` })]);
   node.ariaLabel = `${size.added} lines added and ${size.removed} removed in ${size.files} files. Open the code on GitHub.`;
   return node;
+}
+
+export function showRefusal(node: HTMLElement, refused: Refusal | undefined): void {
+  node.querySelector('.refused')?.remove();
+  if (!refused) return;
+  const text = el('span', {}, [el('strong', { textContent: "GitHub didn't merge this. " }), refused.why, ' ', link(refused.url, '', ['Open on GitHub'])]);
+  find(node, '.merge-box', HTMLElement).prepend(el('p', { className: 'refused', role: 'alert' }, [icon('alert'), text]));
 }
 
 export function placeCard(node: HTMLElement, position: string): void {

@@ -13,6 +13,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
+- When GitHub's package mirror hangs, the action stops waiting after 90 seconds, not 3 minutes, and installs the packages from another mirror. The log shows a warning.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.
 - The review app shows each page once, with a switch between phone, desktop and dark.
 - The review app only shows a pull request that is ready for you or waits for its checks. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
@@ -23,7 +24,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A swipe up shows the next one.
-- When GitHub's package mirror hangs, the action stops waiting after 90 seconds, not 3 minutes, and installs the packages from another mirror. The log shows a warning.
+- When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
 
 ## 0.2.0
 
