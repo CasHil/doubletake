@@ -77,22 +77,37 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>Size <select><option>Small</option><option>Large</option></select></label>
     <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
+  '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}</p></div>`),
+  '/reveal': (changed) => layout(`<p style="margin-top:3000px;opacity:0" id="low">Low</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) { low.style = 'margin-top:3000px;color:${changed ? 'red' : 'blue'}'; } }).observe(low)</script>`),
+  '/late': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/empty': () => layout(''),
+  '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
 const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
 
+type Answer = (request: IncomingMessage, response: ServerResponse) => void;
+
+const BARE = new Map<string, Answer>(Object.entries<Answer>({
+  '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
+  '/drop': (request) => { request.socket.destroy(); },
+  '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
+}));
+
+function bareFor(path: string): Answer | undefined {
+  if (path.endsWith('.svg')) return (_request, response) => { response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(PIXEL); };
+  if (path.endsWith('.wav')) return (_request, response) => { response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG); };
+  return BARE.get(path);
+}
+
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
-  if (path.endsWith('.svg')) {
-    response.writeHead(200, { 'content-type': 'image/svg+xml' }).end(PIXEL);
-    return;
-  }
-  if (path.endsWith('.wav')) {
-    response.writeHead(200, { 'content-type': 'audio/wav', connection: 'close', 'content-length': SONG.length }).end(SONG);
+  const bare = bareFor(path);
+  if (typeof bare === 'function') {
+    bare(request, response);
     return;
   }
   const render = PAGES.get(path);

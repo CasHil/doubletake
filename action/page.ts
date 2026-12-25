@@ -1,4 +1,4 @@
-import type { Dialog, Page } from 'playwright';
+import type { Dialog, Page, Request } from 'playwright';
 import { CouldNotRun, firstLine } from './errors.ts';
 
 export const TIMEOUT = 5000;
@@ -29,10 +29,30 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
   page.on('dialog', (dialog) => { answer(dialog).catch(() => undefined); });
 }
 
+const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
+const pending = new WeakMap<Page, Set<Request>>();
+
+export function watchRequests(page: Page): void {
+  const busy = new Set<Request>();
+  pending.set(page, busy);
+  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
+  page.on('requestfinished', (request) => { busy.delete(request); });
+  page.on('requestfailed', (request) => { busy.delete(request); });
+}
+
+export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => ((pending.get(page)?.size ?? 0) === 0 ? true : null), timeout);
+
+const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
+
+function leftFor(page: Page, origin: string): string | null {
+  const [now, app] = [new URL(page.url()), new URL(origin)];
+  return bareHost(now) === bareHost(app) && (now.port === app.port || bareHost(app) !== 'localhost') ? null : now.host;
+}
+
 const showsSomething = (): true | null =>
   document.body.innerText.trim() !== '' || document.querySelector('img, svg, canvas, video, iframe, input') ? true : null;
 
-export async function open(page: Page, origin: string, path: string): Promise<void> {
+export async function open(page: Page, origin: string, path: string): Promise<number> {
   const url = pageUrl(origin, path);
   let status = 0;
   try {
@@ -43,6 +63,9 @@ export async function open(page: Page, origin: string, path: string): Promise<vo
   }
   if (status >= 500) throw new CouldNotRun(`${path} didn't load: the app answered ${status}.`);
   await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT }).catch(() => undefined);
+  const elsewhere = leftFor(page, origin);
+  if (elsewhere !== null) throw new CouldNotRun(`${path} went to ${elsewhere}, which isn't the app.`);
   const visible = await until(() => page.evaluate(showsSomething).catch(() => null));
   if (!visible) throw new CouldNotRun(`${path} stayed empty.`);
+  return status;
 }
