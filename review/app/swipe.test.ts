@@ -192,8 +192,19 @@ await test('the first page shows the result when there is room, and never scroll
     await result.waitFor({ state: 'attached' });
     assert.equal(await result.getAttribute('aria-label'), 'After: Copying a link confirms the copy');
     assert.equal(await result.isVisible(), seen);
-    const [inside, room] = await card.locator('.result').evaluate((node) => [node.getBoundingClientRect().bottom, node.closest('.sheet')?.getBoundingClientRect().bottom ?? 0]);
-    if (seen) assert.ok((inside ?? 0) <= (room ?? 0) + 1);
+    for (let tall = 500; tall < 720; tall += 10) {
+      await page.setViewportSize({ width: 390, height: tall });
+      const [withIt, without] = await card.locator('.sheet').evaluate((sheet) => {
+        const node = sheet.querySelector('.result');
+        const before = sheet.scrollHeight;
+        const parent = node?.parentElement;
+        node?.remove();
+        const after = sheet.scrollHeight;
+        if (node) parent?.append(node);
+        return [before, after];
+      });
+      assert.equal(withIt, without, `at ${tall} pixels`);
+    }
     await page.close();
   }
 });
