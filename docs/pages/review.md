@@ -173,6 +173,10 @@ repository everyone can read it.
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
 with a `doubletake-send-back` event. A pull request in another, private repository gets a
 comment instead, so its name and your reason stay out of the logs of that workflow.
+One from a fork also gets a comment, which everyone can read in a public repository. Where your
+reason becomes a comment (with `comment`, a fork, or another private repository), it is posted
+even if there are new commits. When it would start the workflow instead, new commits mean nothing
+is sent or posted, and the app tells you so.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
 not delete or rename them. The workflow has fixed a test pull request on GitHub, with
