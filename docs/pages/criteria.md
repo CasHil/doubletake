@@ -50,7 +50,7 @@ a desktop screen, in light mode.
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
-Put the text in quotes. There is no step that runs code, so a criterion can only do what a
+Put the text in quotes. It may hold quotes of its own, as in `click "Move to "Ready""`. There is no step that runs code, so a criterion can only do what a
 visitor could.
 
 ## It has to fail on the base branch

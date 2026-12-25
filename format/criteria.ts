@@ -143,7 +143,7 @@ export function parseCriteria(body = ''): ParsedCriteria {
   return { criteria, problems: problems.length > 0 ? problems : countProblems(criteria.length, text), none: null };
 }
 
-const QUOTED = /"([^"]*)"|“([^”]*)”|`([^`]*)`/g;
+const QUOTED = /"((?:[^"]|(?<=[\s(])"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
 const NAMED = '(?:the )?(?:(?:button|link|tab|text|word|field) )?_(?: (?:button|link|tab|field|icon|key))?';
 
 const STEPS = {
