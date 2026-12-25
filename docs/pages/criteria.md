@@ -71,6 +71,23 @@ branch:
    - Then see "Assam"
 ```
 
+## When only the look changes
+
+Steps find text and pictures, not a colour, a size or a position. To show a button in another
+colour, list its page under [`pages`](recorder.md#see-what-else-changed), and the comment shows
+it before and after. In the description, write a `kept` criterion that brings the button into view.
+
+## Criteria share their data
+
+They play one after the other on the same app. What one adds or deletes, the next one finds. Use
+other data in each, or [make it one criterion](apps.md#test-data).
+
+## Limits of `see`
+
+`see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
+page that says "Reserved". They don't look at the order either: when you change how a list is
+sorted, they hold in any order, so watch the clip.
+
 ## At most three
 
 More than three criteria usually means two changes, so Doubletake asks you to split the
