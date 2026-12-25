@@ -111,12 +111,12 @@ async function samePlace(page: Page, { held }: Outcome, look: Look): Promise<voi
   else if (held === false && look.scrolled) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
 }
 
-async function perform(page: Page, criterion: Criterion, stage: Stage, captions: Captions, answered: Answers): Promise<Outcome> {
+async function perform(page: Page, criterion: Criterion, stage: Stage & { answered: Answers }, captions: Captions): Promise<Outcome> {
   const outcome = await playSteps(page, criterion, stage, captions);
   await samePlace(page, outcome, stage.look).catch(() => undefined);
   if (outcome.held) captions.say(criterion.title, 'holds');
   else captions.say(stage.watched.refused().trim() || (outcome.error ?? criterion.title), 'fails');
-  answered.done();
+  stage.answered.done();
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
 }
@@ -173,7 +173,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
-  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched }, captions, answered);
+  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered }, captions);
   if (outcome.held === null) return { ...outcome, clip: null };
   await stop();
   await context.close();
