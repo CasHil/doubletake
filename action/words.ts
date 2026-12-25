@@ -19,6 +19,7 @@ function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least
   const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
   const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
   const cutOff = (text: Text): boolean => {
+    if (text.data.trim() === '') return false;
     const range = document.createRange();
     range.selectNodeContents(text);
     if (range.getClientRects().length === 0) return false;
