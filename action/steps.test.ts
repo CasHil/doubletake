@@ -58,6 +58,21 @@ await test('a form step that does not fit the field says what to write', () =>
     await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
   }));
 
+await test('"choose" and "type" only do what a visitor can do', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<label>Size <select><option>S</option><option disabled>XL</option><optgroup label="Sold out" disabled><option>XXL</option></optgroup><option hidden>None</option></select></label>');
+    for (const size of ['XL', 'XXL']) await assert.rejects(play(`choose "${size}" from "Size"`), new RegExp(`Expected to choose "${size}" from "Size", but that option is disabled`));
+    await assert.rejects(play('choose "None" from "Size"'), /it only has "S", "XL", "XXL"/);
+    assert.equal(await page.locator('select').inputValue(), 'S');
+    await page.setContent('<label>Code <input readonly></label><label>Size <select><option disabled>S</option><option>L</option><option value="free">S</option></select></label>');
+    await play('choose "S" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'free');
+    await assert.rejects(play('type "x" into "Code"'), /"Code" is read-only/);
+    await page.setContent('<label>Size <select><option>S</option><option id="late" disabled>XL</option></select></label><script>setTimeout(() => { late.disabled = false; }, 1500)</script>');
+    await play('choose "XL" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'XL');
+  }));
+
 await test('"choose" waits for options that arrive later', () =>
   onPage(true, async ({ play }) => {
     await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
