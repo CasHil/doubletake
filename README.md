@@ -28,8 +28,13 @@ that plays only after the change.
 
 See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
 
-The npm package does one thing. `npx @cashil/doubletake keep 1` turns the first criterion into
-a Playwright test that stays in your repository.
+The npm package does one thing: it turns a criterion into a Playwright test that stays in your
+repository. Start your app from the branch of the pull request, and name the number of the
+criterion:
+
+```sh
+npx @cashil/doubletake keep 1 --url http://localhost:3000
+```
 
 ## Quick start
 
