@@ -51,6 +51,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
+  '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
