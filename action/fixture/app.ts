@@ -45,6 +45,9 @@ const beside = (changed: boolean): string => layout(`
     ${changed ? '<section style="position:absolute;top:0;left:110%;width:100%"><h1>Education</h1><p>Parked beside the page</p></section>' : ''}
   </main>
   <div style="overflow:hidden;height:60px"><div style="overflow:auto;height:60px"><p>Terms</p><p style="margin-top:200px">${changed ? 'New' : 'Old'} terms</p></div></div>
+  <a href="#" style="position:absolute;left:-9999px">${changed ? 'Skip' : 'Jump'} to the text</a>
+  <p>Read more <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">${changed ? 'opens' : 'goes to'} a new tab</span></p>
+  <aside style="position:fixed;right:0;top:0;transform:translateX(100%)">${changed ? 'New' : 'Old'} menu</aside>
   <p>${changed ? 'Privacy' : 'Contact'}</p>`);
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
