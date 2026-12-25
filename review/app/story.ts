@@ -7,7 +7,7 @@ const goTo = (card: Element | null | undefined): void => {
   if (card?.matches('.card, .checking, .message')) card.scrollIntoView({ block: 'start', behavior: 'instant' });
 };
 
-const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, button:not(.frame)') !== null;
+const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, .play, button:not(.frame)') !== null;
 
 export function tapThrough(card: HTMLElement): void {
   const sheet = find(card, '.sheet', HTMLElement);
