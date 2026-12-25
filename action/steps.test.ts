@@ -58,6 +58,11 @@ await test('a form step that does not fit the field says what to write', () =>
     await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
   }));
 
+await test('"choose" waits for options that arrive later', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
+  }));
+
 await test('"go to" stays in the app, whatever the pull request says', () =>
   onPage(true, async ({ page, play }) => {
     const before = page.url();

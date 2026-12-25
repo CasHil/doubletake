@@ -42,10 +42,17 @@ export async function typeInto(target: Locator, text: string, field: string): Pr
   await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
 }
 
+const optionsOf = (target: Locator): Promise<string[] | null> =>
+  target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map(({ label }) => label.trim()) : null), undefined, { timeout: TIMEOUT });
+
+export async function offers(target: Locator, option: string): Promise<boolean> {
+  const options = await optionsOf(target).catch((): string[] => []);
+  return options?.includes(option) ?? true;
+}
+
 export async function chooseFrom(target: Locator, option: string, field: string): Promise<void> {
-  const { kind } = await kindOf(target);
-  if (kind !== 'drop-down') throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${option}".`);
-  const options = await target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map(({ label }) => label.trim()) : []), undefined, { timeout: TIMEOUT });
-  if (!options.includes(option)) throw new Error(`Expected "${option}" in "${field}", but it only has ${options.map((name) => `"${name}"`).join(', ')}.`);
+  const options = await optionsOf(target);
+  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${option}".`);
+  if (!options.includes(option)) throw new Error(`Expected "${option}" in "${field}", but it ${options.length === 0 ? 'has no options' : `only has ${options.map((name) => `"${name}"`).join(', ')}`}.`);
   await target.selectOption({ label: option }, { timeout: TIMEOUT });
 }
