@@ -12,7 +12,7 @@ const goTo = (card: Element | null | undefined): void => {
   if (card?.matches('.card, .checking, .message')) card.scrollIntoView({ block: 'start', behavior: 'instant' });
 };
 
-const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, button:not(.frame)') !== null;
+const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, .play, button:not(.frame)') !== null;
 
 const readingTime = (step: HTMLElement): number => Math.min(MOST_MS, Math.max(LEAST_MS, step.innerText.split(/\s+/).length * PER_WORD_MS));
 

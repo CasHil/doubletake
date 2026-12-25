@@ -129,3 +129,17 @@ await test('the same text on several pages is shown once, and a tap on another p
   await shows(page, 'Page /sale');
   assert.deepEqual(await page.locator('.path:visible').allTextContents(), ['/']);
 });
+
+await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
+  const browser = await demo(t);
+  const page = await openDemo(browser, 390);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.locator('.card').nth(3).waitFor();
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await page.locator('.play:visible').first().tap();
+  await page.locator('#zoom[open]').waitFor();
+  await page.locator('#zoom .close').tap();
+  await page.locator('#zoom').waitFor({ state: 'hidden' });
+  await tapped(page, NEXT, 'The confirmation fits on a phone');
+});
