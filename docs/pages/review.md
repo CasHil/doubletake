@@ -75,10 +75,14 @@ below that is what's fine. The list never blocks a merge, and it never says that
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
 it also looks inside the file, because tests often live next to the code there.
 
-The proof comes right below that. On a phone, each criterion fills the screen, with before and
-after together, and a swipe up shows the next one. Each page that looks different comes after
-that, with the changed words and close-ups of each changed place. On a wide screen it's
-all one page.
+The proof comes after that. On a phone, each criterion fills the screen, with before and
+after together. A tap on the right shows the next one, a tap on the left goes back, and the
+button next to a picture shows it on the whole screen. Each proof moves on by itself after
+its clips have played, and stops at the last one. Hold it to stay, or turn this off with the
+button at the top. Each page that looks different comes after
+that, with a close-up of each changed place, and the changed words one tap away. When
+the same text changed on several pages, you see it once, and you can tap the other pages. On a
+wide screen it's all one page.
 
 ## Set it up
 
@@ -119,6 +123,11 @@ Every half hour, the same workflow merges approved pull requests that had to wai
 the notifications. That is about 1,500 minutes a month in a private repository. To use fewer,
 change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
 or be skipped, and so can the notification.
+
+GitHub allows a token 5,000 questions an hour. The app and this workflow remember GitHub's
+answers, in Cloudflare's cache and in the storage, because
+[an unchanged answer doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate).
+They still ask GitHub every time, so you never see an old answer.
 
 To see what would happen without changing anything, clone Doubletake and run
 `node review/deploy.ts --dry-run --settings doubletake.json` with the same values in your
@@ -164,6 +173,10 @@ repository everyone can read it.
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
 with a `doubletake-send-back` event. A pull request in another, private repository gets a
 comment instead, so its name and your reason stay out of the logs of that workflow.
+One from a fork also gets a comment, which everyone can read in a public repository. Where your
+reason becomes a comment (with `comment`, a fork, or another private repository), it is posted
+even if there are new commits. When it would start the workflow instead, new commits mean nothing
+is sent or posted, and the app tells you so.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
 not delete or rename them. The workflow has fixed a test pull request on GitHub, with
