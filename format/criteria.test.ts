@@ -98,6 +98,10 @@ await test('steps need their text in quotes, and a wait is at most five seconds'
   assert.equal(stepOf('not see "Copied"').verb, 'not see');
   assert.equal(stepOf('Then see picture "hero-dark"').verb, 'see picture');
   assert.deepEqual(stepOf('wait 60s').args, [5000]);
+  assert.deepEqual(stepOf('click "Move to "Ready""').args, ['Move to "Ready"']);
+  assert.deepEqual(stepOf('type "a "b" c" into "d "e""').args, ['a "b" c', 'd "e"']);
+  assert.deepEqual(stepOf('click `27" monitor`').args, ['27" monitor']);
+  for (const two of ['not see "Saved" or "Done"', 'not see "Saved " and "Done"']) assert.match(errorOf(two), /says more than/, two);
   assert.match(errorOf('click Copy'), /in quotes/);
   assert.match(errorOf('wait a bit'), /wait 1s/);
 });

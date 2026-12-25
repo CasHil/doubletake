@@ -19,6 +19,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
 - Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
+- The text of a step may hold quotes of its own, such as `click "Move to "Ready""`.
 - `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
 - The `send-back.yml` example also fixes pull requests in your other public repositories.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
