@@ -3,6 +3,10 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
+## Next
+
+- `npx @cashil/doubletake to-playwright` lists the criteria of your pull request and asks which one should become [a Playwright test](docs/pages/keep.md), and where your app is running. In a script, say so with `--criterion 1 --app-url http://localhost:3000`. The older `keep 1 --url http://localhost:3000` still works.
+
 ## 0.3.0
 
 Move the action and the review app to this version together. An older app can't read the
