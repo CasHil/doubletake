@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 
 const run = promisify(execFile);
 const CONFIGS = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map((extension) => `playwright.config.${extension}`);
@@ -35,10 +36,13 @@ export default defineConfig({
 });
 `;
 
-export async function descriptionOf(pr: string | undefined): Promise<string> {
+const PULL_REQUEST = z.object({ number: z.number(), title: z.string(), body: z.string() });
+type PullRequest = z.infer<typeof PULL_REQUEST>;
+
+export async function pullRequest(pr: string | undefined): Promise<PullRequest> {
   try {
-    const { stdout } = await run('gh', ['pr', 'view', ...(pr === undefined ? [] : [pr]), '--json', 'body', '--jq', '.body']);
-    return stdout;
+    const { stdout } = await run('gh', ['pr', 'view', ...(pr === undefined ? [] : [pr]), '--json', 'number,title,body']);
+    return PULL_REQUEST.parse(JSON.parse(stdout));
   } catch (error) {
     const reason = error instanceof Error && 'stderr' in error ? String(error.stderr).trim() : '';
     throw new Error(`Couldn't read the pull request with the GitHub CLI (gh)${reason ? `: ${reason}` : '.'}\nSave its description in a file and pass --body description.md.`, { cause: error });

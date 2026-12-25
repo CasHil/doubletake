@@ -59,7 +59,7 @@ function reasonIn({ output }: Run): string {
 }
 
 async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { open: Browser; launch: object }, criterion: Criterion): Promise<string> {
-  if (baseUrl === null) return 'Not tried on the old version. Pass --old-app-url to see it fail there.';
+  if (baseUrl === null) return 'Not tried on the old version. Pass --old-app to see it fail there.';
   if (criterion.options.kept) return 'Not tried on the old version, because `kept` means that it already worked there.';
   const page = await browser.open.newPage();
   await open(page, baseUrl, criterion.path ?? '/').finally(() => page.close());

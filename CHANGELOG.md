@@ -5,7 +5,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
-- `npx @cashil/doubletake to-playwright` lists the criteria of your pull request and asks which one should become [a Playwright test](docs/pages/keep.md), and where your app is running. In a script, say so with `--criterion 1 --app-url http://localhost:3000`. The older `keep 1 --url http://localhost:3000` still works.
+- **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. `keep` only names the new command.
+- When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
+- `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`.
 
 ## 0.3.0
 
