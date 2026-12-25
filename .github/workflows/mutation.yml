@@ -38,6 +38,8 @@ jobs:
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         shell: bash
         run: pnpm run mutate 2>&1 | tee "$RUNNER_TEMP/mutation.txt"
+      - name: The run has to end with a score
+        run: grep -q 'All files' "$RUNNER_TEMP/mutation.txt"
       - if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

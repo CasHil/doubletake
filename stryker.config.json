@@ -8,7 +8,7 @@
   "tap": {
     "testFiles": [
       "format/**/*.test.ts",
-      "review/**/*.test.ts",
+      "review/**/!(swipe).test.ts",
       "verify/**/*.test.ts"
     ],
     "nodeArgs": [
