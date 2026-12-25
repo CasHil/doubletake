@@ -51,7 +51,7 @@ async function descriptionFrom({ body: file, pr }: Values): Promise<string> {
   if (file !== undefined) return fs.readFile(file, 'utf8');
   const { number, title, body } = await pullRequest(pr);
   console.error(`Using pull request ${number}: ${plain(title)}\n`);
-  return body;
+  return body ?? '';
 }
 
 async function toPlaywright(values: Values): Promise<void> {
@@ -66,7 +66,6 @@ async function toPlaywright(values: Values): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (process.argv[2] === 'keep') throw new Error(`\`keep\` is now \`to-playwright\`: ${EXAMPLE}`);
   const { values, positionals: [command, ...others] } = read();
   if (command === 'to-playwright' && others.length === 0 && !values.help) {
     await toPlaywright(values);
