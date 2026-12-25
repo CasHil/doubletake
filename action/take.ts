@@ -209,11 +209,12 @@ export async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
 export async function recordTake(criterion: Criterion, scene: Scene): Promise<Take> {
   if (criterion.error !== null) return notPlayed(criterion.error);
   const folder = await fs.mkdtemp(path.join(path.dirname(scene.clip), '.film-'));
-  let filming: Promise<Take> | null = null;
+  let filming: Promise<unknown> = Promise.resolve();
   try {
     return await withBrowser((browser) => {
-      filming = film(browser, criterion, scene, folder);
-      return within(filming, scene.timeout ?? TAKE_TIMEOUT);
+      const take = film(browser, criterion, scene, folder);
+      filming = take;
+      return within(take, scene.timeout ?? TAKE_TIMEOUT);
     }, SHARP);
   } catch (error) {
     return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
