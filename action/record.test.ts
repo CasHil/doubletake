@@ -77,8 +77,12 @@ await test('compares the listed pages on both branches, and never guesses about 
 });
 
 await test('names only changed words that a visitor can see or scroll to', async () => {
-  const [page] = (await record({ ...defaults, pages: pagesFrom('/beside'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
-  assert.deepEqual(page?.words.map(({ text }) => text), ['Old terms', 'New terms', '', 'Contact', 'Privacy']);
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/beside\n/right-to-left\n/right-to-left (phone)'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ words }) => words.map(({ text }) => text)), [
+    ['Old terms', 'New terms', '', 'Contact', 'Privacy'],
+    ['מחיר 10', 'מחיר 20'],
+    ['מחיר 10', 'מחיר 20'],
+  ]);
 });
 
 await test('cuts the changed places out of a long page, also below something new, and names the changed words', async () => {
