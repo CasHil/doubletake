@@ -149,15 +149,17 @@ This is for an app that takes its port as a flag:
 
 ## Rust
 
+This is for an app that reads `PORT` itself, with a program called `shop`:
+
 ```yaml
 - uses: CasHil/doubletake/action@v0.2.0
   with:
-    build: CARGO_TARGET_DIR="$HOME/target" cargo build --locked && cp "$HOME/target/debug/shop" ./app
-    start: ./app
+    build: cargo build --locked
+    start: ./target/debug/shop
 ```
 
-This is for an app that reads `PORT` itself, with a program called `shop`. The folder in `HOME`
-outlives the first branch, so the second one only compiles what differs.
+Each branch compiles everything. Don't share a target folder between them to save time: the base
+branch then starts with the program of the pull request.
 
 ## Java
 
