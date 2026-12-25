@@ -32,7 +32,8 @@ async function typeOver(target: Locator, text: string): Promise<void> {
   const { keyboard } = target.page();
   await target.click({ timeout: TIMEOUT });
   await keyboard.press(SELECT_ALL);
-  await keyboard.type(text, { delay: 60 });
+  if (text === '') await keyboard.press('Delete');
+  else await keyboard.type(text, { delay: 60 });
 }
 
 export async function typeInto(target: Locator, text: string, field: string): Promise<void> {

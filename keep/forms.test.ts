@@ -10,6 +10,7 @@ import { translate } from './code.ts';
 const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['an empty field', '<label>A <input></label>', 'type "8" into "A"', '8'],
   ['a filled field', '<label>A <input value="4"></label>', 'type "8" into "A"', '8'],
+  ['a filled field made empty', '<label>A <input value="4"></label>', 'type "" into "A"', ''],
   ['a number', '<label>A <input type="number" value="4"></label>', 'type "8" into "A"', '8'],
   ['several lines of text', '<label>A <textarea>one\ntwo</textarea></label>', 'type "8" into "A"', '8'],
   ['a password', '<label>A <input type="password" value="old"></label>', 'type "8" into "A"', '8'],
