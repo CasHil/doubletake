@@ -70,6 +70,8 @@ These are all the steps. Don't invent others.
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
+A pop-up of the browser itself, such as `confirm()`, is answered with OK.
+
 `see` waits a few seconds for the text by itself, so `wait` is rarely needed. It ignores
 capitals and matches part of a longer text: `see "Copied"` also holds on "Not copied".
 

@@ -10,7 +10,7 @@ import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
-import { open } from './page.ts';
+import { open, sayOk } from './page.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -128,6 +128,25 @@ async function viewOf(last: Shot | undefined, { held }: Outcome, look: Look, vie
   return held === false && await isEmpty(last, close) ? whole : close;
 }
 
+function answersOk(page: Page, captions: Captions): { filming: () => Promise<void> } {
+  const beforeTheFilm: string[] = [];
+  let filming = false;
+  const tell = async (question: string): Promise<void> => {
+    captions.say(`Answers OK to "${question.replaceAll('"', '')}"`, 'aside');
+    await new Promise((resolve) => { setTimeout(resolve, END_PAUSE); });
+  };
+  sayOk(page, async (question) => {
+    if (filming) await tell(question);
+    else beforeTheFilm.push(question);
+  });
+  return {
+    filming: async () => {
+      filming = true;
+      for (const question of beforeTheFilm) await tell(question);
+    },
+  };
+}
+
 async function film(browser: Browser, criterion: Criterion, scene: Scene, folder: string): Promise<Take> {
   const viewport = viewportOf(criterion.options);
   const context = await browser.newContext({
@@ -136,10 +155,12 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
     deviceScaleFactor: SHARPNESS,
   });
   const page = await context.newPage();
+  const captions = startCaptions(criterion.steps.length);
+  const answered = answersOk(page, captions);
   const watched = watch(page);
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
-  const captions = startCaptions(criterion.steps.length);
+  await answered.filming();
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);

@@ -50,6 +50,9 @@ a desktop screen, in light mode.
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
+When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
+answers OK, and the clip says so.
+
 Put the text in quotes. There is no step that runs code, so a criterion can only do what a
 visitor could.
 
