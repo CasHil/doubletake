@@ -1,8 +1,11 @@
-export const SIGHT = { axes: [['left', 'right', 'overflowX'], ['top', 'bottom', 'overflowY']], least: 1, boxless: 'contents' } as const;
+import { ALIKE } from './alike.ts';
+
+export const SIGHT = { axes: [['left', 'right', 'overflowX'], ['top', 'bottom', 'overflowY']], least: 1, boxless: 'contents', alike: ALIKE } as const;
 
 type Wanted = typeof SIGHT & { text: string };
 
-export function firstInSight(elements: Element[], { text, axes, least, boxless }: Wanted): number {
+export function firstInSight(elements: Element[], { text, axes, least, boxless, alike }: Wanted): number {
+  const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.replace(/\s+/g, '').toLowerCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
     for (let at: Element | null = el; at;) {
@@ -38,7 +41,7 @@ export function firstInSight(elements: Element[], { text, axes, least, boxless }
   }));
   return elements.findIndex((el, i) => {
     if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];
-    const [shown = '', wanted = ''] = [el.innerText, text].map((words) => words.replace(/\s+/g, '').toLowerCase());
+    const [shown = '', wanted = ''] = [el.innerText, text].map(spelled);
     return shown.includes(wanted);
   });
 }

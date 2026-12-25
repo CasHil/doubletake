@@ -170,6 +170,25 @@ await test('text counts as seen only where a visitor can see it', async () => {
   await onHtml(contents, ({ play }) => play('not see "Saved"'));
 });
 
+const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
+
+await test('text in a frame counts, when the frame is in sight', async () => {
+  await onHtml(framedText(''), async ({ play }) => {
+    await play('see "Saved"', 'see "Deep"');
+    await assert.rejects(play('not see "Saved"'), /but it is on the page/);
+  });
+  await onHtml(framedText('display:none'), ({ play }) => play('not see "Saved"', 'not see "Deep"'));
+});
+
+await test('dots and quotes match however they are typed', async () => {
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) {
+    await onHtml(`<p>${shown}</p>`, async ({ play }) => {
+      await play(`see "${named}"`);
+      await assert.rejects(play(`not see "${named}"`), /but it is on the page/);
+    });
+  }
+});
+
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
   await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
   await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {
