@@ -12,14 +12,15 @@ const pictureOf = ({ before, after }: PageCard): string => `${before} ${after}`;
 const places = (count: number): string => (count === 1 ? '1 place' : `${count} places`);
 
 function changesNode(page: PageCard, card: Card): HTMLElement {
-  const { spots, moreSpots, words } = page;
+  const { spots, moreSpots } = page;
+  const words = spots.length > 0 ? [] : page.words;
   const pairs = spots.length > 0 ? spots : [page];
   const spotNodes = pairs.map((pair) => picturesNode({ title: page.path, ...pair, close: spots.length > 0, phone: page.phone }, card));
   const [lines, hidden] = [words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
-  const text = el('div', {}, lines.length > 0 ? [linesNode(lines)] : []);
+  const text = el('div', {}, lines.length > 0 ? [el('h4', { textContent: 'Text that changed' }), linesNode(lines)] : []);
   const rest = el('div', {});
-  const more = button('more', [`Show all ${places(spots.length)} that changed`], () => {
-    text.replaceChildren(linesNode(words));
+  const more = button('more', [spots.length > 0 ? `Show all ${places(spots.length)} that changed` : 'Show all the text that changed'], () => {
+    if (words.length > lines.length) text.lastElementChild?.replaceWith(linesNode(words));
     rest.replaceChildren(...hidden);
     more.remove();
   });
