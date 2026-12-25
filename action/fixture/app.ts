@@ -59,6 +59,14 @@ const far = (changed: boolean): string => layout(`
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
+const visited = new Set<string>();
+
+function isFirstVisit(path: string): boolean {
+  const first = !visited.has(path);
+  visited.add(path);
+  return first;
+}
+
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
@@ -67,6 +75,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/far': far,
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
+  '/stumbles': () => layout('<h1>Ready</h1>'),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/beside': beside,
   '/long': (changed) => layout(plan(changed)),
@@ -77,9 +87,6 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>Size <select><option>Small</option><option>Large</option></select></label>
     <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
-  '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}</p></div>`),
-  '/reveal': (changed) => layout(`<p style="margin-top:3000px;opacity:0" id="low">Low</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) { low.style = 'margin-top:3000px;color:${changed ? 'red' : 'blue'}'; } }).observe(low)</script>`),
-  '/late': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/empty': () => layout(''),
@@ -103,6 +110,11 @@ function bareFor(path: string): Answer | undefined {
   return BARE.get(path);
 }
 
+function statusOf(path: string, page: string | null): number {
+  if (path === '/stumbles' && isFirstVisit(path)) return 500;
+  return ERRORS[path] ?? (page === null ? 404 : 200);
+}
+
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
   const bare = bareFor(path);
@@ -112,8 +124,7 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
   }
   const render = PAGES.get(path);
   const page = typeof render === 'function' ? render(changed, request) : null;
-  const status = page === null ? 404 : 200;
-  response.writeHead(ERRORS[path] ?? status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
+  response.writeHead(statusOf(path, page), { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }
 
 function portOf(server: Server): number {

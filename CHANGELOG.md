@@ -9,7 +9,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
+- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
+- The npm page says what the package is for, and its pictures keep working after a release.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - Doubletake answers OK when a page asks "Are you sure?" in a pop-up of the browser. It used to cancel it without a word.
@@ -21,9 +23,6 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - `not see` waits for the text to go, for at most 5 seconds, and for text that still has to load. It used to look once, so it could hold on a page that was still loading.
 - A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page sends the browser to another site, such as a company login, and when the app stops answering during the steps.
-- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
-- Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page.
-- A comment with many changed pages leaves out the last pages, no longer the criteria.
 - A test that `keep` writes waits for the page before it checks that text is gone.
 - When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.

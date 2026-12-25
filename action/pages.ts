@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import type { Browser } from 'playwright';
 import { parsePage, type AppPage } from '../format/criteria.ts';
@@ -6,7 +7,7 @@ import type { Results } from '../format/results.ts';
 import { changesIn } from './align.ts';
 import { withBrowser } from './browser.ts';
 import { CouldNotRun, firstLine, messageOf } from './errors.ts';
-import { open, quiet, until, watchRequests } from './page.ts';
+import { open, until } from './page.ts';
 import { readPicture, toPng, type Picture } from './picture.ts';
 import { takePicture } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
@@ -15,9 +16,6 @@ import { contextOptions, within } from './take.ts';
 import { takeWords } from './words.ts';
 
 const SHOT_TIMEOUT = 60_000;
-const QUIET_TIMEOUT = 8000;
-const MOST_STOPS = 60;
-const STOP_PAUSE = 50;
 const MOST = 20;
 const MOST_SPOTS = 12;
 const MOST_LINES = 200;
@@ -25,13 +23,7 @@ const LONGEST_LINE = 1000;
 
 type PageResult = Results['pages'][number];
 
-interface Seen {
-  picture: Buffer;
-  lines: string[];
-  status: number;
-}
-
-export type Shot = Seen | { problem: string };
+export type Shot = { picture: Buffer; lines: string[] } | { problem: string };
 
 export interface Visit {
   origin: string;
@@ -58,56 +50,54 @@ async function redrawPlayers(): Promise<void> {
   }
 }
 
-async function scrollThrough([stops, pause]: readonly [number, number]): Promise<void> {
-  const root = document.scrollingElement ?? document.documentElement;
-  const [height, window] = [root.scrollHeight, root.clientHeight];
-  for (let top = window; top < height; top += Math.max(window, height / stops)) {
-    root.scrollTo({ top, behavior: 'instant' });
-    await new Promise((resolve) => { setTimeout(resolve, pause); });
-  }
-  root.scrollTo({ top: 0, behavior: 'instant' });
-}
-
-async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
+async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<{ picture: Buffer; lines: string[] }> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
   try {
     const tab = await context.newPage();
-    watchRequests(tab);
-    const status = await open(tab, origin, page.path ?? '/');
-    await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
-    await quiet(tab, QUIET_TIMEOUT);
+    await open(tab, origin, page.path ?? '/');
     await until(() => tab.evaluate(playersLoaded));
     await tab.evaluate(redrawPlayers);
     const picture = await takePicture(tab, { fullPage: true, animations: 'disabled' });
-    return { picture, lines: await takeWords(tab), status };
+    return { picture, lines: await takeWords(tab) };
   } finally {
     await context.close();
   }
 }
 
-const sameLines = (a: Seen, b: Seen): boolean => a.lines.join('\n') === b.lines.join('\n');
-
-const sameWords = (a: Seen, b: Seen): boolean => a.lines.length === 0 || b.lines.length === 0 || sameLines(a, b);
+const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
 
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    const steady = sameLines(shot, again) ? shot : { ...shot, lines: [] };
-    return shot.picture.equals(again.picture) ? steady : { problem: 'It looks different on every visit, so it could not be compared.' };
+    return shot.picture.equals(again.picture) ? shot : { problem: DIFFERENT };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
 }
 
+async function sideBySide(pages: AppPage[], shootOne: (page: AppPage) => Promise<Shot>): Promise<Shot[]> {
+  const shots: Shot[] = [];
+  const waiting = pages.entries();
+  const worker = async (): Promise<void> => {
+    for (const [i, page] of waiting) shots[i] = await shootOne(page);
+  };
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), pages.length) }, worker));
+  return shots;
+}
+
 export async function shootPages(pages: AppPage[], visit: Visit): Promise<Shot[]> {
   if (pages.length === 0) return [];
   return withBrowser(async (browser) => {
-    const shots: Shot[] = [];
-    for (const page of pages) shots.push(await shootTwice(browser, page, visit));
-    return shots;
+    const shots = await sideBySide(pages, (page) => shootTwice(browser, page, visit));
+    const settled: Shot[] = [];
+    for (const [i, shot] of shots.entries()) {
+      const page = pages[i];
+      settled.push(page && 'problem' in shot && shot.problem === DIFFERENT ? await shootTwice(browser, page, visit) : shot);
+    }
+    return settled;
   }).catch((error: unknown) => pages.map(() => ({ problem: firstLine(error) })));
 }
 
@@ -141,8 +131,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
   if ('problem' in before) return { ...result, look: 'unchecked', reason: before.problem };
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
-  if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
-  if (before.picture.equals(after.picture) && sameWords(before, after)) return { ...result, look: 'same', reason: null };
+  if (before.picture.equals(after.picture)) return { ...result, look: 'same', reason: null };
   const names = { before: `page-${n}-before.png`, after: `page-${n}-after.png` };
   await fs.writeFile(path.join(out, names.before), before.picture);
   await fs.writeFile(path.join(out, names.after), after.picture);
@@ -154,7 +143,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
-  a !== undefined && b !== undefined && 'picture' in a && 'picture' in b && a.picture.equals(b.picture) && sameLines(a, b);
+  a !== undefined && b !== undefined && 'picture' in a && 'picture' in b && a.picture.equals(b.picture);
 
 export async function comparePages(pages: AppPage[], shots: Record<'before' | 'after', Shot[]>, out: string): Promise<PageResult[]> {
   const compared: PageResult[] = [];

@@ -42,9 +42,9 @@ request.
 
 ## Logins and stored settings
 
-`setup` is the path of a script in your repository that prepares the browser. Its default
-export runs before filming, once for each branch and for each combination of `phone`,
-`dark` and language:
+`setup` is the path of a TypeScript or JavaScript file in your repository that prepares the browser, such as
+`.github/doubletake-setup.ts`. It works for an app in any language. Its default export runs
+before filming, once for each branch and for each combination of `phone`, `dark` and language:
 
 ```ts
 import type { Page } from 'playwright';
@@ -106,8 +106,8 @@ list the pages that matter most:
       /pricing (phone, dark)
 ```
 
-Doubletake opens each page on both branches, scrolls through it once, and compares the whole
-page and its words. For a page that looks different, you see:
+Doubletake opens each page on both branches and compares the whole page. For a page that
+looks different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change
@@ -119,8 +119,9 @@ close-up, and the comment says how many more there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
-- Every page is opened twice on each branch. A page that looks different on every visit,
-  because of a clock or an advertisement, is unchecked.
+- Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
+  its own. A page that still looks different on every visit, because of a clock or an
+  advertisement, is unchecked. So is a page that fails to open, without another try.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 ## All inputs

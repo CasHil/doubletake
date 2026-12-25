@@ -7,7 +7,7 @@ in a comment.
 
 | Before | After |
 | --- | --- |
-| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](docs/images/search-after.webp) |
+| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-after.webp) |
 
 It plays the steps in the description of the pull request:
 
@@ -23,17 +23,25 @@ It plays the steps in the description of the pull request:
 ```
 
 It passes only when the steps **fail before the change and work after it**. For something that
-should keep working, write [`kept`](docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
+should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
 that plays only after the change.
 
 See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
+
+The npm package does one thing: it turns a criterion into a Playwright test that stays in your
+repository. Start your app from the branch of the pull request, and name the number of the
+criterion:
+
+```sh
+npx @cashil/doubletake keep 1 --url http://localhost:3000
+```
 
 ## Quick start
 
 Do you use a coding agent? Paste this:
 
 ```text
-Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/CasHil/doubletake/main/docs/pages/start.md
+Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/CasHil/doubletake/v0.2.0/docs/pages/start.md
 ```
 
 Or do it yourself:
@@ -91,33 +99,33 @@ Or do it yourself:
    ```
 
 From then on, describe what each pull request changes with
-[steps like the ones at the top](docs/pages/criteria.md#steps). The clips take a minute or two.
+[steps like the ones at the top](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md#steps). The clips take a minute or two.
 
 ## Good to know
 
 - It works with any web app on GitHub that starts with a command or
-  [already runs at a URL](docs/pages/recorder.md#use-an-app-that-already-runs), also
-  [behind a login](docs/pages/recorder.md#logins-and-stored-settings).
-- It can turn a check that matters into [a Playwright test](docs/pages/keep.md) that stays in your
+  [already runs at a URL](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md#use-an-app-that-already-runs), also
+  [behind a login](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md#logins-and-stored-settings).
+- It can turn a check that matters into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/keep.md) that stays in your
   repository.
 - It skips pull requests from forks.
 - It's free in public repositories. Private ones use your GitHub Actions minutes.
 - Anyone who can push to your repository can fake a pass. Read
-  [what to trust](docs/pages/security.md).
+  [what to trust](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/security.md).
 
 ## Review on your phone
 
 There is also an optional app that shows the pull requests that are ready, one at a time. You
 merge one, or send it back with a reason. You host it [on your own Cloudflare
-account](docs/pages/review.md).
+account](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/review.md).
 
-![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](docs/images/review.gif)
+![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/review.gif)
 
 ## Documentation
 
-[Get started](docs/pages/start.md) · [Criteria](docs/pages/criteria.md) ·
-[Settings](docs/pages/recorder.md) · [Keep as a test](docs/pages/keep.md) · [Verdicts](docs/pages/verdicts.md) ·
-[Security](docs/pages/security.md) · [Review app](docs/pages/review.md) ·
+[Get started](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md) ·
+[Settings](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/verdicts.md) ·
+[Security](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/security.md) · [Review app](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/review.md) ·
 [Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
 [MIT licence](LICENSE)
