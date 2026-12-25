@@ -6,6 +6,7 @@ import { decider, UNDO_MS, type Outcome, type Refusal } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
 import { showList } from './list.ts';
 import { notificationOffer } from './notify.ts';
+import { showPause } from './pause.ts';
 import { leave } from './swipe.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -199,6 +200,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
 });
 
+showPause();
 await load();
 const offer = await notificationOffer(report).catch(() => null);
 if (offer) feed.before(offer);
