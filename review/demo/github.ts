@@ -179,7 +179,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, 
   };
   const refusing: Fetcher = async (url, init = {}) => {
     const status = failing(`${init.method ?? 'GET'} ${url}`);
-    return status === null ? fetcher(url, init) : Response.json({ message: 'Refused.' }, { status });
+    return status === null ? fetcher(url, init) : Response.json({ message: status === 403 ? 'Resource not accessible by personal access token' : 'Refused.' }, { status });
   };
   return { prs, fetcher: refusing, writes };
 }

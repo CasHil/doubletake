@@ -53,6 +53,17 @@ await test('a pull request that waits for your review also waits for the checks 
   assert.deepEqual(await stateWith({ checks: { circleci: 'failure' } }, (call) => (call.includes('/commits/') ? 403 : null)), ready);
 });
 
+await test('checks that GitHub does not answer about are never taken for passed ones', async () => {
+  const jobs = { compare: 'success' };
+  const asked = (part: string, status: number) => {
+    const fake = fakeGitHub({ prs: [fakePr({ ...target, checks: 'success', jobs, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] })], withoutDoubletake: [target.repo], failing: (call) => (call.includes(part) ? status : null) });
+    return cardFor(appOn(fake, settings), target);
+  };
+  await assert.rejects(asked('/actions/runs?', 403), /GitHub answered 403/);
+  await assert.rejects(asked('/jobs?', 504), /GitHub answered 504/);
+  await assert.rejects(asked('/check-runs', 429), /GitHub answered 429/);
+});
+
 await test('another check that fails or still runs holds it back', async () => {
   const jobs = { compare: 'success' };
   assert.equal((await shownFor({ jobs, checks: 'failure' })).kind, 'none');

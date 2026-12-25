@@ -46,8 +46,10 @@ export function github(token: string, fetcher: Fetcher): GitHub {
   };
 }
 
+export const refusalText = ({ status, data }: Pick<Answer, 'status' | 'data'>): string => message.safeParse(data).data?.message ?? `GitHub answered ${status}.`;
+
 export function refusal(repo: string, { status, data, needs }: Answer): Outcome {
-  if (status !== 403) return { ok: false, message: message.safeParse(data).data?.message ?? `GitHub answered ${status}.` };
+  if (status !== 403) return { ok: false, message: refusalText({ status, data }) };
   const wanted = needs ? ` It needs ${needs.replaceAll(',', ', ')}.` : '';
   return { ok: false, message: `The GitHub token may not write to ${repo}.${wanted}` };
 }
