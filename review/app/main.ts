@@ -7,7 +7,6 @@ import { button, buzz, calm, el, find } from './dom.ts';
 import { finishedNode, type Decided } from './finished.ts';
 import { showList } from './list.ts';
 import { notificationOffer } from './notify.ts';
-import { showPause } from './pause.ts';
 import { leave } from './swipe.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -54,8 +53,8 @@ const commitOf = (card: Card): string => `${keyOf(card)}@${card.sha}`;
 
 const open = (cards: Card[] | undefined): Card[] => (cards ?? []).filter((card) => !decide.isDecided(card));
 
-function loadingNotice({ left, total }: Part): HTMLElement {
-  find(loadingNode, '.loading', HTMLElement).textContent = `Loaded ${total - left} of ${total} pull requests`;
+function loadingNotice({ feed: { ready } }: Part): HTMLElement {
+  find(loadingNode, '.loading', HTMLElement).textContent = ready.length > 0 ? 'Looking for more' : 'Looking for pull requests that are ready for you';
   return loadingNode;
 }
 
@@ -195,7 +194,7 @@ async function loadNow(): Promise<string | null> {
   if (loaded.kind === 'failed') failed(loaded.why);
   if (loaded.kind !== 'cards') return null;
   const { feed: { ready, checking }, missing } = loaded;
-  show({ feed: { ready, checking }, missing, left: 0, total: ready.length + checking.length });
+  show({ feed: { ready, checking }, missing, left: 0 });
   const still = new Set(ready.map(keyOf));
   nodes = new Map([...nodes].filter(([key]) => still.has(key)));
   return loaded.build;
@@ -216,7 +215,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
 });
 
-showPause();
 await load();
 const offer = await notificationOffer(report).catch(() => null);
 if (offer) feed.before(offer);

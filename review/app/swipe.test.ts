@@ -118,6 +118,23 @@ await test('a proof moves on by itself, stays while you hold it, and stops at th
   assert.equal(await finish(page), 0);
 });
 
+await test('pause sits next to the bars, only while something moves on by itself, and stops it everywhere', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  assert.equal(await page.locator('#bar button').count(), 0);
+  await running(page);
+  const pause = page.locator('.card[data-current] .steps').getByRole('button', { name: 'Pause' });
+  await pause.tap();
+  assert.equal(await pause.innerText(), 'Paused');
+  assert.equal(await finish(page), 0);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await running(page);
+  assert.equal(await finish(page), 0);
+  await pause.tap();
+  assert.equal(await finish(page), 1);
+  await shows(page, 'The confirmation fits on a phone');
+  await pause.waitFor({ state: 'hidden' });
+});
+
 await test('the clips of the next proof are there before you tap', async (t) => {
   const browser = await demo(t);
   const page = await openDemo(browser, 390);
@@ -247,10 +264,11 @@ await test('the eyes keep looking until every pull request has loaded', async (t
     await route.continue();
   });
   await page.goto(`http://127.0.0.1:${PORT}/`);
-  await page.getByText(/Loaded 0 of \d+ pull requests/).waitFor();
+  await page.getByText('Looking for pull requests that are ready for you').waitFor();
+  assert.doesNotMatch(await page.locator('#feed').innerText(), /\d/);
   const looking = (): Promise<number> => page.evaluate(() => document.querySelector('#feed')?.getAnimations({ subtree: true }).filter((one) => one.effect?.getTiming().iterations === Infinity).length ?? 0);
   assert.equal(await looking(), 1);
   arrive();
-  await page.getByText(/Loaded \d+ of/).waitFor({ state: 'detached' });
+  await page.getByText(/^Looking for/).waitFor({ state: 'detached' });
   assert.equal(await looking(), 0);
 });

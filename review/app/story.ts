@@ -1,4 +1,5 @@
 import { button, el, find } from './dom.ts';
+import { pauseButton } from './pause.ts';
 import { loadNow, longest } from './preload.ts';
 
 const BACK = 0.3;
@@ -76,6 +77,7 @@ export function tapThrough(card: HTMLElement): void {
     button('spoken', ['Previous proof'], () => move(-1)),
     ...marks,
     button('spoken', ['Next proof'], () => move(1)),
+    pauseButton(),
   ]);
   bar.addEventListener('animationend', () => { if (at < steps.length - 1) show(at + 1); });
   card.prepend(bar);
