@@ -110,7 +110,7 @@ await test('one comment is updated in place, wherever it is in the thread', asyn
 const of = (name: string, criteria: Criterion[]): string => commentFor(recorded(criteria, { app: { name, all: ['shop', 'admin'], elsewhere: 1 } }), null);
 
 await test('two apps in one repository each keep their own comment', async (t) => {
-  const github = await fakeGitHub(t, 4396);
+  const github = await fakeGitHub(t, 4388);
   const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
   for (const body of [of('shop', [criterion()]), of('admin', []), of('shop', [criterion({ verdict: 'fail' })])]) await postComment(target, body);
   assert.deepEqual(github.comments.map(({ body }) => decoded(body).split('\n').slice(0, 2)), [
