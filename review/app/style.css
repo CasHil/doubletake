@@ -250,7 +250,7 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .dragging[data-toward="right"] .action:not(.primary), .dragging[data-toward="left"] .action.primary { opacity: calc(1 - 0.75 * var(--pull)); }
   .armed[data-toward="right"] .action.primary { box-shadow: 0 0 0 4px var(--green-muted); }
   .armed[data-toward="left"] .action:not(.primary) { color: #fff; background: var(--red-solid); border-color: transparent; }
-  .steps { display: flex; gap: 4px; padding: 8px 16px 0; background: var(--page); }
+  .steps { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 16px; background: var(--page); }
   .steps i { flex: 1; height: 3px; background: var(--rule); border-radius: 2em; }
   .steps i { overflow: hidden; }
   .steps i::after { content: ""; display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
@@ -258,7 +258,12 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .card[data-current] .steps i[data-running="yes"]::after { animation: fill var(--time) linear; }
   :root:is([data-stay], :has(dialog[open])) .steps i::after, .card:is([data-held], .dragging) .steps i::after { animation-play-state: paused !important; }
   @keyframes fill { to { transform: none; } }
-  .pause { display: grid; place-items: center; width: var(--control); height: var(--control); margin: 0 -14px 0 auto; color: var(--muted); }
+  .pause { flex: none; min-width: 44px; height: 36px; margin-right: -14px; padding: 0 14px; font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+  .steps:has(i + i) .pause { display: block; }
+  .steps:not(:has([data-running="yes"])) .pause { visibility: hidden; }
+  .pause > span { display: flex; align-items: center; gap: 6px; }
+  [data-stay] .pause { color: var(--ink); }
+  [data-stay] .pause .moving, :root:not([data-stay]) .pause .paused { display: none; }
   .sheet { padding-block: 0; container-type: size; cursor: pointer; }
   [data-off], .card[data-step="proof"] .proof > :not(.clips, .page, .text), .bar, .criterion h3 small { display: none !important; }
   .context { display: flex; flex-direction: column; justify-content: center; min-height: 60cqh; }
