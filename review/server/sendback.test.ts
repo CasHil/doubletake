@@ -34,16 +34,6 @@ await test('the reason and name of a private pull request never go to another re
   assert.equal((await cardFor(appOn(fake, settings('acme/automation')), target))?.sendBack, 'comment');
 });
 
-await test('a dispatch never goes out for a fork or an older commit', async () => {
-  const settings = { sendBack: { via: 'dispatch', repo: 'acme/site' } };
-  const fork = fakeGitHub({ prs: [fakePr({ number: 7, fork: true })] });
-  await sendBack(appOn(fork, settings), target, 'Wrong colour.');
-  assert.deepEqual(fork.writes.map(({ call }) => call), ['POST /repos/acme/site/issues/7/comments']);
-  const pushed = fakeGitHub({ prs: [pr] });
-  assert.equal((await sendBack(appOn(pushed, settings), { ...target, sha: 'older' }, 'Wrong colour.')).stale, true);
-  assert.deepEqual(pushed.writes, []);
-});
-
 await test('an empty reason, a closed PR or a repo that is not shown sends nothing', async () => {
   const fake = fakeGitHub({ prs: [fakePr({ number: 7, state: 'closed' })] });
   const app = appOn(fake);

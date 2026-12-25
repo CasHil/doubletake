@@ -3,7 +3,7 @@ import { withoutComments } from '../../format/comments.ts';
 import { overall, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
-import { approvalStands, changeOf, digestOf, type Standing } from './approval.ts';
+import { approvalStands, changeOf, digestOf, promiseOf, type Standing } from './approval.ts';
 import { checksOf, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
@@ -14,8 +14,6 @@ import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
 
 const LONGEST_BODY = 10_000;
-const PER_PAGE = 100;
-const MOST_PAGES = 10;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
 
 export interface Store {
@@ -38,20 +36,14 @@ const found = z.object({ items: z.array(z.object({ number: z.number(), repositor
 
 function searchFor({ show }: Settings): string {
   const scope = 'owner' in show ? `user:${show.owner}` : show.repos.map((repo) => `repo:${repo}`).join(' ');
-  return `/search/issues?per_page=${PER_PAGE}&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
+  return `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
 }
 
-export async function openPrs(app: App): Promise<Target[]> {
-  const items: z.infer<typeof found>['items'] = [];
-  for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const answer = await app.github.call(`${searchFor(app.settings)}&page=${page}`);
-    if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
-    const onPage = found.parse(answer.data).items;
-    items.push(...onPage);
-    if (onPage.length < PER_PAGE) break;
-  }
-  const targets = items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
-  return targets.filter(({ repo }) => shows(app.settings, repo));
+export async function openPrs({ github, settings }: App): Promise<Target[]> {
+  const answer = await github.call(searchFor(settings));
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
+  const targets = found.parse(answer.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
+  return targets.filter(({ repo }) => shows(settings, repo));
 }
 
 export function summaryOf(body: string | null | undefined): string {
@@ -107,7 +99,7 @@ function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string };
 
 export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
@@ -123,13 +115,14 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
-  const seen = await digestOf(JSON.stringify([pr.title, pr.body ?? '', proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind]));
+  const promise = await promiseOf(pr);
+  const seen = await digestOf(JSON.stringify([promise, proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
-  return { pr, proof, onto, change, checks, needsMe, seen, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
+  return { pr, proof, onto, change, checks, needsMe, seen, promise, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
-export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {
-  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change } });
+export async function approvalOn({ github, store }: App, target: Target, { pr, change, promise }: Reading): Promise<Standing> {
+  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change, promise } });
 }
 
 export async function cardFor(app: App, target: Target): Promise<Card | null> {
@@ -163,6 +156,6 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     why,
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
-    sendBack: sendBackFor(app.settings, pr).via,
+    sendBack: sendBackFor(app.settings, pr.base.repo).via,
   };
 }

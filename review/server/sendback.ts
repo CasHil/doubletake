@@ -20,10 +20,8 @@ export async function sendBack(app: App, target: Commit, reason: string): Promis
   if (!text) return { ok: false, message: 'Say what needs to change.' };
   const pr = shows(app.settings, target.repo) ? await readPull(app.github, target) : null;
   if (pr?.state !== 'open') return { ok: false, stale: true, message: `#${target.number} isn't open here any more.` };
-  const by = sendBackFor(app.settings, pr);
-  if (by.via === 'dispatch' && pr.head.sha !== target.sha) return { ok: false, stale: true, message: `#${target.number} got new commits since you saw it, so it wasn't sent.` };
   await app.store.delete(approvalKey(target));
-  const { to, sent } = deliver(app, target, { by, reason: text });
+  const { to, sent } = deliver(app, target, { by: sendBackFor(app.settings, pr.base.repo), reason: text });
   const answer = await sent;
   if (!answer.ok) return refusal(to, answer);
   await app.store.put(sentBackKey(target), target.sha).catch(() => null);

@@ -18,8 +18,7 @@ function lineOf(raw: string): Line[] {
 
 function readFile({ filename, previous_filename: before, status, patch = '', changes }: ChangedFile): TextFile | null {
   const lines = patch.split('\n').flatMap(lineOf);
-  const readable = lines.length > 0 || status === 'renamed';
-  const complete = readable && lines.filter(({ kind }) => kind === 'added' || kind === 'removed').length === changes;
+  const complete = lines.filter(({ kind }) => kind === 'added' || kind === 'removed').length === changes;
   const names = [filename, before ?? filename];
   return complete && names.every((name) => PROSE.test(name)) ? { path: filename, from: before ?? null, removed: status === 'removed', lines } : null;
 }

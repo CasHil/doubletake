@@ -17,9 +17,9 @@ const stale = (message: string): Outcome => ({ ok: false, stale: true, message }
 
 const outdated = (number: number): Outcome => stale(`#${number} got new commits since you saw it.`);
 
-async function approve({ store, github }: App, target: Commit, { pr, change, onto }: Reading): Promise<Outcome> {
+async function approve({ store, github }: App, target: Commit, { pr, change, promise, onto }: Reading): Promise<Outcome> {
   if ((await readPull(github, target))?.head.sha !== target.sha) return outdated(target.number);
-  await store.put(approvalKey(target), approvalOf({ sha: target.sha, base: pr.base.ref, change }));
+  await store.put(approvalKey(target), approvalOf({ sha: target.sha, base: pr.base.ref, change, promise }));
   return { ok: true, message: `Approved #${target.number}. It merges ${onto ? 'after the PR below it' : 'once its checks are done'}.` };
 }
 

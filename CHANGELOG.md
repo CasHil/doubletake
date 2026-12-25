@@ -22,12 +22,11 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A swipe up shows the next one.
-- The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. It no longer shows an old clip after a new recording of the same commit.
+- The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. It no longer shows an old clip after a new recording of the same commit.
 - A double tap on Merge no longer merges the next pull request too, and Undo always stops the merge. When you close the app before the four seconds are over, the merge goes through. It used to be lost.
-- A pull request that GitHub fails to answer for now counts as "did not load", and one that you approved comes back when GitHub refuses to merge it. Both used to disappear. The app also shows more than 100 open pull requests.
+- A pull request that GitHub fails to answer for now counts as "did not load", and one that you approved comes back when GitHub refuses to merge it. Both used to disappear.
 - Merging keeps the branch when another open pull request needs it.
 - Checks that were all skipped no longer count as passed.
-- With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead, and one with newer commits comes back for another look.
 
 ## 0.2.0
 

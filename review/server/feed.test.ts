@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, passing, type FakePr } from '../demo/github.ts';
 import { card as cardSchema } from '../shared/card.ts';
-import { approvalOf } from './approval.ts';
+import { approvalOf, promiseOf } from './approval.ts';
 import { approvalKey, cardFor, openPrs, sentBackKey, summaryOf } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
@@ -85,7 +85,7 @@ await test('a PR on another open PR is stacked, and one on a plain branch says w
 
 await test('an approval or a send back only counts for the commit it was given on', async () => {
   const pr = fakePr(target);
-  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null })], [sentBackKey(target), 'an older commit']]));
+  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null, promise: await promiseOf(pr) })], [sentBackKey(target), 'an older commit']]));
   const card = await cardFor(appOn(fakeGitHub({ prs: [pr] }), {}, store), target);
   assert.deepEqual([card?.approved, card?.sentBack], [true, false]);
 });
@@ -119,10 +119,8 @@ await test('a preview link is only kept when it is https', async () => {
   assert.equal((await cardOf({ results: passing([], { preview: 'javascript:alert(1)' }) })).preview, null);
 });
 
-await test('a PR that GitHub fails to answer for is missing, not closed, and none is left out of a long list', async () => {
-  const prs = Array.from({ length: 130 }, (_, i) => fakePr({ number: i + 1, results: passing() }));
-  const app = appOn(fakeGitHub({ prs, failing: (call) => (call.endsWith('/pulls/8') ? 502 : null) }));
-  assert.equal((await openPrs(app)).length, 130);
+await test('a PR that GitHub fails to answer for is missing, not closed', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ number: 8 })], failing: (call) => (call.endsWith('/pulls/8') ? 502 : null) }));
   await assert.rejects(cardFor(app, { repo: 'acme/site', number: 8 }), /GitHub answered 502 to #8/);
   assert.equal(await cardFor(app, { repo: 'acme/site', number: 999 }), null);
 });

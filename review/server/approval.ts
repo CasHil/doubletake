@@ -5,7 +5,7 @@ import type { GitHub, Target } from './github.ts';
 const HUNK_POSITION = /^@@ .*$/gm;
 const PER_PAGE = 100;
 
-const stored = z.object({ sha: z.string(), base: z.string(), change: z.string().nullable() });
+const stored = z.object({ sha: z.string(), base: z.string(), change: z.string().nullable(), promise: z.string() });
 const commits = z.array(z.object({ sha: z.string(), parents: z.array(z.unknown()) }));
 
 type Version = z.infer<typeof stored>;
@@ -20,13 +20,15 @@ export async function digestOf(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+export const promiseOf = ({ title, body }: { title: string; body?: string | null | undefined }): Promise<string> => digestOf(JSON.stringify([title, body ?? '']));
+
 export async function changeOf({ files }: Changes, total: number): Promise<string | null> {
   const contents = (files ?? []).map(contentOf);
   if (contents.length === 0 || contents.length < total || contents.includes(null)) return null;
   return digestOf(contents.join('\n'));
 }
 
-export const approvalOf = ({ sha, base, change }: Version): string => JSON.stringify({ sha, base, change });
+export const approvalOf = ({ sha, base, change, promise }: Version): string => JSON.stringify({ sha, base, change, promise });
 
 function readApproval(approval: string | null): Version | null {
   if (!approval?.startsWith('{')) return null;
@@ -55,7 +57,7 @@ export type Standing = 'none' | 'exact' | 'carried';
 
 export async function approvalStands(github: GitHub, target: Target, { approval, now }: { approval: string | null; now: Version }): Promise<Standing> {
   const approved = readApproval(approval);
-  if (!approved) return 'none';
+  if (approved?.promise !== now.promise) return 'none';
   const sameChange = approved.change !== null && approved.change === now.change;
   if (approved.sha === now.sha) return approved.base === now.base || sameChange ? 'exact' : 'none';
   return sameChange && (await onlyMergesSince(github, target, approved.sha)) ? 'carried' : 'none';

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, looksTheSame, passing, showsNew, type FakePr } from '../demo/github.ts';
-import { approvalOf } from './approval.ts';
+import { approvalOf, promiseOf } from './approval.ts';
 import { approvalKey, cardFor, sentBackKey } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
@@ -35,7 +35,7 @@ await test('what you decided on, or what builds on another pull request, is not 
   const { sha } = fakePr(target);
   assert.equal(await placeOf({}, { kept: [[sentBackKey(target), sha]] }), 'hidden');
   assert.equal(await placeOf({}, { kept: [[sentBackKey(target), 'an older commit']] }), 'ready');
-  assert.equal(await placeOf({}, { kept: [[approvalKey(target), approvalOf({ sha, base: 'main', change: null })]] }), 'hidden');
+  assert.equal(await placeOf({}, { kept: [[approvalKey(target), approvalOf({ sha, base: 'main', change: null, promise: await promiseOf(fakePr(target)) })]] }), 'hidden');
   assert.equal(await placeOf({ base: 'low' }, { below: [fakePr({ number: 6, head: 'low' })] }), 'hidden');
 });
 

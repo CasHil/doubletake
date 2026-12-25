@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, looksTheSame, showsNew, type FakePr } from '../demo/github.ts';
-import { approvalOf } from './approval.ts';
+import { approvalOf, promiseOf } from './approval.ts';
 import { notify } from './notify.ts';
 import { newVapidKeys, VAPID_PRIVATE, VAPID_PUBLIC } from './push.ts';
 
@@ -10,7 +10,7 @@ async function phoneStore(approved: FakePr) {
   const keys = await newVapidKeys();
   return memoryStore(new Map([
     [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
-    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
+    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null, promise: await promiseOf(approved) })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
   ]));
 }
 
