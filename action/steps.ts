@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { chooseFrom, fieldsNamed, typeInto } from './fields.ts';
+import { chooseFrom, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
@@ -38,10 +38,20 @@ type Ways = (page: Page, text: string, exact: boolean) => Way[];
 
 export const fieldWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...(exact ? [] : [...waysToSay(page, text, true), ...waysToSay(page, text, false)])];
 
+const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
+
 export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
-  const found = await until(() => firstVisible([...ways(page, text, true), ...ways(page, text, false)]));
+  const found = await until(() => visibleWay(page, text, ways));
   if (!found) throw new Error(`Nothing on the page says "${text}".`);
   return found;
+}
+
+export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
+  const offering = await until(async () => {
+    const way = await visibleWay(page, field, fieldWays);
+    return way && (await offers(way.locator, option)) ? way : null;
+  });
+  return offering ?? findWay(page, field, fieldWays);
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
@@ -68,8 +78,7 @@ async function boxOf(locator: Locator): Promise<Spot | null> {
   return box && text.width > 0 && text.width < box.width ? text : box;
 }
 
-async function point(page: Page, text: string, seen: Seen, ways?: Ways): Promise<Locator> {
-  const target = (await findWay(page, text, ways)).locator;
+async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<Locator> {
   await glide(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
   if (box) seen(box);
@@ -116,20 +125,20 @@ interface Inputs {
   seen: Seen;
 }
 
-async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  await typeInto(await point(page, field, seen, fieldWays), text, field);
+async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<boolean> {
+  return typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field);
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
-  await chooseFrom(await point(page, field, seen, fieldWays), option, field);
+  await chooseFrom(await point(page, await findOffering(page, option, field), seen), option, field);
 }
 
-type Action = (page: Page, args: Inputs) => Promise<void>;
+type Action = (page: Page, args: Inputs) => Promise<boolean | void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': (page, { first, origin }) => open(page, origin, first),
-  click: async (page, { first, seen }) => (await point(page, first, seen)).click({ timeout: TIMEOUT }),
-  hover: async (page, { first, seen }) => (await point(page, first, seen)).hover({ timeout: TIMEOUT }),
+  click: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).click({ timeout: TIMEOUT }),
+  hover: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).hover({ timeout: TIMEOUT }),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(first),
@@ -139,11 +148,11 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'not see': (page, { first }) => notSee(page, first),
 };
 
-export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
+export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<boolean> {
   if (step.verb === 'wait') {
     await page.waitForTimeout(step.args[0]);
-    return;
+    return false;
   }
   const [first = '', second = ''] = step.args;
-  await ACTIONS[step.verb](page, { first, second, origin, seen });
+  return (await ACTIONS[step.verb](page, { first, second, origin, seen })) === true;
 }

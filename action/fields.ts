@@ -2,8 +2,8 @@ import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
 import { TIMEOUT } from './page.ts';
 
-const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
-const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53' };
+export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
+const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
 export interface Field {
   locator: Locator;
@@ -28,24 +28,42 @@ export async function kindOf(locator: Locator): Promise<{ kind: Kind; example: s
   return { kind: filled ? 'filled' : 'other', example };
 }
 
-export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+export const FOCUSED = ':focus';
+
+const focusedHasText = (page: Page): Promise<boolean> =>
+  page.locator(FOCUSED).evaluate((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== ''), undefined, { timeout: 1000 }).catch(() => false);
+
+export async function typeInto(target: Locator, text: string, field: string): Promise<boolean> {
   const { kind, example } = await kindOf(target);
   if (kind === 'drop-down') throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
   if (kind === 'picker') {
     await target.fill(text, { timeout: TIMEOUT }).catch((error: unknown) => {
       throw firstLine(error).includes('Malformed value') ? new Error(`Expected a value like "${example}" for "${field}", not "${text}".`) : error;
     });
-    return;
+    return false;
   }
   await target.click({ timeout: TIMEOUT });
+  let emptiedFocused = false;
   if (kind === 'filled') await target.fill('', { timeout: TIMEOUT });
-  await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
+  else if (await focusedHasText(target.page())) {
+    await target.page().locator(FOCUSED).fill('', { timeout: TIMEOUT });
+    emptiedFocused = true;
+  }
+  await target.page().keyboard.type(text, { delay: 60 });
+  return emptiedFocused;
+}
+
+const optionsOf = (target: Locator): Promise<string[] | null> =>
+  target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map(({ label }) => label.trim()) : null), undefined, { timeout: TIMEOUT });
+
+export async function offers(target: Locator, option: string): Promise<boolean> {
+  const options = await optionsOf(target).catch((): string[] => []);
+  return options?.includes(option) ?? true;
 }
 
 export async function chooseFrom(target: Locator, option: string, field: string): Promise<void> {
-  const { kind } = await kindOf(target);
-  if (kind !== 'drop-down') throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${option}".`);
-  const options = await target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map(({ label }) => label.trim()) : []), undefined, { timeout: TIMEOUT });
-  if (!options.includes(option)) throw new Error(`Expected "${option}" in "${field}", but it only has ${options.map((name) => `"${name}"`).join(', ')}.`);
+  const options = await optionsOf(target);
+  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${option}".`);
+  if (!options.includes(option)) throw new Error(`Expected "${option}" in "${field}", but it ${options.length === 0 ? 'has no options' : `only has ${options.map((name) => `"${name}"`).join(', ')}`}.`);
   await target.selectOption({ label: option }, { timeout: TIMEOUT });
 }

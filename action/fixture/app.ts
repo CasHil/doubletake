@@ -55,6 +55,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>Size <select><option>Small</option><option>Large</option></select></label>
     <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
+  '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
+    <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
