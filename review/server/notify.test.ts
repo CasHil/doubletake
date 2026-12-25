@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, looksTheSame, showsNew } from '../demo/github.ts';
+import { fakeGitHub, fakePr } from '../demo/github.ts';
+import { looksTheSame, showsNew } from '../demo/results.ts';
 import { approvalOf } from './approval.ts';
 import { notify } from './notify.ts';
 import { newVapidKeys, VAPID_PRIVATE, VAPID_PUBLIC } from './push.ts';
