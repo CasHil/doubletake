@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright';
-import { fieldWays, findText, findWay, runStep, type Way } from '../action/steps.ts';
+import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
 import { kindOf } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
@@ -62,7 +62,7 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
 }
 
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
-  const way = await findWay(page, field, fieldWays);
+  const way = await findOffering(page, option, field);
   return `await ${await shortest(page, field, way)}.selectOption({ label: ${quote(option)} });`;
 }
 
