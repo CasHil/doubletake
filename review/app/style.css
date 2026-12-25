@@ -152,6 +152,10 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .armed[data-toward="left"] .stamp { color: #fff; background: var(--red-solid); }
 
 .merge-box { display: flex; align-items: center; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--muted-page); border-top: 1px solid var(--rule); }
+.merge-box:has(.refused) { flex-wrap: wrap; }
+.refused { display: flex; gap: 10px; flex: 1 0 100%; font-size: 0.875rem; }
+.refused svg { margin-top: 2px; color: var(--yellow); }
+.refused a { font-weight: 500; white-space: nowrap; }
 .action { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control); padding: 0 16px; font-weight: 500; white-space: nowrap; background: light-dark(#f6f8fa, #212830); border: 1px solid var(--rule); border-radius: var(--radius); }
 .action:hover { background: light-dark(#eff2f5, #262c36); }
 .action.primary { color: #fff; background: var(--green-solid); border-color: transparent; }

@@ -1,7 +1,7 @@
 import type { Card } from '../shared/card.ts';
 import { approvalOf, movedAfter } from './approval.ts';
 import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
-import { refusal as writeRefused, type Answer, type Outcome, type Target } from './github.ts';
+import { refusal, type Answer, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
 import { headOf, openPulls, readPull, type Pull } from './pull.ts';
 
@@ -75,22 +75,27 @@ async function followAll(app: App, repo: string, above: number[], budget: Budget
 const putMerge = ({ github, settings }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/merge`, { method: 'PUT', body: { sha, merge_method: settings.mergeMethod } });
 
-async function mergeRefused({ store }: App, target: Commit, answer: Answer): Promise<Outcome> {
-  const final = answer.status < 500 && answer.status !== 429;
-  if (final) await store.delete(approvalKey(target));
-  return writeRefused(target.repo, answer);
-}
-
 const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/reviews`, { method: 'POST', body: { commit_id: sha, event: 'APPROVE' } });
+
+function refused({ repo, number }: Target, answer: Answer, url: string): Outcome {
+  const needs = answer.needs ? ` It needs at least ${answer.needs.replaceAll(',', ', ')}.` : '';
+  const why = answer.status === 403 ? `The app's token isn't allowed to.${needs}` : refusal(repo, answer).message;
+  return { ok: false, message: `GitHub didn't merge #${number}. ${why}`, refused: { why, url } };
+}
+
+async function mergeRefused({ store }: App, target: Commit, { answer, url }: { answer: Answer; url: string }): Promise<Outcome> {
+  if (answer.status < 500 && answer.status !== 429) await store.delete(approvalKey(target));
+  return refused(target, answer, url);
+}
 
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
-  if (review?.ok === false) return writeRefused(target.repo, review);
+  if (review?.ok === false) return refused(target, review, reading.pr.html_url);
   const merged = await putMerge(app, target);
-  if (!merged.ok) return mergeRefused(app, target, merged);
+  if (!merged.ok) return mergeRefused(app, target, { answer: merged, url: reading.pr.html_url });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
   await Promise.all([approvalKey(target), sentBackKey(target)].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };

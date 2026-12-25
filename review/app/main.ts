@@ -1,8 +1,8 @@
 import type { Card } from '../shared/card.ts';
-import { cardNode, placeCard, type CardActions } from './card-view.ts';
+import { cardNode, placeCard, showRefusal, type CardActions } from './card-view.ts';
 import { keyOf, loadCards, shortName, type Part } from './cards.ts';
 import { checkingNode } from './checking.ts';
-import { decider, UNDO_MS, type Outcome } from './decide.ts';
+import { decider, UNDO_MS, type Outcome, type Refusal } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
 import { showList } from './list.ts';
 import { notificationOffer } from './notify.ts';
@@ -25,6 +25,7 @@ interface Shown extends Part {
 let shown: Shown | null = null;
 let loading: Promise<string | null> | null = null;
 let nodes = new Map<string, { made: string; node: HTMLElement }>();
+const refusals = new Map<string, Refusal>();
 let drawn = 0;
 const DOUBLE_TAP_MS = 600;
 let leftAt = -Infinity;
@@ -40,11 +41,14 @@ function say(text: string, undo?: () => void): void {
 function report(result: Outcome): void {
   say(result.message);
   hideToast = setTimeout(() => { toast.hidden = true; }, result.ok ? UNDO_MS : 3 * UNDO_MS);
+  toast.hidden = result.refused !== undefined;
   if (result.ok) buzz(15);
 }
 
 const notice = (title: string, text: string, next?: { label: string; run: () => void }): HTMLElement =>
   el('section', { className: 'message' }, [el('h1', { textContent: title }), el('p', { textContent: text }), next ? button('action', [next.label], next.run) : null]);
+
+const commitOf = (card: Card): string => `${keyOf(card)}@${card.sha}`;
 
 const open = (cards: Card[] | undefined): Card[] => (cards ?? []).filter((card) => !decide.isDecided(card));
 
@@ -76,6 +80,18 @@ function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
   };
 }
 
+function setAsideToMerge(node: HTMLElement, card: Card): (refused?: Refusal) => void {
+  const bringBack = setAside(node, 'right');
+  return (refused) => {
+    if (refused) {
+      refusals.set(commitOf(card), refused);
+      showRefusal(node, refused);
+    }
+    bringBack();
+    if (refused) nodes.get(keyOf(card))?.node.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+}
+
 const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
 
 const onItsOwn = (act: () => void): void => { if (performance.now() - leftAt > DOUBLE_TAP_MS) act(); };
@@ -85,7 +101,7 @@ const actions: CardActions = {
     pr: card,
     body: { action: 'merge', sha: card.sha, base: card.base, seen: card.seen },
     doing: `Merging ${shortName(card)}`,
-    setAside: () => setAside(node, 'right'),
+    setAside: () => setAsideToMerge(node, card),
   })),
   sendBack: (node, card, about) => onItsOwn(() => askReason(card, about, (reason) => void decide.now({
     pr: card,
@@ -122,6 +138,7 @@ function nodeOf(card: Card): HTMLElement {
   const before = nodes.get(keyOf(card));
   if (before?.made === made) return before.node;
   const node = cardNode(card, actions);
+  showRefusal(node, refusals.get(commitOf(card)));
   nodes.set(keyOf(card), { made, node });
   return node;
 }
