@@ -170,6 +170,15 @@ await test('text counts as seen only where a visitor can see it', async () => {
     '<p style="text-transform:uppercase">Sa<b>v</b>ed</p>', '<input type="submit" value="Saved">', '<p hidden>Saved</p><p>Saved</p>',
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
+  const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted]) {
+    await onHtml(html, async ({ play }) => {
+      await play('see "Saved"');
+      await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);
+    });
+  }
+  const contents = '<div style="opacity:0"><p style="display:contents">Saved</p></div>';
+  await onHtml(contents, ({ play }) => play('not see "Saved"'));
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {

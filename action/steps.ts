@@ -72,7 +72,7 @@ export async function findText(page: Page, text: string): Promise<Way> {
 }
 
 async function glide(locator: Locator): Promise<void> {
-  await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
+  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
 }
 
@@ -84,7 +84,7 @@ async function boxOf(locator: Locator): Promise<Spot | null> {
     const { x, y, width, height } = range.getBoundingClientRect();
     return { x, y, width, height };
   }, undefined, { timeout: TIMEOUT });
-  return box && text.width > 0 && text.width < box.width ? text : box;
+  return text.width > 0 && (!box || text.width < box.width) ? text : box;
 }
 
 async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<Locator> {
