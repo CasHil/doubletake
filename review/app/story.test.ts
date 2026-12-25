@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { chromium, type Browser, type Page } from 'playwright';
+import { startDemo } from '../demo/main.ts';
+
+const PORT = 4619;
+const NEXT = 0.8;
+const BACK = 0.1;
+const SHRINK = 500;
+const executablePath = process.env['CHROMIUM_PATH'];
+const COPY = 'Confirm when a product link is copied #128';
+const FILTER = 'Filter chairs by colour #131';
+
+function onScreen(): string {
+  const feed = document.querySelector('#feed');
+  const top = feed?.getBoundingClientRect().top ?? 0;
+  const card = [...feed?.querySelectorAll('.card') ?? []].find((one) => Math.abs(one.getBoundingClientRect().top - top) < 2);
+  const shown = [...card?.querySelectorAll('.context, .clips, .page, .text') ?? []].filter((step) => step.checkVisibility());
+  return shown.map((step) => step.querySelector('h1, h3')?.lastChild?.parentElement?.innerText ?? '').join(' and ');
+}
+
+async function openDemo(browser: Browser, width: number): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.locator('.card').nth(3).waitFor();
+  return page;
+}
+
+async function tapped(page: Page, where: number, wanted: string): Promise<void> {
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.touchscreen.tap(width * where, height / 2);
+  await page.waitForFunction(`(${String(onScreen)})() === ${JSON.stringify(wanted)}`, undefined, { timeout: 5000 }).catch(async () => {
+    assert.equal(await page.evaluate(onScreen), wanted);
+  });
+}
+
+await test('on a phone, a tap shows the next or the last proof, one at a time', async (t) => {
+  const server = await startDemo(PORT);
+  t.after(() => server.close());
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  t.after(() => browser.close());
+  for (const width of [360, 430]) {
+    const page = await openDemo(browser, width);
+    assert.equal(await page.evaluate(onScreen), COPY);
+    for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone', FILTER, 'Choosing Green leaves only green chairs', 'Page /']) await tapped(page, NEXT, wanted);
+    for (const wanted of ['Choosing Green leaves only green chairs', FILTER, 'The confirmation fits on a phone', 'Copying a link confirms the copy']) await tapped(page, BACK, wanted);
+    const tooTall = await page.evaluate(() => [...document.querySelectorAll('.clips')].filter((proof) => proof.checkVisibility() && proof.scrollHeight > (proof.closest('.sheet')?.clientHeight ?? 0)).length);
+    assert.equal(tooTall, 0);
+    await page.close();
+  }
+});
+
+await test('on a phone, the button next to a picture shows it on the whole screen, and a tap on the picture does not', async (t) => {
+  const server = await startDemo(PORT);
+  t.after(() => server.close());
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  t.after(() => browser.close());
+  const page = await openDemo(browser, 390);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await page.locator('.clips:visible .enlarge').first().tap();
+  await page.locator('#zoom[open]').waitFor();
+  await page.locator('#zoom .close').tap();
+  await page.locator('#zoom').waitFor({ state: 'hidden' });
+  await page.waitForTimeout(SHRINK);
+  await tapped(page, NEXT, 'The confirmation fits on a phone');
+});
+
+await test('tapping on quickly never presses Merge', async (t) => {
+  const server = await startDemo(PORT);
+  t.after(() => server.close());
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  t.after(() => browser.close());
+  const page = await openDemo(browser, 390);
+  for (let i = 0; i < 12; i += 1) {
+    await page.touchscreen.tap(320, 350);
+    await page.waitForTimeout(60);
+  }
+  assert.equal(await page.locator('.card').count(), 4);
+  assert.equal(await page.locator('#toast').isVisible(), false);
+});

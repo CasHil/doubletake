@@ -1,5 +1,5 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
-import { button, calm, el, find, morph, switcher } from './dom.ts';
+import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
 
 type Side = 'before' | 'after';
 type Played = { clip: string | null; held?: boolean | null } | null;
@@ -77,16 +77,24 @@ function frame(criterion: Pair, side: Side, take: Played): HTMLElement {
   return tile;
 }
 
+function enlargeButton(criterion: Pair, side: Side, shown: HTMLElement): HTMLElement {
+  const node = button('enlarge', [icon('enlarge')], () => open(criterion, side, shown));
+  node.ariaLabel = `Show the ${side} picture on the whole screen`;
+  return node;
+}
+
 function takeNode(criterion: Pair, side: Side, branch: string): HTMLElement {
   const take = criterion[side];
+  const shown = frame(criterion, side, take);
   return el('figure', { className: `take ${side}` }, [
     el('figcaption', {}, [
       el('span', { className: 'sign', ariaHidden: 'true', textContent: SIGN[side] }),
       el('b', { textContent: LABEL[side] }),
       el('code', { textContent: branch }),
       el('span', { className: 'outcome', textContent: outcomeOf(take) }),
+      take?.clip ? enlargeButton(criterion, side, shown) : null,
     ]),
-    frame(criterion, side, take),
+    shown,
   ]);
 }
 

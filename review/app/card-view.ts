@@ -4,6 +4,7 @@ import { button, el, find, icon } from './dom.ts';
 import type { Refusal } from './decide.ts';
 import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
+import { tapThrough } from './story.ts';
 import { swipeable } from './swipe.ts';
 
 export interface CardActions {
@@ -63,6 +64,7 @@ export function cardNode(card: Card, actions: CardActions): HTMLElement {
       button('action primary', [icon('merge'), 'Merge'], merge),
     ]),
   );
+  tapThrough(node);
   swipeable(node, { right: { label: 'Merge', run: merge }, left: { label: 'Send back', run: () => sendBack(null) } });
   return node;
 }
