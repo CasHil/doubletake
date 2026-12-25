@@ -3,7 +3,6 @@ import { certSource, type CertOf, type Fetcher } from './access.ts';
 import type { App, Store } from './feed.ts';
 import { gate } from './gate.ts';
 import { github } from './github.ts';
-import { cacheShelf, remembering } from './remember.ts';
 import { handle, secured } from './routes.ts';
 
 export interface Env {
@@ -31,8 +30,7 @@ async function answer(request: Request, env: Env, settings: Settings): Promise<R
   const team = settings.accessTeam;
   const refused = await gate(request, { team, aud: env.ACCESS_AUD, emails: env.REVIEWER_EMAILS, certOf: certsOf(team) });
   if (refused) return refused;
-  const asks = request.method === 'GET' ? remembering(outward, cacheShelf((name) => caches.open(name))) : outward;
-  const app: App = { settings, store: env.STORE, github: github(env.GITHUB_TOKEN ?? '', asks), pause };
+  const app: App = { settings, store: env.STORE, github: github(env.GITHUB_TOKEN ?? '', outward), pause };
   return (await handle(request, app, env.BUILD)) ?? env.ASSETS.fetch(request);
 }
 
