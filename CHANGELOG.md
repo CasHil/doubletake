@@ -16,7 +16,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
-- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
+- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch, with the whole dialog or the start of the table row around it. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
@@ -26,6 +26,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A pull request in the review app shows its whole summary, and no longer its branches, unless it merges into another branch than the main one. It warns about newer commits on the main branch only when there are clips or pictures without them.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
+- With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead. The workflow no longer starts for a pull request that got new commits since you saw it: that one comes back for another look.
+- The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
@@ -34,6 +36,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the same text changed on several pages, such as a new link in the footer, the review app shows it once, and names the other pages. Tap one to see it there.
 - The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
+- The review app uses far fewer of the 5,000 questions an hour that GitHub allows. With many open pull requests it could run out.
 - When close-ups show every changed place of a page, the review app puts the text that changed behind a button. A close-up has one outline around changes that touch, no longer several on top of each other.
 
 ## 0.2.0

@@ -31,6 +31,8 @@ await test('one file that is not text, or that cannot be shown whole, and it is 
   assert.equal(await kindWith({ ...prose, previous_filename: 'src/returns.ts', status: 'renamed' }), 'none');
   assert.equal(await kindWith({ filename: 'docs/long.md', status: 'modified', changes: 9000 }), 'none');
   assert.equal(await kindWith({ ...prose, changes: 3 }), 'none');
+  assert.equal(await kindWith({ filename: 'docs/utf16.md', status: 'modified', changes: 0 }), 'none');
+  assert.equal(await kindWith({ filename: 'docs/new.md', previous_filename: 'docs/old.md', status: 'renamed', changes: 0 }), 'text');
   assert.equal(await kindWith({ ...prose, changes: 1001, patch: `@@\n${'+a\n'.repeat(1001)}` }), 'none');
 });
 

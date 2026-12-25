@@ -124,6 +124,11 @@ the notifications. That is about 1,500 minutes a month in a private repository. 
 change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
 or be skipped, and so can the notification.
 
+GitHub allows a token 5,000 questions an hour. The app and this workflow remember GitHub's
+answers, in Cloudflare's cache and in the storage, because
+[an unchanged answer doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate).
+They still ask GitHub every time, so you never see an old answer.
+
 To see what would happen without changing anything, clone Doubletake and run
 `node review/deploy.ts --dry-run --settings doubletake.json` with the same values in your
 environment.
@@ -168,6 +173,10 @@ repository everyone can read it.
 With `{ "via": "dispatch", "repo": "acme/shop" }`, it starts a workflow in that repository
 with a `doubletake-send-back` event. A pull request in another, private repository gets a
 comment instead, so its name and your reason stay out of the logs of that workflow.
+One from a fork also gets a comment, which everyone can read in a public repository. Where your
+reason becomes a comment (with `comment`, a fork, or another private repository), it is posted
+even if there are new commits. When it would start the workflow instead, new commits mean nothing
+is sent or posted, and the app tells you so.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
 not delete or rename them. The workflow has fixed a test pull request on GitHub, with
