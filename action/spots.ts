@@ -90,13 +90,39 @@ function windowOn({ width, height }: Picture, side: Side, places: Place[]): Box 
   };
 }
 
+function around(place: Place, side: Side): Box {
+  const { from, to } = place[side];
+  const margin = from === to ? 1 : MARGIN;
+  return { left: place.left - MARGIN, top: from - margin, right: place.right + MARGIN, bottom: to + margin };
+}
+
+const touch = (a: Box, b: Box): boolean => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
+
+const joined = (boxes: Box[]): Box => ({
+  left: Math.min(...boxes.map(({ left }) => left)),
+  top: Math.min(...boxes.map(({ top }) => top)),
+  right: Math.max(...boxes.map(({ right }) => right)),
+  bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+});
+
+function apart(boxes: Box[]): Box[] {
+  let found: Box[] = [];
+  for (const box of boxes) {
+    let whole = box;
+    for (let near = found.filter((one) => touch(one, whole)); near.length > 0; near = found.filter((one) => touch(one, whole))) {
+      found = found.filter((one) => !near.includes(one));
+      whole = joined([whole, ...near]);
+    }
+    found.push(whole);
+  }
+  return found;
+}
+
 function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
   const view = windowOn(picture, side, places);
   const cut = crop(picture, view);
-  for (const place of places) {
-    const { from, to } = place[side];
-    const around = from === to ? 1 : MARGIN;
-    outline(cut, { left: place.left - view.left - MARGIN, top: from - view.top - around, right: place.right - view.left + MARGIN, bottom: to - view.top + around }, COLOURS[side]);
+  for (const { left, top, right, bottom } of apart(places.map((place) => around(place, side)))) {
+    outline(cut, { left: left - view.left, top: top - view.top, right: right - view.left, bottom: bottom - view.top }, COLOURS[side]);
   }
   return cut;
 }

@@ -65,10 +65,11 @@ await test('"choose" and "type" only do what a visitor can do', () =>
     for (const size of ['XL', 'XXL']) await assert.rejects(play(`choose "${size}" from "Size"`), new RegExp(`Expected to choose "${size}" from "Size", but that option is disabled`));
     await assert.rejects(play('choose "None" from "Size"'), /it only has "S", "XL", "XXL"/);
     assert.equal(await page.locator('select').inputValue(), 'S');
-    await page.setContent('<label>Code <input readonly></label><label>Size <select><option disabled>S</option><option>L</option><option value="free">S</option></select></label>');
+    await page.setContent('<label>Code <input readonly value="old" onfocus="this.readOnly = false"></label><label>Size <select><option disabled>S</option><option>L</option><option value="free">S</option></select></label>');
     await play('choose "S" from "Size"');
     assert.equal(await page.locator('select').inputValue(), 'free');
-    await assert.rejects(play('type "x" into "Code"'), /"Code" is read-only/);
+    await play('type "new" into "Code"');
+    assert.equal(await page.locator('input').inputValue(), 'new');
     await page.setContent('<label>Size <select><option>S</option><option id="late" disabled>XL</option></select></label><script>setTimeout(() => { late.disabled = false; }, 1500)</script>');
     await play('choose "XL" from "Size"');
     assert.equal(await page.locator('select').inputValue(), 'XL');

@@ -78,7 +78,7 @@ test('It\\'s all there', async ({ page }) => {
 
 await test('a field that listens to keys gets key presses', async () => {
   const { code } = await keepOnBoth('1. A title\n   Given /keys\n   - When type "tea" into "Find"\n   - Then see "Results for tea"\n', { baseUrl: null });
-  assert.match(code, /getByLabel\('Find'\)\.click\(\);\n  await page\.keyboard\.type\('tea'\);/);
+  assert.match(code, /getByLabel\('Find'\)\.click\(\);\n  await page\.keyboard\.press\('ControlOrMeta\+a'\);\n  await page\.keyboard\.type\('tea'\);/);
 });
 
 await test('a test says OK to a question of the browser, as the criterion did', async () => {
