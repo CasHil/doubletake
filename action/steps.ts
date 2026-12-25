@@ -7,6 +7,7 @@ import { ringAround } from './overlay.ts';
 import { open, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { firstInSight, SIGHT } from './sight.ts';
+import { standStill, surroundingsOf } from './surroundings.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -89,6 +90,7 @@ export async function findText(page: Page, text: string): Promise<Way & { framed
 async function glide(locator: Locator): Promise<void> {
   await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
+  await standStill(locator, TIMEOUT);
 }
 
 async function boxOf(locator: Locator): Promise<Spot | null> {
@@ -102,10 +104,15 @@ async function boxOf(locator: Locator): Promise<Spot | null> {
   return text.width > 0 && (!box || text.width < box.width) ? text : box;
 }
 
+async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
+  for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
+  seen(box);
+}
+
 async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<Locator> {
   await glide(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
-  if (box) seen(box);
+  if (box) await notice(target, box, seen);
   if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
   return target;
 }
@@ -113,7 +120,7 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
 async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
   const box = await boxOf(locator);
-  if (box) seen(box);
+  if (box) await notice(locator, box, seen);
   if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
 }
 
