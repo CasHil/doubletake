@@ -1,5 +1,6 @@
 import type { Card } from '../shared/card.ts';
 import { el } from './dom.ts';
+import { loadNow } from './preload.ts';
 import { resultNode } from './result.ts';
 
 export interface Decided {
@@ -15,9 +16,11 @@ export function finishedNode(decided: Decided[]): HTMLElement {
   const merged = decided.filter((one) => one.merged);
   const said = [...counted(merged.length, 'approved'), ...counted(decided.length - merged.length, 'sent back')].join(', ');
   const pictures = merged.slice(-SHELF).map(({ card }) => resultNode(card)).filter((node) => node !== null);
-  return el('section', { className: 'message finished' }, [
+  const node = el('section', { className: 'message finished' }, [
     el('h1', { textContent: said ? "That's everything" : 'Nothing to review' }),
     el('p', { textContent: `${said ? `${said}. ` : ''}A pull request shows up here once it is ready for you. One that fails or conflicts stays on GitHub until it is fixed.` }),
     pictures.length > 0 ? el('div', { className: 'shelf' }, pictures) : null,
   ]);
+  loadNow(node);
+  return node;
 }
