@@ -85,7 +85,7 @@ await test('a PR on another open PR is stacked, and one on a plain branch says w
 
 await test('an approval or a send back only counts for the commit it was given on', async () => {
   const pr = fakePr(target);
-  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null })], [sentBackKey(target), 'an older commit']]));
+  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null, seen: (await cardFor(appOn(fakeGitHub({ prs: [pr] })), target))?.seen ?? '' })], [sentBackKey(target), 'an older commit']]));
   const card = await cardFor(appOn(fakeGitHub({ prs: [pr] }), {}, store), target);
   assert.deepEqual([card?.approved, card?.sentBack], [true, false]);
 });

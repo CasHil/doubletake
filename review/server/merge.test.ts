@@ -9,6 +9,7 @@ import { sendBack } from './sendback.ts';
 import type { Commit } from './proof.ts';
 
 const pr = (number: number, extra: Partial<FakePr> = {}): FakePr => fakePr({ number, results: passing(), ...extra });
+const seenOf = async (app: App, one: FakePr): Promise<string> => (await cardFor(app, one))?.seen ?? '';
 const at = ({ repo, number, sha, base }: FakePr): Commit & { base: string } => ({ repo, number, sha, base });
 
 function setup(prs: FakePr[], settings: object = {}, failing?: (call: string) => number | null) {
@@ -67,6 +68,18 @@ await test('a new recording of the same commit has to be seen before it is merge
   assert.equal((await merge(app, { ...at(seven), seen })).stale, true);
 });
 
+await test('an approval does not merge later once the description or the proof changed', async () => {
+  const seven = pr(7, { checks: null });
+  const { app, calls } = setup([seven]);
+  assert.match((await merge(app, { ...at(seven), seen: await seenOf(app, seven) })).message, /^Approved #7/);
+  seven.body = 'Another promise.';
+  seven.checks = 'success';
+  const card = await cardFor(app, seven);
+  assert.equal(card?.approved, false);
+  assert.deepEqual(await mergeApproved(app, card ? [card] : []), []);
+  assert.ok(!calls().includes('PUT /pulls/7/merge'));
+});
+
 await test('a branch stays when another PR needs it, or when that is unknown', async () => {
   const twice = setup([pr(7, { head: 'fix' }), pr(8, { head: 'fix', base: 'release' })]);
   assert.equal((await merge(twice.app, at(pr(7)))).ok, true);
@@ -115,6 +128,18 @@ await test("a review someone else has to give isn't given for them", async () =>
   }
 });
 
+await test('an approval does not merge later once the description or the proof changed', async () => {
+  const seven = pr(7, { checks: null });
+  const { app, calls } = setup([seven]);
+  assert.match((await merge(app, { ...at(seven), seen: await seenOf(app, seven) })).message, /^Approved #7/);
+  seven.body = 'Another promise.';
+  seven.checks = 'success';
+  const card = await cardFor(app, seven);
+  assert.equal(card?.approved, false);
+  assert.deepEqual(await mergeApproved(app, card ? [card] : []), []);
+  assert.ok(!calls().includes('PUT /pulls/7/merge'));
+});
+
 await test('a branch stays when the settings say so, or when it lives in a fork', async () => {
   const kept = setup([pr(7)], { deleteMergedBranch: false });
   await merge(kept.app, at(pr(7)));
@@ -135,7 +160,7 @@ await test('a stacked PR is approved, not merged into the branch below', async (
   const { app, writes, kept } = setup(prs);
   await approveAbove(app, prs);
   assert.deepEqual(writes, []);
-  assert.equal(kept.get('approved:acme/site#7'), approvalOf({ sha: prs[1]?.sha ?? '', base: 'low', change: null }));
+  assert.equal(kept.get('approved:acme/site#7'), approvalOf({ sha: prs[1]?.sha ?? '', base: 'low', change: null, seen: await seenOf(app, prs[1] ?? pr(7)) }));
   assert.equal((await cardFor(app, { repo: 'acme/site', number: 7 }))?.approved, true);
 });
 
@@ -155,7 +180,7 @@ await test('merging the bottom moves the next PR to main before deleting the bra
 await test('an approved PR that got new commits or fails now waits for you', async () => {
   const prs = stack();
   const { app, kept, calls } = setup(prs);
-  kept.set('approved:acme/site#7', approvalOf({ sha: 'older', base: 'low', change: null }));
+  kept.set('approved:acme/site#7', approvalOf({ sha: 'older', base: 'low', change: null, seen: await seenOf(app, pr(7)) }));
   assert.equal((await merge(app, at(pr(6)))).message, 'Merged #6.');
   assert.ok(!calls().includes('PUT /pulls/7/merge'));
 });
@@ -167,7 +192,7 @@ const since = (sha: string, ...parents: string[]): Pick<FakePr, 'commits'> => ({
 async function approvedAt(sha: string, base = 'main') {
   const { app, kept, calls } = setup([]);
   const change = (await read(appOn(fakeGitHub({ prs: [pr(8, edited(`@@ -1,2 +1,2 @@ top\n${LINE}`))] })), pr(8)))?.change ?? null;
-  kept.set('approved:acme/site#8', approvalOf({ sha, base, change }));
+  kept.set('approved:acme/site#8', approvalOf({ sha, base, change, seen: await seenOf(app, pr(8)) }));
   const now = (extra: Partial<FakePr>, settings = {}) => appOn(fakeGitHub({ prs: [pr(8, extra)] }), settings, app.store);
   return { now, kept, calls, approved: async (extra: Partial<FakePr>) => (await cardFor(now(extra), pr(8)))?.approved };
 }
@@ -258,7 +283,7 @@ await test('approving a PR whose checks started again keeps the approval until t
 await test('approved PRs that were not ready in time merge on the next notify run, bottom ones only', async () => {
   const prs = [pr(7), pr(8, { head: 'low' }), pr(9, { base: 'low' }), pr(10, { checks: null })];
   const { app, kept, calls } = setup(prs);
-  for (const one of prs.filter(({ number }) => number !== 8)) kept.set(`approved:acme/site#${one.number}`, approvalOf({ sha: one.sha, base: one.base, change: null }));
+  for (const one of prs.filter(({ number }) => number !== 8)) kept.set(`approved:acme/site#${one.number}`, approvalOf({ sha: one.sha, base: one.base, change: null, seen: await seenOf(app, one) }));
   const cards = await Promise.all(prs.map((one) => cardFor(app, one)));
   assert.deepEqual((await mergeApproved(app, cards.filter((card) => card !== null))).map(({ message }) => message), ['Merged #7.']);
   assert.ok(!calls().includes('PUT /pulls/9/merge'));

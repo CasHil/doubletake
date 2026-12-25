@@ -5,7 +5,7 @@ import type { GitHub, Target } from './github.ts';
 const HUNK_POSITION = /^@@ .*$/gm;
 const PER_PAGE = 100;
 
-const stored = z.object({ sha: z.string(), base: z.string(), change: z.string().nullable() });
+const stored = z.object({ sha: z.string(), base: z.string(), change: z.string().nullable(), seen: z.string() });
 const commits = z.array(z.object({ sha: z.string(), parents: z.array(z.unknown()) }));
 
 type Version = z.infer<typeof stored>;
@@ -56,6 +56,7 @@ export type Standing = 'none' | 'exact' | 'carried';
 export async function approvalStands(github: GitHub, target: Target, { approval, now }: { approval: string | null; now: Version }): Promise<Standing> {
   const approved = readApproval(approval);
   if (!approved) return 'none';
+  if (approved.seen !== now.seen) return 'none';
   const sameChange = approved.change !== null && approved.change === now.change;
   if (approved.sha === now.sha) return approved.base === now.base || sameChange ? 'exact' : 'none';
   return sameChange && (await onlyMergesSince(github, target, approved.sha)) ? 'carried' : 'none';

@@ -35,7 +35,7 @@ await test('what you decided on, or what builds on another pull request, is not 
   const { sha } = fakePr(target);
   assert.equal(await placeOf({}, { kept: [[sentBackKey(target), sha]] }), 'hidden');
   assert.equal(await placeOf({}, { kept: [[sentBackKey(target), 'an older commit']] }), 'ready');
-  assert.equal(await placeOf({}, { kept: [[approvalKey(target), approvalOf({ sha, base: 'main', change: null })]] }), 'hidden');
+  assert.equal(await placeOf({}, { kept: [[approvalKey(target), approvalOf({ sha, base: 'main', change: null, seen: (await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: showsNew() })] }), hide), target))?.seen ?? '' })]] }), 'hidden');
   assert.equal(await placeOf({ base: 'low' }, { below: [fakePr({ number: 6, head: 'low' })] }), 'hidden');
 });
 

@@ -128,8 +128,8 @@ export async function read({ github, settings }: App, target: Target): Promise<R
   return { pr, proof, onto, change, checks, needsMe, seen, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
-export async function approvalOn({ github, store }: App, target: Target, { pr, change }: Reading): Promise<Standing> {
-  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change } });
+export async function approvalOn({ github, store }: App, target: Target, { pr, change, seen }: Reading): Promise<Standing> {
+  return approvalStands(github, target, { approval: await store.get(approvalKey(target)), now: { sha: pr.head.sha, base: pr.base.ref, change, seen } });
 }
 
 export async function cardFor(app: App, target: Target): Promise<Card | null> {
