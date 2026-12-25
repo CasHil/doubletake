@@ -6,7 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
-import { newLook } from './focus.ts';
+import { newLook, type Spot } from './focus.ts';
 import { withApp } from './fixture/app.ts';
 import { watchClips } from './fixture/clip.ts';
 import { recordTake } from './take.ts';
@@ -114,6 +114,27 @@ await test('the whole window shows when the change fails, or when its place was 
   const empty = { ...newLook(), spots: [{ x: 1000, y: 500, width: 80, height: 30 }], scrolled: [{ top: 0, left: 0 }] };
   await withApp(false, async (origin) => { await recordTake(criterion('/', 'click "Buy"', 'see "Bought"'), { origin, storageState: null, clip: clipAt('empty.webp'), look: empty }); });
   assert.deepEqual(await widthsOf('broke.webp', 'worked.webp', 'empty.webp'), [1280, 1280, 1280]);
+});
+
+async function holderOf(text: string): Promise<Spot | undefined> {
+  const look = newLook();
+  await withApp(true, async (origin) => { await recordTake(criterion('/far', `see "${text}"`), { origin, storageState: null, clip: clipAt(`${text}.webp`), look }); });
+  return look.spots[0];
+}
+
+await test('a clip holds the whole dialog, and the start of the row that a step looks at', async () => {
+  const [dialog, row] = [newLook(), newLook()];
+  await withApp(true, async (origin) => {
+    await recordTake(criterion('/far', 'click "Export"', 'see "1260 px"'), { origin, storageState: null, clip: clipAt('dialog.webp'), look: dialog });
+    await recordTake(criterion('/far', 'see "Done"'), { origin, storageState: null, clip: clipAt('row.webp'), look: row });
+  });
+  const wide = dialog.spots.find(({ width }) => width > 700);
+  assert.ok(wide && wide.height > 500, JSON.stringify(dialog.spots));
+  assert.deepEqual(await holderOf('Filters'), { x: 800, y: 0, width: 480, height: 800 });
+  assert.deepEqual(await holderOf('Chat'), { x: 980, y: 600, width: 300, height: 200 });
+  const [first, last] = [row.spots[0], row.spots.at(-1)];
+  assert.ok(first && last && first.x === 42 && last.x > 1100, JSON.stringify(row.spots));
+  assert.ok(row.spots.every(({ y }) => y > 0 && y < 800), JSON.stringify(row.spots));
 });
 
 await test('a step that finds nothing to click does not hold', () =>

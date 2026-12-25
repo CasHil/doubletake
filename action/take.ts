@@ -115,7 +115,7 @@ async function perform(page: Page, criterion: Criterion, stage: Stage, captions:
   const outcome = await playSteps(page, criterion, stage, captions);
   await samePlace(page, outcome, stage.look).catch(() => undefined);
   if (outcome.held) captions.say(criterion.title, 'holds');
-  else captions.say(outcome.error ?? criterion.title, 'fails');
+  else captions.say(stage.watched.refused().trim() || (outcome.error ?? criterion.title), 'fails');
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
 }
