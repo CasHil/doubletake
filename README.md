@@ -119,7 +119,9 @@ There is also an optional app that shows the pull requests that are ready, one a
 merge one, or send it back with a reason. You host it [on your own Cloudflare
 account](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/review.md).
 
-![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/review.gif)
+<p align="center">
+  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/3e7507fb378b1b802948ed2afc582fed2971707b/docs/images/review-phone.webp">
+</p>
 
 ## Documentation
 
