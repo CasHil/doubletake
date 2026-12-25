@@ -50,9 +50,6 @@ const beside = (changed: boolean): string => layout(`
   <aside style="position:fixed;right:0;top:0;transform:translateX(100%)">${changed ? 'New' : 'Old'} menu</aside>
   <div style="transform:translateY(0)"><p style="margin-top:2000px"></p><p style="position:fixed;bottom:0">${changed ? 'Privacy' : 'Contact'}</p></div>`);
 
-const rightToLeft = (changed: boolean): string =>
-  layout(`<a href="#" style="position:absolute;right:-9999px">${changed ? 'Skip' : 'Jump'} to the text</a><p style="width:3000px;text-align:left">${changed ? 'מחיר 20' : 'מחיר 10'}</p>`).replace('<body', '<body dir="rtl"');
-
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
@@ -64,7 +61,6 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/beside': beside,
-  '/right-to-left': rightToLeft,
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
