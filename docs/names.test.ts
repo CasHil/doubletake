@@ -35,6 +35,13 @@ await test('the docs and examples to copy name the version of this release', () 
   assert.match(read('../CHANGELOG.md'), new RegExp(`^## ${version.replaceAll('.', '\\.')}$`, 'm'));
 });
 
+await test('the README links to the docs of the version it installs, not to those of the next one', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  const linked = [...read('../README.md').matchAll(/(\S*)docs\/pages\//g)].map((match) => match[1] ?? '');
+  assert.ok(linked.length > 0);
+  for (const before of linked) assert.match(before, new RegExp(`CasHil/doubletake/(blob/)?v${version.replaceAll('.', '\\.')}/$`));
+});
+
 function workflow(file: string): string | undefined {
   const [block, indent = ''] = /^( *)```yaml\n\1name: Doubletake\n[\s\S]*?```/m.exec(read(file)) ?? [];
   return block?.split('\n').map((line) => line.slice(indent.length)).join('\n');
