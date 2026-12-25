@@ -78,8 +78,9 @@ const approveOnGitHub = ({ github }: App, { repo, number, sha }: Commit) =>
   github.call(`/repos/${repo}/pulls/${number}/reviews`, { method: 'POST', body: { commit_id: sha, event: 'APPROVE' } });
 
 function refused({ repo, number }: Target, answer: Answer, url: string): Outcome {
-  const why = answer.status === 403 ? "The app's token isn't allowed to." : refusal(repo, answer).message;
-  return { ok: false, message: `GitHub didn't merge #${number}. ${why}`, url };
+  const needs = answer.needs ? ` It needs at least ${answer.needs.replaceAll(',', ', ')}.` : '';
+  const why = answer.status === 403 ? `The app's token isn't allowed to.${needs}` : refusal(repo, answer).message;
+  return { ok: false, message: `GitHub didn't merge #${number}.`, refused: { why, url } };
 }
 
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {

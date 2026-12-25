@@ -27,7 +27,7 @@ export interface Outcome {
   ok: boolean;
   message: string;
   stale?: true;
-  url?: string;
+  refused?: { why: string; url: string };
 }
 
 const unreachable = (): Response => new Response(null, { status: 504 });
