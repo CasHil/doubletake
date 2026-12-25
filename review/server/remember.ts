@@ -3,6 +3,9 @@ import type { Fetcher } from './access.ts';
 import type { Store } from './feed.ts';
 
 const ALWAYS_FRESH = /\/pulls\/\d+$/;
+const CACHE = 'github-answers';
+const CACHE_CALLS = 24;
+const WEEK_S = 7 * 24 * 60 * 60;
 const KEY = 'github-answers';
 const LARGEST_BYTES = 25 * 1024 * 1024;
 const LONGEST = 200_000;
@@ -33,6 +36,34 @@ export function remembering(fetcher: Fetcher, shelf: Shelf): Fetcher {
     if (old && answer.status === 304) return new Response(old.body, { headers: old.headers });
     if (worthKeeping(answer)) await shelf.put(key, answer.clone()).catch(() => undefined);
     return answer;
+  };
+}
+
+function toKeep(answer: Response): Response {
+  const headers = new Headers({ 'cache-control': `max-age=${WEEK_S}` });
+  for (const name of ['etag', 'content-type']) {
+    const value = answer.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(answer.body, { headers });
+}
+
+interface Cached {
+  match: Shelf['get'];
+  put: Shelf['put'];
+}
+
+export type OpenCache = (name: string) => Promise<Cached>;
+
+export function cacheShelf(open: OpenCache): Shelf {
+  let left = CACHE_CALLS;
+  const inCache = async <T>(work: (cache: Cached) => Promise<T>): Promise<T | undefined> => {
+    left -= 1;
+    return left < 0 ? undefined : work(await open(CACHE));
+  };
+  return {
+    get: (key) => inCache((cache) => cache.match(key)),
+    put: async (key, answer) => { await inCache((cache) => cache.put(key, toKeep(answer))); },
   };
 }
 

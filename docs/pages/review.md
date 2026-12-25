@@ -120,8 +120,8 @@ the notifications. That is about 1,500 minutes a month in a private repository. 
 change the `cron` line. GitHub doesn't promise the time: a scheduled run can start hours late
 or be skipped, and so can the notification.
 
-GitHub allows a token 5,000 questions an hour. This workflow remembers GitHub's
-answers in the storage, because
+GitHub allows a token 5,000 questions an hour. The app and this workflow remember GitHub's
+answers, in Cloudflare's cache and in the storage, because
 [an unchanged answer doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate).
 They still ask GitHub every time, so you never see an old answer.
 
