@@ -4,8 +4,11 @@ import { button, el, find, icon } from './dom.ts';
 import type { Refusal } from './decide.ts';
 import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
+import { resultNode } from './result.ts';
 import { tapThrough } from './story.ts';
 import { swipeable } from './swipe.ts';
+
+const narrow = matchMedia('(max-width: 759px)');
 
 export interface CardActions {
   merge: (node: HTMLElement, card: Card) => void;
@@ -58,7 +61,7 @@ export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
-    el('div', { className: 'sheet' }, [el('div', { className: 'context' }, [headingNode(card), factsNode(card)]), proofNode(card, sendBack)]),
+    el('div', { className: 'sheet' }, [el('div', { className: 'context' }, [headingNode(card), factsNode(card), narrow.matches ? resultNode(card) : null]), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),
       button('action primary', [icon('merge'), 'Merge'], merge),

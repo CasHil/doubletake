@@ -71,6 +71,15 @@ behind. The login itself isn't filmed.
   that account sees.
 - The script comes from the pull request, and also runs for the base branch.
 - It also gets `context` and the `options` of the criterion.
+- With an empty database, it can make the first account itself. It runs more than once, so let it
+  look first whether that account is already there.
+- An app with only a Google or company login has no form to fill in. Let the script get a session
+  another way, such as a login for development, or a session that your seed script stores and that
+  the script sets with `context.addCookies`.
+- Every criterion then starts logged in. For one about the login page itself, let the first step log
+  out.
+- A password prompt of the browser itself, called basic auth, isn't supported. Turn it off for this
+  job.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
@@ -115,7 +124,7 @@ looks different, you see:
 
 When something new pushes the rest of the page down, only the new part counts. A place that
 moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up, and the comment says how many more there are.
+close-up. The comment shows the first 3 and says how many more there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
