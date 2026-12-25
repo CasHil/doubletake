@@ -12,6 +12,7 @@ One thing to know: `not see` still passes when the text is on the page only as t
 form field, a choice in a drop-down, a page in a frame (`<iframe>`) or text that comes from the
 style sheet. For those, look at the clip.
 
+- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The npm page says what the package is for, and its pictures keep working after a release.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
