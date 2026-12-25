@@ -18,4 +18,8 @@
   didn't write it tries out every pull request (`verify/prompt.md`) and fails it otherwise.
 - **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
   `format/`, `review/` and `verify/` in small ways. One issue shows the score per file and links to
-  the run, whose `mutation-report` lists every break no test caught.
+  the run, whose `mutation-report` lists the breaks no test caught. It is a guide, not a full count:
+  it only runs tests in `format/`, `review/` and `verify/` (not `action/`, `keep/`, `demo/`, `docs/`),
+  leaves out `review/app/swipe.test.ts` and skips static breaks. Tests that run scripts in child
+  processes (`review/cloudflare/deploy.test.ts`) can't see the break. Results are cached between runs,
+  so a change to a helper that is neither broken nor a test can leave a score stale.
