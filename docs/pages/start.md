@@ -45,7 +45,7 @@ jobs:
 - The `if` line skips pull requests from forks, which are [not supported](security.md).
 - `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
 - You don't need a checkout step, unless another step reads your files, such as the one that
-  [installs pnpm](apps.md#monorepos-and-pnpm).
+  [installs pnpm](apps.md#monorepos-and-pnpm). If you add one, set `persist-credentials: false`.
 
 An app with [environment variables or a database](apps.md#environment-variables), or one with
 [a login](recorder.md#logins-and-stored-settings), needs a few more settings.

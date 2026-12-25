@@ -38,6 +38,8 @@ first:
 
 ```yaml
 - uses: actions/checkout@v7
+  with:
+    persist-credentials: false
 - uses: pnpm/action-setup@v6
 - uses: actions/setup-node@v7
   with:
@@ -77,6 +79,8 @@ This is for Rails. Like pnpm, the step that installs Ruby reads the version from
 
 ```yaml
 - uses: actions/checkout@v7
+  with:
+    persist-credentials: false
 - uses: ruby/setup-ruby@v1
 - uses: CasHil/doubletake/action@v0.2.0
   with:
