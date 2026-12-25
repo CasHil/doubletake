@@ -237,3 +237,19 @@ await test('the next pull request waits under the one you swipe, and the last pa
   assert.match(await end.innerText(), /That's everything\s+\d+ approved\./);
   assert.ok((await end.locator('.shelf .result').count()) > 0);
 });
+
+await test('the eyes keep looking until every pull request has loaded', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+  await page.route(/\/api\/prs\/\d+/, async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.getByText(/Loaded 0 of \d+ pull requests/).waitFor();
+  const looking = (): Promise<number> => page.evaluate(() => document.querySelector('#feed')?.getAnimations({ subtree: true }).filter((one) => one.effect?.getTiming().iterations === Infinity).length ?? 0);
+  assert.equal(await looking(), 1);
+  arrive();
+  await page.getByText(/Loaded \d+ of/).waitFor({ state: 'detached' });
+  assert.equal(await looking(), 0);
+});

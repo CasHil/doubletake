@@ -13,6 +13,7 @@ import { leave } from './swipe.ts';
 document.documentElement.dataset['started'] = 'yes';
 
 const feed = find(document, '#feed', HTMLElement);
+const loadingNode = find(feed, '.message', HTMLElement);
 const toast = find(document, '#toast', HTMLElement);
 const dialog = find(document, '#send-back', HTMLDialogElement);
 const reasonBox = find(dialog, 'textarea', HTMLTextAreaElement);
@@ -53,8 +54,10 @@ const commitOf = (card: Card): string => `${keyOf(card)}@${card.sha}`;
 
 const open = (cards: Card[] | undefined): Card[] => (cards ?? []).filter((card) => !decide.isDecided(card));
 
-const loadingNotice = ({ left, total }: Part): HTMLElement =>
-  el('section', { className: 'message' }, [el('p', { className: 'loading', role: 'status', textContent: `Loaded ${total - left} of ${total} pull requests` })]);
+function loadingNotice({ left, total }: Part): HTMLElement {
+  find(loadingNode, '.loading', HTMLElement).textContent = `Loaded ${total - left} of ${total} pull requests`;
+  return loadingNode;
+}
 
 function showEmpty(): void {
   if (feed.querySelector('.card, .message')) return;
