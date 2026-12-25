@@ -34,7 +34,7 @@ function changesNode(page: PageCard, card: Card): HTMLElement {
   return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, below, el('footer', { className: 'page-actions' }, actions)]);
 }
 
-function pageNode(pages: PageCard[], card: Card): HTMLElement {
+function viewsNode(pages: PageCard[], card: Card): { views: HTMLElement; body: HTMLElement } {
   const distinct = [...Map.groupBy(pages, pictureOf).values()];
   const inOrder = distinct.toSorted(([a], [b]) => (Number(b?.phone) - Number(a?.phone)) * (narrow.matches ? 1 : -1));
   const body = el('div', {});
@@ -49,13 +49,36 @@ function pageNode(pages: PageCard[], card: Card): HTMLElement {
     if (at > 0) loadNow(changes);
   });
   views.pick(0);
-  return el('article', { className: 'criterion page' }, [
-    el('header', {}, [el('h3', { textContent: `Page ${pages[0]?.path ?? ''}` }), names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' })]),
-    body,
-  ]);
+  return { views: names.length > 1 ? views.node : el('span', { className: 'label', textContent: names[0] ?? '' }), body };
+}
+
+function alikeNode(paths: string[], pick: (path: string) => void): HTMLElement {
+  const buttons = paths.map((path) => button('path', [path], () => pick(path)));
+  return el('p', { className: 'alike' }, ['The same text changed on ', ...buttons]);
+}
+
+function pageNode(alike: Map<string, PageCard[]>, card: Card): HTMLElement {
+  const node = el('article', { className: 'criterion page' });
+  const title = el('span', {});
+  const heading = el('h3', {}, [title]);
+  const show = (path: string): void => {
+    const { views, body } = viewsNode(alike.get(path) ?? [], card);
+    const others = [...alike.keys()].filter((other) => other !== path);
+    title.textContent = `Page ${path}`;
+    node.replaceChildren(el('header', {}, [heading, views]), body, ...(others.length > 0 ? [alikeNode(others, (other) => { show(other); loadNow(node); })] : []));
+  };
+  show([...alike.keys()][0] ?? '');
+  return node;
+}
+
+const changeOf = ({ words, spots, moreSpots }: PageCard): string => JSON.stringify([words, spots.length + moreSpots]);
+
+function whatChanged(pages: PageCard[]): string {
+  if (pages.some(({ words }) => words.length === 0)) return pages[0]?.path ?? '';
+  return [...new Set(pages.map(changeOf))].toSorted().join('\n');
 }
 
 export function pagesNode(card: Card): HTMLElement[] {
   const different = Map.groupBy(card.proof.pages.filter(({ look }) => look === 'different'), ({ path }) => path);
-  return [...different.values()].map((views) => pageNode(views, card));
+  return [...Map.groupBy(different, ([, pages]) => whatChanged(pages)).values()].map((alike) => pageNode(new Map(alike), card));
 }

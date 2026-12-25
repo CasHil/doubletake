@@ -122,6 +122,14 @@ await test('the clips of the next proof are there before you tap', async (t) => 
   assert.equal(await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.clips img')].filter(({ complete, naturalWidth }) => !complete || naturalWidth === 0).length), 0);
 });
 
+await test('the same text on several pages is shown once, and a tap on another page shows it there', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone', FILTER, 'Choosing Green leaves only green chairs', 'Page /']) await tapped(page, NEXT, wanted);
+  await page.locator('.path:visible').tap();
+  await shows(page, 'Page /sale');
+  assert.deepEqual(await page.locator('.path:visible').allTextContents(), ['/']);
+});
+
 await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
   const browser = await demo(t);
   const page = await openDemo(browser, 390);
@@ -134,4 +142,14 @@ await test('with reduced motion, "Tap to play" opens the clip, and a tap next to
   await page.locator('#zoom .close').tap();
   await page.locator('#zoom').waitFor({ state: 'hidden' });
   await tapped(page, NEXT, 'The confirmation fits on a phone');
+});
+
+await test('a page with close-ups keeps the text that changed one tap away', async (t) => {
+  const page = await (await demo(t)).newPage();
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  const proof = page.locator('.page').first();
+  await proof.waitFor();
+  assert.equal(await proof.getByText('All colours').count(), 0);
+  await proof.getByRole('button', { name: 'Show the text that changed' }).click();
+  assert.equal(await proof.getByText('All colours').count(), 1);
 });
