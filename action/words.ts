@@ -5,20 +5,23 @@ const SIGHT = {
     { start: 'left', end: 'right', overflow: 'overflowX', scrolled: 'scrollLeft', page: 'scrollWidth', screen: 'clientWidth' },
     { start: 'top', end: 'bottom', overflow: 'overflowY', scrolled: 'scrollTop', page: 'scrollHeight', screen: 'clientHeight' },
   ],
+  holdsFixed: ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter'],
   least: 1,
 } as const;
 
-function textInSight({ axes, least }: typeof SIGHT): string {
+function textInSight({ axes, holdsFixed, least }: typeof SIGHT): string {
   const root = document.scrollingElement ?? document.documentElement;
+  const startsRight = getComputedStyle(document.body).direction === 'rtl';
   const cutOff = (text: Text): boolean => {
     const range = document.createRange();
     range.selectNodeContents(text);
     if (range.getClientRects().length === 0) return false;
     const containers: Element[] = [];
     let position = '';
-    for (let at = text.parentElement; at && at !== document.body && position !== 'fixed'; at = at.parentElement) {
+    for (let at = text.parentElement; at && at !== document.body; at = at.parentElement) {
       const style = getComputedStyle(at);
-      if (position === 'absolute' && style.position === 'static' && style.transform === 'none') continue;
+      const passesBy = position === 'fixed' || (position === 'absolute' && style.position === 'static');
+      if (passesBy && holdsFixed.every((property) => style[property] === 'none')) continue;
       containers.push(at);
       ({ position } = style);
     }
@@ -30,7 +33,8 @@ function textInSight({ axes, least }: typeof SIGHT): string {
         if (how === 'auto' || how === 'scroll') return { from: edge[start], to: edge[end] };
         return { from: Math.max(from, edge[start]), to: Math.min(to, edge[end]) };
       }, { from: box[start], to: box[end] });
-      const reach = position === 'fixed' ? { from: 0, to: root[screen] } : { from: -root[scrolled], to: root[page] - root[scrolled] };
+      const backwards = startsRight && start === 'left' ? root[screen] - root[page] : 0;
+      const reach = position === 'fixed' ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
       return Math.min(shown.to, reach.to) - Math.max(shown.from, reach.from) <= least;
     });
   };
