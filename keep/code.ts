@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
-import { fieldWays, findOffering, findText, findToPoint, findWay, runStep, type Way } from '../action/steps.ts';
-import { BESIDE, choiceIn, EDITABLE, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
+import { BESIDE, choiceIn, EDITABLE, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
 import { alike } from '../action/alike.ts';
@@ -31,6 +31,11 @@ function candidate(page: Page, how: Way['how'], { name: text, exact }: Way['said
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label' || how === 'field') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
+  if (how === 'beside') {
+    const label = page.getByText(text, { exact }).and(page.locator(LOOSE_LABEL));
+    const code = `page.getByText(${name}${options}).and(page.locator(${quote(LOOSE_LABEL)})).locator(${quote(RIGHT_AFTER)}).and(page.locator(${quote(EDITABLE)}))`;
+    return { code, locator: label.locator(RIGHT_AFTER).and(page.locator(EDITABLE)) };
+  }
   if (how === 'text') return { code: `page.getByText(${name}${options})`, locator: page.getByText(text, { exact }) };
   return { code: `page.getByRole('${how}', { name: ${name}${exact ? ', exact: true' : ''} })`, locator: page.getByRole(how, { name: text, exact }) };
 }
@@ -75,7 +80,7 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
-  const leadsThere = way.how === 'field' || way.how === 'placeholder' ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
+  const leadsThere = ['field', 'placeholder', 'beside'].includes(way.how) ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
   return `await ${code}.click(${await force(way.locator)});${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 
@@ -125,7 +130,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   hover: (page, { first: text }) => pointed(page, text, 'hover'),
   type: types,
   choose: chooses,
-  press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
+  press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
   'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findWay(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
