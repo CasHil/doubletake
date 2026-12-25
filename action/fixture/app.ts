@@ -39,6 +39,14 @@ const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => 
   return `${added}<p>Step ${i}, ${changed && i === 50 ? 'slides' : 'slide'} ${i + 3} to ${i + 5}</p>`;
 }).join('');
 
+const beside = (changed: boolean): string => layout(`
+  <main style="position:relative;overflow:clip">
+    <h1>Work</h1><select><option>Dutch</option></select>
+    ${changed ? '<section style="position:absolute;top:0;left:110%;width:100%"><h1>Education</h1><p>Parked beside the page</p></section>' : ''}
+  </main>
+  <div style="overflow:hidden;height:60px"><div style="overflow:auto;height:60px"><p>Terms</p><p style="margin-top:200px">${changed ? 'New' : 'Old'} terms</p></div></div>
+  <p>${changed ? 'Privacy' : 'Contact'}</p>`);
+
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
@@ -50,6 +58,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
+  '/beside': beside,
   '/empty': () => layout(''),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
