@@ -10,7 +10,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type "Ann" into "Name"` types into "Name *" and no longer into "Username".
 - `not see` also looks at the text inside fields.
 - `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
-- `type` works for a date or a time, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
+- `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - `choose "Large" from "Size"` chooses from a drop-down.
 - Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
 - `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
