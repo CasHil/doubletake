@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startDemo } from '../demo/main.ts';
 
@@ -7,6 +7,8 @@ const PORT = 4619;
 const NEXT = 0.8;
 const BACK = 0.1;
 const SHRINK = 500;
+const HOLD = 500;
+const PATIENCE = 5000;
 const executablePath = process.env['CHROMIUM_PATH'];
 const COPY = 'Confirm when a product link is copied #128';
 const FILTER = 'Filter chairs by colour #131';
@@ -19,6 +21,14 @@ function onScreen(): string {
   return shown.map((step) => step.querySelector('h1, h3')?.lastChild?.parentElement?.innerText ?? '').join(' and ');
 }
 
+async function demo(t: TestContext): Promise<Browser> {
+  const server = await startDemo(PORT);
+  t.after(() => server.close());
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  t.after(() => browser.close());
+  return browser;
+}
+
 async function openDemo(browser: Browser, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
   await page.goto(`http://127.0.0.1:${PORT}/`);
@@ -26,19 +36,20 @@ async function openDemo(browser: Browser, width: number): Promise<Page> {
   return page;
 }
 
+async function shows(page: Page, wanted: string): Promise<void> {
+  const deadline = Date.now() + PATIENCE;
+  while ((await page.evaluate(onScreen)) !== wanted && Date.now() < deadline) await page.waitForTimeout(50);
+  assert.equal(await page.evaluate(onScreen), wanted);
+}
+
 async function tapped(page: Page, where: number, wanted: string): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   await page.touchscreen.tap(width * where, height / 2);
-  await page.waitForFunction(`(${String(onScreen)})() === ${JSON.stringify(wanted)}`, undefined, { timeout: 5000 }).catch(async () => {
-    assert.equal(await page.evaluate(onScreen), wanted);
-  });
+  await shows(page, wanted);
 }
 
 await test('on a phone, a tap shows the next or the last proof, one at a time', async (t) => {
-  const server = await startDemo(PORT);
-  t.after(() => server.close());
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
-  t.after(() => browser.close());
+  const browser = await demo(t);
   for (const width of [360, 430]) {
     const page = await openDemo(browser, width);
     assert.equal(await page.evaluate(onScreen), COPY);
@@ -51,10 +62,7 @@ await test('on a phone, a tap shows the next or the last proof, one at a time', 
 });
 
 await test('on a phone, the button next to a picture shows it on the whole screen, and a tap on the picture does not', async (t) => {
-  const server = await startDemo(PORT);
-  t.after(() => server.close());
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
-  t.after(() => browser.close());
+  const browser = await demo(t);
   const page = await openDemo(browser, 390);
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   await page.locator('.clips:visible .enlarge').first().tap();
@@ -66,10 +74,7 @@ await test('on a phone, the button next to a picture shows it on the whole scree
 });
 
 await test('tapping on quickly never presses Merge', async (t) => {
-  const server = await startDemo(PORT);
-  t.after(() => server.close());
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
-  t.after(() => browser.close());
+  const browser = await demo(t);
   const page = await openDemo(browser, 390);
   for (let i = 0; i < 12; i += 1) {
     await page.touchscreen.tap(320, 350);
@@ -77,4 +82,42 @@ await test('tapping on quickly never presses Merge', async (t) => {
   }
   assert.equal(await page.locator('.card').count(), 4);
   assert.equal(await page.locator('#toast').isVisible(), false);
+});
+
+async function finish(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const running = document.getAnimations().filter((one) => one.playState === 'running' && one instanceof CSSAnimation && one.animationName === 'fill');
+    for (const one of running) one.finish();
+    return running.length;
+  });
+}
+
+const running = (page: Page): Promise<unknown> => page.locator('.card[data-current] i[data-running="yes"]').waitFor({ state: 'attached', timeout: 5000 });
+
+await test('a proof moves on by itself, stays while you hold it, and stops at the last one', async (t) => {
+  const browser = await demo(t);
+  const page = await openDemo(browser, 390);
+  await running(page);
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 350 }] });
+  await page.locator('.card[data-held]').waitFor();
+  assert.equal(await finish(page), 0);
+  await page.waitForTimeout(HOLD);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await page.evaluate(onScreen), COPY);
+  assert.equal(await finish(page), 1);
+  await shows(page, 'Copying a link confirms the copy');
+  await running(page);
+  assert.equal(await finish(page), 1);
+  await shows(page, 'The confirmation fits on a phone');
+  await page.waitForTimeout(HOLD);
+  assert.equal(await finish(page), 0);
+});
+
+await test('the clips of the next proof are there before you tap', async (t) => {
+  const browser = await demo(t);
+  const page = await openDemo(browser, 390);
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.evaluate(onScreen), COPY);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.clips img')].filter(({ complete, naturalWidth }) => !complete || naturalWidth === 0).length), 0);
 });
