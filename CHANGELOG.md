@@ -9,7 +9,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
-- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch. It used to show the whole window, too small to read on a phone.
+- A clip of a desktop page opens on the window, and then closes in on the part that the steps touch, with the whole dialog or the start of the table row around it. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
