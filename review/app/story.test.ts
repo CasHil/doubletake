@@ -121,3 +121,11 @@ await test('the clips of the next proof are there before you tap', async (t) => 
   assert.equal(await page.evaluate(onScreen), COPY);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.clips img')].filter(({ complete, naturalWidth }) => !complete || naturalWidth === 0).length), 0);
 });
+
+await test('the same text on several pages is shown once, and a tap on another page shows it there', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone', FILTER, 'Choosing Green leaves only green chairs', 'Page /']) await tapped(page, NEXT, wanted);
+  await page.locator('.path:visible').tap();
+  await shows(page, 'Page /sale');
+  assert.deepEqual(await page.locator('.path:visible').allTextContents(), ['/']);
+});
