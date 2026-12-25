@@ -3,11 +3,8 @@ import type { Fetcher } from './access.ts';
 import type { Store } from './feed.ts';
 
 const ALWAYS_FRESH = /\/pulls\/\d+$/;
-const CACHE = 'github-answers';
-const CACHE_CALLS = 24;
 const WEEK_S = 7 * 24 * 60 * 60;
 const KEY = 'github-answers';
-const LARGEST_BYTES = 25 * 1024 * 1024;
 const LONGEST = 200_000;
 const MOST = 15_000_000;
 
@@ -22,7 +19,7 @@ function keyOf(url: string, init: RequestInit): string {
   return key.href;
 }
 
-const worthKeeping = ({ status, headers }: Response): boolean => status === 200 && headers.has('etag') && Number(headers.get('content-length')) <= LARGEST_BYTES;
+const worthKeeping = ({ status, headers }: Response): boolean => status === 200 && headers.has('etag');
 
 export function remembering(fetcher: Fetcher, shelf: Shelf): Fetcher {
   return async (url, init = {}) => {
@@ -39,31 +36,18 @@ export function remembering(fetcher: Fetcher, shelf: Shelf): Fetcher {
   };
 }
 
-function toKeep(answer: Response): Response {
-  const headers = new Headers({ 'cache-control': `max-age=${WEEK_S}` });
-  for (const name of ['etag', 'content-type']) {
-    const value = answer.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-  return new Response(answer.body, { headers });
-}
+type Shelves = Pick<Store, 'get' | 'put'>;
 
 interface Cached {
-  match: Shelf['get'];
-  put: Shelf['put'];
+  match: (key: string) => Promise<Response | undefined>;
+  put: (key: string, answer: Response) => Promise<void>;
 }
 
-export type OpenCache = (name: string) => Promise<Cached>;
-
-export function cacheShelf(open: OpenCache): Shelf {
-  let left = CACHE_CALLS;
-  const inCache = async <T>(work: (cache: Cached) => Promise<T>): Promise<T | undefined> => {
-    left -= 1;
-    return left < 0 ? undefined : work(await open(CACHE));
-  };
+export function cacheStore(open: (name: string) => Promise<Cached>, { pathname, search }: URL): Shelves {
+  const at = (key: string): string => `https://${key}.invalid${pathname}${search}`;
   return {
-    get: (key) => inCache((cache) => cache.match(key)),
-    put: async (key, answer) => { await inCache((cache) => cache.put(key, toKeep(answer))); },
+    get: async (key) => (await (await open(key)).match(at(key)))?.text() ?? null,
+    put: async (key, value) => (await open(key)).put(at(key), new Response(value, { headers: { 'cache-control': `max-age=${WEEK_S}` } })),
   };
 }
 
@@ -78,7 +62,7 @@ function parsed(text: string | null): Saved {
   }
 }
 
-export async function storeShelf(store: Store): Promise<Shelf & { save: () => Promise<void> }> {
+export async function storeShelf(store: Shelves): Promise<Shelf & { save: () => Promise<void> }> {
   const before = parsed(await store.get(KEY).catch(() => null));
   const used: Saved = {};
   let size = 0;
