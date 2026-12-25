@@ -111,7 +111,7 @@ type Choice = { label: string } | { index: number };
 
 export async function choiceIn(target: Locator, wanted: string, field: string): Promise<Choice> {
   const options = await optionsOf(target);
-  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${wanted}".`);
+  if (options === null) throw new Error(`Expected a drop-down, but "${field}" isn't one that a browser knows. If a click on "${field}" opens a list, write: click "${field}", and then click "${wanted}".`);
   const shown = options.filter(({ hidden }) => !hidden);
   const named = shown.filter(({ label }) => label === wanted);
   if (named.length === 0) throw new Error(`Expected "${wanted}" in "${field}", but it ${shown.length === 0 ? 'has no options' : `only has ${shown.map(({ label }) => `"${label}"`).join(', ')}`}.`);

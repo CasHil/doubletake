@@ -56,7 +56,7 @@ await test('a form step that does not fit the field says what to write', () =>
     await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
     await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
     await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
-    await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+    await assert.rejects(play('choose "Red" from "Colour"'), /click "Colour", and then click "Red"/);
   }));
 
 await test('"choose" and "type" only do what a visitor can do', () =>
@@ -199,6 +199,20 @@ await test('text in a frame counts, when the frame is in sight', async () => {
     await assert.rejects(play('not see "Saved"'), /but it is on the page/);
   });
   await onHtml(framedText('display:none'), ({ play }) => play('not see "Saved"', 'not see "Deep"'));
+});
+
+const styled = (rule: string, html = '<p title="Sold out">9 euro</p>'): string => `<style>p::before { ${rule} }</style><h1>Page</h1>${html}`;
+
+await test('text that a stylesheet adds counts, when it is in sight', async () => {
+  for (const [rule, text] of [['content: "Sold out"', 'Sold out'], ['content: attr(title)', 'Sold out'], ['content: "Only "', 'Only 9 euro'], [String.raw`content: "Don\'t"`, "Don't"], ['content: "→" / "Sold out"', '→']] as const) {
+    await onHtml(styled(rule), async ({ play }) => {
+      await play(`see "${text}"`);
+      await assert.rejects(play(`not see "${text}"`), /but it is on the page/, rule);
+    });
+  }
+  for (const hidden of ['display: none', 'visibility: hidden', 'opacity: 0']) await onHtml(styled(`content: "Sold out"; ${hidden}`), ({ play }) => play('not see "Sold out"'));
+  for (const html of ['<p hidden>9 euro</p>', '<div style="height:0;overflow:hidden"><p>9 euro</p></div>']) await onHtml(styled('content: "Sold out"', html), ({ play }) => play('not see "Sold out"'));
+  await onHtml(styled('content: " "', '<p>Tea <span style="opacity:0">Sold out</span></p>'), ({ play }) => play('see "Tea"'));
 });
 
 await test('dots and quotes match however they are typed', async () => {

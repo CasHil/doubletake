@@ -24,6 +24,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
 - `see` no longer holds for text that nobody can see, such as a message that stays transparent or sits in a closed panel. `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it.
 - `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
+- `see` and `not see` also find text that a stylesheet adds, with `::before` or `::after`.
+- A long failure message fits in the caption under a clip. It used to be cut off just before the cause.
 - `not see` waits for the text to go, for at most 5 seconds, and for text that still has to load. It used to look once, so it could hold on a page that was still loading.
 - A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page sends the browser to another site, such as a company login, and when the app stops answering during the steps.
 - Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
