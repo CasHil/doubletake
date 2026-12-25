@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import { currentBranch } from './branch.ts';
 
 const run = promisify(execFile);
 const CONFIGS = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map((extension) => `playwright.config.${extension}`);
@@ -37,6 +38,7 @@ export default defineConfig({
 `;
 
 const PULL_REQUEST = z.object({ number: z.number(), title: z.string(), state: z.string(), body: z.string().nullable() });
+const REPOSITORY = z.object({ full_name: z.string(), parent: z.object({ full_name: z.string() }).optional() });
 type PullRequest = z.infer<typeof PULL_REQUEST>;
 
 async function github(...args: string[]): Promise<unknown> {
@@ -49,15 +51,34 @@ async function github(...args: string[]): Promise<unknown> {
   }
 }
 
+async function repositories(): Promise<string[]> {
+  const { full_name: here, parent } = REPOSITORY.parse(await github('repos/{owner}/{repo}'));
+  return parent === undefined ? [here] : [here, parent.full_name];
+}
+
+const from = async (repository: string, head: string, state: 'open' | 'all'): Promise<PullRequest[]> =>
+  z.array(PULL_REQUEST).parse(await github(`repos/${repository}/pulls`, '-f', `head=${head}`, '-f', `state=${state}`));
+
 async function ofThisBranch(): Promise<PullRequest> {
-  const found = z.array(PULL_REQUEST).parse(await github('repos/{owner}/{repo}/pulls', '-F', 'head={owner}:{branch}', '-f', 'state=all'));
-  const newest = found.find(({ state }) => state === 'open') ?? found[0];
-  if (newest === undefined) throw new Error('The branch you are on has no pull request. Pass the number of one: --pr 12.');
-  return newest;
+  const { owner, name, upstream } = await currentBranch();
+  for (const repository of await repositories()) {
+    const found = await from(repository, `${owner}:${name}`, 'all');
+    const best = found.find(({ state }) => state === 'open') ?? found[0];
+    if (best !== undefined) return best;
+    const [other] = upstream === null ? [] : await from(repository, `${owner}:${upstream}`, 'open');
+    if (other !== undefined) return other;
+  }
+  throw new Error(`The branch ${name} has no pull request. Pass the number of one: --pr 12.`);
+}
+
+async function withNumber(pr: string): Promise<PullRequest> {
+  const [here = '', parent] = await repositories();
+  const pullIn = async (repository: string): Promise<PullRequest> => PULL_REQUEST.parse(await github(`repos/${repository}/pulls/${pr}`));
+  return parent === undefined ? pullIn(here) : pullIn(here).catch(() => pullIn(parent));
 }
 
 export async function pullRequest(pr: string | undefined): Promise<PullRequest> {
   if (pr === undefined) return ofThisBranch();
   if (!/^[1-9]\d*$/.test(pr)) throw new Error('--pr needs the number of a pull request, such as 12.');
-  return PULL_REQUEST.parse(await github(`repos/{owner}/{repo}/pulls/${pr}`));
+  return withNumber(pr);
 }
