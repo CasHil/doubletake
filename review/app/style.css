@@ -124,7 +124,7 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .sign { width: 12px; font: 600 0.875rem/1.5 var(--mono); color: var(--red); }
 .after .sign { color: var(--green); }
 .outcome { margin-left: auto; color: var(--muted); }
-.steps, .enlarge, .pause { display: none; }
+.steps, .enlarge, .pause, .result { display: none; }
 .frame { position: relative; display: grid; place-items: center; width: 100%; background: var(--inset); }
 .frame > :is(img, video, canvas) { display: block; max-width: 100%; max-height: 60dvh; pointer-events: none; }
 .morphing { view-transition-name: picture; }
@@ -228,6 +228,13 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .sheet { padding-block: 0; container-type: size; cursor: pointer; }
   [data-off], .card[data-step="proof"] .proof > :not(.clips, .page, .text), .bar, .criterion h3 small { display: none !important; }
   .context { display: flex; flex-direction: column; justify-content: center; min-height: 60cqh; }
+  .context:has(.result) { justify-content: flex-start; min-height: 100cqh; padding-top: 14px; }
+  .result { display: block; flex: 1 1 0; min-height: 0; margin-inline: -16px; padding: 14px 16px 0; overflow: hidden; container-type: size; }
+  .result.phone { padding-inline: 52px; }
+  .result > * { display: block; width: 100%; border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 0 24px rgb(0 0 0 / 0.1); animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .result.phone > * { border-radius: 22px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+  @container (max-height: 90px) { .result > * { display: none; } }
   .proof { margin-bottom: 0; padding-bottom: 0; background: none; border: 0; }
   .criterion { border-block: 0; }
   .clips { display: flex; flex-direction: column; height: max(100cqh, 380px); }

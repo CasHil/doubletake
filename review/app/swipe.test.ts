@@ -181,3 +181,19 @@ await test('a line drags between before and after, without swiping the card or m
   await page.locator('.compare[data-side="after"]:visible').waitFor();
   await shows(page, 'Copying a link confirms the copy');
 });
+
+await test('the first page shows the result when there is room, and never scrolls because of it', async (t) => {
+  const browser = await demo(t);
+  for (const { height, seen } of [{ height: 780, seen: true }, { height: 420, seen: false }]) {
+    const page = await browser.newPage({ viewport: { width: 390, height }, isMobile: true, hasTouch: true });
+    await page.goto(`http://127.0.0.1:${PORT}/`);
+    const card = page.getByRole('article', { name: 'shop #128' });
+    const result = card.locator('.result > *');
+    await result.waitFor({ state: 'attached' });
+    assert.equal(await result.getAttribute('aria-label'), 'After: Copying a link confirms the copy');
+    assert.equal(await result.isVisible(), seen);
+    const [inside, room] = await card.locator('.result').evaluate((node) => [node.getBoundingClientRect().bottom, node.closest('.sheet')?.getBoundingClientRect().bottom ?? 0]);
+    if (seen) assert.ok((inside ?? 0) <= (room ?? 0) + 1);
+    await page.close();
+  }
+});

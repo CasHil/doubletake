@@ -75,6 +75,8 @@ below that is what's fine. The list never blocks a merge, and it never says that
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
 it also looks inside the file, because tests often live next to the code there.
 
+On a phone, a picture of the result fills the rest of that page, when there is room for it.
+
 The proof comes after that. On a phone, each criterion fills the screen: before plays first,
 then a line moves across and after plays. Drag the line to compare the two. A tap on the right
 shows the next one, a tap on the left goes back, and the button above the picture shows it on
