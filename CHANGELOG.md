@@ -12,7 +12,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
 - The text of a step may hold quotes of its own, such as `click "Move to "Ready""`.
 - `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
+- The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
+- The npm page says what the package is for, and its pictures keep working after a release.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
