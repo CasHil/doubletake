@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { GitHub } from './github.ts';
 
-const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
+export const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const runList = z.object({
   workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), status: z.string(), conclusion: z.string().nullable() })),

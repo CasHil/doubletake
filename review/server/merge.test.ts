@@ -108,6 +108,14 @@ await test('an approved PR whose review GitHub refuses comes back too, unless Gi
   }
 });
 
+await test('a check that only shows after your review still stops the merge', async () => {
+  const seven = pr(7, { mergeStates: ['blocked', 'unknown', 'unstable'], reviewers: [TOKEN_OWNER] });
+  const { app, calls } = setup([seven]);
+  const outcome = await merge(app, at(seven));
+  assert.match(outcome.refused?.why ?? '', /^A check outside GitHub Actions didn't pass/);
+  assert.deepEqual(calls(), ['POST /pulls/7/reviews']);
+});
+
 await test('a merge also gives the review a branch rule asks of you, on the exact commit', async () => {
   const seven = pr(7, { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
   const { app, writes, calls } = setup([seven], { deleteMergedBranch: false });

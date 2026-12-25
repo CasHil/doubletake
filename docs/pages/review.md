@@ -50,6 +50,9 @@ A change of more than 100 files can't be compared, so then every new commit brin
   the pull request on GitHub. Another rule, such as open conversations, can still refuse the
   merge after that. The app then says why and links to the pull request, where you can merge it
   yourself.
+- **Checks outside GitHub Actions**, such as CircleCI, count too. In a private repository the
+  token can't read all of them before you review. When one isn't green after your review, the app
+  doesn't merge, and says so.
 - **Send back.** Swipe left or use the button, and say what needs to change. The comment
   button on a criterion sends the pull request back about that criterion.
 - **Move with the keyboard.** <kbd>j</kbd> goes to the next pull request, <kbd>k</kbd> to

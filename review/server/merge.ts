@@ -45,11 +45,13 @@ async function clearBranch(app: App, repo: string, pr: Pull): Promise<number[]> 
   return above;
 }
 
-async function settled({ github, pause }: App, target: Target): Promise<void> {
+async function settled({ github, pause }: App, target: Target): Promise<string | undefined> {
   for (let tries = 0; tries < SETTLE_TRIES; tries += 1) {
-    if ((await readPull(github, target))?.mergeable_state !== 'unknown') return;
+    const state = (await readPull(github, target))?.mergeable_state;
+    if (state !== 'unknown') return state;
     await pause(SETTLE_MS);
   }
+  return 'unknown';
 }
 
 async function follow(app: App, target: Target, budget: Budget): Promise<Outcome | null> {
@@ -89,11 +91,18 @@ async function mergeRefused({ store }: App, target: Commit, { answer, url }: { a
   return refused(target, answer, url);
 }
 
+async function notGreen({ store }: App, target: Commit, url: string): Promise<Outcome> {
+  await store.delete(approvalKey(target));
+  const why = "A check outside GitHub Actions didn't pass, or still runs. Your approval is on GitHub.";
+  return { ok: false, message: `#${target.number} isn't merged. ${why}`, refused: { why, url } };
+}
+
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return mergeRefused(app, target, { answer: review, url: reading.pr.html_url });
+  if (review && (await settled(app, target)) === 'unstable') return notGreen(app, target, reading.pr.html_url);
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, url: reading.pr.html_url });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
