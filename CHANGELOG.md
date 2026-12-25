@@ -8,33 +8,38 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 Move the action and the review app to this version together. An older app can't read the
 results of this action.
 
-One thing to know: `not see` still passes when the text is on the page only as the content of a
-form field, a choice in a drop-down, a page in a frame (`<iframe>`) or text that comes from the
-style sheet. For those, look at the clip.
+**`not see` can pass while the text is on the page.** It doesn't look at what is filled in in a
+form field, at the choices of a drop-down, inside a frame (`<iframe>`), at text on a canvas, or at
+text that the style sheet adds. Watch the clip for those.
 
 - The pictures of the pages are taken next to each other, one per processor, so comparing them takes about a third of the time. A page whose two pictures differ gets a second try on its own. A page that fails to open doesn't.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The npm page says what the package is for, and its pictures keep working after a release.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
-- A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
+- A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it that stays on the text while the page moves. It's drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
 - The review app has a new look for proof. On a phone, pictures use the full width, and everything lines up on one edge. Red and green lines tie each picture to its side. A picture grows out of its place when you enlarge it.
 - A clip of a desktop page opens on the window, and then closes in on the part that the steps touch, with the whole dialog or the start of the table row around it. It used to show the whole window, too small to read on a phone.
 - A clip of a page that stands still starts at the first step. It could start with a picture from later on.
 - When a step fails on a page that answered with an error, such as 404 or 403, Doubletake says so. When the app itself answers 404, it names the setting for an app under a path such as `/blog/`.
-- When the browser refuses to take a picture, Doubletake asks again. One refusal could cost you the whole clip.
+- When the browser refuses to take a picture, Doubletake asks again, for up to three seconds. One refusal could cost you the whole clip.
 - A page that looks different now shows the words that changed and a close-up of each changed place, with an outline around the change. It used to show the whole page, too small to read. You can still open the whole page.
 - The review app shows each page once, with a switch between phone, desktop and dark.
 - The review app only shows a pull request that is ready for you or waits for its checks. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
 - A pull request in the review app shows its whole summary, and no longer its branches, unless it merges into another branch than the main one. It warns about newer commits on the main branch only when there are clips or pictures without them.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
+- The guide has [settings for more kinds of apps](docs/pages/apps.md), such as Java, Go, Rails and Django, and says what no step can do.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
 - With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead. The workflow no longer starts for a pull request that got new commits since you saw it: that one comes back for another look.
 - The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
-- On a phone, the review app shows one proof at a time, with before and after on the same screen. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
+- On a phone, the review app shows one proof at a time. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
 - On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The pause button next to the progress bars turns this off. It's only there while something can move on.
+- On a phone, a criterion shows one large clip. Before plays first, then a line moves across and after plays. Drag the line to compare the two.
+- On a phone, the first page of a pull request shows a picture of the result under the summary, when there is room for it.
+- On a phone, the next pull request shows under the one you swipe, and the button you swipe towards grows. After the last one, a page says what you approved and sent back.
+- The review app has an icon of its own: before and after next to each other, as a pair of eyes.
 - When the same text changed on several pages, such as a new link in the footer, the review app shows it once, and names the other pages. Tap one to see it there.
 - The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
