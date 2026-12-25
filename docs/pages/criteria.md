@@ -42,7 +42,7 @@ a desktop screen, in light mode.
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label. |
-| `press "Enter"` | Presses a key. |
+| `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. A capital letter is with Shift. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
 | `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
@@ -86,6 +86,23 @@ other data in each, or [make it one criterion](apps.md#test-data).
 `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
 page that says "Reserved". They don't look at the order either: when you change how a list is
 sorted, they hold in any order, so watch the clip.
+
+They look at the whole page, so `see` can't say in which row or card the text has to be, and
+`not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
+the text, such as a list filtered to one item.
+
+Some text is there for a visitor, but not for a step: text inside a frame, text on a canvas, and text
+that a stylesheet adds with `content`. So `not see` holds while it is there. Watch the clip, or list the
+page under [`pages`](recorder.md#see-what-else-changed).
+
+## What no step can do
+
+- **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
+- **Click or type inside a frame.**
+- **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
+- **Choose between two things with the same name.** `click` takes the first one, and `click "All"` also
+  finds "Select all" when nothing is called exactly "All". Give them different names for screen
+  readers, which helps your visitors too, or open a page with only one of them.
 
 ## At most three
 
