@@ -50,7 +50,7 @@ be in Dutch too? Someone sent me a screenshot from their phone and it was all En
 - Options go in brackets after the path, separated by commas: `phone`, `dark`, `kept`, and
   a language such as `nl` or `pt-BR`. The default is a desktop screen in light mode.
 - A step starts with `-`. `When`, `Then` and `And` in front of it are optional.
-- Text goes in double quotes.
+- Text goes in double quotes, and each step says one thing.
 
 ## Steps
 
