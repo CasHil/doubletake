@@ -23,6 +23,6 @@ Before and after, next to each other: [one list](https://github.com/CasHil/doubl
 
 ## Merge Danger
 
-**Door:** two-way. Going back is changing four lines. Merge it once pull requests with nothing to compare are [on the approval list](https://github.com/CasHil/cashil.dev/pull/202).
+**Door:** two-way. Going back is changing four lines. Merge it once pull requests with nothing to compare are [on the approval list](https://github.com/CasHil/cashil.dev/pull/204).
 
 **Blast Radius:** `ci.yml` and `proof.yml` record the proof of every pull request here, on the blog and on the lesson site. `doubletake.yml` deploys the review app.
