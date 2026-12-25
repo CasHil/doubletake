@@ -46,7 +46,9 @@ async function visibleText(page: Page, text: string): Promise<Way | null> {
   return at === -1 ? null : { how: 'text', locator: visible.nth(at), said: { name: text, exact: false } };
 }
 
-export const fieldWays = [fieldsNamed, waysToSay];
+export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...waysToSay(page, said)]];
+
+const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
 function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
   const words = saidWays(text);
@@ -95,11 +97,11 @@ async function offeringOf(way: Way, option: string): Promise<Offering | null> {
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Offering> {
   const offering = await onceLoaded(page, async () => {
-    const way = await visibleWay(page, field, fieldWays);
-    return way && (await offeringOf(way, option)) ? visibleWay(page, field, fieldWays).then((again) => again && offeringOf(again, option)) : null;
+    const way = await visibleWay(page, field, dropDownWays);
+    return way && (await offeringOf(way, option)) ? visibleWay(page, field, dropDownWays).then((again) => again && offeringOf(again, option)) : null;
   });
   if (offering) return offering;
-  const way = await findWay(page, field, fieldWays);
+  const way = await findWay(page, field, dropDownWays);
   return { way, dropDown: way.locator, beside: false };
 }
 
