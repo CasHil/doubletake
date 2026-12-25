@@ -59,6 +59,20 @@ await test('a page that errors, stays empty or refuses the connection could not 
     await assert.rejects(open(page, 'http://127.0.0.1:9', '/'), CouldNotRun);
   }));
 
+await test('pointing out what a step sees leaves the page itself alone', () =>
+  onPage(true, async ({ page, play }) => {
+    await showCursor(page);
+    const heading = page.locator('h1');
+    const html = await heading.evaluate((el) => el.outerHTML);
+    const plain = await heading.screenshot();
+    await play('see "Share this page"');
+    assert.equal(await heading.evaluate((el) => el.outerHTML), html);
+    await page.waitForTimeout(400);
+    assert.notDeepEqual(await heading.screenshot(), plain);
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await heading.screenshot(), plain);
+  }));
+
 await test('the cursor shows once, over the page', () =>
   onPage(true, async ({ page }) => {
     await showCursor(page);
@@ -66,7 +80,7 @@ await test('the cursor shows once, over the page', () =>
     assert.equal(await page.evaluate(() => document.querySelectorAll(':popover-open').length), 1);
   }));
 
-await test('the dot is there while clicking, and gone from what the click changed', () =>
+await test('the pointer is there while clicking, and gone from what the click changed', () =>
   onPage(true, async ({ page, play }) => {
     const button = page.locator('#copy');
     await button.hover();

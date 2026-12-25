@@ -37,6 +37,16 @@ await test('a card shows both takes of each criterion, from this app only', asyn
   assert.equal(odd.proof.criteria[0]?.before?.clip, null);
 });
 
+await test('a changed page has its close-ups from this app only, and hidden characters in its words show', async () => {
+  const page = {
+    path: '/', options: {}, look: 'different', reason: null, before: 'b.png', after: 'a.png', moreSpots: 2,
+    spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png' }], words: [{ kind: 'added', text: 'safe\u202e' }],
+  };
+  const [shown] = (await cardOf({ results: passing([criterion()], { pages: [page] }) })).proof.pages;
+  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png$/);
+  assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
+});
+
 await test('only a passing proof on a clean PR is ready', async () => {
   assert.equal(await stateOf({}), 'ready: Ready to merge');
   assert.equal(await stateOf({ results: passing() }), 'ready: Ready to merge');
@@ -47,7 +57,7 @@ await test('only a passing proof on a clean PR is ready', async () => {
   assert.match(await stateOf({ mergeStates: ['unstable'] }), /^blocked/);
   assert.match(await stateOf({ mergeStates: ['dirty'] }), /^blocked: It conflicts/);
   assert.match(await stateOf({ mergeStates: ['draft'] }), /^blocked/);
-  assert.match(await stateOf({ mergeStates: ['blocked'] }), /^waiting/);
+  assert.match(await stateOf({ mergeStates: ['blocked'] }), /^blocked/);
   assert.match(await stateOf({ mergeStates: ['something new'] }), /^waiting/);
   assert.match(await stateOf({ checks: 'failure' }), /^blocked: A check failed/);
   assert.match(await stateOf({ checks: null }), /^waiting: Checks are running/);
@@ -60,7 +70,8 @@ await test('a PR without proof is only ready when the settings allow it, and nev
   assert.equal(await stateOf(none, allow, ['acme/site']), 'ready: No proof on this PR, checks are green');
   assert.match(await stateOf({ ...none, checks: 'failure' }, allow, ['acme/site']), /^blocked/);
   assert.match(await stateOf({ ...none, checks: null }, allow, ['acme/site']), /^waiting/);
-  assert.match(await stateOf(none, allow), /^waiting: No proof for this commit yet/);
+  assert.match(await stateOf(none, allow), /^blocked: Its checks are done, but there is no proof/);
+  assert.match(await stateOf({ ...none, checks: null }, allow), /^waiting: No proof for this commit yet/);
   assert.match(await stateOf({ results: { nonsense: true } }, allow), /^blocked/);
 });
 

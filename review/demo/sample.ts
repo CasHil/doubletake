@@ -16,7 +16,7 @@ const shown = (n: number, { title, clips, options = {} }: Sample): object => ({
 const changed = (...names: string[]): { filename: string; status: string }[] => names.map((filename) => ({ filename, status: 'modified' }));
 
 const pages = (different: string[], same: string[]): { pages: object[] } => ({ pages: [
-  ...different.map((path) => ({ path, options: { phone: true }, look: 'different', reason: null, before: 'home-before.png', after: 'home-after.png' })),
+  ...different.map((path) => ({ path, options: { phone: true }, look: 'different', reason: null, before: 'home-before.png', after: 'home-after.png', spots: [{ before: 'home-spot-before.png', after: 'home-spot-after.png' }], words: [{ kind: 'added', text: 'All colours' }] })),
   ...same.map((path) => ({ path, options: {}, look: 'same', reason: null, before: null, after: null })),
 ] });
 
@@ -52,6 +52,7 @@ export const samplePrs = (): FakePr[] => [
   fakePr({ repo: SHOP, number: 124, title: 'Move the chair pages to the new router', head: 'router', results: unchecked, body: '## Summary\nMoves the chair pages to the new router. Nothing should look different.' }),
   fakePr({ repo: SHOP, number: 133, title: 'Update the build tools', head: 'build-tools', files: changed('package.json', 'pnpm-lock.yaml', '.github/workflows/ci.yml'), results: passing([], pages([], ['/', '/chairs', '/lamps'])), checks: null, body: '## Summary\nUpdates the build tools to their latest versions.' }),
   fakePr({ repo: SHOP, number: 135, title: 'Give people 30 days to return a chair', head: 'returns', files: [{ filename: 'docs/returns.md', status: 'modified', changes: 2, patch: words.join('\n') }], body: '## Summary\nThe return period goes from 14 to 30 days, and the box is no longer needed.' }),
+  fakePr({ repo: SHOP, number: 136, title: 'Split the chair page into smaller files', head: 'split-chairs', files: changed('src/chairs/page.ts', 'src/chairs/page.test.ts'), results: passing([], { ...pages([], ['/', '/chairs', '/lamps']), none: 'only code moves' }), body: '## Summary\nSplits the code of the chair page into smaller files.' }),
   fakePr({ repo: 'acme/api', number: 57, title: 'Return prices in cents', head: 'cents', files: changed('migrations/0042_cents.sql', 'src/prices.ts'), body: '## Summary\nThe price endpoint returns whole cents.' }),
 ];
 

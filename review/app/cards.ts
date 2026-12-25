@@ -1,27 +1,26 @@
-import { card as cardSchema, heldBack, listing, type Card, type Verdict } from '../shared/card.ts';
+import { card as cardSchema, listing, type Card, type Place, type Verdict } from '../shared/card.ts';
 
 const TIMEOUT_MS = 20_000;
 const AT_ONCE = 6;
 const RETRY_AFTER_MS = [500, 2000];
 const COUNTED: Record<Verdict, string> = { pass: 'proven', fail: 'failed', unchecked: 'unchecked' };
-const RANK = ['ready', 'waiting', 'blocked'];
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-export interface FeedCard extends Card {
-  stack: { at: number; of: number } | null;
-  held: string | null;
+export interface Feed {
+  ready: Card[];
+  checking: Card[];
 }
 
 export type PrRef = Pick<Card, 'repo' | 'number'>;
 
 export type Loaded =
-  | { kind: 'cards'; cards: FeedCard[]; missing: number; build: string }
+  | { kind: 'cards'; feed: Feed; missing: number; build: string }
   | { kind: 'login' }
   | { kind: 'failed'; why: string };
 
 export interface Part {
-  cards: FeedCard[];
+  feed: Feed;
   left: number;
   total: number;
 }
@@ -77,29 +76,9 @@ async function ask(fetcher: Fetch, url: string, pause: (ms: number) => Promise<v
   return askOnce(fetcher, url);
 }
 
-function chainOf(start: Card, byHead: Map<string, Card>): Card[] {
-  const chain = [start];
-  const below = (card: Card): Card | undefined => byHead.get(`${card.repo}:${card.base}`);
-  for (let next = below(start); next && !chain.includes(next); next = below(next)) chain.unshift(next);
-  return chain;
-}
-
-function inStackOrder(cards: Card[]): FeedCard[] {
-  const byHead = new Map(cards.map((card) => [`${card.repo}:${card.head}`, card]));
-  const chains = new Map(cards.map((card) => [card, chainOf(card, byHead)]));
-  const heightOf = (card: Card): number => chains.get(card)?.length ?? 1;
-  const stacks = Map.groupBy(cards, (card) => chains.get(card)?.[0] ?? card);
-  return [...stacks.values()].flatMap((stack) => {
-    const bottomFirst = stack.toSorted((a, b) => heightOf(a) - heightOf(b));
-    return bottomFirst.map((card, i) => ({ ...card, held: heldBack(card), stack: stack.length > 1 ? { at: i + 1, of: stack.length } : null }));
-  });
-}
-
-const rank = (card: Card): number => (card.sentBack ? RANK.length : RANK.indexOf(card.state));
-const decided = (card: Card): boolean => card.approved && card.state !== 'blocked';
-
-export function arrange(cards: Card[]): FeedCard[] {
-  return inStackOrder(cards.toSorted((a, b) => rank(a) - rank(b))).filter((card) => !decided(card));
+export function arrange(cards: Card[]): Feed {
+  const at = (place: Place): Card[] => cards.filter((card) => card.place === place);
+  return { ready: at('ready'), checking: at('checking') };
 }
 
 async function readCard(asking: Ask, { repo, number }: PrRef): Promise<Read> {
@@ -139,10 +118,10 @@ export async function loadCards(fetcher: Fetch, { known = [], onPart = () => {},
   const shown = new Map(known.map((card) => [keyOf(card), card]));
   const share = (read: Map<PrRef, Read>): void => {
     const older = data.prs.filter((pr) => !read.has(pr)).map((pr) => shown.get(keyOf(pr)) ?? null);
-    onPart({ cards: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
+    onPart({ feed: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
   };
   share(new Map());
   const read = await readAll(asking, data.prs, share);
   const inOrder = data.prs.map((pr) => read.get(pr) ?? null);
-  return { kind: 'cards', cards: arrange(cardsOf(inOrder)), missing: inOrder.filter((one) => one === null).length, build: data.build };
+  return { kind: 'cards', feed: arrange(cardsOf(inOrder)), missing: inOrder.filter((one) => one === null).length, build: data.build };
 }

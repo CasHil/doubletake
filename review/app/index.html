@@ -20,13 +20,10 @@
     <header id="bar">
       <img src="/icons/icon-192.png" alt="" width="24" height="24" />
       <strong>{{title}}</strong>
-      <div id="views" role="group" aria-label="Pull requests" hidden>
-        <button type="button" data-view="now">For you <span class="counter"></span></button>
-        <button type="button" data-view="later">Not yet <span class="counter"></span></button>
-      </div>
+      <span class="counter" title="Ready for you" hidden></span>
       <span class="keys"><kbd>j</kbd> <kbd>k</kbd> to move</span>
     </header>
-    <nav id="list" aria-label="Open pull requests"></nav>
+    <nav id="list" aria-label="Ready for you"></nav>
     <main id="feed">
       <section class="message">
         <h1>{{title}}</h1>
@@ -47,14 +44,10 @@
       </form>
     </dialog>
     <dialog id="zoom" closedby="any" aria-label="Enlarged clip">
+      <div class="zoom-view"></div>
       <div class="zoom-bar">
-        <div class="flip" role="group" aria-label="Show">
-          <button type="button" data-side="before">Before</button>
-          <button type="button" data-side="after">After</button>
-        </div>
         <button type="button" class="close">Close</button>
       </div>
-      <div class="zoom-view"></div>
     </dialog>
     <div id="toast" role="status" hidden></div>
   </body>

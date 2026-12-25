@@ -74,6 +74,20 @@ behind. The login itself isn't filmed.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
+## Clips of a desktop page
+
+On a desktop page, a clip opens on the window and then closes in on the part that the steps
+touch, so you can read it on a phone. The clip before the change shows the same place, also when the step fails there.
+When the steps are far apart, the clip shows more of the page.
+
+You get the whole window in the cases where a close-up could hide something:
+
+- a step fails after the change
+- that place was empty before the change
+- a step is `not see`, or the last step isn't `see` or `see picture`
+
+A phone page is always shown whole.
+
 ## See what else changed
 
 Criteria show what the pull request was meant to do. To see what it changed besides that,
@@ -90,8 +104,16 @@ list the pages that matter most:
       /pricing (phone, dark)
 ```
 
-Doubletake opens each page on both branches and takes a picture of the whole page. The
-comment shows the pages that look different, before next to after.
+Doubletake opens each page on both branches and compares the whole page. For a page that
+looks different, you see:
+
+- the words that changed
+- a close-up of each place that changed, before and after, with an outline around the change
+- a link to the whole page
+
+When something new pushes the rest of the page down, only the new part counts. A place that
+moved by just a pixel is left out when something else changed too. Up to 12 places get a
+close-up, and the comment says how many more there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
@@ -119,8 +141,8 @@ comment shows the pages that look different, before next to after.
 
 ## The files it leaves behind
 
-- **The clips.** They are GIFs of at most 720 pixels wide, without sound, on a branch of
-  their own. That branch shares no history with your code. Each commit you push gets a
+- **The clips.** They are animated WebP pictures of at most 1280 pixels wide, without
+  sound, on a branch of their own. That branch shares no history with your code. Each commit you push gets a
   folder, such as `pr-12/3f9c2ab`, which also holds `results.json`. Nothing deletes old
   clips yet, so the branch keeps growing.
 - **One comment.** Doubletake updates it on every run.

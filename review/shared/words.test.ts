@@ -29,3 +29,8 @@ await test('no word is lost or added in either version', () => {
   const after = ['+# Olaf in Rust', '+', '+It is small, and it finds a song.', '+Try it.'];
   assert.deepEqual(marked(linesOf([...before, ...after])).map(({ pieces }) => pieces.map(({ text }) => text).join('')), [...before, ...after].map((line) => line.slice(1)));
 });
+
+await test('text that was rewritten has no marks, because most of it is new', () => {
+  const [before, after] = ['Read the code before you merge.', 'Look at the clips, and decide whether it is what you asked for.'];
+  assert.deepEqual(show(`-${before}`, `+${after}`), [before, after]);
+});

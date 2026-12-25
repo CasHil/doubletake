@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, looksTheSame } from '../demo/github.ts';
+import { fakeGitHub, fakePr, showsNew } from '../demo/github.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from './feed.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscribe, VAPID_PRIVATE, VAPID_PUBLIC, vapidHeaders } from './push.ts';
 
 const target = { repo: 'acme/site', number: 7 };
-const found = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: looksTheSame() })] })), target);
+const found = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: showsNew() })] })), target);
 assert.ok(found);
 const ready: Card = found;
 const CONTACT = 'https://review.example.com';
@@ -47,16 +47,15 @@ const oneGone = async (endpoint: string): Promise<number> => (endpoint.endsWith(
 await test('each ready commit is announced once, and phones that unsubscribed are dropped', async () => {
   const data = phones();
   const store = memoryStore(data);
-  const waiting: Card = { ...ready, number: 8, state: 'waiting' };
+  const waiting: Card = { ...ready, number: 8, place: 'checking' };
   assert.deepEqual(await announce([ready, waiting], store, oneGone), { fresh: 1, sent: 1, retry: false });
   assert.equal(data.has('sub:b'), false);
   assert.equal((await announce([ready], store, oneGone)).fresh, 0);
   assert.equal((await announce([{ ...ready, sha: 'new' }], store, oneGone)).sent, 1);
 });
 
-await test('a PR you decided on, or cannot decide on yet, is not announced', async () => {
-  const held: Card[] = [{ ...ready, approved: true }, { ...ready, sentBack: true }, { ...ready, onto: 'low' }, { ...ready, proof: { ...ready.proof, pages: [] } }];
-  assert.equal((await announce(held, memoryStore(phones()), async () => 201)).fresh, 0);
+await test('a PR that is not for you is never announced', async () => {
+  assert.equal((await announce([{ ...ready, place: 'hidden' }], memoryStore(phones()), async () => 201)).fresh, 0);
 });
 
 await test('a failed send is tried again on the next run', async () => {

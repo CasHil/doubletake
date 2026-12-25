@@ -26,6 +26,8 @@ const settings = z.strictObject({
   summaryWordLimit: z.number().int().positive().nullable().default(null),
   mergeMethod: z.enum(['merge', 'squash', 'rebase']).default('merge'),
   proofChecks: z.record(repoName, z.array(z.string().min(1)).min(1)).default({}),
+  nothingToCompare: z.enum(['show', 'hide']).default('show'),
+  textProof: z.record(repoName, z.array(z.string().min(1))).default({}),
   mergeWithoutProof: z.boolean().default(false),
   deleteMergedBranch: z.boolean().default(true),
   sendBack: sendBack.default({ via: 'comment' }),
@@ -41,7 +43,21 @@ export function shows({ show: wanted }: Pick<Settings, 'show'>, repo: string): b
   return 'owner' in wanted ? same(repo.split('/')[0], wanted.owner) : wanted.repos.some((name) => same(name, repo));
 }
 
-export const proofChecksOf = ({ proofChecks }: Pick<Settings, 'proofChecks'>, repo: string): string[] => Object.entries(proofChecks).find(([name]) => same(name, repo))?.[1] ?? [];
+const listFor = (lists: Record<string, string[]>, repo: string): string[] | undefined => Object.entries(lists).find(([name]) => same(name, repo))?.[1];
+
+export const proofChecksOf = ({ proofChecks }: Pick<Settings, 'proofChecks'>, repo: string): string[] => listFor(proofChecks, repo) ?? [];
+
+const WILDCARDS: Record<string, string> = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*' };
+
+function matches(path: string, glob: string): boolean {
+  const pattern = glob.replace(/\*\*\/|\*\*|\*|[\\^$.+?()[\]{}|]/g, (part) => WILDCARDS[part] ?? `\\${part}`);
+  return new RegExp(`^${pattern}$`).test(path);
+}
+
+export function asksAboutText({ textProof }: Pick<Settings, 'textProof'>, repo: string, paths: string[]): boolean {
+  const globs = listFor(textProof, repo);
+  return globs === undefined || paths.some((path) => globs.some((glob) => matches(path, glob)));
+}
 
 export function sendBackFor({ sendBack: by }: Pick<Settings, 'sendBack'>, repo: { full_name: string; private: boolean }): SendBack {
   return by.via === 'dispatch' && repo.private && !same(by.repo, repo.full_name) ? { via: 'comment' } : by;

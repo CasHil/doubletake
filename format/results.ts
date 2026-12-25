@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
+const WITHOUT_SPOTS = 2;
 
 const take = z.object({
   clip: z.string().nullable(),
@@ -18,6 +19,9 @@ const pageOptions = z.object({
 });
 
 const pageResult = z.object({
+  spots: z.array(z.object({ before: z.string(), after: z.string() })).default([]),
+  moreSpots: z.number().default(0),
+  words: z.array(z.object({ kind: z.enum(['added', 'removed', 'gap']), text: z.string() })).default([]),
   path: z.string(),
   options: pageOptions,
   look: z.enum(['same', 'different', 'unchecked']),
@@ -39,7 +43,7 @@ const criterionResult = z.object({
 });
 
 export const results = z.object({
-  version: z.literal(FORMAT_VERSION),
+  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(FORMAT_VERSION)]),
   sha: z.string(),
   baseSha: z.string().nullable(),
   preview: z.string().nullable(),

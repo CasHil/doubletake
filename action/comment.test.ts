@@ -60,12 +60,26 @@ await test('text from the pull request stays text', () => {
 });
 
 await test('pages that look different are shown, also when the description says that nothing changes', () => {
-  const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png' };
+  const page = { path: '/<pricing>', options: { phone: true }, look: 'different' as const, reason: null, before: 'page-1-before.png', after: 'page-1-after.png', spots: [], moreSpots: 0, words: [] };
   const markdown = decoded(commentFor(recorded([], { none: 'only the build', pages: [page, { ...page, path: '/login', look: 'unchecked', reason: 'It stayed empty.' }] }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
   assert.match(markdown, /⚠️ The description says that nothing visible changes, but a page looks different/);
   assert.match(markdown, /1 of 2 compared pages look different, 1 unchecked/);
   assert.match(markdown, /<code>\/login \(phone\)<\/code>: It stayed empty/);
-  assert.match(markdown, /<details><summary><code>\/<pricing> \(phone\)<\/code>.*page-1-before\.png\?raw=true".*page-1-after\.png\?raw=true"/s);
+  assert.match(markdown, /<details open><summary><code>\/<pricing><\/code> \(phone\).*page-1-before\.png\?raw=true".*page-1-after\.png\?raw=true"/s);
+});
+
+await test('a changed page shows its words and close-ups, once for the views that look alike', () => {
+  const spots = Array.from({ length: 5 }, (_, i) => ({ before: `spot-${i}-before.png`, after: `spot-${i}-after.png` }));
+  const words = [{ kind: 'removed' as const, text: 'slide 4 to 6' }, { kind: 'added' as const, text: 'slides 4 to 6 </pre>' }];
+  const page = { path: '/plan', options: {}, look: 'different' as const, reason: null, before: 'a.png', after: 'b.png', spots, moreSpots: 1, words };
+  const raw = commentFor(recorded([], { none: 'x', pages: [page, { ...page, options: { dark: true } }] }), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa');
+  assert.equal(raw.split('</pre>').length, 2);
+  const markdown = decoded(raw);
+  assert.match(markdown, /<pre lang="diff">- slide 4 to 6\n\+ slides 4 to 6 <\/pre><\/pre>/);
+  assert.match(markdown, /<code>\/plan<\/code> \(desktop\) \(dark\)<\/summary>/);
+  assert.equal(markdown.match(/<details/g)?.length, 1);
+  assert.deepEqual(markdown.match(/spot-\d-after/g), ['spot-0-after', 'spot-1-after', 'spot-2-after']);
+  assert.match(markdown, /3 more places changed\..*Whole page: <a href="[^"]+a\.png\?raw=true">before<\/a>/s);
 });
 
 await test('a very long list still fits in a comment', () => {

@@ -3,6 +3,8 @@ import { contradicted, overall, type Results, type Take, type Verdict } from '..
 export const MARKER = '<!-- doubletake -->';
 
 const MAX_TEXT = 500;
+const MOST_SPOTS = 3;
+const MOST_WORDS = 12;
 const MAX_COMMENT = 60_000;
 const ICONS: Record<Verdict, string> = { pass: '✅', fail: '❌', unchecked: '⚠️' };
 const ALERTS: Record<Verdict, string> = { pass: 'NOTE', fail: 'CAUTION', unchecked: 'WARNING' };
@@ -82,20 +84,51 @@ function iconFor(different: number, unchecked: number): string {
   return different > 0 ? '👀' : ICONS.pass;
 }
 
+type PageResult = Results['pages'][number];
+
+const SIGNS = { added: '+', removed: '-', gap: '' };
+
+const picture = (file: string | null, name: string, clipsAt: string | null): string =>
+  file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${fileAt(clipsAt, file)}" alt="${name}">`;
+
+const wholePage = (file: string | null, name: string, clipsAt: string | null): string[] => (file === null || clipsAt === null ? [] : [`<a href="${fileAt(clipsAt, file)}">${name}</a>`]);
+
+const pictures = (pair: Pick<PageResult, 'before' | 'after'>, clipsAt: string | null): string =>
+  `<table><tr><th width="50%">Before</th><th width="50%">After</th></tr><tr><td>${picture(pair.before, 'Before', clipsAt)}</td><td>${picture(pair.after, 'After', clipsAt)}</td></tr></table>`;
+
+function wordLines(words: PageResult['words']): string[] {
+  if (words.length === 0) return [];
+  const lines = words.slice(0, MOST_WORDS).map(({ kind, text }) => `${SIGNS[kind]} ${plain(text)}`);
+  return ['', `<pre lang="diff">${lines.join('\n')}</pre>`, ...(words.length > MOST_WORDS ? ['', 'More words changed than fit here.'] : [])];
+}
+
+function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null): string[] {
+  const [page] = alike;
+  if (!page) return [];
+  const { path, before, after, spots, moreSpots, words } = page;
+  const left = spots.length - MOST_SPOTS + moreSpots;
+  const whole = [...wholePage(before, 'before', clipsAt), ...wholePage(after, 'after', clipsAt)];
+  const seen = alike.map(({ options }) => optionsOf(options).trim() || '(desktop)').join(' ');
+  return [
+    '', `<details${open ? ' open' : ''}><summary><code>${plain(path)}</code> ${plain(seen)}</summary>`,
+    ...wordLines(words),
+    ...(spots.length > 0 ? spots.slice(0, MOST_SPOTS) : [page]).flatMap((spot) => ['', pictures(spot, clipsAt)]),
+    ...(left > 0 ? ['', `${left} more ${left === 1 ? 'place' : 'places'} changed.`] : []),
+    ...(whole.length > 0 ? ['', `Whole page: ${whole.join(' · ')}`] : []),
+    '', '</details>',
+  ];
+}
+
 function pageLines({ pages }: Results, clipsAt: string | null): string[] {
   if (pages.length === 0) return [];
-  const looks = (wanted: Results['pages'][number]['look']) => pages.filter(({ look }) => look === wanted);
+  const looks = (wanted: PageResult['look']) => pages.filter(({ look }) => look === wanted);
   const [different, unchecked] = [looks('different'), looks('unchecked')];
   const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
-  const picture = (file: string | null, name: string): string =>
-    file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${fileAt(clipsAt, file)}" width="420" alt="${name}">`;
+  const distinct = [...Map.groupBy(different, ({ path, before, after }) => `${path} ${before} ${after}`).values()];
   return [
     '', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`,
     ...unchecked.map((page) => `- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`),
-    ...different.flatMap((page) => [
-      '', `<details><summary><code>${plain(page.path + optionsOf(page.options))}</code></summary>`, '',
-      `<table><tr><th width="50%">Before</th><th width="50%">After</th></tr><tr><td>${picture(page.before, 'Before')}</td><td>${picture(page.after, 'After')}</td></tr></table>`, '', '</details>',
-    ]),
+    ...distinct.flatMap((alike, i) => changedPage(alike, i === 0, clipsAt)),
   ];
 }
 

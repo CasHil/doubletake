@@ -5,6 +5,7 @@ z.config({ jitless: true });
 const text = z.nullable(z.string());
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 const state = z.enum(['ready', 'waiting', 'blocked']);
+const place = z.enum(['ready', 'checking', 'hidden']);
 const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), label: z.string(), detail: text });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
@@ -19,6 +20,8 @@ const criterion = z.object({
   after: take,
 });
 
+const line = z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() });
+
 const page = z.object({
   path: z.string(),
   options: z.array(z.string()),
@@ -27,13 +30,16 @@ const page = z.object({
   reason: text,
   before: text,
   after: text,
+  spots: z.array(z.object({ before: text, after: text })),
+  moreSpots: z.number(),
+  words: z.array(line),
 });
 
 const textFile = z.object({
   path: z.string(),
   from: text,
   removed: z.boolean(),
-  lines: z.array(z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() })),
+  lines: z.array(line),
 });
 
 export const card = z.object({
@@ -51,6 +57,7 @@ export const card = z.object({
   notice: text,
   state,
   why: z.string(),
+  place,
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
   proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
@@ -63,20 +70,10 @@ export type Card = z.infer<typeof card>;
 export type Verdict = z.infer<typeof verdict>;
 export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
+export type Place = z.infer<typeof place>;
 export type TextFile = z.infer<typeof textFile>;
 export type PageCard = z.infer<typeof page>;
 export type CriterionCard = z.infer<typeof criterion>;
-
-function thinProof({ kind, criteria, pages }: Card['proof']): string | null {
-  if (kind === 'none') return 'No proof of what this changes';
-  return kind === 'results' && criteria.length === 0 && pages.length === 0 ? 'Only its description says that nothing visible changes' : null;
-}
-
-export function heldBack({ sentBack, state: now, why, onto, proof }: Card): string | null {
-  if (sentBack) return 'You sent this back, and nothing changed since';
-  if (now !== 'ready') return why;
-  return onto ? `Waits for the pull request below it, ${onto}` : thinProof(proof);
-}
 
 const target = z.object({ repo: z.string(), number: z.number() });
 

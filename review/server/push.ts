@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { heldBack, type Card } from '../shared/card.ts';
+import type { Card } from '../shared/card.ts';
 import type { Store } from './feed.ts';
 
 const HALF_DAY_S = 12 * 60 * 60;
@@ -71,8 +71,6 @@ const transient = (status: number): boolean => status === 0 || status === 429 ||
 
 const endpointIn = (value: string | null): string => subscribed.parse(JSON.parse(value ?? 'null')).endpoint;
 
-const announceable = (card: Card): boolean => !card.approved && heldBack(card) === null;
-
 interface Announced {
   fresh: number;
   sent: number;
@@ -81,7 +79,7 @@ interface Announced {
 
 export async function announce(cards: Card[], store: ListingStore, send: Send): Promise<Announced> {
   const before = new Set(z.array(z.string()).parse(JSON.parse((await store.get(ANNOUNCED)) ?? '[]')));
-  const ready = cards.filter(announceable).map((card) => `${card.repo}#${card.number}@${card.sha}`);
+  const ready = cards.filter(({ place }) => place === 'ready').map((card) => `${card.repo}#${card.number}@${card.sha}`);
   const fresh = ready.filter((commit) => !before.has(commit)).length;
   if (fresh === 0) return { fresh, sent: 0, retry: false };
   const phones = await store.list(SUBSCRIPTION);

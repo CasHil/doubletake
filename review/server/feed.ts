@@ -7,10 +7,11 @@ import { approvalStands, changeOf, type Standing } from './approval.ts';
 import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
+import { placeOf } from './place.ts';
 import { clipsFolder, readProof, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
-import { changedText } from './words.ts';
+import { changedText, withHiddenShown } from './words.ts';
 
 const LONGEST_BODY = 10_000;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
@@ -65,8 +66,18 @@ function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['opt
   return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
-const pageCard = ({ path, options, look, reason, before, after }: Results['pages'][number], commit: Commit): PageCard =>
-  ({ path, options: namesOf(options), phone: options.phone === true, look, reason, before: clipAt(before, commit), after: clipAt(after, commit) });
+const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Commit): PageCard => ({
+  path,
+  options: namesOf(options),
+  phone: options.phone === true,
+  look,
+  reason,
+  before: clipAt(before, commit),
+  after: clipAt(after, commit),
+  spots: spots.map((spot) => ({ before: clipAt(spot.before, commit), after: clipAt(spot.after, commit) })),
+  moreSpots,
+  words: words.map(({ kind, text }) => ({ kind, text: withHiddenShown(text) })),
+});
 
 function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>
@@ -80,9 +91,10 @@ function noteOf(proof: Proof): string | null {
 }
 
 function proofCard(proof: Proof, commit: Commit): Card['proof'] {
-  if (proof.kind !== 'results') return { kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [], text: proof.kind === 'text' ? proof.files : [] };
+  const text = proof.kind === 'text' ? proof.files : [];
+  if (proof.kind !== 'results') return { text, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)), text: [] };
+  return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean };
@@ -116,25 +128,29 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const { pr, proof, onto, state, why, facts, checks } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
-  return {
+  const decided = {
     ...target,
+    onto,
+    state,
+    proof: proofCard(proof, { ...target, sha }),
+    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
+    sentBack: sentBack === sha,
+  };
+  return {
+    ...decided,
+    place: placeOf(decided, app.settings, pr.head.repo?.full_name !== pr.base.repo.full_name),
     title: pr.title,
     sha,
     url: pr.html_url,
     preview: proof.kind === 'results' ? httpsOnly(proof.results.preview) : null,
     head,
     base: pr.base.ref,
-    onto,
     into: !onto && pr.base.ref !== pr.base.repo.default_branch ? pr.base.ref : null,
     summary,
     notice: noticeFor(summary, app.settings.summaryWordLimit),
-    state,
     why,
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
-    proof: proofCard(proof, { ...target, sha }),
-    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
-    sentBack: sentBack === sha,
     sendBack: sendBackFor(app.settings, pr.base.repo).via,
   };
 }

@@ -82,10 +82,12 @@ const CHECKS: Record<Checks, Fact> = {
   none: unknown('No checks found'),
 };
 
-function behindFact(behind: number | null, base: string, proof: Proof): Fact {
-  if (behind === null) return unknown(`Not compared with ${base}`);
-  if (behind === 0) return good(`Up to date with ${base}`);
-  return care(`${base} has moved on`, `${proof.kind === 'results' ? "The clips don't" : "It doesn't"} include ${counted(behind, 'newer commit')}`);
+function behindFacts(behind: number | null, base: string, proof: Proof): Fact[] {
+  if (behind === null) return [unknown(`Not compared with ${base}`)];
+  if (behind === 0) return [good(`Up to date with ${base}`)];
+  if (proof.kind !== 'results' || proof.results.criteria.length + proof.results.pages.length === 0) return [];
+  const missing = proof.results.criteria.length > 0 ? 'clips' : 'pictures';
+  return [care(`${base} has moved on`, `The ${missing} don't include ${counted(behind, 'newer commit')}`)];
 }
 
 function pageFacts(proof: Proof): Fact[] {
@@ -137,7 +139,7 @@ export function factsOf({ pr, proof, checks, changes }: { pr: Pull; proof: Proof
     ...proofFacts(proof),
     ...pageFacts(proof),
     ...(proof.kind === 'checks' ? [] : [CHECKS[checks]]),
-    behindFact(changes.behind, pr.base.ref, proof),
+    ...behindFacts(changes.behind, pr.base.ref, proof),
     ...fileFacts(changes.files, pr.changed_files),
   ];
 }
