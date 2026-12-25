@@ -46,6 +46,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
   '/ask': () => layout(`<button onclick="answer.textContent = confirm('Cancel this rental?') ? 'It is cancelled' : 'It stays'">Cancel</button><p id="answer"></p>`),
+  '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/long': (changed) => layout(plan(changed)),

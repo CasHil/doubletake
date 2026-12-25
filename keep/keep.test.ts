@@ -83,7 +83,8 @@ await test('a field that listens to keys gets key presses', async () => {
 
 await test('a test says OK to a question of the browser, as the criterion did', async () => {
   const { code } = await keepOnBoth('1. A title\n   Given /ask\n   - When click "Cancel"\n   - Then see "It is cancelled"\n', { baseUrl: null });
-  assert.match(code, /page\.on\('dialog', \(dialog\) => dialog\.accept\(\)\);\n  await page\.getByRole/);
+  assert.match(code, /page\.on\('dialog', \(dialog\) => dialog\.accept\(\)\);\n  await page\.goto/);
+  await keepOnBoth('1. A title\n   Given /draft\n   - Then see "It is restored"\n', { baseUrl: null });
 });
 
 await test('a setup script runs before the test, from where it is', async () => {

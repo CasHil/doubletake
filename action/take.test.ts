@@ -75,6 +75,14 @@ await test('a question of the browser itself is answered with OK, and the clip s
   if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('ask.webp'));
 });
 
+await test('a question while the first page loads is answered too', async () => {
+  await withApp(true, async (origin) => {
+    const take = await recordTake(criterion('/draft', 'see "It is restored"'), { origin, storageState: null, clip: clipAt('draft.webp') });
+    assert.deepEqual(take, { clip: 'draft.webp', held: true, error: null });
+  });
+  if (!process.env['KEEP_CLIPS']) fs.rmSync(clipAt('draft.webp'));
+});
+
 async function endsLikeTheOther(address: string): Promise<void> {
   const look = newLook();
   const plan = criterion(address, 'see "slides 53 to 55"');
