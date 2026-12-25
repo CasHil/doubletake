@@ -26,6 +26,7 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "a@b.c" into "Your email"'), "await page.getByText('Your email').click();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.type('a@b.c');");
     await page.setContent('<label>Search <input></label><p style="background:url(data:hero);height:9px"></p>');
     assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByLabel('Search').click();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.type('tea');");
+    assert.equal(await line('type "" into "Search"', 'keys'), "await page.getByLabel('Search').click();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.press('Delete');");
     await page.setContent('<label>City <input value="Old"></label><input type="date" aria-label="Due"><input placeholder="Name"><label>Size <select><option>S</option><option>L</option></select></label>');
     assert.equal(await line('type "Town" into "City"', 'keys'), "await page.getByLabel('City').click();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.type('Town');");
     assert.equal(await line('type "2026-12-31" into "Due"', 'keys'), "await page.getByLabel('Due').fill('2026-12-31');");

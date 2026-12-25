@@ -44,7 +44,9 @@ async function visibleText(page: Page, text: string): Promise<Way | null> {
   return at === -1 ? null : { how: 'text', locator: visible.nth(at), said: { name: text, exact: false } };
 }
 
-export const fieldWays = [fieldsNamed, waysToSay];
+export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...waysToSay(page, said)]];
+
+const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
 const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> =>
   firstVisible(inOrder.flatMap((ways) => saidWays(text).flatMap((said) => ways(page, said).map((way) => ({ ...way, said })))));
@@ -57,10 +59,10 @@ export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSa
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
   const offering = await onceLoaded(page, async () => {
-    const way = await visibleWay(page, field, fieldWays);
-    return way && (await offers(way.locator, option)) ? visibleWay(page, field, fieldWays) : null;
+    const way = await visibleWay(page, field, dropDownWays);
+    return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
   });
-  return offering ?? findWay(page, field, fieldWays);
+  return offering ?? findWay(page, field, dropDownWays);
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
