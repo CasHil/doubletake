@@ -5,6 +5,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- The `send-back.yml` example also fixes pull requests in your other public repositories.
 - Clips are twice as sharp, with smooth motion and true colours. They are animated WebP pictures now, no longer GIFs.
 - The captions under a clip have a new look. A line at the bottom shows how far the steps are, and a tick or a cross draws itself in the last caption.
 - A clip shows a real pointer, or a fingertip on a phone page. What a `see` step finds gets a ring around it, drawn on top of the page, so Doubletake no longer changes the style of your page to point something out.
