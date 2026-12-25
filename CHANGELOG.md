@@ -29,6 +29,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
 - The review app uses far fewer of the 5,000 questions an hour that GitHub allows. With many open pull requests it could run out.
 - When close-ups show every changed place of a page, the review app puts the text that changed behind a button. A close-up has one outline around changes that touch, no longer several on top of each other.
+- `keep --out e2e` in a project without a Playwright config writes a config that looks in that folder. It looked in `tests`, so the new test never ran.
+- When the app doesn't start in time, the message also points to the log for the reason.
 
 ## 0.2.0
 
