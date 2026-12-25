@@ -3,7 +3,7 @@ import type { Spot } from './focus.ts';
 
 const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="alert"], [role="status"]';
 const ROW = 'tr, [role="row"]';
-const STILL = { frames: 5, atMost: 3000 };
+const STILL = { frames: 5, atMost: 1500 };
 
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
@@ -22,7 +22,8 @@ export async function surroundingsOf(locator: Locator, timeout: number): Promise
   return locator.evaluate((el, { whole, row }) => {
     const holder = el.closest(whole);
     const inHolder = holder ? [holder, ...holder.querySelectorAll('*')].filter((node) => node.contains(el)) : [];
-    const largest = inHolder.map((node) => node.getBoundingClientRect()).find(({ width, height }) => width < innerWidth && height < innerHeight);
+    const boxes = inHolder.map((node) => node.getBoundingClientRect());
+    const largest = boxes.find(({ width, height }, i) => (i === 0 ? width < innerWidth || height < innerHeight : width < innerWidth && height < innerHeight));
     const first = el.closest(row)?.firstElementChild?.getBoundingClientRect();
     return [first, largest].flatMap((box) => (box ? [{ x: box.x, y: box.y, width: box.width, height: box.height }] : []));
   }, { whole: WHOLE, row: ROW }, { timeout });

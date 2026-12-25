@@ -42,6 +42,8 @@ const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => 
 const far = (changed: boolean): string => layout(`
   <button onclick="document.querySelector('dialog').showModal()">Export</button>
   <dialog style="width:760px;height:560px"><h1>Export image</h1><p style="text-align:right;margin-top:300px">${changed ? '1260 px' : '840 px'}</p></dialog>
+  <div role="dialog" style="position:fixed;inset:0;visibility:hidden"><div style="visibility:visible;position:absolute;right:0;bottom:0;width:300px;height:200px"><p>Chat</p></div></div>
+  <aside role="dialog" style="position:fixed;top:0;right:0;width:480px;height:100vh;pointer-events:none"><p style="margin-top:300px">Filters</p></aside>
   <table style="width:100%;margin-top:9000px"><tr><td>Task 7</td><td style="text-align:right">${changed ? 'Done' : 'Open'}</td></tr></table>`);
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
