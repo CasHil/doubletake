@@ -12,6 +12,7 @@ import { takePicture } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
 import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
+import { takeWords } from './words.ts';
 
 const SHOT_TIMEOUT = 60_000;
 const MOST = 20;
@@ -48,8 +49,6 @@ async function redrawPlayers(): Promise<void> {
   }
 }
 
-const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-
 async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<{ picture: Buffer; lines: string[] }> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
@@ -58,8 +57,8 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     await open(tab, origin, page.path ?? '/');
     await until(() => tab.evaluate(playersLoaded));
     await tab.evaluate(redrawPlayers);
-    const lines = linesOf(await tab.evaluate(() => document.body?.innerText ?? ''));
-    return { picture: await takePicture(tab, { fullPage: true, animations: 'disabled' }), lines };
+    const picture = await takePicture(tab, { fullPage: true, animations: 'disabled' });
+    return { picture, lines: await takeWords(tab) };
   } finally {
     await context.close();
   }
