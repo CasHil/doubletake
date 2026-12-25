@@ -8,8 +8,6 @@ The last picture of two clips. Above, the last step is `see "Owner: Robin"`, in 
 
 <img src="https://github.com/CasHil/doubletake/blob/a81167f9abd6ff762f30e9b7f4e81db5eb2be8bb/look/whole-dialogs.png?raw=true" width="800" alt="Before, the table stops at row 92 without the owner, and the dialog is cut off at the bottom. After, row 100 with Owner: Robin and the whole dialog are in the picture.">
 
-A test of the review app no longer depends on which pull request loads first.
-
 ## Merge Danger
 
 **Door:** two-way.
