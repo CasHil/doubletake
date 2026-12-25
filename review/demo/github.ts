@@ -13,9 +13,10 @@ export interface FakePr {
   reviewers: string[];
   teams: string[];
   dismissed: boolean;
-  checks: 'success' | 'failure' | null;
+  checks: 'success' | 'failure' | 'skipped' | null;
   jobs: Record<string, string>;
   results: object | null;
+  recording?: string;
   state: 'open' | 'closed';
   fork: boolean;
   hidden: boolean;
@@ -33,6 +34,7 @@ export interface FakeGitHub {
 interface Options {
   prs: FakePr[];
   withoutDoubletake?: string[];
+  failing?: (call: string) => number | null;
   clip?: (file: string) => Promise<Uint8Array<ArrayBuffer>>;
 }
 
@@ -132,12 +134,13 @@ const jobsOf = (pr: FakePr | undefined): object => ({ jobs: Object.entries(pr?.j
 
 const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
 
-export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): FakeGitHub {
+export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async ({ repo, rest }: Call): Promise<Response> => {
-    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})\/(.+)$/.exec(rest) ?? [];
+    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})(?:\/(.+))?$/.exec(rest) ?? [];
     const pr = prs.find((p) => p.repo === repo && p.number === Number(number) && p.sha.startsWith(sha));
     if (!pr?.results) return notFound();
+    if (!file) return Response.json([{ name: '1-after.webp', sha: pr.recording ?? 'first' }]);
     if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
     return clip ? clip(file).then((bytes) => new Response(bytes), notFound) : notFound();
   };
@@ -163,5 +166,9 @@ export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): Fake
     const [, repo = '', rest = ''] = /^\/repos\/([^/]+\/[^/]+)\/?(.*)$/.exec(pathname) ?? [];
     return answer({ repo, rest, method, query, body });
   };
-  return { prs, fetcher, writes };
+  const refusing: Fetcher = async (url, init = {}) => {
+    const status = failing(`${init.method ?? 'GET'} ${url}`);
+    return status === null ? fetcher(url, init) : Response.json({ message: 'Refused.' }, { status });
+  };
+  return { prs, fetcher: refusing, writes };
 }
