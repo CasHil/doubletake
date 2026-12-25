@@ -3,11 +3,13 @@ import { keyOf, type Fetch, type PrRef } from './cards.ts';
 
 export const UNDO_MS = 4000;
 
-const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()) });
+const refusal = z.object({ why: z.string(), url: z.string() });
+const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()), refused: z.optional(refusal) });
+export type Refusal = z.infer<typeof refusal>;
 export type Outcome = z.infer<typeof outcome>;
 
 type Body = { action: 'merge'; sha: string; base: string } | { action: 'sendback'; sha: string; reason: string };
-type BringBack = () => void;
+type BringBack = (refused?: Refusal) => void;
 
 export interface Decision {
   pr: PrRef;
@@ -41,15 +43,15 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
   const send = async ({ pr, body }: Decision, bringBack: BringBack): Promise<void> => {
     const result = await postJson(fetcher, `/api/prs/${pr.number}`, { ...body, repo: pr.repo });
     report(result);
-    if (!result.ok) bringBack();
+    if (!result.ok) bringBack(result.refused);
     if (result.stale || (result.ok && body.action === 'merge')) reload();
   };
   const begin = ({ pr, body, setAside }: Decision): BringBack => {
     decided.set(keyOf(pr), body.sha);
     const putBack = setAside();
-    return () => {
+    return (refused) => {
       decided.delete(keyOf(pr));
-      putBack();
+      putBack(refused);
     };
   };
   return {

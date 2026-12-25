@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { FORMAT_VERSION } from '../../format/results.ts';
 import type { Fetcher } from '../server/access.ts';
 
 export interface FakePr {
@@ -78,16 +77,6 @@ export function fakePr(extra: Partial<FakePr> & Pick<FakePr, 'number'>): FakePr 
   };
 }
 
-export const passing = (criteria: object[] = [], extra: object = {}): object =>
-  ({ version: FORMAT_VERSION, baseSha: null, preview: null, problems: [], none: criteria.length > 0 ? null : 'only the build changes', criteria, pages: [], ...extra });
-
-export const looksTheSame = (): object => passing([], { pages: [{ path: '/', options: {}, look: 'same', reason: null, before: null, after: null }] });
-
-export const showsNew = (): object => passing([{
-  n: 1, title: 'x', path: '/', options: {}, steps: [], verdict: 'pass', reason: null,
-  before: { clip: null, held: false, error: null }, after: { clip: null, held: true, error: null },
-}]);
-
 const notFound = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 
 function pullJson(pr: FakePr): object {
@@ -117,12 +106,14 @@ function reviewPull(pr: FakePr, body: unknown): Response {
   return Response.json({ state: 'APPROVED' });
 }
 
+const reviewsOf = (pr: FakePr): Response => Response.json(pr.dismissed ? [{ user: { login: TOKEN_OWNER }, state: 'DISMISSED' }] : []);
+
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
   if (!pr) return notFound();
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
   if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
-  if (rest.endsWith('/reviews')) return method === 'GET' ? Response.json(pr.dismissed ? [{ user: { login: TOKEN_OWNER }, state: 'DISMISSED' }] : []) : reviewPull(pr, body);
+  if (rest.endsWith('/reviews')) return method === 'GET' ? reviewsOf(pr) : reviewPull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));
 }
