@@ -30,22 +30,27 @@ export async function kindOf(locator: Locator): Promise<{ kind: Kind; example: s
 
 export const FOCUSED = ':focus';
 
-export const focusedHasText = (page: Page): Promise<boolean> =>
+const focusedHasText = (page: Page): Promise<boolean> =>
   page.locator(FOCUSED).evaluate((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== ''), undefined, { timeout: 1000 }).catch(() => false);
 
-export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+export async function typeInto(target: Locator, text: string, field: string): Promise<boolean> {
   const { kind, example } = await kindOf(target);
   if (kind === 'drop-down') throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
   if (kind === 'picker') {
     await target.fill(text, { timeout: TIMEOUT }).catch((error: unknown) => {
       throw firstLine(error).includes('Malformed value') ? new Error(`Expected a value like "${example}" for "${field}", not "${text}".`) : error;
     });
-    return;
+    return false;
   }
   await target.click({ timeout: TIMEOUT });
+  let emptiedFocused = false;
   if (kind === 'filled') await target.fill('', { timeout: TIMEOUT });
-  else if (await focusedHasText(target.page())) await target.page().locator(FOCUSED).fill('', { timeout: TIMEOUT });
+  else if (await focusedHasText(target.page())) {
+    await target.page().locator(FOCUSED).fill('', { timeout: TIMEOUT });
+    emptiedFocused = true;
+  }
   await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
+  return emptiedFocused;
 }
 
 const optionsOf = (target: Locator): Promise<string[] | null> =>

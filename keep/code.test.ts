@@ -36,6 +36,10 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.match(await line('choose "S" from "Size"'), /^await page\.getByLabel\('Size'\)\.and\(page\.locator\(.*\)\)\.selectOption/);
     await page.setContent('<p onclick="email.focus()">Your email</p><input id="email" value="old">');
     assert.equal(await line('type "a@b.c" into "Your email"', 'keys'), "await page.getByText('Your email').click();\nawait page.locator(':focus').fill('');\nawait page.keyboard.type('a@b.c');");
+    await page.setContent('<button onclick="box.hidden = !box.hidden; box.focus()">Search</button><input id="box" hidden>');
+    assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByRole('button', { name: 'Search' }).click();\nawait page.keyboard.type('tea');");
+    await page.setContent('<div aria-label="Search" onclick="box.focus()">Go</div><input id="box" value="old"><div aria-label="Search" hidden>x</div>');
+    assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByLabel('Search', { exact: true }).filter({ visible: true }).click();\nawait page.locator(':focus').fill('');\nawait page.keyboard.type('tea');");
     await page.setContent('<div contenteditable aria-label="Note">Old</div>');
     assert.equal(await line('type "New" into "Note"'), "await page.getByLabel('Note').fill('New');");
     await page.setContent('<p style="background:url(data:hero);height:9px"></p>');
