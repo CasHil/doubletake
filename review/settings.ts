@@ -59,8 +59,15 @@ export function asksAboutText({ textProof }: Pick<Settings, 'textProof'>, repo: 
   return globs === undefined || paths.some((path) => globs.some((glob) => matches(path, glob)));
 }
 
-export function sendBackFor({ sendBack: by }: Pick<Settings, 'sendBack'>, repo: { full_name: string; private: boolean }): SendBack {
-  return by.via === 'dispatch' && repo.private && !same(by.repo, repo.full_name) ? { via: 'comment' } : by;
+interface SentBack {
+  head: { repo?: { full_name: string } | null | undefined };
+  base: { repo: { full_name: string; private: boolean } };
+}
+
+export function sendBackFor({ sendBack: by }: Pick<Settings, 'sendBack'>, { head, base: { repo } }: SentBack): SendBack {
+  if (by.via === 'comment') return by;
+  const secret = repo.private && !same(by.repo, repo.full_name);
+  return secret || head.repo?.full_name !== repo.full_name ? { via: 'comment' } : by;
 }
 
 export function parseSettings(text: string): Settings {

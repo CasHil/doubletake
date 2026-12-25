@@ -90,6 +90,11 @@ await test('an approval or a send back only counts for the commit it was given o
   assert.deepEqual([card?.approved, card?.sentBack], [true, false]);
 });
 
+await test('a long list of open PRs is read to the end', async () => {
+  const prs = Array.from({ length: 130 }, (_, i) => fakePr({ number: i + 1 }));
+  assert.equal((await openPrs(appOn(fakeGitHub({ prs })))).length, 130);
+});
+
 await test('only open PRs in the configured repos are listed or read', async () => {
   const prs = [fakePr(target), fakePr({ number: 8, repo: 'acme/api' }), fakePr({ number: 9, state: 'closed' }), fakePr({ number: 1, repo: 'other/site' })];
   const app = appOn(fakeGitHub({ prs }), { show: { repos: ['acme/site'] } });

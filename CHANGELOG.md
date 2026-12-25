@@ -18,6 +18,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A pull request in the review app shows its whole summary, and no longer its branches, unless it merges into another branch than the main one. It warns about newer commits on the main branch only when there are clips or pictures without them.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
+- With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead, and one with newer commits comes back for another look.
+- The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
