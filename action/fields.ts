@@ -1,6 +1,8 @@
 import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
-import { TIMEOUT } from './page.ts';
+import { TIMEOUT, until } from './page.ts';
+
+const FOCUS_COMES = 1500;
 
 export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
@@ -28,9 +30,30 @@ async function pick(target: Locator, value: string, { field, example }: { field:
   });
 }
 
-async function typeOver(target: Locator, text: string): Promise<void> {
-  const { keyboard } = target.page();
+type Focus = 'field' | 'read-only' | 'none';
+
+function focusOn(editable: string): Focus {
+  let at = document.activeElement;
+  while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+  if (at instanceof HTMLIFrameElement || (at instanceof HTMLElement && at.isContentEditable)) return 'field';
+  if (!at?.matches(editable)) return 'none';
+  return at.matches(':read-only:not(select)') ? 'read-only' : 'field';
+}
+
+const focusNow = (page: Page): Promise<Focus> => page.evaluate(focusOn, EDITABLE).catch(() => 'none' as const);
+
+async function waitForField(page: Page, field: string): Promise<void> {
+  const ready = await until(async () => ((await focusNow(page)) === 'field' ? true : null), FOCUS_COMES);
+  if (ready) return;
+  if ((await focusNow(page)) === 'read-only') throw new Error(`Expected a field to type in, but "${field}" is read-only.`);
+  throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
+}
+
+async function typeOver(target: Locator, text: string, field: string): Promise<void> {
+  const page = target.page();
+  const { keyboard } = page;
   await target.click({ timeout: TIMEOUT });
+  await waitForField(page, field);
   await keyboard.press(SELECT_ALL);
   if (text === '') await keyboard.press('Delete');
   else await keyboard.type(text, { delay: 60 });
@@ -39,7 +62,7 @@ async function typeOver(target: Locator, text: string): Promise<void> {
 export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
   if ((await optionsOf(target)) !== null) throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
   const example = await exampleFor(target);
-  await (example === undefined ? typeOver(target, text) : pick(target, text, { field, example }));
+  await (example === undefined ? typeOver(target, text, field) : pick(target, text, { field, example }));
 }
 
 interface Option {
