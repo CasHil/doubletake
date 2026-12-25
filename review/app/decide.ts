@@ -3,7 +3,7 @@ import { keyOf, type Fetch, type PrRef } from './cards.ts';
 
 export const UNDO_MS = 4000;
 
-const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()) });
+const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()), url: z.optional(z.string()) });
 export type Outcome = z.infer<typeof outcome>;
 
 type Body = { action: 'merge'; sha: string; base: string } | { action: 'sendback'; sha: string; reason: string };

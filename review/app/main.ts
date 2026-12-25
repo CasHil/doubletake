@@ -28,16 +28,24 @@ let nodes = new Map<string, { made: string; node: HTMLElement }>();
 let drawn = 0;
 let hideToast: ReturnType<typeof setTimeout> | undefined;
 
-function say(text: string, undo?: () => void): void {
+const closeToast = (): void => { toast.hidden = true; };
+
+function tell(text: string, choices: HTMLElement[]): void {
   clearTimeout(hideToast);
-  const undoButton = undo ? button('undo', ['Undo'], () => { toast.hidden = true; undo(); }) : null;
-  toast.replaceChildren(el('span', { textContent: text }), ...(undoButton ? [undoButton] : []));
+  for (const choice of choices) choice.addEventListener('click', closeToast);
+  toast.replaceChildren(el('span', { textContent: text }), ...choices);
   toast.hidden = false;
 }
 
+const say = (text: string, undo?: () => void): void => tell(text, undo ? [button('', ['Undo'], undo)] : []);
+
 function report(result: Outcome): void {
+  if (result.url) {
+    tell(result.message, [el('a', { href: result.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on GitHub' }), button('', ['Close'], () => {})]);
+    return;
+  }
   say(result.message);
-  hideToast = setTimeout(() => { toast.hidden = true; }, result.ok ? UNDO_MS : 3 * UNDO_MS);
+  hideToast = setTimeout(closeToast, result.ok ? UNDO_MS : 3 * UNDO_MS);
   if (result.ok) buzz(15);
 }
 

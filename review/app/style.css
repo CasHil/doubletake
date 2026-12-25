@@ -171,9 +171,10 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .checking .name { font-weight: 500; }
 .checking .detail { grid-column: 2; font-size: 0.8125rem; color: var(--muted); }
 
-#toast { position: fixed; inset: auto 12px calc(max(10px, env(safe-area-inset-bottom)) + 100px); z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 28rem; min-height: 48px; margin: auto; padding: 0 4px 0 16px; color: #fff; background: #25292e; border: 1px solid #3d444d; border-radius: var(--radius); pointer-events: none; }
+#toast { flex-wrap: wrap; justify-content: flex-end; position: fixed; inset: auto 12px calc(max(10px, env(safe-area-inset-bottom)) + 100px); z-index: 2; display: flex; align-items: center; gap: 0 12px; max-width: 28rem; min-height: 48px; margin: auto; padding: 0 4px 0 16px; color: #fff; background: #25292e; border: 1px solid #3d444d; border-radius: var(--radius); pointer-events: none; }
 #toast span { flex: 1; padding-block: 8px; }
-#toast button { min-width: 64px; min-height: 44px; font-weight: 600; color: #4493f8; pointer-events: auto; }
+#toast:has(a) span { flex-basis: 100%; padding-bottom: 0; }
+#toast :is(a, button) { display: grid; place-items: center; min-width: 64px; min-height: 44px; font-weight: 600; color: #4493f8; pointer-events: auto; }
 .offer { grid-row: 2; grid-column: -2; display: flex; align-items: center; padding: 0 4px 0 16px; background: var(--accent-muted); border-bottom: 1px solid var(--rule); }
 .offer p { flex: 1; font-size: 0.875rem; }
 .quiet { min-height: var(--control); padding: 0 12px; font-size: 0.875rem; font-weight: 500; white-space: nowrap; color: var(--muted); }
