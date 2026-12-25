@@ -64,9 +64,11 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
+const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
+
 function statusOf(path: string, page: string | null): number {
-  if (path === '/broken' || (path === '/stumbles' && isFirstVisit(path))) return 500;
-  return page === null ? 404 : 200;
+  if (path === '/stumbles' && isFirstVisit(path)) return 500;
+  return ERRORS[path] ?? (page === null ? 404 : 200);
 }
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {

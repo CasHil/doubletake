@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing } from '../demo/github.ts';
+import { fakeGitHub, fakePr } from '../demo/github.ts';
+import { passing } from '../demo/results.ts';
 import { clip } from './clips.ts';
 
 const pr = fakePr({ number: 7, results: passing() });

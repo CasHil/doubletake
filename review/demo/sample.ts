@@ -1,4 +1,5 @@
-import { fakePr, passing, type FakePr } from './github.ts';
+import { fakePr, type FakePr } from './github.ts';
+import { passing } from './results.ts';
 
 const take = (clip: string | null, held: boolean | null, error: string | null = null): object => ({ clip, held, error });
 

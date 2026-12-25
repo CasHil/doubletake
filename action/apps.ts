@@ -30,6 +30,14 @@ export interface Commands {
   startTimeout: number;
 }
 
+function hintFor(problem: string, path: string, port: number | null): string {
+  if (problem === 'it answered 404') return ` If the app lives at another path than ${path}, such as /blog/, set "ready-path" to that.`;
+  if (/ 40[13]$/.test(problem)) return ' If it needs a login, write a "setup" script, or set "ready-path" to a page without one.';
+  const answered = problem.startsWith('it answered');
+  if (port === null) return answered ? ' Look in the log of that deployment.' : ' Is that the address in "base-url" or "pr-url", and was it deployed by then?';
+  return answered ? ' Look in the log for the error of the app.' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port.`;
+}
+
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 async function probe(url: URL, ready: Ready): Promise<string | null> {
@@ -43,15 +51,20 @@ async function probe(url: URL, ready: Ready): Promise<string | null> {
   }
 }
 
-async function waitUntilReady(origin: string, ready: Ready, timeout: number, gone: () => string | null = () => null): Promise<void> {
+interface Started {
+  port: number;
+  gone: () => string | null;
+}
+
+async function waitUntilReady(origin: string, ready: Ready, timeout: number, started: Started | null = null): Promise<void> {
   const url = new URL(ready.path, origin);
   const deadline = Date.now() + timeout;
   for (;;) {
     const problem = await probe(url, ready);
-    const ended = gone();
+    const ended = started?.gone() ?? null;
     if (ended !== null) throw new CouldNotRun(ended);
     if (problem === null) return;
-    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.`);
+    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.${hintFor(problem, ready.path, started?.port ?? null)}`);
     await pause(POLL);
   }
 }
@@ -123,14 +136,17 @@ export function appFrom(commands: Commands): StartApp {
   const { directory, start, port, ready, startTimeout } = commands;
   return async () => {
     await build(commands);
-    if (await portTaken(port)) throw new CouldNotRun(`Port ${port} is already in use, so the app can't be told apart from what is running there.`);
+    if (await portTaken(port)) throw new CouldNotRun(`Port ${port} is already in use, so the app can't be told apart from what is running there. Stop what started it, or set another "port".`);
     const child = run(start, directory, port);
     const ended = track(child);
     const origin = `http://localhost:${port}`;
     try {
-      await waitUntilReady(origin, ready, startTimeout, () => {
-        const reason = ended();
-        return reason === null ? null : `The start command ${reason} before the app was ready. The log has its output.`;
+      await waitUntilReady(origin, ready, startTimeout, {
+        port,
+        gone: () => {
+          const reason = ended();
+          return reason === null ? null : `The start command ${reason} before the app was ready. The log has its output.`;
+        },
       });
     } catch (error) {
       await stopGroup(child);
