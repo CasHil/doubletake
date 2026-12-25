@@ -80,7 +80,7 @@ after together. A tap on the right shows the next one, a tap on the left goes ba
 button next to a picture shows it on the whole screen. Each proof moves on by itself after
 its clips have played, and stops at the last one. Hold it to stay, or turn this off with the
 button at the top. Each page that looks different comes after
-that, with a close-up of each changed place, or the changed words when there is none. On a
+that, with a close-up of each changed place, or the changed words when not every place has one. On a
 wide screen it's all one page.
 
 ## Set it up

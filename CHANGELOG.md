@@ -26,7 +26,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The button at the top turns this off.
 - The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
-- The review app lists the text that changed on a page only when there is no close-up of it. A close-up has one outline around changes that touch, no longer several on top of each other.
+- The review app lists the text that changed on a page only when not every changed place has a close-up. A close-up has one outline around changes that touch, no longer several on top of each other.
 
 ## 0.2.0
 
