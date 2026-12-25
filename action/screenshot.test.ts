@@ -16,16 +16,18 @@ function camera(...answers: string[]): { taken: () => number; screenshot: () => 
   };
 }
 
-await test('asks again for a picture that the browser refused', async () => {
-  const page = camera(REFUSED, REFUSED);
+await test('asks again for a picture that the browser refused, and waits longer each time', async () => {
+  const page = camera(REFUSED, REFUSED, REFUSED, REFUSED);
+  const start = performance.now();
   assert.equal(String(await takePicture(page, {})), 'picture');
-  assert.equal(page.taken(), 3);
+  assert.equal(page.taken(), 5);
+  assert.ok(performance.now() - start >= 2900);
 });
 
-await test('gives up after three refusals', async () => {
-  const page = camera(REFUSED, REFUSED, REFUSED);
+await test('gives up after five refusals', async () => {
+  const page = camera(REFUSED, REFUSED, REFUSED, REFUSED, REFUSED);
   await assert.rejects(takePicture(page, {}), /Unable to capture/);
-  assert.equal(page.taken(), 3);
+  assert.equal(page.taken(), 5);
 });
 
 await test('does not ask again after any other error', async () => {
