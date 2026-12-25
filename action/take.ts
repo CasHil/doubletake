@@ -47,17 +47,28 @@ export function contextOptions(options: PageOptions): BrowserContextOptions {
   };
 }
 
-function watch(page: Page): () => string | null {
+interface Watched {
+  lost: () => string | null;
+  refused: () => string;
+}
+
+function watch(page: Page): Watched {
   let crashed = false;
   let status = 0;
+  let address = '';
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
-    if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) status = response.status();
+    if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
+    status = response.status();
+    address = new URL(response.url()).pathname;
   });
-  return () => {
-    if (crashed || page.isClosed()) return 'The browser page crashed or closed.';
-    if (page.url().startsWith('chrome-error:')) return 'The app stopped answering.';
-    return status >= 500 ? `The app answered ${status}.` : null;
+  return {
+    lost: () => {
+      if (crashed || page.isClosed()) return 'The browser page crashed or closed.';
+      if (page.url().startsWith('chrome-error:')) return 'The app stopped answering.';
+      return status >= 500 ? `The app answered ${status}.` : null;
+    },
+    refused: () => (status >= 400 ? ` ${address} answered ${status}.` : ''),
   };
 }
 
@@ -68,22 +79,21 @@ function explain(step: Step, error: unknown): string {
   return /^(Expected|Nothing on)/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
 }
 
-type Stage = Required<Pick<Scene, 'origin' | 'look'>>;
+type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched };
 
-async function playSteps(page: Page, criterion: Criterion, { origin, look }: Stage, captions: Captions): Promise<Outcome> {
-  const trouble = watch(page);
+async function playSteps(page: Page, criterion: Criterion, { origin, look, watched }: Stage, captions: Captions): Promise<Outcome> {
   for (const step of criterion.steps) {
     captions.say(spoken(step), 'step');
     await showCursor(page);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
     } catch (error) {
-      const lost = error instanceof CouldNotRun ? error.message : trouble();
-      return lost === null ? { held: false, error: explain(step, error) } : { held: null, error: lost };
+      const lost = error instanceof CouldNotRun ? error.message : watched.lost();
+      return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
     }
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
   }
-  const lost = trouble();
+  const lost = watched.lost();
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
 }
 
@@ -126,13 +136,14 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
     deviceScaleFactor: SHARPNESS,
   });
   const page = await context.newPage();
+  const watched = watch(page);
   await open(page, scene.origin, criterion.path ?? '/');
   const { shots, stop } = await startFilm(page, folder, viewport);
   const captions = startCaptions(criterion.steps.length);
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
-  const outcome = await perform(page, criterion, { origin: scene.origin, look }, captions);
+  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched }, captions);
   if (outcome.held === null) return { ...outcome, clip: null };
   await stop();
   await context.close();

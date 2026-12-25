@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
-import { fakeGitHub, fakePr, passing, TOKEN_OWNER, type FakePr } from '../demo/github.ts';
+import { fakeGitHub, fakePr, TOKEN_OWNER, type FakePr } from '../demo/github.ts';
+import { passing } from '../demo/results.ts';
 import { approvalOf, promiseOf } from './approval.ts';
 import { cardFor, read, type App } from './feed.ts';
 import { merge, mergeApproved } from './merge.ts';
