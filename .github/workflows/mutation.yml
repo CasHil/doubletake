@@ -51,7 +51,7 @@ jobs:
           name: mutation-report
           path: ${{ runner.temp }}/mutation.txt
       - if: always() && github.event_name != 'pull_request'
-        uses: CasHil/cashil.dev/.github/actions/mutation-issue@main
+        uses: CasHil/cashil.dev/.github/actions/mutation-issue@be67684ffb2f53622b94b0ace0f94f22dd002788
         with:
           outcome: ${{ steps.mutate.outcome }}
           report: ${{ runner.temp }}/mutation.txt
