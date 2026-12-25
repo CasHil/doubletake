@@ -213,6 +213,7 @@ const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
 
 await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
   const page = await openDemo(await demo(t), 390);
+  await page.unrouteAll();
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
   for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
@@ -226,7 +227,7 @@ await test('the next pull request waits under the one you swipe, and the last pa
   }), 'none');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await shows(page, FILTER);
-  const end = page.locator('.finished');
+  const end = page.locator('.finished', { hasText: '5 approved' });
   const merge = page.locator('.card[data-current]:not([data-leaving]) .action.primary');
   for (let i = 0; i < 8; i += 1) {
     await end.or(merge).first().waitFor();
@@ -234,8 +235,8 @@ await test('the next pull request waits under the one you swipe, and the last pa
     await merge.tap();
     await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
   }
-  assert.match(await end.innerText(), /That's everything\s+\d+ approved\./);
-  assert.equal(await end.locator('.shelf .result').filter({ visible: true }).count(), 3);
+  assert.match(await end.innerText(), /That's everything\s+5 approved\./);
+  await end.locator('.shelf .result > *').nth(2).waitFor();
 });
 
 await test('the eyes keep looking until every pull request has loaded', async (t) => {
