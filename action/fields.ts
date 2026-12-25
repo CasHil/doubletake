@@ -28,14 +28,15 @@ export async function fieldShows(page: Page, text: string): Promise<boolean> {
   return shown.some((words) => squeezed(words).includes(squeezed(text)));
 }
 
-export type Kind = 'filled' | 'picker' | 'drop-down' | 'other';
+export type Kind = 'filled' | 'picker' | 'drop-down' | 'read-only' | 'other';
 
 export async function kindOf(locator: Locator): Promise<{ kind: Kind; example: string }> {
-  const { tag, type, filled } = await locator.evaluate((el) => {
+  const { tag, type, filled, fixed } = await locator.evaluate((el) => {
     const typed = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
-    return { tag: el.tagName, type: el instanceof HTMLInputElement ? el.type : '', filled: typed ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== '' };
+    return { fixed: typed && el.readOnly, tag: el.tagName, type: el instanceof HTMLInputElement ? el.type : '', filled: typed ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== '' };
   }, undefined, { timeout: TIMEOUT });
   const example = PICKERS[type] ?? '';
+  if (fixed) return { kind: 'read-only', example };
   if (example !== '') return { kind: 'picker', example };
   if (tag === 'SELECT') return { kind: 'drop-down', example };
   return { kind: filled ? 'filled' : 'other', example };
@@ -55,6 +56,7 @@ export async function typeInto(target: Locator, text: string, field: string): Pr
     });
     return false;
   }
+  if (kind === 'read-only') throw new Error(`Expected a field to type in, but "${field}" is read-only.`);
   await target.click({ timeout: TIMEOUT });
   let emptiedFocused = false;
   if (kind === 'filled') await target.fill('', { timeout: TIMEOUT });
@@ -66,17 +68,26 @@ export async function typeInto(target: Locator, text: string, field: string): Pr
   return emptiedFocused;
 }
 
-const optionsOf = (target: Locator): Promise<string[] | null> =>
-  target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map(({ label }) => label.trim()) : null), undefined, { timeout: TIMEOUT });
-
-export async function offers(target: Locator, option: string): Promise<boolean> {
-  const options = await optionsOf(target).catch((): string[] => []);
-  return options?.includes(option) ?? true;
+interface Option {
+  index: number;
+  label: string;
+  off: boolean;
 }
 
-export async function chooseFrom(target: Locator, option: string, field: string): Promise<void> {
+const optionsOf = (target: Locator): Promise<Option[] | null> =>
+  target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].filter(({ hidden }) => !hidden).map((option) => ({ index: option.index, label: option.label.trim(), off: option.matches(':disabled') })) : null), undefined, { timeout: TIMEOUT });
+
+export async function offers(target: Locator, wanted: string): Promise<boolean> {
+  const options = await optionsOf(target).catch((): Option[] => []);
+  return options?.some(({ label, off }) => label === wanted && !off) ?? true;
+}
+
+export async function chooseFrom(target: Locator, wanted: string, field: string): Promise<void> {
   const options = await optionsOf(target);
-  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${option}".`);
-  if (!options.includes(option)) throw new Error(`Expected "${option}" in "${field}", but it ${options.length === 0 ? 'has no options' : `only has ${options.map((name) => `"${name}"`).join(', ')}`}.`);
-  await target.selectOption({ label: option }, { timeout: TIMEOUT });
+  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${wanted}".`);
+  const named = options.filter(({ label }) => label === wanted);
+  if (named.length === 0) throw new Error(`Expected "${wanted}" in "${field}", but it ${options.length === 0 ? 'has no options' : `only has ${options.map(({ label }) => `"${label}"`).join(', ')}`}.`);
+  const free = named.find(({ off }) => !off);
+  if (!free) throw new Error(`Expected to choose "${wanted}" from "${field}", but that option is disabled.`);
+  await target.selectOption({ index: free.index }, { timeout: TIMEOUT });
 }
