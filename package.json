@@ -1,7 +1,7 @@
 {
   "name": "@cashil/doubletake",
   "version": "0.2.0",
-  "description": "See the before and after of every pull request, and approve it from your phone.",
+  "description": "A GitHub Action that films your web app before and after a pull request. This package turns what it checked into Playwright tests.",
   "homepage": "https://github.com/CasHil/doubletake#readme",
   "repository": {
     "type": "git",
