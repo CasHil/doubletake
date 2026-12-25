@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
-import { kindOf } from '../action/fields.ts';
+import { EDITABLE, FOCUSED, focusedHasText, kindOf } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
@@ -39,10 +39,16 @@ async function pointsAt(locator: Locator, target: Locator): Promise<boolean> {
   return element !== null && (await locator.evaluate((found, wanted) => found === wanted, element));
 }
 
-async function shortest(page: Page, text: string, { how, locator }: Way): Promise<string> {
+function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
+  return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
+}
+
+async function shortest(page: Page, text: string, { how, locator }: Way, field = false): Promise<string> {
   const [loose, exact] = [candidate(page, how, text, false), candidate(page, how, text, true)];
-  for (const { code, locator: found } of [loose, exact]) if (await pointsAt(found, locator)) return code;
-  const best = (await exact.locator.filter({ visible: true }).count()) > 0 ? exact : loose;
+  const narrowed: Candidate[] = how === 'label' && field ? [onlyFields(page, loose), onlyFields(page, exact)] : [];
+  for (const { code, locator: found } of [loose, exact, ...narrowed]) if (await pointsAt(found, locator)) return code;
+  const [bestLoose, bestExact] = narrowed.length > 0 ? ([onlyFields(page, loose), onlyFields(page, exact)] as const) : ([loose, exact] as const);
+  const best = (await bestExact.locator.filter({ visible: true }).count()) > 0 ? bestExact : bestLoose;
   const visible = best.locator.filter({ visible: true });
   return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
 }
@@ -52,18 +58,23 @@ const target = async (page: Page, text: string): Promise<string> => shortest(pag
 const takesFill = (field: Locator): Promise<boolean> =>
   field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
+async function emptiedByFocus(field: Locator): Promise<string> {
+  await field.click();
+  return (await focusedHasText(field.page())) ? `\nawait page.locator(${quote(FOCUSED)}).fill('');` : '';
+}
+
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
   const way = await findWay(page, field, fieldWays);
-  const code = await shortest(page, field, way);
+  const code = await shortest(page, field, way, true);
   const { kind } = await kindOf(way.locator);
   if (kind === 'picker' || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
-  const emptied = kind === 'filled' ? `\nawait ${code}.fill('');` : '';
+  const emptied = kind === 'filled' ? `\nawait ${code}.fill('');` : await emptiedByFocus(way.locator);
   return `await ${code}.click();${emptied}\nawait page.keyboard.type(${quote(text)});`;
 }
 
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
   const way = await findOffering(page, option, field);
-  return `await ${await shortest(page, field, way)}.selectOption({ label: ${quote(option)} });`;
+  return `await ${await shortest(page, field, way, true)}.selectOption({ label: ${quote(option)} });`;
 }
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {

@@ -31,6 +31,11 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "2026-12-31" into "Due"', 'keys'), "await page.getByLabel('Due').fill('2026-12-31');");
     assert.equal(await line('type "Ann" into "Name"'), "await page.getByPlaceholder('Name').fill('Ann');");
     assert.equal(await line('choose "L" from "Size"'), "await page.getByLabel('Size').selectOption({ label: 'L' });");
+    await page.setContent('<button aria-label="Search">Go</button><input aria-label="Search"><button aria-label="Size">x</button><select aria-label="Size"><option>S</option></select>');
+    assert.equal(await line('type "tea" into "Search"'), "await page.getByLabel('Search').and(page.locator('input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]')).fill('tea');");
+    assert.match(await line('choose "S" from "Size"'), /^await page\.getByLabel\('Size'\)\.and\(page\.locator\(.*\)\)\.selectOption/);
+    await page.setContent('<p onclick="email.focus()">Your email</p><input id="email" value="old">');
+    assert.equal(await line('type "a@b.c" into "Your email"', 'keys'), "await page.getByText('Your email').click();\nawait page.locator(':focus').fill('');\nawait page.keyboard.type('a@b.c');");
     await page.setContent('<div contenteditable aria-label="Note">Old</div>');
     assert.equal(await line('type "New" into "Note"'), "await page.getByLabel('Note').fill('New');");
     await page.setContent('<p style="background:url(data:hero);height:9px"></p>');

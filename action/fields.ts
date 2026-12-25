@@ -2,8 +2,8 @@ import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
 import { TIMEOUT } from './page.ts';
 
-const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
-const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53' };
+export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
+const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
 export interface Field {
   locator: Locator;
@@ -28,6 +28,11 @@ export async function kindOf(locator: Locator): Promise<{ kind: Kind; example: s
   return { kind: filled ? 'filled' : 'other', example };
 }
 
+export const FOCUSED = ':focus';
+
+export const focusedHasText = (page: Page): Promise<boolean> =>
+  page.locator(FOCUSED).evaluate((el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value !== '' : el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== ''), undefined, { timeout: 1000 }).catch(() => false);
+
 export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
   const { kind, example } = await kindOf(target);
   if (kind === 'drop-down') throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
@@ -39,6 +44,7 @@ export async function typeInto(target: Locator, text: string, field: string): Pr
   }
   await target.click({ timeout: TIMEOUT });
   if (kind === 'filled') await target.fill('', { timeout: TIMEOUT });
+  else if (await focusedHasText(target.page())) await target.page().locator(FOCUSED).fill('', { timeout: TIMEOUT });
   await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
 }
 
