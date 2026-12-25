@@ -1,0 +1,22 @@
+export const REACH = { button: 'button, [role=button], a, [role=link]', most: 20 } as const;
+
+export function whatCovers(elements: Element[], { button, most }: typeof REACH): (string | null)[] {
+  const lineage = (el: Element | null): Element[] => {
+    if (!el) return [];
+    const root = el.getRootNode();
+    return [el, ...lineage(el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null))];
+  };
+  const deepest = (x: number, y: number, root: Document | ShadowRoot = document): Element | null => {
+    const hit = root.elementFromPoint(x, y);
+    return hit?.shadowRoot && hit.shadowRoot !== root ? deepest(x, y, hit.shadowRoot) ?? hit : hit;
+  };
+  return elements.slice(0, most).map((el) => {
+    const before = lineage(el).map((box) => ({ box, left: box.scrollLeft, top: box.scrollTop }));
+    el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    const box = [...el.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
+    const hit = box ? deepest(box.x + box.width / 2, box.y + box.height / 2) : null;
+    for (const { box: scrolled, left, top } of before) scrolled.scrollTo({ left, top, behavior: 'instant' });
+    if (!hit) return '';
+    return lineage(hit).includes(el.closest(button) ?? el) ? null : `<${hit.localName}>`;
+  });
+}

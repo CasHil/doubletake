@@ -7,7 +7,7 @@ import { CouldNotRun } from './errors.ts';
 import { withApp } from './fixture/app.ts';
 import { showCursor } from './overlay.ts';
 import { open, watchRequests } from './page.ts';
-import { runStep } from './steps.ts';
+import { findToPoint, runStep } from './steps.ts';
 
 interface Player {
   page: Page;
@@ -195,3 +195,34 @@ await test('a picture that did not load is not seen, and one far down the page i
     await assert.rejects(play('see picture "gone"'), /but it didn't load/);
   });
 });
+
+const COVERED: [name: string, html: string, step: string][] = [
+  ['behind an open dialog', '<button>Save</button><dialog id="box"><button onclick="document.title = \'done\'">Save</button></dialog><script>box.showModal()</script>', 'click "Save"'],
+  ['in a menu that waits outside the screen', '<nav style="position:fixed;left:-300px;width:200px"><button>Save</button></nav><button onclick="document.title = \'done\'">Save</button>', 'click "Save"'],
+  ['under its own look', '<label style="position:relative" onclick="document.title = \'done\'"><input type="checkbox" style="position:absolute;inset:0;opacity:0.1"><span style="position:relative;background:red">Save</span></label>', 'click "Save"'],
+  ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
+  ['under a screen that goes away', '<div id="busy" style="position:fixed;inset:0;background:red"></div><button onclick="document.title = \'done\'">Save</button><script>setTimeout(() => busy.remove(), 2500)</script>', 'click "Save"'],
+  ['in a web component', '<x-a></x-a><script>document.querySelector("x-a").attachShadow({ mode: "open" }).innerHTML = "<button onclick=\\"document.title = \'done\'\\"><b>Save</b></button>"</script>', 'click "Save"'],
+  ['a field behind an open dialog', '<input aria-label="Name"><dialog id="box"><input aria-label="Name" oninput="document.title = \'done\'"></dialog><script>box.showModal()</script>', 'type "Ann" into "Name"'],
+];
+
+await test('a step takes what a visitor can click, not what is covered', async () => {
+  for (const [name, html, step] of COVERED) {
+    await onHtml(html, async ({ page, play }) => {
+      await play(step);
+      assert.equal(await page.title(), 'done', name);
+    });
+  }
+});
+
+await test('a step on something that stays covered says what is in the way', async () => {
+  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but <div> covers it, so a visitor can't click it/));
+  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it's outside the screen/));
+});
+
+await test('looking for what can be clicked does not move the page', () =>
+  onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
+    await page.evaluate(() => { scrollTo(0, 100); document.title = '0'; addEventListener('scroll', () => { if (scrollY !== 100) document.title = 'moved'; }); });
+    await findToPoint(page, 'Save');
+    assert.deepEqual([await page.title(), await page.evaluate(() => scrollY)], ['0', 100]);
+  }));
