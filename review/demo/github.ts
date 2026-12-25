@@ -117,12 +117,14 @@ function reviewPull(pr: FakePr, body: unknown): Response {
   return Response.json({ state: 'APPROVED' });
 }
 
+const reviewsOf = (pr: FakePr): Response => Response.json(pr.dismissed ? [{ user: { login: TOKEN_OWNER }, state: 'DISMISSED' }] : []);
+
 function onePull(pr: FakePr | undefined, { rest, method, body }: Call): Response {
   if (!pr) return notFound();
   if (rest.endsWith('/files')) return pr.files ? Response.json(pr.files) : notFound();
   if (rest.endsWith('/commits')) return Response.json(pr.commits);
   if (rest.endsWith('/merge')) return mergePull(pr, body);
-  if (rest.endsWith('/reviews')) return method === 'GET' ? Response.json(pr.dismissed ? [{ user: { login: TOKEN_OWNER }, state: 'DISMISSED' }] : []) : reviewPull(pr, body);
+  if (rest.endsWith('/reviews')) return method === 'GET' ? reviewsOf(pr) : reviewPull(pr, body);
   if (method === 'PATCH') pr.base = rebase.parse(body).base;
   return Response.json(pullJson(pr));
 }
