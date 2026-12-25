@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import type { Browser } from 'playwright';
 import { parsePage, type AppPage } from '../format/criteria.ts';
@@ -64,23 +65,39 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
   }
 }
 
+const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
+
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    return shot.picture.equals(again.picture) ? shot : { problem: 'It looks different on every visit, so it could not be compared.' };
+    return shot.picture.equals(again.picture) ? shot : { problem: DIFFERENT };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
 }
 
+async function sideBySide(pages: AppPage[], shootOne: (page: AppPage) => Promise<Shot>): Promise<Shot[]> {
+  const shots: Shot[] = [];
+  const waiting = pages.entries();
+  const worker = async (): Promise<void> => {
+    for (const [i, page] of waiting) shots[i] = await shootOne(page);
+  };
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), pages.length) }, worker));
+  return shots;
+}
+
 export async function shootPages(pages: AppPage[], visit: Visit): Promise<Shot[]> {
   if (pages.length === 0) return [];
   return withBrowser(async (browser) => {
-    const shots: Shot[] = [];
-    for (const page of pages) shots.push(await shootTwice(browser, page, visit));
-    return shots;
+    const shots = await sideBySide(pages, (page) => shootTwice(browser, page, visit));
+    const settled: Shot[] = [];
+    for (const [i, shot] of shots.entries()) {
+      const page = pages[i];
+      settled.push(page && 'problem' in shot && shot.problem === DIFFERENT ? await shootTwice(browser, page, visit) : shot);
+    }
+    return settled;
   }).catch((error: unknown) => pages.map(() => ({ problem: firstLine(error) })));
 }
 
