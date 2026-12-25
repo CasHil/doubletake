@@ -49,7 +49,7 @@ export async function typeInto(target: Locator, text: string, field: string): Pr
     await target.page().locator(FOCUSED).fill('', { timeout: TIMEOUT });
     emptiedFocused = true;
   }
-  await target.pressSequentially(text, { delay: 60, timeout: TIMEOUT + text.length * 100 });
+  await target.page().keyboard.type(text, { delay: 60 });
   return emptiedFocused;
 }
 
