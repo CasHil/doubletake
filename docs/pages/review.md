@@ -145,7 +145,7 @@ To see what would happen before you add the files, run this in the folder with y
 
 ```sh
 git clone --branch v0.3.0 https://github.com/CasHil/doubletake
-(cd doubletake && npx pnpm@12 install)
+(cd doubletake && npx --yes pnpm@12 install)
 REVIEWER_EMAILS=you@example.com node doubletake/review/deploy.ts --dry-run --settings doubletake.json
 ```
 

@@ -12,11 +12,20 @@ await test('the example file holds only what is required, so an older version ac
 });
 
 await test('the defaults are the careful ones', () => {
-  const settings = parse();
-  assert.equal(settings.mergeWithoutProof, false);
-  assert.equal(settings.summaryWordLimit, null);
-  assert.equal(settings.clipsBranch, 'doubletake-clips');
-  assert.deepEqual(settings.sendBack, { via: 'comment' });
+  assert.deepEqual(parse(), {
+    ...least,
+    title: 'Doubletake',
+    hostname: null,
+    clipsBranch: 'doubletake-clips',
+    summaryWordLimit: null,
+    mergeMethod: 'merge',
+    proofChecks: {},
+    nothingToCompare: 'show',
+    textProof: {},
+    mergeWithoutProof: false,
+    deleteMergedBranch: true,
+    sendBack: { via: 'comment' },
+  });
 });
 
 await test('a typo or an unsafe value is refused with its name', () => {
