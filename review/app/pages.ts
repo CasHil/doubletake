@@ -11,21 +11,26 @@ const nameOf = ({ options }: PageCard): string => options.join(', ') || 'desktop
 const pictureOf = ({ before, after }: PageCard): string => `${before} ${after}`;
 const places = (count: number): string => (count === 1 ? '1 place' : `${count} places`);
 
+const textNodes = (lines: PageCard['words']): HTMLElement[] => (lines.length > 0 ? [el('h4', { textContent: 'Text that changed' }), linesNode(lines)] : []);
+
 function changesNode(page: PageCard, card: Card): HTMLElement {
   const { spots, moreSpots, words } = page;
   const pairs = spots.length > 0 ? spots : [page];
   const spotNodes = pairs.map((pair) => picturesNode({ title: page.path, ...pair, close: spots.length > 0, phone: page.phone }, card));
-  const [lines, hidden] = [words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
-  const text = el('div', {}, lines.length > 0 ? [linesNode(lines)] : []);
-  const rest = el('div', {});
+  const [lines, hidden] = [spots.length > 0 && moreSpots === 0 ? [] : words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
+  const text = el('div', {}, textNodes(lines));
+  const [rest, below] = [el('div', {}), el('div', { className: 'wording' })];
   const more = button('more', [`Show all ${places(spots.length)} that changed`], () => {
-    text.replaceChildren(linesNode(words));
     rest.replaceChildren(...hidden);
     more.remove();
   });
+  const wording = button('more', [lines.length > 0 ? 'Show all the text that changed' : 'Show the text that changed'], () => {
+    (lines.length > 0 ? text : below).replaceChildren(...textNodes(words));
+    wording.remove();
+  });
   const whole = button('more', [moreSpots > 0 ? `See the whole page, with ${places(moreSpots)} more` : 'See the whole page'], () => enlarge(page.path, page));
-  const all = hidden.length > 0 || words.length > lines.length;
-  return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, el('footer', { className: 'page-actions' }, [all ? more : null, whole])]);
+  const actions = [hidden.length > 0 ? more : null, words.length > lines.length ? wording : null, whole];
+  return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, below, el('footer', { className: 'page-actions' }, actions)]);
 }
 
 function pageNode(pages: PageCard[], card: Card): HTMLElement {
