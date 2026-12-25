@@ -24,6 +24,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - The review app only shows a pull request that is ready for you or waits for its checks. One that fails, conflicts, was sent back or builds on another one is no longer in the app until that changes.
 - A pull request in the review app shows its whole summary, and no longer its branches, unless it merges into another branch than the main one. It warns about newer commits on the main branch only when there are clips or pictures without them.
 - `nothingToCompare` in the settings can also leave out a pull request where old and new look the same.
+- The changed words of a page leave out text that a visitor can't see or scroll to because of where it is, such as another page that waits beside this one.
 - `textProof` in the settings of the review app says which changed text you want to see, per repository.
 - With `sendBack` set to `dispatch`, a pull request from a fork gets a comment instead. The workflow no longer starts for a pull request that got new commits since you saw it: that one comes back for another look.
 - The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
