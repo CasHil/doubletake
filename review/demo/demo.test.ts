@@ -29,7 +29,7 @@ await test('the demo has something ready, something with checks running, and som
 await test('every clip in the demo is served', async () => {
   const clips = (await feed()).ready.flatMap(({ proof }) => proof.criteria.flatMap(({ before, after: later }) => [before?.clip, later?.clip])).filter((clip) => typeof clip === 'string');
   assert.equal(clips.length, 6);
-  for (const clip of clips) assert.equal((await fetcher(clip)).headers.get('content-type'), 'image/gif', clip);
+  for (const clip of clips) assert.equal((await fetcher(clip)).headers.get('content-type'), 'image/webp', clip);
 });
 
 await test('merging the bottom of a stack brings up the next one', async () => {

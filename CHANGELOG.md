@@ -31,7 +31,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When the checks are the proof, the review app says so once.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time, with before and after on the same screen. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
-- On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The button at the top turns this off.
+- On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The pause button next to the progress bars turns this off. It's only there while something can move on.
 - When the same text changed on several pages, such as a new link in the footer, the review app shows it once, and names the other pages. Tap one to see it there.
 - The review app loads clips ahead, in the order you see them, so the next proof doesn't make you wait.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
