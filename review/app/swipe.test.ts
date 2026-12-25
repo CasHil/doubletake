@@ -235,7 +235,7 @@ await test('the next pull request waits under the one you swipe, and the last pa
     await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
   }
   assert.match(await end.innerText(), /That's everything\s+\d+ approved\./);
-  assert.ok((await end.locator('.shelf .result').count()) > 0);
+  assert.equal(await end.locator('.shelf .result').filter({ visible: true }).count(), 3);
 });
 
 await test('the eyes keep looking until every pull request has loaded', async (t) => {

@@ -15,7 +15,7 @@ const counted = (count: number, what: string): string[] => (count > 0 ? [`${coun
 export function finishedNode(decided: Decided[]): HTMLElement {
   const merged = decided.filter((one) => one.merged);
   const said = [...counted(merged.length, 'approved'), ...counted(decided.length - merged.length, 'sent back')].join(', ');
-  const pictures = merged.slice(-SHELF).map(({ card }) => resultNode(card)).filter((node) => node !== null);
+  const pictures = merged.map(({ card }) => resultNode(card)).filter((node) => node !== null).slice(-SHELF);
   const node = el('section', { className: 'message finished' }, [
     find(document, '#bar .eyes', SVGSVGElement).cloneNode(true),
     el('h1', { textContent: said ? "That's everything" : 'Nothing to review' }),
