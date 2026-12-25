@@ -121,3 +121,17 @@ await test('the clips of the next proof are there before you tap', async (t) => 
   assert.equal(await page.evaluate(onScreen), COPY);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.clips img')].filter(({ complete, naturalWidth }) => !complete || naturalWidth === 0).length), 0);
 });
+
+await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
+  const browser = await demo(t);
+  const page = await openDemo(browser, 390);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.locator('.card').nth(3).waitFor();
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await page.locator('.play:visible').first().tap();
+  await page.locator('#zoom[open]').waitFor();
+  await page.locator('#zoom .close').tap();
+  await page.locator('#zoom').waitFor({ state: 'hidden' });
+  await tapped(page, NEXT, 'The confirmation fits on a phone');
+});
