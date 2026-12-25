@@ -4,6 +4,7 @@ import { keyOf, loadCards, shortName, type Part } from './cards.ts';
 import { checkingNode } from './checking.ts';
 import { decider, UNDO_MS, type Outcome, type Refusal } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
+import { finishedNode, type Decided } from './finished.ts';
 import { showList } from './list.ts';
 import { notificationOffer } from './notify.ts';
 import { showPause } from './pause.ts';
@@ -27,6 +28,7 @@ let shown: Shown | null = null;
 let loading: Promise<string | null> | null = null;
 let nodes = new Map<string, { made: string; node: HTMLElement }>();
 const refusals = new Map<string, Refusal>();
+const decided = new Map<string, Decided>();
 let drawn = 0;
 let hideToast: ReturnType<typeof setTimeout> | undefined;
 
@@ -56,7 +58,7 @@ const loadingNotice = ({ left, total }: Part): HTMLElement =>
 
 function showEmpty(): void {
   if (feed.querySelector('.card, .message')) return;
-  feed.prepend(notice('Nothing to review', 'A pull request shows up here once it is ready for you. One that fails or conflicts stays on GitHub until it is fixed.'));
+  feed.prepend(finishedNode([...decided.values()]));
 }
 
 function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
@@ -90,6 +92,17 @@ function setAsideToMerge(node: HTMLElement, card: Card): (refused?: Refusal) => 
   };
 }
 
+function decideOn(card: Card, merged: boolean, setItAside: () => (refused?: Refusal) => void): () => (refused?: Refusal) => void {
+  return () => {
+    decided.set(keyOf(card), { card, merged });
+    const bringBack = setItAside();
+    return (refused) => {
+      decided.delete(keyOf(card));
+      bringBack(refused);
+    };
+  };
+}
+
 const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
 
 const actions: CardActions = {
@@ -97,13 +110,13 @@ const actions: CardActions = {
     pr: card,
     body: { action: 'merge', sha: card.sha, base: card.base },
     doing: `Merging ${shortName(card)}`,
-    setAside: () => setAsideToMerge(node, card),
+    setAside: decideOn(card, true, () => setAsideToMerge(node, card)),
   }),
   sendBack: (node, card, about) => askReason(card, about, (reason) => void decide.now({
     pr: card,
     body: { action: 'sendback', sha: card.sha, reason },
     doing: `Sending ${shortName(card)} back`,
-    setAside: () => setAside(node, 'left'),
+    setAside: decideOn(card, false, () => setAside(node, 'left')),
   })),
 };
 

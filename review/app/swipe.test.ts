@@ -208,3 +208,33 @@ await test('the first page shows the result when there is room, and never scroll
     await page.close();
   }
 });
+
+const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
+
+await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await page.unrouteAll();
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
+  for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
+  assert.match(await page.locator('.card.dragging .under').innerText(), /Filter chairs by colour/);
+  assert.equal(await page.locator('.card.dragging').evaluate((card: HTMLElement) => {
+    card.dataset['leaving'] = 'right';
+    const next = card.querySelector('.under .sheet');
+    const moved = next ? getComputedStyle(next).transform : 'missing';
+    delete card.dataset['leaving'];
+    return moved;
+  }), 'none');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await shows(page, FILTER);
+  const end = page.locator('.finished', { hasText: '5 approved' });
+  const merge = page.locator('.card[data-current]:not([data-leaving]) .action.primary');
+  for (let i = 0; i < 8; i += 1) {
+    await end.or(merge).first().waitFor();
+    if (await end.isVisible()) break;
+    await merge.tap();
+    await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
+  }
+  assert.match(await end.innerText(), /That's everything\s+5 approved\./);
+  await end.locator('.shelf .result > *').nth(2).waitFor();
+});
