@@ -123,7 +123,7 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .sign { width: 12px; font: 600 0.875rem/1.5 var(--mono); color: var(--red); }
 .after .sign { color: var(--green); }
 .outcome { margin-left: auto; color: var(--muted); }
-.steps, .enlarge { display: none; }
+.steps, .enlarge, .pause { display: none; }
 .frame { position: relative; display: grid; place-items: center; width: 100%; background: var(--inset); }
 .frame > :is(img, video, canvas) { display: block; max-width: 100%; max-height: 60dvh; pointer-events: none; }
 .morphing { view-transition-name: picture; }
@@ -215,7 +215,13 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .card { grid-template-rows: auto minmax(0, 1fr) auto; }
   .steps { display: flex; gap: 4px; padding: 8px 16px 0; background: var(--page); }
   .steps i { flex: 1; height: 3px; background: var(--rule); border-radius: 2em; }
-  .steps i[data-seen] { background: var(--ink); }
+  .steps i { overflow: hidden; }
+  .steps i::after { content: ""; display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+  .steps i[data-seen]::after { transform: none; }
+  .card[data-current] .steps i[data-running="yes"]::after { animation: fill var(--time) linear; }
+  :root:is([data-stay], :has(dialog[open])) .steps i::after, .card:is([data-held], .dragging) .steps i::after { animation-play-state: paused !important; }
+  @keyframes fill { to { transform: none; } }
+  .pause { display: grid; place-items: center; width: var(--control); height: var(--control); margin: 0 -14px 0 auto; color: var(--muted); }
   .sheet { padding-block: 0; container-type: size; cursor: pointer; }
   [data-off], .card[data-step="proof"] .proof > :not(.clips, .page, .text), .bar, .criterion h3 small { display: none !important; }
   .context { display: flex; flex-direction: column; justify-content: center; min-height: 60cqh; }

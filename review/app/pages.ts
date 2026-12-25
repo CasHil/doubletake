@@ -1,5 +1,6 @@
 import type { Card, PageCard } from '../shared/card.ts';
 import { button, el, switcher } from './dom.ts';
+import { loadNow } from './preload.ts';
 import { enlarge, picturesNode } from './takes.ts';
 import { linesNode } from './text.ts';
 
@@ -45,6 +46,7 @@ function pageNode(pages: PageCard[], card: Card): HTMLElement {
     const changes = built.get(at) ?? changesNode(page, card);
     built.set(at, changes);
     body.replaceChildren(changes);
+    if (at > 0) loadNow(changes);
   });
   views.pick(0);
   return el('article', { className: 'criterion page' }, [

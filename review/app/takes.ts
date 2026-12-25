@@ -1,5 +1,6 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
+import { loadInTurn } from './preload.ts';
 
 type Side = 'before' | 'after';
 type Played = { clip: string | null; held?: boolean | null } | null;
@@ -21,9 +22,9 @@ function outcomeOf(take: Played): string {
   return take?.held === false ? "doesn't hold" : "couldn't run";
 }
 
-function media(src: string, alt: string, still: boolean): HTMLElement {
-  if (VIDEO.test(src)) return el('video', { src, ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
-  const image = el('img', { src, alt, draggable: false, decoding: 'async' });
+function media(src: string, alt: string, still: boolean): HTMLImageElement | HTMLVideoElement {
+  if (VIDEO.test(src)) return el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
+  const image = el('img', { alt, draggable: false, decoding: 'async' });
   if (still) image.addEventListener('load', () => image.replaceWith(firstFrame(image, alt)), { once: true });
   return image;
 }
@@ -41,6 +42,7 @@ function open({ title, before, after }: Pair, side: Side, from?: HTMLElement): v
     const take = name === 'before' ? before : after;
     if (!take?.clip) return [];
     const layer = media(take.clip, `${LABEL[name]}: ${title}`, false);
+    layer.src = take.clip;
     layer.dataset['side'] = name;
     return [layer];
   });
@@ -71,6 +73,7 @@ function frame(criterion: Pair, side: Side, take: Played): HTMLElement {
   if (!take?.clip) return el('div', { className: 'frame empty-frame' }, [el('p', { textContent: 'No clip' })]);
   const still = calm();
   const shown = media(take.clip, `${LABEL[side]}: ${criterion.title}`, still);
+  loadInTurn(shown, take.clip);
   const tile = button('frame', [shown, still ? el('span', { className: 'play', textContent: 'Tap to play' }) : null], () => open(criterion, side, tile));
   tile.ariaLabel = `Enlarge the ${side} clip`;
   shown.addEventListener('error', () => tile.replaceWith(el('div', { className: 'frame empty-frame' }, [el('p', { textContent: "This clip didn't load" })])));
