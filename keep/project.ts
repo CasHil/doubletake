@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { currentBranch } from './branch.ts';
 
 const run = promisify(execFile);
 const CONFIGS = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map((extension) => `playwright.config.${extension}`);
@@ -37,48 +36,31 @@ export default defineConfig({
 });
 `;
 
-const PULL_REQUEST = z.object({ number: z.number(), title: z.string(), state: z.string(), body: z.string().nullable() });
-const REPOSITORY = z.object({ full_name: z.string(), parent: z.object({ full_name: z.string() }).optional() });
+const PULL_REQUEST = z.object({ number: z.number(), title: z.string(), body: z.string().nullable() });
 type PullRequest = z.infer<typeof PULL_REQUEST>;
 
-async function github(...args: string[]): Promise<unknown> {
-  try {
-    const { stdout } = await run('gh', ['api', '-X', 'GET', ...args]);
-    return JSON.parse(stdout);
-  } catch (error) {
-    const reason = error instanceof Error && 'stderr' in error ? String(error.stderr).trim() : '';
-    throw new Error(`Couldn't read the pull request with the GitHub CLI (gh)${reason ? `: ${reason}` : '.'}\nSave its description in a file and pass --body description.md.`, { cause: error });
-  }
+async function gh(...args: string[]): Promise<unknown> {
+  const { stdout } = await run('gh', args);
+  return JSON.parse(stdout);
 }
 
-async function repositories(): Promise<string[]> {
-  const { full_name: here, parent } = REPOSITORY.parse(await github('repos/{owner}/{repo}'));
-  return parent === undefined ? [here] : [here, parent.full_name];
+const withGraphQL = async (pr: string | undefined): Promise<PullRequest> =>
+  PULL_REQUEST.parse(await gh('pr', 'view', ...(pr === undefined ? [] : [pr]), '--json', 'number,title,body'));
+
+async function withRest(pr: string | undefined): Promise<PullRequest | undefined> {
+  if (pr !== undefined) return PULL_REQUEST.parse(await gh('api', `repos/{owner}/{repo}/pulls/${pr}`));
+  const found = z.array(PULL_REQUEST.extend({ state: z.string() })).parse(await gh('api', '-X', 'GET', 'repos/{owner}/{repo}/pulls', '-F', 'head={owner}:{branch}', '-f', 'state=all'));
+  return found.find(({ state }) => state === 'open') ?? found[0];
 }
 
-const from = async (repository: string, head: string, state: 'open' | 'all'): Promise<PullRequest[]> =>
-  z.array(PULL_REQUEST).parse(await github(`repos/${repository}/pulls`, '-f', `head=${head}`, '-f', `state=${state}`));
-
-async function ofThisBranch(): Promise<PullRequest> {
-  const { owner, name, upstream } = await currentBranch();
-  for (const repository of await repositories()) {
-    const found = await from(repository, `${owner}:${name}`, 'all');
-    const best = found.find(({ state }) => state === 'open') ?? found[0];
-    if (best !== undefined) return best;
-    const [other] = upstream === null ? [] : await from(repository, `${owner}:${upstream}`, 'open');
-    if (other !== undefined) return other;
-  }
-  throw new Error(`The branch ${name} has no pull request. Pass the number of one: --pr 12.`);
-}
-
-async function withNumber(pr: string): Promise<PullRequest> {
-  const [here = '', parent] = await repositories();
-  const pullIn = async (repository: string): Promise<PullRequest> => PULL_REQUEST.parse(await github(`repos/${repository}/pulls/${pr}`));
-  return parent === undefined ? pullIn(here) : pullIn(here).catch(() => pullIn(parent));
+function unreadable(error: unknown): never {
+  const reason = error instanceof Error && 'stderr' in error ? String(error.stderr).trim() : '';
+  throw new Error(`Couldn't read the pull request with the GitHub CLI (gh)${reason ? `: ${reason}` : '.'}\nSave its description in a file and pass --body description.md.`, { cause: error });
 }
 
 export async function pullRequest(pr: string | undefined): Promise<PullRequest> {
-  if (pr === undefined) return ofThisBranch();
-  if (!/^[1-9]\d*$/.test(pr)) throw new Error('--pr needs the number of a pull request, such as 12.');
-  return withNumber(pr);
+  const restCanFindIt = pr === undefined || /^[1-9]\d*$/.test(pr);
+  const found = await withGraphQL(pr).catch((error: unknown) => (restCanFindIt ? withRest(pr) : Promise.reject(error))).catch(unreadable);
+  if (found === undefined) throw new Error('Found no pull request of the branch you are on. Pass its number: --pr 12.');
+  return found;
 }
