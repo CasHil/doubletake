@@ -16,7 +16,7 @@ async function text(): Promise<string> {
 }
 
 const announce = async (): Promise<void> =>
-  worker.registration.showNotification('Ready to review', { body: await text(), icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'ready' });
+  worker.registration.showNotification('Ready to review', { body: await text(), icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', tag: 'ready' });
 
 async function openApp(): Promise<void> {
   const [open] = await worker.clients.matchAll({ type: 'window' });
