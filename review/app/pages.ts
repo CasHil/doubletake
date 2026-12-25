@@ -13,7 +13,7 @@ const places = (count: number): string => (count === 1 ? '1 place' : `${count} p
 
 function changesNode(page: PageCard, card: Card): HTMLElement {
   const { spots, moreSpots } = page;
-  const words = spots.length > 0 ? [] : page.words;
+  const words = spots.length > 0 && moreSpots === 0 ? [] : page.words;
   const pairs = spots.length > 0 ? spots : [page];
   const spotNodes = pairs.map((pair) => picturesNode({ title: page.path, ...pair, close: spots.length > 0, phone: page.phone }, card));
   const [lines, hidden] = [words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];

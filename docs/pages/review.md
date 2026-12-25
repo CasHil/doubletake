@@ -77,7 +77,7 @@ it also looks inside the file, because tests often live next to the code there.
 
 The proof comes right below that. On a phone, each criterion fills the screen, with before and
 after together, and a swipe up shows the next one. Each page that looks different comes after
-that, with a close-up of each changed place, or the changed words when there is none. On a
+that, with a close-up of each changed place, or the changed words when not every place has one. On a
 wide screen it's all one page.
 
 ## Set it up
