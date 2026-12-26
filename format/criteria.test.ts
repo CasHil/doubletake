@@ -98,6 +98,10 @@ await test('steps need their text in quotes, and a wait is at most five seconds'
   assert.equal(stepOf('not see "Copied"').verb, 'not see');
   assert.equal(stepOf('Then see picture "hero-dark"').verb, 'see picture');
   assert.deepEqual(stepOf('wait 60s').args, [5000]);
+  assert.deepEqual(stepOf('click "Move to "Ready""').args, ['Move to "Ready"']);
+  assert.deepEqual(stepOf('type "a "b" c" into "d "e""').args, ['a "b" c', 'd "e"']);
+  assert.deepEqual(stepOf('click `27" monitor`').args, ['27" monitor']);
+  for (const two of ['not see "Saved" or "Done"', 'not see "Saved " and "Done"']) assert.match(errorOf(two), /says more than/, two);
   assert.match(errorOf('click Copy'), /in quotes/);
   assert.match(errorOf('wait a bit'), /wait 1s/);
 });
@@ -150,4 +154,82 @@ await test('"None:" only counts as the first text of the section, with a reason 
   }
   for (const body of ['   None: only CI', 'None:\nonly CI', '\n<!-- a note -->\nNone: only CI\nand its docs']) assert.equal(parseCriteria(`## Criteria\n${body}`).none, 'only CI', body);
   assert.match(parseCriteria('## Criteria\nNone: <why nothing a visitor sees changes>').problems.join(), /example text/);
+});
+
+await test('a step outside a numbered criterion is reported, and any other list is not', () => {
+  const real = '1. Real\n   Given /\n   - see "y"';
+  for (const body of ['## Criteria\nNone: only tests.\n- see "x"', `## Criteria\n- Then see "x"\n\n${real}`]) assert.match(parseCriteria(body).problems[0] ?? '', /before the first number/, body);
+  assert.deepEqual(parseCriteria(`## Criteria\n- For the sale page\n\n${real}`).problems, []);
+  assert.equal(parseCriteria('## Criteria\nNone: only tests.\n- One for the parser').none, 'only tests.');
+  for (const loose of ['Then see "x"', 'Then see Copied', 'Then "x" is there', '<b>Then</b> see "x"', '- **Then** see "x"', 'Given /admin on a phone', 'given /admin', '- Given /admin', 'see "x"']) {
+    assert.match(parseCriteria(`## Criteria\nNone: only tests.\n\n${loose}`).problems[0] ?? '', /before the first number/, loose);
+    assert.match(parseCriteria(`## Criteria\n${loose}\n\n${real}`).problems[0] ?? '', /before the first number/, loose);
+  }
+  for (const wrapped of ['not "x" at all.', 'and see the docs.', 'given that nothing moves.', 'See #12.', 'Type names stay the same.', 'and "x" stays.', '<img', '<b>see</b> #12']) {
+    assert.deepEqual(parseCriteria(`## Criteria\nNone: only tests,\n${wrapped}`).problems, [], wrapped);
+  }
+});
+
+await test('a note below a step needs an empty line above it', () => {
+  const step = '## Criteria\n1. Real\n   Given /\n   - see "Cart"\n';
+  assert.equal(parseCriteria(`${step}\n   This is the new badge.`).criteria[0]?.error, null);
+  assert.match(parseCriteria(`${step}   This is the new badge.`).criteria[0]?.error ?? '', /says more than this step can do/);
+});
+
+await test('a step inside a tag is still read', () => {
+  const body = '## Criteria\n1. Real\n   Given /\n   <b>Then</b> not see "Error"';
+  assert.match(parseCriteria(body).criteria[0]?.error ?? '', /start each step with a dash/);
+  assert.equal(parseCriteria('## Criteria\n1. Real\n   Given /\n   - see "x"\n\n<img width="5"\n>').criteria[0]?.error, null);
+});
+
+await test('a step that says more than its verb can do is an error, never a shorter step', () => {
+  const more = ['see no "Error"', 'see that "Assam" is gone', 'type "zzz" into "Search" and press Enter', 'click "+" 3 times', `click 'Save' next to "Assam"`, 'see "27" monitor"', 'not see picture "old-hero"', 'type into "Search" "tea"'];
+  for (const step of more) assert.match(errorOf(step), /says more than this step can do/, step);
+  assert.match(errorOf('wait 1,5s'), /wait 1s/);
+  assert.match(errorOf('see ""'), /in quotes/);
+  assert.match(errorOf('type "tea" into ""'), /in quotes/);
+});
+
+await test('small words around the text are fine', () => {
+  const steps = ['click on the "Save" button', 'Click the link "Save".', 'type "tea" in the "Search" field', 'see the text "Copied" on the page', 'press the "Enter" key', 'go to the page "/pricing"', 'wait for 1s'];
+  assert.deepEqual(steps.map((step) => stepOf(step).args), [['Save'], ['Save'], ['tea', 'Search'], ['Copied'], ['Enter'], ['/pricing'], [1000]]);
+  assert.deepEqual(stepOf('see `27" monitor`').args, ['27" monitor']);
+});
+
+await test('a line under a step belongs to it, and a step without a dash is an error', () => {
+  assert.deepEqual(first(`${one('/', 'click')}\n     "Save"`).steps.map((step) => step.args), [['Save']]);
+  assert.match(first(`${one('/')}\n     and not see "Error"`).error ?? '', /says more/);
+  assert.match(first(`${one('/')}\n\n   And see "Undo"`).error ?? '', /start each step with a dash/);
+  assert.equal(first(`${one('/')}\n   + see "y"\n\nA note in between.`).steps.length, 2);
+});
+
+await test('another block right under a step does not belong to it', () => {
+  for (const line of ['</details>', '<img src="/a.png">', '---', '***', '___', '===', '> A quote', '| A | table |', '### More', '![After](/a.png)', 'https://example.com/clip.mp4', '```\nsee "y"\n```']) {
+    const { error, steps } = first(`${one('/')}\n${line}\n`);
+    assert.deepEqual([error, steps.length], [null, 1], line);
+  }
+});
+
+await test('a page or a step that cannot be read is an error, never skipped', () => {
+  for (const line of ['Given /admin on a phone', 'Given /admin (phone) and dark', 'Given the /admin page', 'Given I am an admin', 'Page: the start page']) {
+    assert.match(first(`## Criteria\n1. A\n   Given /\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
+    assert.match(first(`## Criteria\n1. A\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
+  }
+  for (const line of ['But not see "Error"', 'Then: see "Total"', '**Then** see "Total"', '• see "Total"', '> see "Total"', '| see "Total" |', '### Then see "Total"', '(see "Total")', '– see "Total"', '[ ] see "Total"', '1) see "Total"', 'Expect "Total"', 'The page says “Total”', 'then, `Total`', '_see_ Total']) {
+    for (const body of [`${one('/')}\n\n   ${line}`, `## Criteria\n1. A\n   Given /\n   ${line}\n   - see "x"`]) assert.notEqual(parseCriteria(body).criteria.every(({ error }) => error === null), true, body);
+  }
+  for (const line of ['A note in between.', 'This one is `kept`: watch the clip.', '<img alt="After" src="/a.png">', '![The "After" picture](/a.png)']) assert.equal(first(`${one('/')}\n\n   ${line}`).error, null, line);
+  assert.equal(stepOf('But not see "Error"').verb, 'not see');
+});
+
+await test('a criterion has one page, and each criterion its own number', () => {
+  const { criteria } = parseCriteria(`${REAL}\n\n**2. On a phone**\n   Given / (phone)\n   - see "x"`);
+  assert.deepEqual(criteria.map((c) => [c.title, c.options.phone]), [['Real', undefined], ['On a phone', true]]);
+  assert.match(first(`${REAL}\n\n**On a phone**\n   Given /b (phone)\n   - see "x"`).error ?? '', /second page, "\/b"/);
+  assert.match(parseCriteria(`## Criteria\nGiven /a\n- see "x"\n\n${LIST}`).problems[0] ?? '', /before the first number/);
+});
+
+await test('page options need no space before the bracket, and a path in backticks keeps its brackets', () => {
+  assert.deepEqual([first(one('/pricing(phone)')).path, first(one('/pricing(phone)')).options], ['/pricing', { phone: true }]);
+  assert.equal(first(one('`/wiki/Tea_(drink)`')).path, '/wiki/Tea_(drink)');
 });
