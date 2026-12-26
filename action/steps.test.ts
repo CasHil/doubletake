@@ -151,6 +151,8 @@ const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<v
     await use(player);
   });
 
+const onTop = (html: string, how: string): string => `<h1>Cart</h1><div style="opacity:0;transform:translateZ(0);overflow:hidden;width:120px;height:40px">Card${html}</div><script>document.querySelector('#top').${how}()</script>`;
+
 await test('text counts as seen only where a visitor can see it', async () => {
   const unseen = ['<p style="opacity:0">Saved</p>', '<div style="max-height:0;overflow:hidden"><p>Saved</p></div>', '<p>Sa<span hidden>ved</span></p>', '<div style="overflow:hidden;width:200px"><p style="margin-left:300px;width:90px">Saved</p></div>',
     ...['position:fixed;top:0;left:0;width:300px;transform:translateX(-100%)', 'position:fixed;top:0;right:-300px;width:300px', 'position:absolute;left:-9999px', 'position:fixed;top:100%'].map((style) => `<h1>Shop</h1><aside style="${style}"><p>Saved</p></aside>`),
@@ -164,13 +166,11 @@ await test('text counts as seen only where a visitor can see it', async () => {
   const seen = [
     '<div style="position:fixed;inset:0;overflow:hidden"><div style="height:100%;overflow:auto"><p style="margin-top:3000px">Saved</p></div></div>',
     '<nav style="overflow:hidden;height:20px">Menu<p style="position:absolute;top:60px">Saved</p></nav>',
-    '<div style="transform:translateY(0)"><p style="height:2000px">Top</p><p style="position:fixed;bottom:0">Saved</p></div>', '<p style="width:3000px;text-align:right">Saved</p>',
-    '<style>body { direction: rtl }</style><p style="width:3000px;text-align:left">Saved</p>', '<p style="margin-top:3000px">Saved</p>', '<span style="overflow:hidden">Saved</span>',
-    '<p style="text-transform:uppercase">Sa<b>v</b>ed</p>', '<input type="submit" value="Saved">', '<p hidden>Saved</p><p>Saved</p>',
+    '<div style="transform:translateY(0)"><p style="height:2000px">Top</p><p style="position:fixed;bottom:0">Saved</p></div>', '<p style="width:3000px;text-align:right">Saved</p>', '<style>body { direction: rtl }</style><p style="width:3000px;text-align:left">Saved</p>', '<p style="margin-top:3000px">Saved</p>', '<span style="overflow:hidden">Saved</span>', '<p style="text-transform:uppercase">Sa<b>v</b>ed</p>', '<input type="submit" value="Saved">', '<p hidden>Saved</p><p>Saved</p>',
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
   const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
-  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>']) {
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>', onTop('<dialog id="top">Saved</dialog>', 'showModal'), onTop('<p id="top" popover>Saved</p>', 'showPopover')]) {
     await onHtml(html, async ({ play }) => {
       await play('see "Saved"');
       await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);

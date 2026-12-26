@@ -36,7 +36,11 @@ export function watchRequests(page: Page): void {
   const busy = new Set<Request>();
   pending.set(page, busy);
   page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
-  page.on('response', (response) => { if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(response.request()); });
+  page.on('response', (response) => {
+    const request = response.request();
+    if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(request);
+    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy) if (old !== request) busy.delete(old);
+  });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }

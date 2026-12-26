@@ -1,11 +1,11 @@
 import { ALIKE } from './alike.ts';
 import { REACH } from './words.ts';
 
-export const SIGHT = { ...REACH, noBox: 'contents', alike: ALIKE } as const;
+export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE } as const;
 
 type Wanted = typeof SIGHT & { text: string };
 
-export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, least, alike }: Wanted): number {
+export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike }: Wanted): number {
   const elements = [given].flat().filter((node) => node instanceof Element);
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
@@ -13,11 +13,11 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     for (let at: Element | null = el; at;) {
       if (getComputedStyle(at).display !== noBox) boxes.push(at);
       const root = at.getRootNode();
-      at = at.assignedSlot ?? at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+      at = at.matches(onTop) ? null : at.assignedSlot ?? at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
     }
     return boxes;
   };
-  const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility({ opacityProperty: true }) === true;
+  const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility() === true && boxesAround(el).every((at) => Number(getComputedStyle(at).opacity) > 0);
   const root = document.scrollingElement ?? document.documentElement;
   const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
