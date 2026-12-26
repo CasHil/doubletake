@@ -1,3 +1,5 @@
+export const ALIKE = [['…', '...'], ['‘', "'"], ['’', "'"], ['“', '"'], ['”', '"']] as const;
+
 const DOTS = String.raw`(?:\u2026|\.{3})`;
 const SINGLE = String.raw`[\u0027\u2018\u2019]`;
 const DOUBLE = String.raw`[\u0022\u201c\u201d]`;

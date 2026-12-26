@@ -61,5 +61,7 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **Test data.** The test finds what was there when you made it.
 - **A `wait`.** It becomes `waitForTimeout`. Look for something to wait for instead.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test.
+- **Text beside the screen or at `opacity: 0`.** Playwright counts it as visible, so a test for
+  `not see` fails there.
 - **A background picture.** `see picture` only becomes a test for an `<img>`. For another
   picture you get a message, and no test.

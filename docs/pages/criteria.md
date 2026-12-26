@@ -45,7 +45,7 @@ a desktop screen, in light mode.
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
-| `see "Copied"` | Holds when the text is on the page. |
+| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
 | `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
@@ -90,6 +90,10 @@ other data in each, or [make it one criterion](apps.md#test-data).
 `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
 page that says "Reserved". They don't look at the order either: when you change how a list is
 sorted, they hold in any order, so watch the clip.
+
+Text counts as seen when it has a place on the page and isn't at `opacity: 0`. Text behind something else, or hidden
+with a colour, a filter or a clip path alone, counts too. Text in a box of 1 pixel, only there for
+screen readers (such as `sr-only`), doesn't count.
 
 They look at the whole page, so `see` can't say in which row or card the text has to be, and
 `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
