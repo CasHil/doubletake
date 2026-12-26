@@ -98,6 +98,11 @@ async function notGreen({ store }: App, target: Commit, url: string): Promise<Ou
   return { ok: false, message: `#${target.number} isn't merged. ${why}`, refused: { why, url } };
 }
 
+async function forget({ store }: App, target: Commit, { returned }: Reading): Promise<void> {
+  const keys = [approvalKey(target), sentBackKey(target), ...(returned === null ? [] : [returnedKey(target)])];
+  await Promise.all(keys.map((key) => store.delete(key))).catch(() => null);
+}
+
 async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
@@ -107,7 +112,7 @@ async function mergeRead(app: App, target: Commit, { reading, budget }: { readin
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, url: reading.pr.html_url });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
-  await Promise.all([approvalKey(target), sentBackKey(target), ...(reading.returned === null ? [] : [returnedKey(target)])].map((key) => app.store.delete(key))).catch(() => null);
+  await forget(app, target, reading);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 
