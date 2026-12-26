@@ -1,6 +1,6 @@
-const CODE_OR_COMMENT = /(`[^`\n]*`)|<!--(?:(?!<!--)[\s\S])*?-->/g;
+const CODE_OR_COMMENT = /(`[^`\n]*`)|<!--(?:(?!<!--)[\s\S])*?-->/;
 
-export const withoutComments = (text: string): string => text.replaceAll(CODE_OR_COMMENT, (_, code: string | undefined) => code ?? '');
+export const withoutComments = (text: string): string => text.split(CODE_OR_COMMENT).join('');
 
 const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 
