@@ -103,9 +103,11 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/items': () => layout(`<h1>Items: ${items}</h1>`),
   '/items/add': addItem,
+  '/slow-start': (changed) => layout(`<p id="tea">Loading your tea…</p><script>setTimeout(() => { tea.textContent = '${changed ? 'Oolong' : 'Assam'}'; }, 6000)</script>`),
+  '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
-  '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
+  '/cut-off': () => layout('<h1>Orders</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 

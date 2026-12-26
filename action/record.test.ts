@@ -102,6 +102,12 @@ await test('a change is never "same" when it scrolls inside the page, appears on
   assert.equal(pages[3]?.reason, 'It answered 404, before and after.');
 });
 
+await test('a page is compared once it stopped saying that it loads, and is unchecked when it never does', async () => {
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/slow-start\n/never-ready'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['different', null], ['unchecked', 'It still said "Loading..." after 15 seconds, so it could not be compared.']]);
+  assert.deepEqual(pages[0]?.words, [{ kind: 'removed', text: 'Assam' }, { kind: 'added', text: 'Oolong' }]);
+});
+
 await test('a page that goes to another site is unchecked, in the list and in a criterion, and one that goes elsewhere in the app is fine', () =>
   withApp(true, async (other) => {
     const [away, late] = [`/away?to=${other}/`, `/session?to=${other}/`];
