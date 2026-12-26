@@ -170,7 +170,7 @@ await test('text counts as seen only where a visitor can see it', async () => {
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
   const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
-  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>']) {
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>']) {
     await onHtml(html, async ({ play }) => {
       await play('see "Saved"');
       await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);
@@ -234,13 +234,5 @@ await test('"not see" waits for the text to go, and for text that is still on it
   await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
   await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {
     await assert.rejects(play('not see "Failed"'), /Expected not to see "Failed"/);
-  });
-});
-
-await test('a picture that did not load is not seen, and one far down the page is', async () => {
-  await onPage(true, async ({ page, play }) => {
-    await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
-    await play('see picture "far"');
-    await assert.rejects(play('see picture "gone"'), /but it didn't load/);
   });
 });

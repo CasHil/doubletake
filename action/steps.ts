@@ -39,24 +39,14 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
 }
 
 async function textIn(page: Page | Frame, text: string): Promise<Way | null> {
-  const visible = page.getByText(alike(text)).filter({ visible: true });
-  const at = await visible.evaluateAll(firstInSight, { ...SIGHT, text });
-  return at === -1 ? null : { how: 'text', locator: visible.nth(at) };
+  const named = page.getByText(alike(text));
+  const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
+  return at === -1 ? null : { how: 'text', locator: named.nth(at) };
 }
-
-const FRAME_MARK = 'data-doubletake-frame';
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
-  if (!parent) return true;
-  const element = await frame.frameElement();
-  await element.evaluate((el, mark) => { el.setAttribute(mark, ''); }, FRAME_MARK);
-  try {
-    const marked = parent.locator(`[${FRAME_MARK}]`);
-    return (await marked.evaluateAll(firstInSight, { ...SIGHT, text: '' })) !== -1 && (await isShown(parent));
-  } finally {
-    await element.evaluate((el, mark) => { el.removeAttribute(mark); }, FRAME_MARK);
-  }
+  return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
 }
 
 async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
@@ -132,19 +122,14 @@ async function showFramed(locator: Locator, seen: Seen): Promise<void> {
   if (box) seen(box);
 }
 
-type Found = 'loaded' | 'broken';
-
-async function markPicture([name, mark]: readonly [string, string]): Promise<Found | null> {
+function markPicture([name, mark]: readonly [string, string]): true | null {
   for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
   const picture = [...document.querySelectorAll('body, body *')].find((el) => {
-    const source = el instanceof HTMLImageElement ? el.currentSrc || el.src : '';
+    const source = el instanceof HTMLImageElement ? el.currentSrc : '';
     return el.checkVisibility({ visibilityProperty: true }) && `${getComputedStyle(el).backgroundImage} ${source}`.includes(name);
   });
   picture?.setAttribute(mark, '');
-  if (!(picture instanceof HTMLImageElement)) return picture ? 'loaded' : null;
-  if (!picture.complete) picture.scrollIntoView({ block: 'center' });
-  else if (await picture.decode().then(() => true, () => false)) return 'loaded';
-  return 'broken';
+  return picture ? true : null;
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
@@ -153,12 +138,7 @@ async function see(page: Page, text: string, seen: Seen): Promise<void> {
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
-  let found: Found | null = null;
-  await until(async () => {
-    found = await page.evaluate(markPicture, [name, PICTURE_MARK] as const);
-    return found === 'loaded' ? found : null;
-  });
-  if (found === 'broken') throw new Error(`Expected to see a picture named "${name}", but it didn't load.`);
+  const found = await until(() => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
@@ -190,7 +170,7 @@ async function choose(page: Page, { first: option, second: field, seen }: Inputs
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
-  'go to': async (page, { first, origin }) => { await open(page, origin, first); },
+  'go to': (page, { first, origin }) => open(page, origin, first),
   click: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).click({ timeout: TIMEOUT }),
   hover: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).hover({ timeout: TIMEOUT }),
   type,

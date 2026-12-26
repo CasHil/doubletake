@@ -66,8 +66,8 @@ These are all the steps. Don't invent others.
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text, also in a frame, or once they scroll to it. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name and it loaded. |
-| `not see "Copied"` | Holds when the text goes away, within 5 seconds. Unchecked on another site, or after the app stops answering. |
+| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. Unchecked on another site, or when the app doesn't answer. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.

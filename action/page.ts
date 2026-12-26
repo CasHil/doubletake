@@ -36,6 +36,7 @@ export function watchRequests(page: Page): void {
   const busy = new Set<Request>();
   pending.set(page, busy);
   page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
+  page.on('response', (response) => { if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(response.request()); });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }
@@ -52,7 +53,7 @@ export function leftFor(page: Page, origin: string): string | null {
 const showsSomething = (): true | null =>
   document.body.innerText.trim() !== '' || document.querySelector('img, svg, canvas, video, iframe, input') ? true : null;
 
-export async function open(page: Page, origin: string, path: string): Promise<number> {
+export async function open(page: Page, origin: string, path: string): Promise<void> {
   const url = pageUrl(origin, path);
   let status = 0;
   try {
@@ -67,5 +68,4 @@ export async function open(page: Page, origin: string, path: string): Promise<nu
   if (elsewhere !== null) throw new CouldNotRun(`${path} went to ${elsewhere}, which isn't the app.`);
   const visible = await until(() => page.evaluate(showsSomething).catch(() => null));
   if (!visible) throw new CouldNotRun(`${path} stayed empty.`);
-  return status;
 }

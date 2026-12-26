@@ -5,7 +5,8 @@ export const SIGHT = { ...REACH, noBox: 'contents', alike: ALIKE } as const;
 
 type Wanted = typeof SIGHT & { text: string };
 
-export function firstInSight(elements: Element[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, least, alike }: Wanted): number {
+export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, least, alike }: Wanted): number {
+  const elements = [given].flat().filter((node) => node instanceof Element);
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
@@ -37,7 +38,7 @@ export function firstInSight(elements: Element[], { text, axes, holdsFixed, will
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el instanceof HTMLInputElement ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches('input, iframe, frame, object') ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {

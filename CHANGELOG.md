@@ -6,11 +6,10 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
-- `see` no longer holds for text that nobody can see, such as a message that stays transparent or sits in a closed panel, also one that waits beside the screen. Text that fades in when you scroll to it does count. `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it.
+- `see` no longer holds for text that nobody can see, such as a message that stays transparent or sits in a closed panel, also one that waits beside the screen. Text that fades in when you scroll to it does count.
 - `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - `not see` waits for the text to go, for at most 5 seconds, and for text that still has to load. It used to look once, so it could hold on a page that was still loading.
-- A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page it opens sends the browser to another site, such as a company login, and when a step fails because the app stopped answering. `not see` is also unchecked on another site and after a request that the app never answered, or that was still open after 5 seconds.
-- A test that `to-playwright` writes waits for the page before it checks that text is gone.
+- A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page it opens sends the browser to another site, such as a company login, and when a step fails because the app stopped answering. `not see` is also unchecked on another site and after a request that the app never answered, or that was still open after 5 seconds. A stream of events doesn't count. A test that `to-playwright` writes waits for the page too.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
