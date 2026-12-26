@@ -35,6 +35,10 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['two options with one name', '<label>A <select><option>S</option><option value="one">L</option><option value="two">L</option></select></label>', 'choose "L" from "A"', 'one'],
   ['a drop-down with spaces in its options', '<label>A <select><option>S</option><option value="big">  Extra\n large </option></select></label>', 'choose "Extra large" from "A"', 'big'],
   ['a drop-down next to a button with its name', '<button aria-label="A">x</button><select aria-label="A"><option>S</option><option>L</option></select>', 'choose "L" from "A"', 'L'],
+  ['a drop-down after one with a longer name', '<label>Main A <select><option>-</option><option>L</option></select></label><label>A <select><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', '-,L'],
+  ['a drop-down after one with a longer name that lacks the option', '<label>Main A <select><option>-</option></select></label><label>A <select><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', '-,L'],
+  ['a list after one with a longer name', '<label>Main A <select size="2"><option>-</option><option>L</option></select></label><label>A <select size="2"><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', ',L'],
+  ['several lines of text after a field with a longer name', '<label>Private A <textarea>one</textarea></label><label>A <textarea>two</textarea></label>', 'type "8" into "A"', 'one,8'],
 ];
 
 const stepFrom = (source: string): Step => {

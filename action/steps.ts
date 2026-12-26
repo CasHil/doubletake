@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { chooseFrom, fieldsNamed, offers, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
@@ -15,7 +15,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'text';
+  how: 'button' | 'link' | 'label' | 'text' | Field['how'];
 }
 
 const waysToSay = (page: Page, text: string, exact: boolean): Way[] => [
