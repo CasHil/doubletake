@@ -84,7 +84,7 @@ function readCriteria(section: string): { criteria: Criterion[]; problems: strin
     const current = criteria.at(-1);
     if (title) criteria.push({ title: (title[1] ?? '').replace(/\*\*|__/g, '').trim(), path: null, options: {}, steps: [], error: null });
     else if (current) readLine(current, line);
-    else if (GIVEN.test(line)) loose.push(line);
+    else if (GIVEN.test(line) || BULLET.test(line)) loose.push(line);
   }
   criteria.forEach(checkCriterion);
   return { criteria, problems: loose.map((line) => `"${line}" comes before the first number. Number each criterion.`) };
@@ -128,7 +128,9 @@ function readNone(reason: string, criteria: Criterion[]): ParsedCriteria {
 
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
-  const sections = [...withoutExamples(withoutComments(text)).matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
+  const plain = withoutExamples(withoutComments(text));
+  if (plain.open) return { criteria: [], problems: ['A code block (```) in the description is never closed. Close it, so nothing after it is skipped.'], none: null };
+  const sections = [...plain.text.matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
   const [section] = sections;
   if (section === undefined) {
     return {

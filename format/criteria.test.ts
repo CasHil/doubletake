@@ -93,6 +93,22 @@ await test('a stray "<!--" in the text hides no criterion', () => {
   assert.deepEqual(criteria.map((c) => c.title), ['First', 'Second']);
 });
 
+await test('a stray "<!--" in inline code hides no criterion before a later comment', () => {
+  const { criteria, problems } = parseCriteria('## Criteria\n1. First\n   Given /\n   - see "y"\n\nA stray `<!--` stays.\n\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n<!-- note -->');
+  assert.deepEqual([criteria.map((c) => c.title), problems], [['First', 'Second'], []]);
+});
+
+await test('a code block that is never closed is a problem, and inline code is no fence', () => {
+  assert.match(parseCriteria('## Criteria\n```\n1. Example\n').problems[0] ?? '', /never closed/);
+  const { criteria, problems } = parseCriteria('## Criteria\n```js` is a fence\n1. Real\n   Given /\n   - see "y"');
+  assert.deepEqual([criteria.map((c) => c.title), problems], [['Real'], []]);
+});
+
+await test('a step outside a numbered criterion is reported', () => {
+  assert.match(parseCriteria('## Criteria\nNone: only tests.\n- see "x"').problems[0] ?? '', /before the first number/);
+  assert.match(parseCriteria(`## Criteria\n- see "x"\n\n1. Real\n   Given /\n   - see "y"`).problems[0] ?? '', /before the first number/);
+});
+
 await test('steps need their text in quotes, and a wait is at most five seconds', () => {
   assert.deepEqual(stepOf('type "hi" into "Search"').args, ['hi', 'Search']);
   assert.equal(stepOf('not see "Copied"').verb, 'not see');
