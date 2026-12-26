@@ -4,6 +4,8 @@ import { CouldNotRun, firstLine } from './errors.ts';
 export const TIMEOUT = 5000;
 const LOAD_TIMEOUT = 30_000;
 const IDLE_TIMEOUT = 3000;
+export const PATIENCE = 25_000;
+const AFTER_LOADING = 1000;
 const POLL = 100;
 
 export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
@@ -30,22 +32,36 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
 }
 
 const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
-const pending = new WeakMap<Page, Set<Request>>();
+const pending = new WeakMap<Page, Map<Request, number>>();
 
 export function watchRequests(page: Page): void {
-  const busy = new Set<Request>();
+  const busy = new Map<Request, number>();
   pending.set(page, busy);
-  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
+  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.set(request, Date.now()); });
   page.on('response', (response) => {
     const request = response.request();
     if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(request);
-    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy) if (old !== request) busy.delete(old);
+    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy.keys()) if (old !== request) busy.delete(old);
   });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }
 
+const isLoading = (page: Page): boolean => [...(pending.get(page)?.values() ?? [])].some((since) => Date.now() - since < PATIENCE);
+
 export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => ((pending.get(page)?.size ?? 0) === 0 ? true : null), timeout);
+
+export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): Promise<T | null> {
+  const soon = await until(look);
+  if (soon !== null || !isLoading(page)) return soon;
+  let calmSince = Infinity;
+  const late = await until(async () => {
+    const found = await look();
+    calmSince = isLoading(page) ? Infinity : Math.min(calmSince, Date.now());
+    return found !== null || Date.now() - calmSince > AFTER_LOADING ? { found } : null;
+  }, PATIENCE);
+  return late?.found ?? null;
+}
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 

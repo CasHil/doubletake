@@ -6,7 +6,7 @@ import { withBrowser } from './browser.ts';
 import { CouldNotRun } from './errors.ts';
 import { withApp } from './fixture/app.ts';
 import { showCursor } from './overlay.ts';
-import { open } from './page.ts';
+import { open, watchRequests } from './page.ts';
 import { runStep } from './steps.ts';
 
 interface Player {
@@ -17,6 +17,7 @@ interface Player {
 const onPage = (changed: boolean, use: (player: Player) => Promise<void>): Promise<void> =>
   withApp(changed, (origin) => withBrowser(async (browser) => {
     const page = await browser.newPage();
+    watchRequests(page);
     await open(page, origin, '/');
     const play = async (...sources: string[]): Promise<void> => {
       for (const source of sources) {
@@ -93,6 +94,14 @@ await test('a "type" step that ends up nowhere fails', () =>
 await test('"choose" waits for options that arrive later', () =>
   onPage(true, async ({ play }) => {
     await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
+  }));
+
+await test('a step waits for as long as the page is still loading, and not longer', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/report"', 'click "Load"', 'not see "Old news"', 'click "Load"', 'see "Slower news"');
+    const start = Date.now();
+    await assert.rejects(play('see "Missing"'), /isn't on the page/);
+    assert.ok(Date.now() - start < 15_000);
   }));
 
 await test('"go to" stays in the app, whatever the pull request says', () =>

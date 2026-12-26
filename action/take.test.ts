@@ -92,7 +92,7 @@ await test('a page that is gone, elsewhere or loses its app could not run', asyn
     });
     assert.equal(await played('/deletes', 'click "Delete"', 'not see "Error"'), 'The app stopped answering at /drop.');
     assert.equal(await played('/waiting?/slowly', 'not see "Slow news"'), 'held: false');
-    assert.equal(await played('/waiting?/hang', 'not see "Missing"'), 'A request was still waiting for an answer after 5 seconds, so what is missing says nothing.');
+    assert.equal(await played('/waiting?/hang', 'not see "Missing"'), 'A request was still waiting for an answer after 25 seconds, so what is missing says nothing.');
     assert.equal(await played('/waiting?/stream', 'not see "Missing"'), 'held: true');
     assert.equal(await played('/waiting?/hang', 'go to "/pricing"', 'not see "Missing"'), 'held: true');
     assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');

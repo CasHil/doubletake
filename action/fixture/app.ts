@@ -104,6 +104,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/items': () => layout(`<h1>Items: ${items}</h1>`),
   '/items/add': addItem,
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
+  '/report': () => layout(`<button onclick="fetch('/slower').then((r) => r.text()).then((text) => { news.textContent = text; })">Load</button><p id="news">Old news</p>`),
   '/empty': () => layout(''),
   '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
   '/waiting': () => layout('<h1>Inbox</h1><p id="news"></p><script>fetch(location.search.slice(1)).then((answer) => answer.text()).then((text) => { news.textContent = text; })</script>'),
@@ -124,6 +125,7 @@ const BARE = new Map<string, Answer>(Object.entries<Answer>({
     else response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end();
   },
   '/drop': (request) => { request.socket.destroy(); },
+  '/slower': (_request, response) => { setTimeout(() => response.end('Slower news'), 7000); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 

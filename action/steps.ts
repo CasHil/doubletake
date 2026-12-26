@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { open, quiet, TIMEOUT, until } from './page.ts';
+import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { showsOnScroll } from './reveal.ts';
 import { firstInSight, SIGHT } from './sight.ts';
@@ -68,13 +68,13 @@ const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, ex
 const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
 
 export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
-  const found = await until(() => visibleWay(page, text, ways));
+  const found = await onceLoaded(page, () => visibleWay(page, text, ways));
   if (!found) throw new Error(`Nothing on the page says "${text}".`);
   return found;
 }
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
-  const offering = await until(async () => {
+  const offering = await onceLoaded(page, async () => {
     const way = await visibleWay(page, field, dropDownWays);
     return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
   });
@@ -93,7 +93,7 @@ const textAnywhere = async (page: Page, text: string): ReturnType<typeof visible
   (await visibleText(page, text)) ?? ((await scrolled(page, text)) ? visibleText(page, text) : null);
 
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
-  const found = await until(() => textAnywhere(page, text));
+  const found = await onceLoaded(page, () => textAnywhere(page, text));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
@@ -144,14 +144,14 @@ async function see(page: Page, text: string, seen: Seen): Promise<void> {
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
-  const found = await until(() => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
+  const found = await onceLoaded(page, () => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (!(await quiet(page, TIMEOUT))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  if (!(await quiet(page, PATIENCE))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
   const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
   const gone = await until(isGone);
   const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
