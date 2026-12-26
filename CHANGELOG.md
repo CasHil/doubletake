@@ -7,6 +7,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 - `type` and `choose` also find the field right after a label that isn't tied to it, when that field [has no name of its own](docs/pages/criteria.md#a-label-without-a-field). `choose` also finds a drop-down right after the field with that name, such as "days" behind a number. Both failed there.
 - In the review app, Undo stays for its full four seconds when an earlier merge or send-back reports back in between. That message now shows above it.
+- `see` leaves the page where it is when the text is already in view, and scrolls only when it isn't. It used to move the text to the middle, which could change what the page shows. It also holds for a message that is gone again a second later.
+- `scroll to` goes to a heading before a link or button with the same name, such as one in a table of contents that stays in view.
 
 ## 0.4.0
 
