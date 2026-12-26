@@ -28,6 +28,7 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['a field that only knows keys', '<label>A <input value="4" onkeydown="this.dataset.key = event.key" oninput="if (this.dataset.key !== \'8\') value = \'\'"></label>', 'type "8" into "A"', '8'],
   ['a field with a mask', '<label>A <input value="4" oninput="value = value.replace(/\\D/g, \'\')"></label>', 'type "8x" into "A"', '8'],
   ['a date', '<label>A <input type="date" value="2020-01-01"></label>', 'type "2026-12-31" into "A"', '2026-12-31'],
+  ['a date reached through a label with other text', '<label><span>A</span> <span>*</span> <input type="date" value="2020-01-01"></label>', 'type "2026-12-31" into "A"', '2026-12-31'],
   ['a colour', '<label>A <input type="color"></label>', 'type "#ff8800" into "A"', '#ff8800'],
   ['a drop-down', '<label>A <select><option>S</option><option>L</option></select></label>', 'choose "L" from "A"', 'L'],
   ['an option with a disabled namesake', '<label>A <select><option disabled value="gone">L</option><option value="free">L</option></select></label>', 'choose "L" from "A"', 'free'],

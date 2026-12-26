@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { choiceIn, EDITABLE, isField, isPicker, SELECT_ALL, type Typed } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
@@ -111,8 +111,11 @@ const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see pictur
 export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
   const asked = { first, second, typing };
-  const before = await BEFORE[step.verb]?.(page, asked);
-  await runStep(page, step, origin);
+  let before = await BEFORE[step.verb]?.(page, asked);
+  const done: { typed?: Typed } = {};
+  await runStep(page, step, origin, undefined, (how) => (done.typed = how));
+  const [click = ''] = before?.split('\n') ?? [];
+  if (done.typed === 'fill' && click.endsWith('.click();')) before = `${click}\nawait page.locator(':focus').fill(${quote(first)});`;
   const code = before ?? (await AFTER[step.verb]?.(page, asked));
   if (code === undefined) throw new Error(`Can't translate "${step.source}".`);
   return code.split('\n');
