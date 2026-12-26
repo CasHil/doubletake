@@ -106,7 +106,7 @@ await test('a page that leaves the app without the session of the setup is kept 
   await page.goto(origin);
   await page.context().addCookies([{ name: 'session', value: '1', url: origin }]);
 };\n`);
-    const body = `1. The account opens\n   Given /company?to=${other}/ (kept)\n   - Then see "Your account"\n`;
+    const body = `1. The account opens\n   Given /company?to=${other}/\n   - go to "/pricing"\n   - Then see "Prices"\n`;
     await keepOnBoth(body, { setup, directory: path.join(directory, 'with') });
     assert.equal(fs.readdirSync(path.join(directory, 'with')).length, 1);
     await assert.rejects(keepOnBoth(body, { directory: path.join(directory, 'without') }), /isn't the app/);
