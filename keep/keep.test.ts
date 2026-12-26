@@ -40,6 +40,9 @@ test('The copy button confirms the copy', async ({ page }) => {
   assert.match(notes[1] ?? '', /^Fails on the old version\. It waited for getByText\('Copied'\)/);
 });
 
+await test('a "not see" that fails once the answer is in becomes no test', () =>
+  assert.rejects(keepOnBoth('1. A\n   Given /waiting?/slowly\n   - not see "Slow news"\n'), /Expected not to see "Slow news", but it is on the page/));
+
 await test('every other step and page option has its own line', async () => {
   const { code } = await keepOnBoth(`1. It's all there
    Given / (phone, dark, nl)
@@ -65,6 +68,8 @@ test('It\\'s all there', async ({ page }) => {
   await page.getByRole('button', { name: 'Copy' }).hover();
   await page.waitForTimeout(10);
   await expect(page.getByText('Results for shoes')).toBeVisible();
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+  await page.waitForTimeout(1000);
   await expect(page.getByText('Missing')).toBeHidden();
   await expect(page.locator('img[src*="hero-new"]')).toBeVisible();
   await page.getByText('Get in touch').scrollIntoViewIfNeeded();
