@@ -12,6 +12,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A criterion is unchecked, no longer passed, when its page answers 404 and no step sees anything there, when the page sends the browser to another site, such as a company login, and when the app stops answering during the steps.
 - A test that `to-playwright` writes waits for the page before it checks that text is gone.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
+- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
+- Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page.
+- A comment with many changed pages leaves out the last pages, no longer the criteria.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
