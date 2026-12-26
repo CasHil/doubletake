@@ -10,7 +10,7 @@ import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
-import { open, sayOk, watchRequests } from './page.ts';
+import { leftFor, open, sayOk, watchRequests } from './page.ts';
 import { removeFolder } from './remove.ts';
 import { runStep } from './steps.ts';
 
@@ -53,6 +53,7 @@ interface Watched {
   refused: () => string;
   silent: () => string | null;
   saw: () => void;
+  missed: () => void;
   unseen: () => string | null;
 }
 
@@ -63,7 +64,7 @@ function watch(page: Page, origin: string): Watched {
   let status = 0;
   let address = '';
   let seen = false;
-  let silent: string | null = null;
+  let silent: { url: string; reason: string } | null = null;
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
     if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
@@ -71,9 +72,10 @@ function watch(page: Page, origin: string): Watched {
     status = response.status();
     address = new URL(response.url()).pathname;
   });
+  page.on('response', (response) => { if (silent?.url === response.url()) silent = null; });
   page.on('requestfailed', (request) => {
     const url = new URL(request.url());
-    if (url.origin === new URL(origin).origin && NO_ANSWER.test(request.failure()?.errorText ?? '')) silent = `The app stopped answering at ${url.pathname}.`;
+    if (url.origin === new URL(origin).origin && NO_ANSWER.test(request.failure()?.errorText ?? '')) silent = { url: url.href, reason: `The app stopped answering at ${url.pathname}.` };
   });
   return {
     lost: () => {
@@ -82,8 +84,13 @@ function watch(page: Page, origin: string): Watched {
       return status >= 500 ? `The app answered ${status}.` : null;
     },
     refused: () => (status >= 400 ? ` ${address} answered ${status}.` : ''),
-    silent: () => silent,
+    silent: () => silent?.reason ?? null,
     saw: () => { seen = true; },
+    missed: () => {
+      const elsewhere = leftFor(page, origin);
+      if (silent) throw new CouldNotRun(silent.reason);
+      if (elsewhere !== null) throw new CouldNotRun(`The page went to ${elsewhere}, which isn't the app, so what is missing there says nothing.`);
+    },
     unseen: () => (seen || status < 400 ? null : `${address} answered ${status}, and no step sees anything on that page.`),
   };
 }
@@ -108,7 +115,8 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look, watch
     await showCursor(page);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
-      if (step.verb.startsWith('see')) watched.saw();
+      if (step.verb === 'not see') watched.missed();
+      else if (step.verb.startsWith('see')) watched.saw();
     } catch (error) {
       return failed(step, error, watched);
     }

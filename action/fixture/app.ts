@@ -92,7 +92,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/empty': () => layout(''),
-  '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
+  '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><button onclick="fetch(\'/hiccup\').catch(() => fetch(\'/hiccup\'))">Retry</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
@@ -100,9 +100,11 @@ const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
 
 type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
+let hiccups = 0;
 const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
   '/drop': (request) => { request.socket.destroy(); },
+  '/hiccup': (request, response) => { if (hiccups++ % 2) response.end('ok'); else request.socket.destroy(); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 

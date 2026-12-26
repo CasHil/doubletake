@@ -44,7 +44,7 @@ export const quiet = (page: Page, timeout: number): Promise<true | null> => unti
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 
-function leftFor(page: Page, origin: string): string | null {
+export function leftFor(page: Page, origin: string): string | null {
   const [now, app] = [new URL(page.url()), new URL(origin)];
   return bareHost(now) === bareHost(app) && (now.port === app.port || bareHost(app) !== 'localhost') ? null : now.host;
 }
