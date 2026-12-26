@@ -192,3 +192,15 @@ await test('a stray "<!--" in a list with no blank lines hides no criterion', ()
   assert.deepEqual(steps.criteria.length, 1);
   assert.match(JSON.stringify(steps.criteria), /<!--/);
 });
+
+await test('a block under a step ends where its criterion ends', () => {
+  for (const [open, close] of [['~~~', '~~~'], ['```', '```'], ['<!--', '-->']]) {
+    const body = `## Criteria\n1. First\n   Given /\n   - see "y"\n   ${open}\n   output\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n${open}\nnpm test\n${close}`;
+    assert.deepEqual([titles(body), parseCriteria(body).problems], [['First', 'Second'], []], body);
+  }
+});
+
+await test('a comment inside a line leaves the rest of that line', () => {
+  const { criteria, problems } = parseCriteria('## Criteria\n1. Real <!-- b\n   c --> title\n   Given / <!-- d --> (phone)\n   - <!-- e --> see <!-- f --> "x"');
+  assert.deepEqual([criteria.map((c) => [c.title, c.options, c.steps.map((step) => step.source)]), problems], [[['Real  title', { phone: true }, ['see  "x"']]], []]);
+});

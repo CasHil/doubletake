@@ -1,4 +1,4 @@
-import { shownIn } from './shown.ts';
+import { sectionsShown } from './shown.ts';
 
 const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- doubletake: allow-more -->';
@@ -10,7 +10,7 @@ const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
 const NONE = /^None[:.]\s*([^\n]+)/i;
 const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
 const PLACEHOLDER = /^<.*>$/;
-const HEADING = /^##\s+Criteria\s*$/m;
+const HEADING = /^##\s+Criteria\s*$/;
 const NEVER_CLOSED = 'A code block (```) or a comment (<!--) in or above the criteria is never closed, so GitHub shows no list below it. Close it.';
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const KEYWORD = /^(?:when|then|and)\s+/i;
@@ -109,13 +109,10 @@ function readSection(section: string, text: string): ParsedCriteria {
   return PLACEHOLDER.test(reason) ? noCriteria('"None:" still has the example text. Write the reason, or write criteria.') : { criteria, problems: [], none: reason };
 }
 
-const hidesCriteria = (kept: string, unclosed: string): boolean => unclosed !== '' && (HEADING.test(unclosed) || HEADING.test(kept.match(/^##\s.*$/gm)?.at(-1) ?? ''));
-
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
-  const { kept, unclosed } = shownIn(text);
-  if (hidesCriteria(kept, unclosed)) return noCriteria(NEVER_CLOSED);
-  const [section, second] = [...`${kept}\n`.matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
+  const { sections: [section, second], hidesRest } = sectionsShown(text, HEADING);
+  if (hidesRest) return noCriteria(NEVER_CLOSED);
   if (section === undefined) return noCriteria(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
   if (second !== undefined) return noCriteria('The description has more than one "## Criteria" section. Put all criteria in one.');
   return readSection(section, text);

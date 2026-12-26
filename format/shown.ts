@@ -1,52 +1,55 @@
-const CODE_OR_COMMENT = /(`[^`\n]*`)|<!--(?:(?!\n[ \t]*(?:[\n#]|(?:[-*+]|\d+[.)])[ \t]|<!--|`{3}|~{3}))[\s\S])*?-->/;
-const LIST_ITEM = /^(?: {0,3}(?:[-*+]|\d+[.)]) +)+/;
-const CHECKBOX = /^\[[ x]\] +/i;
-const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
-const COMMENT = /^ {0,3}(<!--)(?!.*-->)/;
+import { fromMarkdown } from 'mdast-util-from-markdown';
 
-interface Block {
-  mark: string;
-  indent: number;
-  lines: string[];
+type Node = ReturnType<typeof fromMarkdown> | ReturnType<typeof fromMarkdown>['children'][number];
+
+interface Part {
+  type: Node['type'];
+  start: number;
+  end: number;
 }
 
-const textOf = (block: Block | null): string => block?.lines.join('\n') ?? '';
-const isOutside = (indent: number, line: string): boolean => line.trim() !== '' && line.search(/\S/) < indent;
+const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
+const MARKERS = /(^|\n)(?:[-*+>]|\d+[.)]|[ \t])*$/;
+const FENCE = /^(`{3,}|~{3,})/;
 
-const openAt = (block: Block | null, line: string): Block | null => (block && !isOutside(block.indent, line) ? block : null);
+const partsIn = (node: Node): Part[] => [
+  { type: node.type, start: node.position?.start.offset ?? 0, end: node.position?.end.offset ?? 0 },
+  ...('children' in node ? node.children.flatMap(partsIn) : []),
+];
 
-function listIndentAt(line: string, before: number): number {
-  const marker = line.match(LIST_ITEM)?.[0];
-  if (marker !== undefined) return marker.length;
-  return isOutside(before, line) ? 0 : before;
+function hiddenBy({ type, start, end }: Part, text: string): Part[] {
+  const source = text.slice(start, end);
+  if (type === 'code') return FENCE.test(source) ? [{ type, start, end }] : [];
+  return type === 'html' ? [...source.matchAll(COMMENT)].map((found) => ({ type, start: start + found.index, end: start + found.index + found[0].length })) : [];
 }
 
-function blockFrom(line: string, indent: number): Block | null {
-  const inside = line.slice(indent).replace(CHECKBOX, '');
-  const mark = (inside.match(FENCE) ?? inside.match(COMMENT))?.[1];
-  return mark === undefined ? null : { mark, indent, lines: [line] };
+function isClosed({ type, start, end }: Part, text: string): boolean {
+  const source = text.slice(start, end);
+  if (type === 'html') return source.endsWith('-->');
+  const last = source.split('\n').slice(1).at(-1)?.replace(/^[\s>]+/, '').trimEnd() ?? '';
+  return last.startsWith(source.match(FENCE)?.[0] ?? '') && /^(`+|~+)$/.test(last);
 }
 
-function closes({ mark, indent }: Block, line: string): boolean {
-  if (mark === '<!--') return line.includes('-->');
-  const end = line.slice(indent).match(FENCE)?.[1] ?? '';
-  return end.startsWith(mark) && line.trim() === end;
+export interface Shown {
+  sections: string[];
+  hidesRest: boolean;
 }
 
-function afterLine(block: Block, line: string): Block | null {
-  block.lines.push(line);
-  return closes(block, line) ? null : block;
-}
-
-export function shownIn(text: string): { kept: string; unclosed: string } {
-  const kept: string[] = [];
-  let block: Block | null = null;
-  let indent = 0;
-  for (const line of text.split('\n')) {
-    const open = openAt(block, line);
-    if (!open) indent = listIndentAt(line, indent);
-    block = open ? afterLine(open, line) : blockFrom(line, indent);
-    if (!open && !block) kept.push(line);
-  }
-  return { kept: kept.join('\n').split(CODE_OR_COMMENT).join(''), unclosed: textOf(block) };
+export function sectionsShown(text: string, title: RegExp): Shown {
+  const tree = fromMarkdown(text);
+  const headings = tree.children.filter((node) => node.type === 'heading' && node.depth <= 2).flatMap((node) => partsIn(node).slice(0, 1));
+  const hidden = partsIn(tree).flatMap((part) => hiddenBy(part, text));
+  const unclosed = hidden.find((part) => part.end >= text.trimEnd().length && !isClosed(part, text));
+  const sections = headings.flatMap(({ start, end }, i) => (title.test(text.slice(start, end)) ? [{ start: end, end: headings[i + 1]?.start ?? text.length }] : []));
+  const shownBetween = (start: number, end: number): string => {
+    const inside = hidden.filter((part) => part.start >= start && part.end <= end);
+    return [{ end: start }, ...inside].map((part, i) => {
+      const [between, next] = [text.slice(part.end, inside[i]?.start ?? end), inside[i]?.type];
+      return next === 'code' ? between.replace(MARKERS, '$1') : between;
+    }).join('');
+  };
+  return {
+    sections: sections.map(({ start, end }) => shownBetween(start, end)),
+    hidesRest: unclosed !== undefined && (sections.some(({ start, end }) => unclosed.start >= start && unclosed.start < end) || text.slice(unclosed.start).split('\n').some((line) => title.test(line))),
+  };
 }
