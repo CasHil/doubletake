@@ -257,7 +257,9 @@ uses.
   A database outside it is shared, and the branch of the pull request goes first.
 - **Criteria share it.** They play one after the other on the same app. When the first one
   deletes a booking, it's gone for the second one, and after logging out the next one may
-  not be logged in. Give each criterion its own data, or make it one criterion.
+  not be logged in. Give each criterion its own data, or make it one criterion. The pictures
+  of the [pages](recorder.md#see-what-else-changed) are taken on both branches before any
+  criterion plays.
 
 ## PostgreSQL, MySQL and Redis
 

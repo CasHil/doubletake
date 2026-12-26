@@ -130,8 +130,12 @@ close-up. The comment shows the first 3 and says how many more there are.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
-  its own. A page that still looks different on every visit, because of a clock or an
-  advertisement, is unchecked. So is a page that fails to open, without another try.
+  its own. A page that still looks different on every visit, because of a clock with seconds or an
+  advertisement, is unchecked. So is a page that fails to open, without another try, a page
+  that sends the browser to another site (also in a criterion), and a page that answers with
+  an error on both branches. A clock that shows minutes can look like a change.
+- The pictures of the pages are taken on both branches before the first criterion plays, so
+  a criterion that saves a setting doesn't change them, also when both branches share data.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 ## All inputs
@@ -163,5 +167,5 @@ close-up. The comment shows the first 3 and says how many more there are.
 ## When a take can't run
 
 These make a criterion [unchecked](verdicts.md): the build fails, the app isn't ready in
-time, a page answers with a server error or stays empty, the setup script fails, or a take
-runs over two minutes. The comment says which, and the log of the job has the details.
+time, a page answers with a server error or stays empty, a page sends the browser to
+another site, the setup script fails, or a take runs over two minutes. The comment says which, and the log of the job has the details.

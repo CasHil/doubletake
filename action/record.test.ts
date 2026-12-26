@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { overall, results } from '../format/results.ts';
 import { appFrom, type StartApp } from './apps.ts';
+import { serve } from './fixture/app.ts';
 import { pagesFrom } from './pages.ts';
 import { record } from './record.ts';
 
@@ -110,6 +111,39 @@ await test('tries a page again when its pictures differ, never when it answered 
 await test('an audio player looks the same on every visit', async () => {
   const recorded = await record({ ...defaults, pages: pagesFrom('/song'), body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same']);
+});
+
+const elsewhere = await serve(false);
+const away = `http://127.0.0.1:${(elsewhere.address() as { port: number }).port}/`;
+process.on('exit', () => { elsewhere.closeAllConnections(); elsewhere.close(); });
+
+await test('a page that sends the browser to another site is unchecked, also in a criterion, but not one that stays in the app', async () => {
+  const none = '## Criteria\n\nNone: only the build changes.';
+  const { pages } = await record({ ...defaults, pages: pagesFrom(`/away?to=${away}\n/away?to=/`), body: none });
+  assert.deepEqual(pages.map(({ look }) => look), ['unchecked', 'same']);
+  assert.match(pages[0]?.reason ?? '', /went to 127\.0\.0\.1:\d+, which isn't the app/);
+  const body = `## Criteria\n\n1. Leaves\n   Given /away?to=${away}\n   - Then see "Share this page"\n\n2. Stays\n   Given /away?to=/\n   - Then see "Share this page"\n`;
+  const [leaves, stays] = (await record({ ...defaults, body })).criteria;
+  assert.equal(leaves?.verdict, 'unchecked');
+  assert.match(leaves?.reason ?? '', /which isn't the app/);
+  assert.notEqual(stays?.verdict, 'unchecked');
+});
+
+await test('a request that the app drops does not make a page wait', async () => {
+  const start = performance.now();
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/cut-off'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.equal(pages[0]?.look, 'same');
+  assert.ok(performance.now() - start < 7000);
+});
+
+await test('both branches are photographed before any criterion plays', async () => {
+  const events: string[] = [];
+  const watched = (name: string, start: StartApp): StartApp => async () => {
+    events.push(`${name} starts`);
+    return start();
+  };
+  await record({ ...defaults, base: watched('before', defaults.base), pr: watched('after', defaults.pr), pages: pagesFrom('/'), body: `## Criteria\n${COPIES}` });
+  assert.deepEqual(events, ['after starts', 'before starts', 'after starts', 'before starts']);
 });
 
 await test('nothing starts when there is nothing to play', async () => {

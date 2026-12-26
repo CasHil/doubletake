@@ -59,24 +59,24 @@ async function playAll(list: Numbered[], side: Side, { origin, stateFor, takes }
   }
 }
 
-async function playSide(side: Side, list: Numbered[]): Promise<Played> {
+async function playSide(side: Side, list: Numbered[], phase: 'pictures' | 'criteria', shots: Shot[]): Promise<Played> {
   const takes = new Map<number, Take>();
-  let shots: Shot[] = [];
-  if (list.length + side.pages.length === 0) return { takes, shots };
+  const wanted = phase === 'pictures' ? side.pages.length : list.length;
+  if (wanted === 0) return { takes, shots };
   try {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
     try {
-      shots = await shootPages(side.pages, { origin, stateFor });
-      await playAll(list, side, { origin, stateFor, takes });
+      if (phase === 'pictures') shots = await shootPages(side.pages, { origin, stateFor });
+      else await playAll(list, side, { origin, stateFor, takes });
     } finally {
       await stop();
     }
   } catch (error) {
     const reason = `${side.name === 'before' ? 'The base branch' : 'This branch'} couldn't run: ${reasonOf(error)}`;
     console.error(reason);
-    for (const { n } of list) if (!takes.has(n)) takes.set(n, notPlayed(reason));
-    shots = side.pages.map(() => ({ problem: reason }));
+    if (phase === 'pictures') shots = side.pages.map(() => ({ problem: reason }));
+    else for (const { n } of list) if (!takes.has(n)) takes.set(n, notPlayed(reason));
   }
   return { takes, shots };
 }
@@ -105,8 +105,14 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
   const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newLook()])) };
-  const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
-  const befores = await playSide({ name: 'before', start: base, ...shared }, playable.filter(({ criterion }) => !criterion.options.kept));
+  const after = { name: 'after', start: pr, ...shared } as const;
+  const before = { name: 'before', start: base, ...shared } as const;
+  const baseList = playable.filter(({ criterion }) => !criterion.options.kept);
+  // Both sides are photographed before any criterion changes data that they may share.
+  const afterShots = (await playSide(after, playable, 'pictures', [])).shots;
+  const beforeShots = (await playSide(before, baseList, 'pictures', [])).shots;
+  const afters = await playSide(after, playable, 'criteria', afterShots);
+  const befores = await playSide(before, baseList, 'criteria', beforeShots);
   const recorded = results.parse({
     version: FORMAT_VERSION,
     sha,
@@ -115,8 +121,8 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
     problems,
     none,
     criteria: numbered.map((one) => {
-      const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
-      return resultOf(one, befores.takes.get(one.n) ?? null, after);
+      const took = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
+      return resultOf(one, befores.takes.get(one.n) ?? null, took);
     }),
     pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
   } satisfies Results);
