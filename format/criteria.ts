@@ -14,9 +14,12 @@ const HEADING = /^##\s+Criteria\s*$/m;
 const NEVER_CLOSED = 'A code block (```) in or above the criteria is never closed, so GitHub shows what follows as code. Close it.';
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
-const OTHER_BLOCK = /^(?:#|>|\||<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
+const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
+const OTHER_BLOCK = /^[#>|]/;
+const DECORATION = /^[^\p{L}\p{N}/]+/u;
+const IN_QUOTES = /["“”]/;
 const UNREAD_PAGE = /^(?:Page:|Given\b)/i;
-const KEYWORD = /^(?:when|then|and|but)\s+/i;
+const KEYWORD = /^(?:when|then|and|but)\b[^\p{L}\p{N}"“`]+/iu;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
 
@@ -57,9 +60,9 @@ function readStep(current: Criterion, text: string): void {
   else current.steps.push(parsed);
 }
 
-const looksLikeStep = (line: string): boolean => KEYWORD.test(line) || verbOf(line) !== null;
+const looksLikeStep = (words: string): boolean => IN_QUOTES.test(words) || KEYWORD.test(words) || verbOf(words) !== null;
 const isStep = (line: string): boolean => verbOf((line.match(BULLET)?.[1] ?? '').replace(KEYWORD, '')) !== null;
-const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, OTHER_BLOCK].some((kind) => kind.test(line));
+const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, NOT_WORDS, OTHER_BLOCK].some((kind) => kind.test(line));
 
 function joinWrapped(section: string): string[] {
   const joined: string[] = [];
@@ -75,10 +78,11 @@ function joinWrapped(section: string): string[] {
 function readLine(current: Criterion, line: string): void {
   const page = line.match(GIVEN);
   const step = line.match(BULLET);
+  const words = NOT_WORDS.test(line) ? '' : line.replace(/[*_]/g, '').replace(DECORATION, '');
   if (page) readPage(current, page);
   else if (step) readStep(current, step[1] ?? '');
-  else if (UNREAD_PAGE.test(line)) current.error ??= `"${line}" isn't a page Doubletake can open. Write it like Given /pricing (phone, dark).`;
-  else if (looksLikeStep(line)) current.error ??= `"${line}": start each step with a dash, like - ${STEPS.see.example}.`;
+  else if (UNREAD_PAGE.test(words)) current.error ??= `"${line}" isn't a page Doubletake can open. Write it like Given /pricing (phone, dark).`;
+  else if (looksLikeStep(words)) current.error ??= `"${line}": start each step with a dash, like - ${STEPS.see.example}.`;
 }
 
 function readCriteria(section: string): { criteria: Criterion[]; problems: string[] } {

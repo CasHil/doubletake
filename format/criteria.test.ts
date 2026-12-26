@@ -187,7 +187,10 @@ await test('a page or a step that cannot be read is an error, never skipped', ()
     assert.match(first(`## Criteria\n1. A\n   Given /\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
     assert.match(first(`## Criteria\n1. A\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
   }
-  assert.match(first(`${one('/')}\n\n   But not see "Error"`).error ?? '', /start each step with a dash/);
+  for (const line of ['But not see "Error"', 'Then: see "Total"', '**Then** see "Total"', '• see "Total"', '> see "Total"', '| see "Total" |', '### Then see "Total"', '(see "Total")', '– see "Total"', '[ ] see "Total"', '1) see "Total"', 'Expect "Total"', 'The page says “Total”', 'then, `Total`', '_see_ Total']) {
+    for (const body of [`${one('/')}\n\n   ${line}`, `## Criteria\n1. A\n   Given /\n   ${line}\n   - see "x"`]) assert.notEqual(parseCriteria(body).criteria.every(({ error }) => error === null), true, body);
+  }
+  for (const line of ['A note in between.', 'This one is `kept`: watch the clip.', '<img alt="After" src="/a.png">', '![The "After" picture](/a.png)']) assert.equal(first(`${one('/')}\n\n   ${line}`).error, null, line);
   assert.equal(stepOf('But not see "Error"').verb, 'not see');
 });
 
