@@ -16,7 +16,7 @@ const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
 const NON_TEXT = /^(?:(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/;
-const TAG = /<\/?[a-z][^>]*>/gi;
+const TAG = /<\/?[a-z][^>]*(?:>|$)/gi;
 const OTHER_BLOCK = /^[#>|]/;
 const DECORATION = /^[^\p{L}\p{N}/]+/u;
 const IN_QUOTES = /["“”]/;
@@ -63,14 +63,21 @@ function readStep(current: Criterion, text: string): void {
 }
 
 const looksLikeStep = (words: string): boolean => IN_QUOTES.test(words) || KEYWORD.test(words) || verbOf(words) !== null;
-const isStep = (line: string): boolean => verbOf((line.match(BULLET)?.[1] ?? '').replace(KEYWORD, '')) !== null;
 const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, NOT_WORDS, OTHER_BLOCK].some((kind) => kind.test(line));
 
+const namesStep = (words: string): boolean => verbOf(words.replace(KEYWORD, '')) !== null;
+const startsSentence = (words: string): boolean => /^\p{Lu}/u.test(words);
+const isLooseBullet = (words: string): boolean => UNREAD_PAGE.test(words) || namesStep(words) || (KEYWORD.test(words) && IN_QUOTES.test(words));
+
+function isLooseLine(words: string): boolean {
+  if (UNREAD_PAGE.test(words)) return startsSentence(words) || /\s`?\//.test(words);
+  if (namesStep(words) && IN_QUOTES.test(words)) return true;
+  return KEYWORD.test(words) && startsSentence(words) && (namesStep(words) || IN_QUOTES.test(words));
+}
+
 function isLoose(line: string): boolean {
-  if (BULLET.test(line)) return isStep(line);
-  const words = wordsOf(line);
-  if (GIVEN.test(line) || UNREAD_PAGE.test(words)) return true;
-  return (KEYWORD.test(words) || IN_QUOTES.test(words)) && verbOf(words.replace(KEYWORD, '')) !== null;
+  const bullet = line.match(BULLET)?.[1];
+  return bullet === undefined ? isLooseLine(wordsOf(line)) : isLooseBullet(wordsOf(bullet));
 }
 
 function joinWrapped(section: string): string[] {

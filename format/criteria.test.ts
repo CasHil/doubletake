@@ -118,11 +118,13 @@ await test('a step outside a numbered criterion is reported, and any other list 
   for (const body of ['## Criteria\nNone: only tests.\n- see "x"', `## Criteria\n- Then see "x"\n\n${real}`]) assert.match(parseCriteria(body).problems[0] ?? '', /before the first number/, body);
   assert.deepEqual(parseCriteria(`## Criteria\n- For the sale page\n\n${real}`).problems, []);
   assert.equal(parseCriteria('## Criteria\nNone: only tests.\n- One for the parser').none, 'only tests.');
-  for (const loose of ['Then see "x"', 'Given /admin on a phone', 'see "x"']) {
+  for (const loose of ['Then see "x"', 'Then see Copied', 'Then "x" is there', '<b>Then</b> see "x"', '- **Then** see "x"', 'Given /admin on a phone', 'given /admin', '- Given /admin', 'see "x"']) {
     assert.match(parseCriteria(`## Criteria\nNone: only tests.\n\n${loose}`).problems[0] ?? '', /before the first number/, loose);
     assert.match(parseCriteria(`## Criteria\n${loose}\n\n${real}`).problems[0] ?? '', /before the first number/, loose);
   }
-  assert.equal(parseCriteria('## Criteria\nNone: only tests,\nnot "x" at all.').problems.length, 0);
+  for (const wrapped of ['not "x" at all.', 'and see the docs.', 'given that nothing moves.', 'See #12.', 'Type names stay the same.', 'and "x" stays.', '<img', '<b>see</b> #12']) {
+    assert.deepEqual(parseCriteria(`## Criteria\nNone: only tests,\n${wrapped}`).problems, [], wrapped);
+  }
 });
 
 await test('"None:" may be indented or have its reason on the next line', () => {
@@ -132,6 +134,7 @@ await test('"None:" may be indented or have its reason on the next line', () => 
 await test('a step inside a tag is still read', () => {
   const body = '## Criteria\n1. Real\n   Given /\n   <b>Then</b> not see "Error"';
   assert.match(parseCriteria(body).criteria[0]?.error ?? '', /start each step with a dash/);
+  assert.equal(parseCriteria('## Criteria\n1. Real\n   Given /\n   - see "x"\n\n<img width="5"\n>').criteria[0]?.error, null);
 });
 
 await test('steps need their text in quotes, and a wait is at most five seconds', () => {
