@@ -198,6 +198,15 @@ await test('text that stays hidden is not seen, and looking for it leaves the pa
     await assert.rejects(play('see "Prices"'), /isn't on the page/);
   }));
 
+await test('text counts however a page breaks it up or capitalizes it', async () => {
+  for (const [shown, named] of [['Sa&shy;ved', 'Saved'], ['Sa&#8203;ved', 'Saved'], ['Straße', 'Straße'], ['<span lang="tr">iptal</span>', 'iptal'], ['<span lang="el">Άνοιγμα</span>', 'Άνοιγμα'], ['Café', 'Café']]) {
+    await onHtml(`<h1>Shop</h1><p style="text-transform:uppercase">${shown}</p>`, async ({ play }) => {
+      await assert.doesNotReject(play(`see "${named}"`), shown);
+      await assert.rejects(play(`not see "${named}"`), /but it is on the page/, shown);
+    });
+  }
+});
+
 const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
 
 await test('text in a frame counts, when the frame is in sight', async () => {

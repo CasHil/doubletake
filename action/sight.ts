@@ -6,7 +6,7 @@ export const SIGHT = { ...REACH, noBox: 'contents', alike: ALIKE } as const;
 type Wanted = typeof SIGHT & { text: string };
 
 export function firstInSight(elements: Element[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, least, alike }: Wanted): number {
-  const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.replace(/\s+/g, '').toLowerCase());
+  const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
     for (let at: Element | null = el; at;) {
