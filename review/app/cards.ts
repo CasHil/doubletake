@@ -22,7 +22,6 @@ export type Loaded =
 export interface Part {
   feed: Feed;
   left: number;
-  total: number;
 }
 
 interface Loading {
@@ -118,7 +117,7 @@ export async function loadCards(fetcher: Fetch, { known = [], onPart = () => {},
   const shown = new Map(known.map((card) => [keyOf(card), card]));
   const share = (read: Map<PrRef, Read>): void => {
     const older = data.prs.filter((pr) => !read.has(pr)).map((pr) => shown.get(keyOf(pr)) ?? null);
-    onPart({ feed: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size, total: data.prs.length });
+    onPart({ feed: arrange(cardsOf([...read.values(), ...older])), left: data.prs.length - read.size });
   };
   share(new Map());
   const read = await readAll(asking, data.prs, share);

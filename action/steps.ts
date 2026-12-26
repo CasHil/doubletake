@@ -1,7 +1,7 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
-import { chooseFrom, fieldsNamed, offers, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, quiet, TIMEOUT, until } from './page.ts';
@@ -18,7 +18,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'text';
+  how: 'button' | 'link' | 'label' | 'text' | Field['how'];
 }
 
 const waysToSay = (page: Page, text: string, exact: boolean): Way[] => [
@@ -93,17 +93,6 @@ async function glide(locator: Locator): Promise<void> {
   await standStill(locator, TIMEOUT);
 }
 
-async function boxOf(locator: Locator): Promise<Spot | null> {
-  const box = await locator.boundingBox({ timeout: TIMEOUT });
-  const text = await locator.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  }, undefined, { timeout: TIMEOUT });
-  return text.width > 0 && (!box || text.width < box.width) ? text : box;
-}
-
 async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
   for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
   seen(box);
@@ -119,9 +108,7 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
 
 async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
-  const box = await boxOf(locator);
-  if (box) await notice(locator, box, seen);
-  if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
+  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: TIMEOUT }), seen);
 }
 
 async function showFramed(locator: Locator, seen: Seen): Promise<void> {

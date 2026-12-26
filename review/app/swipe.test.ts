@@ -118,6 +118,23 @@ await test('a proof moves on by itself, stays while you hold it, and stops at th
   assert.equal(await finish(page), 0);
 });
 
+await test('pause sits next to the bars, only while something moves on by itself, and stops it everywhere', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  assert.equal(await page.locator('#bar button').count(), 0);
+  await running(page);
+  const pause = page.locator('.card[data-current] .steps').getByRole('button', { name: 'Pause' });
+  await pause.tap();
+  assert.equal(await pause.innerText(), 'Paused');
+  assert.equal(await finish(page), 0);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await running(page);
+  assert.equal(await finish(page), 0);
+  await pause.tap();
+  assert.equal(await finish(page), 1);
+  await shows(page, 'The confirmation fits on a phone');
+  await pause.waitFor({ state: 'hidden' });
+});
+
 await test('the clips of the next proof are there before you tap', async (t) => {
   const browser = await demo(t);
   const page = await openDemo(browser, 390);
@@ -156,4 +173,152 @@ await test('a page with close-ups keeps the text that changed one tap away', asy
   assert.equal(await proof.getByText('All colours').count(), 0);
   await proof.getByRole('button', { name: 'Show the text that changed' }).click();
   assert.equal(await proof.getByText('All colours').count(), 1);
+});
+
+await test('a line drags between before and after, without swiping the card or moving on', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await running(page);
+  const stage = page.locator('.compare:visible');
+  assert.equal(await stage.getAttribute('data-side'), 'before');
+  await page.locator('.compare[data-side="after"]:visible').waitFor({ timeout: 10_000 });
+  const line = stage.getByRole('slider');
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('.compare input')].some((one) => one.checkVisibility() && one.value === '0'));
+  const { x, y, width, height } = (await line.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const touch = await page.context().newCDPSession(page);
+  const at = (part: number): { x: number; y: number }[] => [{ x: x + 22 + (width - 44) * part, y: y + height / 2 }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (const part of [0.2, 0.4, 0.6]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(part) });
+  assert.equal(await page.locator('.card.dragging').count(), 0);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(Math.round(Number(await line.inputValue())), 60);
+  assert.equal(await stage.getAttribute('data-side'), 'before');
+  assert.equal(await finish(page), 0);
+  await stage.getByRole('button', { name: 'After' }).tap();
+  await page.locator('.compare[data-side="after"]:visible').waitFor();
+  await shows(page, 'Copying a link confirms the copy');
+});
+
+await test('the first page shows the result when there is room, and never scrolls because of it', async (t) => {
+  const browser = await demo(t);
+  for (const { height, seen } of [{ height: 780, seen: true }, { height: 420, seen: false }]) {
+    const page = await browser.newPage({ viewport: { width: 390, height }, isMobile: true, hasTouch: true });
+    await page.goto(`http://127.0.0.1:${PORT}/`);
+    const card = page.getByRole('article', { name: 'shop #128' });
+    const result = card.locator('.result > *');
+    await result.waitFor({ state: 'attached' });
+    assert.equal(await result.getAttribute('aria-label'), 'After: Copying a link confirms the copy');
+    assert.equal(await result.isVisible(), seen);
+    for (let tall = 500; tall < 720; tall += 10) {
+      await page.setViewportSize({ width: 390, height: tall });
+      const [withIt, without] = await card.locator('.sheet').evaluate((sheet) => {
+        const node = sheet.querySelector('.result');
+        const before = sheet.scrollHeight;
+        const parent = node?.parentElement;
+        node?.remove();
+        const after = sheet.scrollHeight;
+        if (node) parent?.append(node);
+        return [before, after];
+      });
+      assert.equal(withIt, without, `at ${tall} pixels`);
+    }
+    await page.close();
+  }
+});
+
+const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
+
+await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await page.unrouteAll();
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
+  for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
+  assert.match(await page.locator('.card.dragging .under').innerText(), /Filter chairs by colour/);
+  assert.equal(await page.locator('.card.dragging').evaluate((card: HTMLElement) => {
+    card.dataset['leaving'] = 'right';
+    const next = card.querySelector('.under .sheet');
+    const moved = next ? getComputedStyle(next).transform : 'missing';
+    delete card.dataset['leaving'];
+    return moved;
+  }), 'none');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await shows(page, FILTER);
+  const end = page.locator('.finished', { hasText: '5 approved' });
+  const merge = page.locator('.card[data-current]:not([data-leaving]) .action.primary');
+  for (let i = 0; i < 8; i += 1) {
+    await end.or(merge).first().waitFor();
+    if (await end.isVisible()) break;
+    await merge.tap();
+    await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
+  }
+  assert.match(await end.innerText(), /That's everything\s+5 approved\./);
+  await end.locator('.shelf .result > *').nth(2).waitFor();
+});
+
+async function openWaiting(browser: Browser, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<{ page: Page; arrive: () => void }> {
+  const page = await browser.newPage({ viewport: { width: 390, height: 700 }, reducedMotion });
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+  await page.route(/\/api\/prs\/\d+/, async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.getByText('Looking for pull requests that are ready for you').waitFor();
+  return { page, arrive };
+}
+
+const drawing = (page: Page): Promise<string> => page.locator('.crowd').evaluate((node) => (node instanceof HTMLCanvasElement ? node.toDataURL() : ''));
+
+await test('a crowd of eyes moves until the first pull request is there', async (t) => {
+  const { page, arrive } = await openWaiting(await demo(t));
+  assert.doesNotMatch(await page.locator('#feed').innerText(), /\d/);
+  await page.waitForTimeout(1000);
+  const before = await drawing(page);
+  await page.waitForTimeout(200);
+  assert.notEqual(await drawing(page), before);
+  assert.equal(await page.locator('#feed .eyes').isVisible(), false);
+  arrive();
+  await page.locator('.card').first().waitFor();
+  await page.locator('.crowd').waitFor({ state: 'detached' });
+  await page.getByText(/^Looking for/).waitFor({ state: 'detached' });
+});
+
+await test('with nothing to review, the crowd ends as the one pair of eyes on that page', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+  await page.route(/\/api\/prs$/, async (route) => {
+    const response = await route.fetch();
+    const list: unknown = await response.json();
+    await arrived;
+    await route.fulfill({ response, json: Object.assign({}, list, { prs: [] }) });
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.locator('.crowd').waitFor();
+  arrive();
+  await page.locator('.finished').waitFor();
+  assert.equal(await page.locator('.finished > .eyes').isVisible(), false);
+  await page.locator('.crowd').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.finished > .eyes').isVisible(), true);
+  assert.equal(await page.getByText('Nothing to review').isVisible(), true);
+});
+
+await test('the crowd leaves when the pull requests cannot be loaded', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+  await page.route(/\/api\/prs$/, async (route) => {
+    await page.locator('.crowd').waitFor();
+    await route.abort();
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.getByText("Couldn't load the pull requests").waitFor();
+  await page.locator('.crowd').waitFor({ state: 'detached' });
+});
+
+await test('someone who asked for less motion sees the still icon while loading', async (t) => {
+  const { page, arrive } = await openWaiting(await demo(t), 'reduce');
+  assert.equal(await page.locator('.crowd').count(), 0);
+  assert.equal(await page.locator('#feed .eyes').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  arrive();
+  await page.locator('.card').first().waitFor();
 });
