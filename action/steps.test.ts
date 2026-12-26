@@ -262,6 +262,23 @@ await test('dots and quotes match however they are typed', async () => {
   for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>']]) await isSeen(`<p>${shown}</p>`, named);
 });
 
+await test('"see" leaves the page where it is when the text is in view, and scrolls to it when it is not', () =>
+  onHtml('<p id="near" style="margin-top:600px">Returns</p><p style="margin:3000px 0">Delivery</p>', async ({ page, play }) => {
+    await play('see "Returns"');
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    await play('see "Delivery"');
+    assert.ok(await page.evaluate(() => scrollY) > 2000);
+  }));
+
+await test('text that a visitor saw for a second is seen', () =>
+  onHtml('<button onclick="note.innerHTML = `<b>Saved</b>`; setTimeout(() => { note.innerHTML = ``; }, 1000)">Save</button><p id="note"></p>', ({ play }) => play('click "Save"', 'see "Saved"')));
+
+await test('"scroll to" goes to a heading before a link with the same name', () =>
+  onHtml('<nav style="position:fixed;top:0">Harvest <a href="#soil">Harvest</a></nav><h2 style="margin:3000px 0">Harvest</h2>', async ({ page, play }) => {
+    await play('scroll to "Harvest"');
+    assert.ok(await page.evaluate(() => scrollY) > 2000);
+  }));
+
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
   await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
   await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {

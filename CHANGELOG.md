@@ -13,6 +13,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A step waits up to 30 seconds while the page still loads something. It used to give up after 5, so a slow page on the base branch counted as proof that the change was new.
 - A field, button or link is found by its whole name first: `type "Ann" into "Name"` takes "Name *" before "Username". Its dots and quotes may be typed either way, such as `...` for `…`.
 - `not see` also looks at what a field shows, and both `see` and `not see` at text that a stylesheet adds. `not see` held while that text was there. A text area counts by what is in it now.
+- `see` leaves the page where it is when the text is already in view, holds for a message that is gone again a second later, and no longer stops when such a message disappears while the clip points at it. `scroll to` goes to a heading before a link with the same name, such as one in a side outline.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
 - `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
 - `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.

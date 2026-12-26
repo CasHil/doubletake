@@ -5,6 +5,17 @@ const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
 
+export const isInView = (locator: Locator, timeout: number): Promise<boolean> =>
+  locator.evaluate(async (el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    if (!hit || !(el.contains(hit) || hit.contains(el))) return false;
+    return new Promise<boolean>((resolve) => {
+      const observer = new IntersectionObserver(([seen]) => { observer.disconnect(); resolve((seen?.intersectionRatio ?? 0) > 0.99); });
+      observer.observe(el);
+    });
+  }, undefined, { timeout });
+
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
     const until = performance.now() + atMost;

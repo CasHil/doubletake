@@ -1,4 +1,4 @@
-import type { Frame, Locator, Page } from 'playwright';
+import { errors, type Frame, type Locator, type Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
@@ -11,13 +11,14 @@ import { passesOn, REACH, whatCovers } from './reach.ts';
 import { showsOnScroll } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
-import { standStill, surroundingsOf } from './surroundings.ts';
+import { isInView, standStill, surroundingsOf } from './surroundings.ts';
 import { unwritten } from './unwritten.ts';
 import { isWhole, LETTERS, placesOf } from './whole.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const STAYS_AWAY = 1000;
+const GONE = 1000;
 const FIRST_COMES_FREE = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
@@ -27,7 +28,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'text' | Field['how'];
+  how: 'button' | 'link' | 'heading' | 'label' | 'text' | Field['how'];
   said: Said;
 }
 
@@ -127,7 +128,7 @@ export async function findToPoint(page: Page, text: string, ways: Ways[] = [ways
   return found;
 }
 
-export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
+async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
   const found = await onceLoaded(page, () => visibleWay(page, text, ways));
   if (!found) throw new Error(`Nothing on the page says "${text}".`);
   return found;
@@ -155,7 +156,9 @@ export async function findOffering(page: Page, option: string, field: string): P
   return { way, dropDown: way.locator, beside: false };
 }
 
-const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
+const headingFirst: Ways = (page, said) => [{ how: 'heading', locator: page.getByRole('heading', { ...said }) }, ...waysToSay(page, said)];
+
+export const findToScrollTo = (page: Page, text: string): Promise<Way> => findWay(page, text, [headingFirst]);
 
 const scrolled = (page: Page, text: string): Promise<boolean> =>
   showsOnScroll(page, text).catch((error: unknown) => {
@@ -200,16 +203,24 @@ async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; 
   });
 }
 
+const bringIntoView = async (locator: Locator): Promise<void> => {
+  await ((await isInView(locator, GONE)) ? standStill(locator, GONE) : glide(locator));
+};
+
 async function show(locator: Locator, seen: Seen): Promise<void> {
-  await glide(locator);
-  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: TIMEOUT }), seen);
+  await bringIntoView(locator);
+  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: GONE }), seen);
 }
 
 async function showFramed(locator: Locator, seen: Seen): Promise<void> {
-  await glide(locator);
-  const box = await locator.boundingBox({ timeout: TIMEOUT });
+  await bringIntoView(locator);
+  const box = await locator.boundingBox({ timeout: GONE });
   if (box) seen(box);
 }
+
+const unlessGone = (error: unknown): void => {
+  if (!(error instanceof errors.TimeoutError)) throw error;
+};
 
 type Found = 'loaded' | 'broken';
 
@@ -236,7 +247,7 @@ async function markPicture([name, mark]: readonly [string, string]): Promise<Fou
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
   const { locator, framed } = await findText(page, text);
-  await (framed ? showFramed(locator, seen) : show(locator, seen));
+  await (framed ? showFramed(locator, seen) : show(locator, seen)).catch(unlessGone);
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
@@ -287,7 +298,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(keysOf(first)),
-  'scroll to': async (page, { first }) => glide(await find(page, first)),
+  'scroll to': async (page, { first }) => glide((await findToScrollTo(page, first)).locator),
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
   'not see': (page, { first }) => notSee(page, first),
