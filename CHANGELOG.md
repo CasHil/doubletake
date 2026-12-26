@@ -6,6 +6,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
+- `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
 - An approved pull request comes back when GitHub refuses to merge it. It used to disappear.
@@ -13,6 +14,11 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - Checks that were all skipped no longer count as passed.
 - The `send-back.yml` example also fixes pull requests in your other public repositories.
 - A pull request that waits for your review also waits for checks outside GitHub Actions, such as CircleCI or Vercel. When GitHub only shows them after your review, a failing one stops the merge.
+- Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
+- A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block or comment that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment, also when the list has no blank lines.
+- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. Words that differ between two visits right after each other, such as a random number, don't count. A clock that shows minutes can still look like a change. A page that answers with an error on both branches is unchecked.
+- A page that sends the browser to another site, such as a company login, is unchecked: a compared page also when it only leaves after a while, and the `Given` page of a criterion or a `go to` step when it leaves while it opens. `to-playwright` stops there too, with `--app` and with `--old-app`, and writes no test. With `--setup` it opens both apps with the session of that script.
+- Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page, unless both branches share a database that `build` doesn't empty.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0

@@ -61,11 +61,12 @@ These are all the steps. Don't invent others.
 | `go to "/pricing"` | Opens another page. |
 | `click "Copy"` | Clicks the button, link, field or text that says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
+| `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 

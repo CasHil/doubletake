@@ -11,6 +11,7 @@ import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
 import { open, sayOk } from './page.ts';
+import { removeFolder } from './remove.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -202,6 +203,6 @@ export async function recordTake(criterion: Criterion, scene: Scene): Promise<Ta
   } catch (error) {
     return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
   } finally {
-    await fs.rm(folder, { recursive: true, force: true });
+    await removeFolder(folder);
   }
 }

@@ -76,7 +76,7 @@ test('It\\'s all there', async ({ page }) => {
 
 await test('a field that listens to keys gets key presses', async () => {
   const { code } = await keepOnBoth('1. A title\n   Given /keys\n   - When type "tea" into "Find"\n   - Then see "Results for tea"\n', { baseUrl: null });
-  assert.match(code, /getByLabel\('Find'\)\.click\(\);\n  await page\.keyboard\.type\('tea'\);/);
+  assert.match(code, /getByLabel\('Find'\)\.click\(\);\n  await page\.keyboard\.press\('ControlOrMeta\+a'\);\n  await page\.keyboard\.type\('tea'\);/);
 });
 
 await test('a test says OK to a question of the browser, as the criterion did', async () => {
@@ -97,6 +97,21 @@ await test('a setup script runs before the test, from where it is', async () => 
   assert.match(code, /await setup\(\{ page, context, origin: baseURL \?\? '', options: \{ dark: true \} \}\);/);
   assert.match(notes[1] ?? '', /Not tried on the old version, because `kept`/);
 });
+
+await test('a page that leaves the app without the session of the setup is kept with the setup, and not without it', () =>
+  withApp(true, async (other) => {
+    const directory = newFolder();
+    const setup = path.join(directory, 'log-in.ts');
+    fs.writeFileSync(setup, `export default async ({ page, origin }) => {
+  await page.goto(origin);
+  await page.context().addCookies([{ name: 'session', value: '1', url: origin }]);
+};\n`);
+    const body = `1. The account opens\n   Given /company?to=${other}/\n   - go to "/pricing"\n   - Then see "Prices"\n`;
+    await keepOnBoth(body, { setup, directory: path.join(directory, 'with') });
+    assert.equal(fs.readdirSync(path.join(directory, 'with')).length, 1);
+    await assert.rejects(keepOnBoth(body, { directory: path.join(directory, 'without') }), /isn't the app/);
+    assert.equal(fs.existsSync(path.join(directory, 'without')), false);
+  }));
 
 await test('nothing is written when the test would prove nothing, or a file is in the way', async () => {
   const directory = newFolder();

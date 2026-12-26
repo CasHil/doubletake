@@ -41,11 +41,12 @@ a desktop screen, in light mode.
 | `go to "/pricing"` | Opens another page. |
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
+| `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
@@ -128,7 +129,9 @@ list:
 None: this only changes how the tests run.
 ```
 
-A description without a `## Criteria` heading fails, and so does an empty section.
+A description without a `## Criteria` heading fails, and so does an empty section. So do a second
+`## Criteria` section, and `None:` next to a numbered list. An example in a comment or a code block
+doesn't count as either.
 
 ## Mistakes that stop a criterion
 

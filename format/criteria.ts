@@ -1,4 +1,4 @@
-import { withoutComments } from './comments.ts';
+import { sectionsShown } from './shown.ts';
 
 const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- doubletake: allow-more -->';
@@ -8,6 +8,10 @@ const isFlag = (option: string): option is Flag => FLAGS.some((known) => known =
 const LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
 const NONE = /^None[:.]\s*([^\n]+)/i;
+const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
+const PLACEHOLDER = /^<.*>$/;
+const HEADING = /^##\s+Criteria\s*$/;
+const NEVER_CLOSED = 'A code block (```) or a comment (<!--) in or above the criteria is never closed, so GitHub shows no list below it. Close it.';
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const KEYWORD = /^(?:when|then|and)\s+/i;
 
@@ -93,24 +97,25 @@ function countProblems(count: number, text: string): string[] {
   return [];
 }
 
+const noCriteria = (problem: string): ParsedCriteria => ({ criteria: [], problems: [problem], none: null });
+
+function readSection(section: string, text: string): ParsedCriteria {
+  const criteria: Criterion[] = [];
+  for (const line of section.split('\n').map((raw) => raw.trim()).filter(Boolean)) readLine(criteria, line);
+  criteria.forEach(checkCriterion);
+  if (criteria.length > 0 && NONE_ANYWHERE.test(section)) return { criteria, problems: ['The "## Criteria" section has both a numbered list and a "None:" line. Remove one of them.'], none: null };
+  const reason = section.trim().match(NONE)?.[1]?.trim();
+  if (reason === undefined) return { criteria, problems: countProblems(criteria.length, text), none: null };
+  return PLACEHOLDER.test(reason) ? noCriteria('"None:" still has the example text. Write the reason, or write criteria.') : { criteria, problems: [], none: reason };
+}
+
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
-  const section = text.match(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
-  if (!section) {
-    return {
-      criteria: [],
-      problems: [`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`],
-      none: null,
-    };
-  }
-  const lines = withoutComments(section[1] ?? '');
-  const none = lines.trim().match(NONE);
-  if (none) return { criteria: [], problems: [], none: (none[1] ?? '').trim() };
-
-  const criteria: Criterion[] = [];
-  for (const line of lines.split('\n').map((raw) => raw.trim()).filter(Boolean)) readLine(criteria, line);
-  criteria.forEach(checkCriterion);
-  return { criteria, problems: countProblems(criteria.length, text), none: null };
+  const { sections: [section, second], hidesRest } = sectionsShown(text, HEADING);
+  if (hidesRest) return noCriteria(NEVER_CLOSED);
+  if (section === undefined) return noCriteria(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
+  if (second !== undefined) return noCriteria('The description has more than one "## Criteria" section. Put all criteria in one.');
+  return readSection(section, text);
 }
 
 const quoted = (s: string): string[] => [...s.matchAll(/"([^"]*)"|“([^”]*)”/g)].map((m) => m[1] ?? m[2] ?? '');
@@ -120,6 +125,7 @@ const STEPS = {
   click: { args: 1, example: 'click "Copy"' },
   hover: { args: 1, example: 'hover "Copy"' },
   type: { args: 2, example: 'type "hello" into "Search"' },
+  choose: { args: 2, example: 'choose "Large" from "Size"' },
   press: { args: 1, example: 'press "Enter"' },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"' },
   see: { args: 1, example: 'see "Copied"' },
