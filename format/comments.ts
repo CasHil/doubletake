@@ -1,6 +1,22 @@
-const CODE_OR_COMMENT = /(`[^`\n]*`)|<!--(?:(?!<!--)[\s\S])*?-->/;
+export function withoutComments(text: string): string {
+  const kept: string[] = [];
+  let rest = text;
+  let start = rest.indexOf('<!--');
+  let end = rest.indexOf('-->', start + 4);
+  while (start !== -1 && end !== -1) {
+    kept.push(rest.slice(0, start));
+    rest = rest.slice(end + 3);
+    start = rest.indexOf('<!--');
+    end = rest.indexOf('-->', start + 4);
+  }
+  return kept.join('') + rest;
+}
 
-export const withoutComments = (text: string): string => text.split(CODE_OR_COMMENT).join('');
+// What GitHub hides: a comment that starts a line runs to the first "-->", one inside a line must close
+// before the next "<!--", and a comment inside backticks is only text.
+const CODE_OR_COMMENT = /(`[^`\n]*`)|^ {0,3}<!--[\s\S]*?-->|<!--(?:(?!<!--)[\s\S])*?-->/m;
+
+export const withoutHiddenComments = (text: string): string => text.split(CODE_OR_COMMENT).join('');
 
 const LIST_ITEM = /^(?: {0,3}(?:[-*+]|\d+[.)]) +)+/;
 const CHECKBOX = /^\[[ x]\] +/i;

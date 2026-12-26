@@ -1,4 +1,4 @@
-import { withoutComments, withoutExamples } from './comments.ts';
+import { withoutExamples, withoutHiddenComments } from './comments.ts';
 
 const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- doubletake: allow-more -->';
@@ -113,9 +113,9 @@ const hidesCriteria = (kept: string, unclosed: string): boolean => unclosed !== 
 
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
-  const { kept, unclosed } = withoutExamples(withoutComments(text));
+  const { kept, unclosed } = withoutExamples(withoutHiddenComments(text));
   if (hidesCriteria(kept, unclosed)) return noCriteria(NEVER_CLOSED);
-  const [section, second] = [...kept.matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
+  const [section, second] = [...kept.matchAll(/^##\s+Criteria\s*(?:\n|(?![\s\S]))([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
   if (section === undefined) return noCriteria(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
   if (second !== undefined) return noCriteria('The description has more than one "## Criteria" section. Put all criteria in one.');
   return readSection(section, text);

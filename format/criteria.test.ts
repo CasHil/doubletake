@@ -160,3 +160,15 @@ await test('"None:" only counts as the first text of the section, with a reason 
   for (const body of ['   None: only CI', 'None:\nonly CI', '\n<!-- a note -->\nNone: only CI\nand its docs']) assert.equal(parseCriteria(`## Criteria\n${body}`).none, 'only CI', body);
   assert.match(parseCriteria('## Criteria\nNone: <why nothing a visitor sees changes>').problems.join(), /example text/);
 });
+
+await test('a comment that starts a line and mentions "<!--" hides its example up to the first "-->"', () => {
+  const body = '## Criteria\n<!--\nExample, see `<!--`:\n1. Example\n   Given /\n   - see "x"\n-->\n1. Real\n   Given /\n   - see "y"';
+  const { criteria } = parseCriteria(body);
+  assert.deepEqual(criteria.map((c) => c.steps.map((s) => s.source)), [['see "y"']]);
+});
+
+await test('criteria in a code block that ends the description say there are no numbered criteria', () => {
+  for (const body of ['## Criteria\n```\n1. x\n```', '## Criteria\n```\n1. x\n```\n', '## Criteria']) {
+    assert.match(parseCriteria(body).problems[0] ?? '', /no numbered criteria/, body);
+  }
+});
