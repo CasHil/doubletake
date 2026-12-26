@@ -11,8 +11,10 @@ export type Outcome = z.infer<typeof outcome>;
 type Body = { action: 'merge'; sha: string; base: string; seen: string } | { action: 'sendback'; sha: string; reason: string };
 type BringBack = (refused?: Refusal) => void;
 
+type Version = PrRef & { sha: string; seen: string };
+
 export interface Decision {
-  pr: PrRef;
+  pr: Version;
   body: Body;
   doing: string;
   setAside: () => BringBack;
@@ -35,8 +37,10 @@ export async function postJson(fetcher: Fetch, url: string, body: object): Promi
 export interface Decider {
   now: (decision: Decision) => Promise<void>;
   afterUndo: (decision: Decision) => void;
-  isDecided: (pr: PrRef & { sha: string }) => boolean;
+  isDecided: (pr: Version) => boolean;
 }
+
+const versionOf = ({ sha, seen }: Version): string => `${sha} ${seen}`;
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
   const decided = new Map<string, string>();
@@ -46,8 +50,8 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     if (!result.ok) bringBack(result.refused);
     if (result.stale || (result.ok && body.action === 'merge')) reload();
   };
-  const begin = ({ pr, body, setAside }: Decision): BringBack => {
-    decided.set(keyOf(pr), body.sha);
+  const begin = ({ pr, setAside }: Decision): BringBack => {
+    decided.set(keyOf(pr), versionOf(pr));
     const putBack = setAside();
     return (refused) => {
       decided.delete(keyOf(pr));
@@ -55,7 +59,7 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     };
   };
   return {
-    isDecided: (pr) => decided.get(keyOf(pr)) === pr.sha,
+    isDecided: (pr) => decided.get(keyOf(pr)) === versionOf(pr),
     now: async (decision) => {
       const bringBack = begin(decision);
       say(decision.doing);

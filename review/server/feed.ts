@@ -33,6 +33,7 @@ export interface App {
 }
 
 export const approvalKey = ({ repo, number }: Target): string => `approved:${repo}#${number}`;
+export const returnedKey = ({ repo, number }: Target): string => `returned:${repo}#${number}`;
 export const sentBackKey = ({ repo, number }: Target): string => `sent-back:${repo}#${number}`;
 
 const found = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
@@ -108,27 +109,29 @@ function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
-export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string };
+export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string; returned: string | null };
 
-export async function read({ github, settings }: App, target: Target): Promise<Reading | null> {
+export async function read({ github, settings, store }: App, target: Target): Promise<Reading | null> {
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [recorded, inActions, onto, changes, needsMe] = await Promise.all([
+  const [recorded, inActions, onto, changes, needsMe, returned] = await Promise.all([
     readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
     waitsForMyReview(github, pr),
+    store.get(returnedKey(target)),
   ]);
   const checks = needsMe && (finished(inActions) || inActions === 'none') ? await withOutside(inActions, github, { repo: target.repo, sha: pr.head.sha }) : inActions;
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
   const promise = await promiseOf(pr);
-  const seen = await digestOf(JSON.stringify([promise, proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind]));
+  const recording = proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind;
+  const seen = await digestOf(JSON.stringify([promise, pr.base.ref, returned, recording]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
-  return { pr, proof, onto, change, checks, needsMe, seen, promise, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
+  return { pr, proof, onto, change, checks, needsMe, seen, promise, returned, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }
 
 export async function approvalOn({ github, store }: App, target: Target, { pr, change, promise }: Reading): Promise<Standing> {
@@ -139,7 +142,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
   const [reading, sentBack] = await Promise.all([read(app, target), app.store.get(sentBackKey(target))]);
   if (!reading) return null;
   const approval = await approvalOn(app, target, reading);
-  const { pr, proof, onto, state, why, facts, checks, seen } = reading;
+  const { pr, proof, onto, state, why, facts, checks, seen, returned } = reading;
   const { sha, ref: head } = pr.head;
   const summary = summaryOf(pr.body);
   const decided = {
@@ -156,6 +159,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     title: pr.title,
     sha,
     seen,
+    cameBack: approval === 'lapsed' || returned !== null,
     url: pr.html_url,
     preview: proof.kind === 'results' ? httpsOnly(proof.results.preview) : null,
     head,

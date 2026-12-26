@@ -91,12 +91,12 @@ await test('an approved PR that GitHub refuses to merge comes back', async () =>
   const card = await cardFor(app, seven);
   assert.ok(card?.approved);
   assert.deepEqual(await mergeApproved(app, [card]), [{ ok: false, message: "GitHub didn't merge #7. Refused.", refused: { why: 'Refused.', url: 'https://github.com/acme/site/pull/7' } }]);
-  assert.equal(kept.size, 0);
+  assert.equal(kept.has('approved:acme/site#7'), false);
   assert.equal((await cardFor(app, seven))?.place, 'ready');
 });
 
 await test('an approved PR whose review GitHub refuses comes back too, unless GitHub only fails for now', async () => {
-  for (const [status, left] of [[422, 0], [502, 1]] as const) {
+  for (const [status, left] of [[422, false], [502, true]] as const) {
     const seven = pr(7, { checks: null, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
     const { app, kept } = setup([seven], {}, (call) => (call.endsWith('/reviews') && call.startsWith('POST') ? status : null));
     assert.match((await merge(app, at(seven))).message, /^Approved #7/);
@@ -104,7 +104,7 @@ await test('an approved PR whose review GitHub refuses comes back too, unless Gi
     const card = await cardFor(app, seven);
     assert.ok(card?.approved);
     assert.equal((await mergeApproved(app, [card]))[0]?.ok, false);
-    assert.equal(kept.size, left);
+    assert.equal(kept.has('approved:acme/site#7'), left);
   }
 });
 

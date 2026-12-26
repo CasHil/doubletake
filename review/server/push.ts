@@ -80,7 +80,7 @@ interface Announced {
 
 export async function announce({ cards, missing = [] }: { cards: Card[]; missing?: Target[] }, store: ListingStore, send: Send): Promise<Announced> {
   const before = new Set(z.array(z.string()).parse(JSON.parse((await store.get(ANNOUNCED)) ?? '[]')));
-  const ready = cards.filter(({ place }) => place === 'ready').map((card) => `${card.repo}#${card.number}@${card.sha}`);
+  const ready = cards.filter(({ place }) => place === 'ready').map((card) => `${card.repo}#${card.number}@${card.sha}${card.cameBack ? ` ${card.seen}` : ''}`);
   const fresh = ready.filter((commit) => !before.has(commit)).length;
   if (fresh === 0) return { fresh, sent: 0, retry: false };
   const stillKnown = [...before].filter((commit) => missing.some(({ repo, number }) => commit.startsWith(`${repo}#${number}@`)));
