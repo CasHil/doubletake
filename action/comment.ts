@@ -119,17 +119,21 @@ function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null)
   ];
 }
 
-function pageBlocks({ pages }: Results, clipsAt: string | null): string[][] {
-  if (pages.length === 0) return [];
+type Block = { lines: string[]; count: number };
+
+function pageBlocks({ pages }: Results, clipsAt: string | null): { summary: string[]; blocks: Block[] } {
+  if (pages.length === 0) return { summary: [], blocks: [] };
   const looks = (wanted: PageResult['look']) => pages.filter(({ look }) => look === wanted);
   const [different, unchecked] = [looks('different'), looks('unchecked')];
   const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
   const distinct = [...Map.groupBy(different, ({ path, before, after }) => `${path} ${before} ${after}`).values()];
-  return [
-    ['', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`],
-    ...unchecked.map((page) => [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`]),
-    ...distinct.map((alike, i) => changedPage(alike, i === 0, clipsAt)),
-  ];
+  return {
+    summary: ['', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`],
+    blocks: [
+      ...unchecked.map((page) => ({ lines: [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`], count: 1 })),
+      ...distinct.map((alike, i) => ({ lines: changedPage(alike, i === 0, clipsAt), count: alike.length })),
+    ],
+  };
 }
 
 const commit = (id: string): string => `<code>${plain(id.slice(0, 7))}</code>`;
@@ -139,22 +143,24 @@ function played({ sha, baseSha, preview }: Results): string {
   return `<sub>Before ${baseSha === null ? 'the pull request' : commit(baseSha)}, after ${commit(sha)}${link}</sub>`;
 }
 
-function fitting(blocks: string[][], what: string, room: number): string[] {
+function fitting(blocks: Block[], what: string, room: number): string[] {
   let size = 0;
   const cut = blocks.findIndex((block) => {
-    size += block.join('\n').length + 1;
+    size += block.lines.join('\n').length + 1;
     return size > room;
   });
-  if (cut === -1) return blocks.flat();
-  return [...blocks.slice(0, cut).flat(), '', `${blocks.length - cut} more ${what} don't fit here. They are in results.json, next to the clips.`];
+  if (cut === -1) return blocks.flatMap(({ lines }) => lines);
+  const omitted = blocks.slice(cut).reduce((sum, { count }) => sum + count, 0);
+  return [...blocks.slice(0, cut).flatMap(({ lines }) => lines), '', `${omitted} more ${what} ${omitted === 1 ? "doesn't" : "don't"} fit here. They are in results.json, next to the clips.`];
 }
 
 export function commentFor(recorded: Results, clipsAt: string | null): string {
   const lines = [MARKER, heading(recorded), played(recorded)];
   if (recorded.none !== null) lines.push('', plain(recorded.none));
   for (const problem of recorded.problems) lines.push('', `> [!${ALERTS.fail}]`, `> ${plain(problem)}`);
-  const pages = pageBlocks(recorded, clipsAt);
-  const criteria = fitting(recorded.criteria.map((criterion) => criterionLines(criterion, clipsAt)), 'criteria', MAX_COMMENT - lines.join('\n').length);
-  const left = MAX_COMMENT - [...lines, ...criteria].join('\n').length;
-  return `${[...lines, ...criteria, ...fitting(pages, 'compared pages', left)].join('\n')}\n`;
+  const { summary, blocks } = pageBlocks(recorded, clipsAt);
+  const reserved = lines.join('\n').length + summary.join('\n').length + 2;
+  const criteria = fitting(recorded.criteria.map((criterion) => ({ lines: criterionLines(criterion, clipsAt), count: 1 })), 'criteria', MAX_COMMENT - reserved);
+  const left = MAX_COMMENT - [...lines, ...criteria, ...summary].join('\n').length;
+  return `${[...lines, ...criteria, ...summary, ...fitting(blocks, 'compared pages', left)].join('\n')}\n`;
 }

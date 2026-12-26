@@ -87,8 +87,39 @@ await test('many changed pages leave room for the criteria', () => {
   const pages = Array.from({ length: 20 }, (_, i) => ({ path: `/page-${i}`, options: {}, look: 'different' as const, reason: null, before: `${i}-a.png`, after: `${i}-b.png`, spots: [], moreSpots: 0, words }));
   const markdown = decoded(commentFor(recorded([criterion()], { pages }), null));
   assert.match(markdown, /Copying is confirmed: pass/);
-  assert.match(markdown, /\d+ more compared pages don't fit here/);
+  const omitted = Number(/(\d+) more compared pages don't fit here/.exec(markdown)?.[1]);
+  assert.ok(omitted > 0);
+  assert.equal((markdown.match(/<details/g)?.length ?? 0) + omitted, 20);
+  assert.match(markdown, /20 of 20 compared pages look different/);
   assert.ok(commentFor(recorded([criterion()], { pages }), null).length < 65_536);
+});
+
+await test('omitted pages are counted, also when views look alike', () => {
+  const words = Array.from({ length: 12 }, () => ({ kind: 'added' as const, text: '"'.repeat(500) }));
+  const alike = (i: number) => [{}, { dark: true }, { phone: true }].map((options) => ({ path: `/page-${i}`, options, look: 'different' as const, reason: null, before: `${i}-a.png`, after: `${i}-b.png`, spots: [], moreSpots: 0, words }));
+  const pages = Array.from({ length: 20 }, (_, i) => alike(i)).flat();
+  const markdown = decoded(commentFor(recorded([criterion()], { pages }), null));
+  const omitted = Number(/(\d+) more compared pages don't fit here/.exec(markdown)?.[1]);
+  assert.equal((markdown.match(/<details/g)?.length ?? 0) * 3 + omitted, 60);
+  assert.equal(omitted % 3, 0);
+});
+
+await test('many criteria still say how many pages differ or are unchecked', () => {
+  const criteria = Array.from({ length: 200 }, (_, i) => criterion({ n: i + 1, title: '"'.repeat(500) }));
+  const pages = [{ path: '/gone', options: {}, look: 'unchecked' as const, reason: 'It stayed empty.', before: null, after: null, spots: [], moreSpots: 0, words: [] }];
+  const markdown = decoded(commentFor(recorded(criteria, { pages }), null));
+  assert.match(markdown, /more criteria don't fit here/);
+  assert.match(markdown, /0 of 1 compared pages look different, 1 unchecked/);
+  assert.ok(markdown.length < 65_536);
+});
+
+await test('one omitted page is counted as one', () => {
+  const words = Array.from({ length: 12 }, () => ({ kind: 'added' as const, text: '"'.repeat(500) }));
+  const pages = Array.from({ length: 2 }, (_, i) => ({ path: `/p${i}`, options: {}, look: 'different' as const, reason: null, before: `${i}-a.png`, after: `${i}-b.png`, spots: [], moreSpots: 0, words }));
+  const big = Array.from({ length: 200 }, (_, i) => criterion({ n: i + 1, title: '"'.repeat(250) }));
+  const markdown = decoded(commentFor(recorded(big, { pages }), null));
+  assert.match(markdown, /2 of 2 compared pages look different/);
+  assert.match(markdown, /[12] more compared pages? (doesn't|don't) fit here/);
 });
 
 await test('a very long list still fits in a comment', () => {
