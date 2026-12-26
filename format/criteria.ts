@@ -15,7 +15,8 @@ const NEVER_CLOSED = 'A code block (```) in or above the criteria is never close
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const OTHER_BLOCK = /^(?:#|>|\||<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
-const KEYWORD = /^(?:when|then|and)\s+/i;
+const UNREAD_PAGE = /^(?:Page:|Given\b)/i;
+const KEYWORD = /^(?:when|then|and|but)\s+/i;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
 
@@ -76,6 +77,7 @@ function readLine(current: Criterion, line: string): void {
   const step = line.match(BULLET);
   if (page) readPage(current, page);
   else if (step) readStep(current, step[1] ?? '');
+  else if (UNREAD_PAGE.test(line)) current.error ??= `"${line}" isn't a page Doubletake can open. Write it like Given /pricing (phone, dark).`;
   else if (looksLikeStep(line)) current.error ??= `"${line}": start each step with a dash, like - ${STEPS.see.example}.`;
 }
 

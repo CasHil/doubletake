@@ -14,7 +14,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
 - A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
 - `choose "Large" from "Size"` chooses from a drop-down.
-- Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
+- Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, at a `Given` line it can't read, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
 - The text of a step may hold quotes of its own, such as `click "Move to "Ready""`.
 - A page with brackets in its path, such as `/wiki/Tea_(drink)`, needs backticks: ``Given `/wiki/Tea_(drink)` ``, also in the `pages` input. Without them the brackets hold options, and an unquoted path like that now stops with a reason. It used to open.
 - A step before the first number or next to `None:` is a problem, and so is a code block that is never closed and hides criteria. A lone `<!--` no longer hides what follows.

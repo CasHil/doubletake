@@ -21,7 +21,7 @@ They go under a `## Criteria` heading in the description of the pull request:
 ```
 
 Each one has a number and a title, a `Given` line with the page to open, and at least one
-step. The page is a path in your app, never another site. `When`, `Then` and `And` are
+step. The page is a path in your app, never another site. `When`, `Then`, `And` and `But` are
 optional and only help you read it.
 
 ## Page options

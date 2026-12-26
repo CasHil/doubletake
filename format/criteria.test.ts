@@ -182,6 +182,15 @@ await test('another block right under a step does not belong to it', () => {
   }
 });
 
+await test('a page or a step that cannot be read is an error, never skipped', () => {
+  for (const line of ['Given /admin on a phone', 'Given /admin (phone) and dark', 'Given the /admin page', 'Given I am an admin', 'Page: the start page']) {
+    assert.match(first(`## Criteria\n1. A\n   Given /\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
+    assert.match(first(`## Criteria\n1. A\n   ${line}\n   - see "x"`).error ?? '', /isn't a page Doubletake can open/, line);
+  }
+  assert.match(first(`${one('/')}\n\n   But not see "Error"`).error ?? '', /start each step with a dash/);
+  assert.equal(stepOf('But not see "Error"').verb, 'not see');
+});
+
 await test('a criterion has one page, and each criterion its own number', () => {
   const { criteria } = parseCriteria(`${REAL}\n\n**2. On a phone**\n   Given / (phone)\n   - see "x"`);
   assert.deepEqual(criteria.map((c) => [c.title, c.options.phone]), [['Real', undefined], ['On a phone', true]]);
