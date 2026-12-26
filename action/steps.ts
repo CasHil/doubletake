@@ -1,7 +1,7 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
-import { besideOf, chooseFrom, fieldShows, fieldsNamed, isDropDown, offers, typeInto } from './fields.ts';
+import { besideOf, chooseFrom, type Field, fieldShows, fieldsNamed, isDropDown, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
@@ -23,7 +23,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'label' | 'field' | 'placeholder' | 'beside' | 'text';
+  how: 'button' | 'link' | 'label' | 'text' | Field['how'];
   said: Said;
 }
 
@@ -152,18 +152,6 @@ async function glide(locator: Locator): Promise<void> {
   await standStill(locator, TIMEOUT);
 }
 
-async function boxOf(locator: Locator, whole: boolean): Promise<Spot | null> {
-  const box = await locator.boundingBox({ timeout: TIMEOUT });
-  if (whole) return box;
-  const text = await locator.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  }, undefined, { timeout: TIMEOUT });
-  return text.width > 0 && (!box || text.width < box.width) ? text : box;
-}
-
 async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
   for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
   seen(box);
@@ -188,9 +176,7 @@ async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; 
 
 async function show(locator: Locator, seen: Seen, whole = false): Promise<void> {
   await glide(locator);
-  const box = await boxOf(locator, whole);
-  if (box) await notice(locator, box, seen);
-  if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
+  await notice(locator, await locator.evaluate(ringAround, whole, { timeout: TIMEOUT }), seen);
 }
 
 async function showFramed(locator: Locator, seen: Seen): Promise<void> {

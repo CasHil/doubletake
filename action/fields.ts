@@ -6,22 +6,32 @@ import type { Said } from './said.ts';
 
 const FOCUS_COMES = 1500;
 
-export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
+export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=file]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
+
+const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
 
 export interface Field {
   locator: Locator;
-  how: 'field' | 'placeholder' | 'beside';
+  how: 'field' | 'placeholder' | 'beside' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
 
 export const LOOSE_LABEL = 'label:not(:has(input, select, textarea))';
 export const RIGHT_AFTER = 'xpath=following-sibling::*[not(self::br)][1]/descendant-or-self::*';
 
-export const fieldsNamed = (page: Page, { name, exact }: Said): Field[] => [
-  { how: 'field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)) },
-  { how: 'placeholder', locator: page.getByPlaceholder(name, { exact }) },
-  { how: 'beside', locator: page.getByText(name, { exact }).and(page.locator(LOOSE_LABEL)).locator(RIGHT_AFTER).and(page.locator(EDITABLE)) },
+const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
+  ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
+
+export const fieldsNamed = (page: Page, said: Said): Field[] => [
+  { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
+  { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
+  ...labelledAround(page, said),
+  { how: 'beside', locator: page.getByText(said.name, { exact: said.exact }).and(page.locator(LOOSE_LABEL)).locator(RIGHT_AFTER).and(page.locator(EDITABLE)) },
 ];
+
+const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
+
+export const isField = (how: string): boolean => !LEADS_ELSEWHERE.includes(how);
 
 const SHOWN = 'input:not([type=password], [type=hidden], [type=checkbox], [type=radio]), textarea, select';
 
@@ -33,6 +43,7 @@ export async function fieldShows(page: Page, text: string): Promise<boolean> {
   return shown.some((words) => spelled(words).includes(spelled(text)));
 }
 
+export const FOCUSED = 'input:focus, select:focus';
 export const SELECT_ALL = 'ControlOrMeta+a';
 
 const exampleFor = async (field: Locator): Promise<string | undefined> =>
@@ -53,7 +64,7 @@ function focusOn(editable: string): Focus {
   while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
   if (at instanceof HTMLIFrameElement || (at instanceof HTMLElement && at.isContentEditable)) return 'field';
   if (!at?.matches(editable)) return 'none';
-  return at.matches(':read-only:not(select)') ? 'read-only' : 'field';
+  return at.matches('[readonly]') ? 'read-only' : 'field';
 }
 
 const focusNow = (page: Page): Promise<Focus> => page.evaluate(focusOn, EDITABLE).catch(() => 'none' as const);
@@ -70,20 +81,31 @@ interface Entry {
   how: { force: boolean; timeout: number };
 }
 
-async function typeOver(target: Locator, text: string, { field, how }: Entry): Promise<void> {
+async function refuseWords(target: Locator, text: string, field: string): Promise<void> {
+  const onlyNumbers = await target.evaluate((el) => el instanceof HTMLInputElement && el.type === 'number', undefined, { timeout: TIMEOUT });
+  if (onlyNumbers && text !== '' && !/\d/.test(text)) throw new Error(`Expected a number for "${field}", not "${text}".`);
+}
+
+async function pickInstead(target: Locator, text: string, field: string): Promise<boolean> {
+  if ((await optionsOf(target)) !== null) throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
+  await refuseWords(target, text, field);
+  const example = await exampleFor(target);
+  if (example === undefined) return false;
+  await pick(target, text, { field, example });
+  return true;
+}
+
+export async function typeInto(target: Locator, text: string, { field, how }: Entry): Promise<void> {
+  if (await pickInstead(target, text, field)) return;
   const page = target.page();
   const { keyboard } = page;
   await target.click(how);
   await waitForField(page, field);
+  const reached = page.locator(FOCUSED);
+  if ((await reached.count()) === 1 && (await pickInstead(reached, text, field))) return;
   await keyboard.press(SELECT_ALL);
   if (text === '') await keyboard.press('Delete');
   else await keyboard.type(text, { delay: 60 });
-}
-
-export async function typeInto(target: Locator, text: string, { field, how }: Entry): Promise<void> {
-  if ((await optionsOf(target)) !== null) throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
-  const example = await exampleFor(target);
-  await (example === undefined ? typeOver(target, text, { field, how }) : pick(target, text, { field, example }));
 }
 
 interface Option {

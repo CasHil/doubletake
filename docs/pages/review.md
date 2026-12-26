@@ -78,11 +78,14 @@ below that is what's fine. The list never blocks a merge, and it never says that
 safe. It goes by file names, so a risky change in an ordinary file doesn't show up. Only for Rust
 it also looks inside the file, because tests often live next to the code there.
 
-The proof comes after that. On a phone, each criterion fills the screen, with before and
-after together. A tap on the right shows the next one, a tap on the left goes back, and the
-button next to a picture shows it on the whole screen. Each proof moves on by itself after
-its clips have played, and stops at the last one. Hold it to stay, or turn this off with the
-button at the top. Each page that looks different comes after
+On a phone, a picture of the result fills the rest of that page, when there is room for it.
+
+The proof comes after that. On a phone, each criterion fills the screen: before plays first,
+then a line moves across and after plays. Drag the line to compare the two. A tap on the right
+shows the next one, a tap on the left goes back, and the button above the picture shows it on
+the whole screen. Each proof moves on by itself after
+its clips have played, and stops at the last one. Hold it to stay, or turn this off with
+pause, next to the progress bars. Each page that looks different comes after
 that, with a close-up of each changed place, and the changed words one tap away. When
 the same text changed on several pages, you see it once, and you can tap the other pages. On a
 wide screen it's all one page.
@@ -95,31 +98,39 @@ The free plan is enough, but Cloudflare
 can use its login.
 
 1. **Turn on the login.** In the [Cloudflare dashboard](https://dash.cloudflare.com/), open
-   Zero Trust and choose a team name.
-2. **Make a Cloudflare token** on the [API tokens page](https://dash.cloudflare.com/profile/api-tokens),
-   as a custom token. Give it these permissions, all with Edit: Account, Cloudflare Pages;
-   Account, Access: Apps and Policies; Account, Workers KV Storage. If you use your own
-   hostname, add Zone, DNS.
+   Zero Trust, and choose a team name and the free plan. Then open Integrations, Identity
+   providers, Add new identity provider, and choose **One-time PIN**. That mails you a code when
+   you log in. A team made since June 2026
+   [doesn't have it by itself](https://developers.cloudflare.com/changelog/post/2026-06-18-cloudflare-idp-default/).
+2. **Make a Cloudflare token** on the [API tokens page](https://dash.cloudflare.com/profile/api-tokens).
+   Choose Create token, Start from scratch, and then Start with an Account policy. Give it these
+   permissions, all with Edit: Cloudflare Pages; Access: Apps and Policies; Workers KV Storage. If
+   you use your own hostname, add a Zone policy with DNS, Edit.
 3. **Make a GitHub token** with
    [this link](https://github.com/settings/personal-access-tokens/new?name=Doubletake&contents=write&pull_requests=write&actions=read),
-   which fills in the permissions. Choose **Only select repositories** and pick the ones you
-   want to review. Come back here when you add one: without it, the app can show a public
-   repository but can't merge there.
-4. **Make a private repository** for the app, with two files from
-   [`examples/review-app`](https://github.com/CasHil/doubletake/tree/main/examples/review-app):
-   `doubletake.json` at the top, with your own values, and `doubletake-review.yml` in
-   `.github/workflows`.
-5. **Add four secrets** to that repository, under Settings, Secrets and variables, Actions:
-   - `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to.
+   which fills in the permissions. For the repositories of an organization, choose it under
+   **Resource owner**. It may have to approve the token first. Choose **Only select
+   repositories** and pick the ones you want to review. Come back here when you add one: without
+   it, the app can show a public repository but can't merge there. The token stops working after
+   30 days, unless you choose another date.
+4. **Make a private repository** for the app, with these four secrets under Settings, Secrets and
+   variables, Actions:
+   - `CLOUDFLARE_ACCOUNT_ID`: the account to deploy to. Search for "Copy account ID" in the
+     dashboard.
    - `CLOUDFLARE_API_TOKEN`: the token from step 2.
    - `DOUBLETAKE_GITHUB_TOKEN`: the token from step 3.
    - `REVIEWER_EMAILS`: the addresses that may log in, separated by commas.
-6. **Run the workflow** under Actions, Doubletake review, Run workflow. It creates the
-   project, the login and the storage, and deploys the app. The log ends with its address.
+5. **Add two files** to it from
+   [`examples/review-app`](https://github.com/CasHil/doubletake/tree/main/examples/review-app):
+   first `doubletake.json` at the top, with your own values, and then `doubletake-review.yml` in
+   `.github/workflows`.
+6. **Watch it deploy** under Actions, Doubletake review. The second file starts it. It creates the
+   project, the login and the storage, and deploys the app. The step "Set up and deploy" ends with
+   its address.
 7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
    want notifications.
 
-Both files in `examples/review-app` have deployed a test app on GitHub, on the address that
+The workflow in `examples/review-app` has deployed a test app on GitHub, on the address that
 Cloudflare Pages gives. An installation with its own hostname runs with the same steps.
 
 Every half hour, the same workflow merges approved pull requests that had to wait, and sends
@@ -132,23 +143,30 @@ answers, in Cloudflare's cache and in the storage, because
 [an unchanged answer doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate).
 They still ask GitHub every time, so you never see an old answer.
 
-To see what would happen without changing anything, clone Doubletake and run
-`node review/deploy.ts --dry-run --settings doubletake.json` with the same values in your
-environment.
+To see what would happen before you add the files, run this in the folder with your
+`doubletake.json`. It needs Node 22.18 or newer:
+
+```sh
+git clone --branch v0.3.0 https://github.com/CasHil/doubletake
+(cd doubletake && npx --yes pnpm@12 install)
+REVIEWER_EMAILS=you@example.com node doubletake/review/deploy.ts --dry-run --settings doubletake.json
+```
 
 ## Settings
 
-Everything else is in `doubletake.json`:
+These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam` are required:
 
 - `show`: which pull requests to show, such as `{ "owner": "acme" }` for all repositories of one
   account, or `{ "repos": ["acme/shop"] }`.
 - `cloudflareProject`: the name of the project on Cloudflare Pages.
 - `accessTeam`: the name of your Zero Trust team, which is the part before
   `.cloudflareaccess.com`.
-- `hostname`: your own address for the app, or `null` to use the one from Cloudflare Pages.
+- `hostname`: your own address for the app, such as `"review.example.com"`, on a domain in your
+  Cloudflare account. By default `null`, for the
+  one from Cloudflare Pages.
 - `title`: the name of the app.
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
-- `mergeMethod`: `merge`, `squash` or `rebase`.
+- `mergeMethod`: `merge`, `squash` or `rebase`. By default `merge`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
 - `proofChecks`: checks that count as proof in a repository, for a pull request without clips.
   For example `{ "acme/cli": ["compare-output"] }`, with the names of the jobs as GitHub shows
@@ -166,7 +184,7 @@ Everything else is in `doubletake.json`:
   default `false`.
 - `summaryWordLimit`: warns when the summary of a pull request has more words than this. By
   default `null`, for no limit.
-- `sendBack`: where your reason goes. See [below](#the-reason-you-give).
+- `sendBack`: where your reason goes. By default a comment. See [below](#the-reason-you-give).
 
 ## The reason you give
 

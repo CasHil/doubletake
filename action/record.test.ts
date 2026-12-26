@@ -95,7 +95,7 @@ await test('cuts the changed places out of a long page, also below something new
 });
 
 await test('a change is never "same" when it scrolls inside the page, appears on scroll or loads late, or when the page is not there', async () => {
-  const { pages } = await record({ ...defaults, pages: pagesFrom('/shell\n/reveal\n/late\n/pricng'), body: '## Criteria\n\nNone: only the build changes.' });
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/shell\n/reveal\n/slow-news\n/pricng'), body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(pages.map(({ look }) => look), ['different', 'different', 'different', 'unchecked']);
   assert.deepEqual(pages[0]?.words, [{ kind: 'removed', text: 'Costs $9' }, { kind: 'added', text: 'Costs $99' }]);
   assert.equal(pages[3]?.reason, 'It answered 404, before and after.');
