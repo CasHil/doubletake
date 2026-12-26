@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,8 +13,10 @@ import { deploy, pagesConfig, type WranglerCall } from './deploy.ts';
 import { fakeCloudflare } from './fake.ts';
 
 const EXAMPLE = join(import.meta.dirname, '..', '..', 'examples', 'review-app', 'doubletake.json');
-const settings = parseSettings(readFileSync(EXAMPLE, 'utf8'));
+const settings = { ...parseSettings(readFileSync(EXAMPLE, 'utf8')), hostname: 'review.example.com' };
 const temporary = (): string => mkdtempSync(join(tmpdir(), 'doubletake-deploy-'));
+const SETTINGS = join(temporary(), 'doubletake.json');
+writeFileSync(SETTINGS, JSON.stringify(settings));
 
 await test('a deploy sets up first, then sends secrets on stdin only, then the built files', async () => {
   const fake = await fakeCloudflare();
@@ -44,7 +46,7 @@ await test('the settings reach the worker whole', () => {
 });
 
 const run = (script: string, args: string[], env: Record<string, string>) =>
-  promisify(execFile)(process.execPath, [join(import.meta.dirname, '..', script), '--settings', EXAMPLE, ...args], { env: { PATH: process.env['PATH'], ...env } });
+  promisify(execFile)(process.execPath, [join(import.meta.dirname, '..', script), '--settings', SETTINGS, ...args], { env: { PATH: process.env['PATH'], ...env } });
 
 await test('the setup command runs against a server, and a dry run needs no account', async () => {
   const fake = await fakeCloudflare();

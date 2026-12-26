@@ -54,17 +54,6 @@ async function glide(locator: Locator): Promise<void> {
   await standStill(locator, TIMEOUT);
 }
 
-async function boxOf(locator: Locator): Promise<Spot | null> {
-  const box = await locator.boundingBox({ timeout: TIMEOUT });
-  const text = await locator.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  }, undefined, { timeout: TIMEOUT });
-  return box && text.width > 0 && text.width < box.width ? text : box;
-}
-
 async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
   for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
   seen(box);
@@ -81,9 +70,7 @@ async function point(page: Page, text: string, seen: Seen): Promise<Locator> {
 
 async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
-  const box = await boxOf(locator);
-  if (box) await notice(locator, box, seen);
-  if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
+  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: TIMEOUT }), seen);
 }
 
 function markPicture([name, mark]: readonly [string, string]): true | null {
