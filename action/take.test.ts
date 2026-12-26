@@ -85,6 +85,7 @@ await test('a page that is gone, elsewhere or loses its app could not run', asyn
     };
     assert.equal(await played('/sale', 'not see "Old banner"'), '/sale answered 404, and no step sees anything on that page.');
     assert.equal(await played('/sale', 'see "Not found"', 'not see "Old banner"'), 'held: true');
+    assert.equal(await played('/sale', 'not see "Old banner"', 'go to "/"', 'see "Share this page"'), '/sale answered 404, and no step sees anything on that page.');
     await withApp(true, async (other) => {
       assert.equal(await played(`/away?to=${other}/`, 'see "Share"'), `/away?to=${other}/ went to ${new URL(other).host}, which isn't the app.`);
       assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'not see "Orders"'), `The page went to ${new URL(other).host}, which isn't the app, so what is missing there says nothing.`);
