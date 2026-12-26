@@ -152,3 +152,14 @@ await test('a picture that did not load is not seen, and one far down the page i
     await assert.rejects(play('see picture "gone"'), /but it didn't load/);
   });
 });
+
+await test('a picture is seen when a later match loaded, or its name is only in srcset or a source', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML = '<img src="/avatar-gone.png" width="80" height="40"><img src="/avatar-ok.svg" width="80" height="40"><p style="height:9000px"></p>'
+        + '<img loading="lazy" srcset="/set-far.svg 1x" width="80" height="40"><p style="height:9000px"></p>'
+        + '<picture><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
+    });
+    await play('see picture "avatar"', 'see picture "set-far"', 'see picture "hero-dark"');
+  });
+});

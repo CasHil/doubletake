@@ -93,15 +93,27 @@ type Found = 'loaded' | 'broken';
 
 async function markPicture([name, mark]: readonly [string, string]): Promise<Found | null> {
   for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
-  const picture = [...document.querySelectorAll('body, body *')].find((el) => {
-    const source = el instanceof HTMLImageElement ? el.currentSrc || el.src : '';
-    return el.checkVisibility({ visibilityProperty: true }) && `${getComputedStyle(el).backgroundImage} ${source}`.includes(name);
-  });
-  picture?.setAttribute(mark, '');
-  if (!(picture instanceof HTMLImageElement)) return picture ? 'loaded' : null;
-  if (!picture.complete) picture.scrollIntoView({ block: 'center' });
-  else if (await picture.decode().then(() => true, () => false)) return 'loaded';
-  return 'broken';
+  const named = (el: Element): boolean => {
+    const sources = el instanceof HTMLImageElement
+      ? [el.currentSrc, el.src, el.srcset, ...[...(el.parentElement instanceof HTMLPictureElement ? el.parentElement.querySelectorAll('source') : [])].map((s) => `${s.srcset} ${s.src}`)]
+      : [];
+    return `${getComputedStyle(el).backgroundImage} ${sources.join(' ')}`.includes(name);
+  };
+  const matches = [...document.querySelectorAll('body, body *')].filter((el) => el.checkVisibility({ visibilityProperty: true }) && named(el));
+  let broken = false;
+  for (const el of matches) {
+    if (!(el instanceof HTMLImageElement)) {
+      el.setAttribute(mark, '');
+      return 'loaded';
+    }
+    if (!el.complete) el.scrollIntoView({ block: 'center' });
+    else if (await el.decode().then(() => true, () => false)) {
+      el.setAttribute(mark, '');
+      return 'loaded';
+    }
+    broken = true;
+  }
+  return broken ? 'broken' : null;
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
