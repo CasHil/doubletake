@@ -19,6 +19,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` finds a field right after a label that isn't tied to it.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
 - `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
+- `see` no longer holds for text that its box cuts off, such as "Company Webs…" for "Company Website". `not see` does find it.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
 - A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block or comment that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment, also when the list has no blank lines.

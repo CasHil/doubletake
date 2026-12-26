@@ -189,6 +189,19 @@ await test('text counts as seen only where a visitor can see it', async () => {
   await onHtml('<div style="opacity:0"><p style="display:contents">Saved</p></div>', ({ play }) => play('not see "Saved"'));
 });
 
+await test('text that its box cuts off is not seen whole, and "not see" still finds it', async () => {
+  const cell = 'width:60px;overflow:hidden;white-space:nowrap';
+  for (const html of [`<div style="${cell}">Company Website</div>`, `<div style="${cell};text-overflow:ellipsis">Company Website</div>`, '<p style="height:20px;width:80px;line-height:20px;overflow:hidden">Company Website</p>', `<div style="${cell}"><span>Company </span><b>Website</b></div>`]) {
+    await onHtml(`<h1>Links</h1>${html}`, async ({ play }) => {
+      await assert.rejects(play('see "Company Website"'), /but a part of it is cut off/, html);
+      await play('see "Comp"');
+      await assert.rejects(play('not see "Company Website"'), /but it is on the page/, html);
+    });
+  }
+  const whole = [`<div style="${cell}">Company Website</div><p>Company Website</p>`, `<div style="${cell.replace('hidden', 'auto')}">Company Website</div>`, `<div style="${cell}"><p style="position:absolute;top:90px;left:20px">Company Website</p></div>`, '<p style="height:12px;overflow:hidden;width:300px">Company Website</p>', '<button style="overflow:hidden">Company <b>Website</b></button>', '<p style="width:80px">Company Website</p>'];
+  for (const html of whole) await onHtml(`<h1>Links</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('see "Company Website"'), html); });
+});
+
 const fadesIn = (hidden: string, shell = ''): string => `<h1>Page</h1><div style="${shell}"><p style="height:2000px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:500px">End</p></div>
   <script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>`;
 

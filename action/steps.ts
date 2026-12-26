@@ -10,9 +10,10 @@ import { moveTo } from './pointer.ts';
 import { passesOn, REACH, whatCovers } from './reach.ts';
 import { showsOnScroll } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
-import { firstInSight, SIGHT } from './sight.ts';
+import { SIGHT, windowsInSight } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
 import { unwritten } from './unwritten.ts';
+import { isWhole, LETTERS, placesOf } from './whole.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -54,19 +55,25 @@ interface Place {
 
 type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
 
-const written: Look = async (page, text) => {
+async function writtenIn(page: Page | Frame, text: string, whole: boolean): Promise<Place | null> {
   const named = page.getByText(alike(text));
-  const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
+  const windows = await named.evaluateAll(windowsInSight, { ...SIGHT, text });
+  const places = whole ? await named.evaluateAll(placesOf, { ...LETTERS, text }) : [];
+  const at = windows.findIndex((window, i) => window !== null && isWhole(places[i] ?? [], window));
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
-};
+}
 
-const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['stylesheet']);
+const partly: Look = (page, text) => writtenIn(page, text, false);
 
-const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'stylesheet']);
+const forSee: Look = async (page, text) => (await writtenIn(page, text, true)) ?? unwritten(page, text, ['stylesheet']);
+
+const forNotSee: Look = async (page, text) => (await partly(page, text)) ?? unwritten(page, text, ['field', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
-  return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
+  if (!parent) return true;
+  const [window] = await (await frame.frameElement()).evaluate(windowsInSight, { ...SIGHT, text: '' });
+  return !!window && isShown(parent);
 }
 
 interface Text extends Place {
@@ -161,7 +168,7 @@ const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<
 
 export async function findText(page: Page, text: string): Promise<Text> {
   const found = await onceLoaded(page, () => textAnywhere(page, text, forSee));
-  if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
+  if (!found) throw new Error(`Expected to see "${text}", but ${(await visibleText(page, text, partly)) ? 'a part of it is cut off' : "it isn't on the page"}.`);
   return found;
 }
 

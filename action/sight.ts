@@ -3,9 +3,11 @@ import { REACH } from './words.ts';
 
 export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, measured: 'input, textarea, option, iframe, frame, object' } as const;
 
+export type Window = { from: number; to: number }[];
+
 type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string };
 
-export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): number {
+export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
   const elements = [given].flat().filter((node) => node instanceof Element);
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
@@ -53,11 +55,14 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  const first = elements.findIndex((el, i) => {
-    if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];
-    const [shown = '', wanted = ''] = [el instanceof HTMLTextAreaElement ? el.value : el.innerText, text].map(spelled);
-    return shown.includes(wanted);
+  const wordsIn = (el: HTMLElement): string => spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText);
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot !== null || wordsIn(el).includes(spelled(text));
+  const windowOf = (around: Element[]): Window => axes.map(({ start, end, overflow }) => {
+    const clip = around.find((at) => !Array.from<string>(boxless).includes(getComputedStyle(at).display) && getComputedStyle(at)[overflow] !== 'visible');
+    const edge = clip && !['auto', 'scroll'].includes(getComputedStyle(clip)[overflow]) ? clip.getBoundingClientRect() : null;
+    return { from: edge?.[start] ?? -Infinity, to: edge?.[end] ?? Infinity };
   });
+  const windows = placed.map(({ el, around }, i) => (reachable[i] && says(el) ? windowOf(around) : null));
   for (const { style, own } of drawnLate) style.cssText = own;
-  return first;
+  return windows;
 }

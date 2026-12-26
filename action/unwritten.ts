@@ -1,6 +1,6 @@
 import type { Frame, Locator, Page } from 'playwright';
 import { spelled } from './alike.ts';
-import { firstInSight, SIGHT } from './sight.ts';
+import { SIGHT, windowsInSight } from './sight.ts';
 
 const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], pseudos: ['::before', '::after'] } as const;
 
@@ -37,7 +37,7 @@ export async function unwritten(page: Page | Frame, text: string, places: Words[
   for (const { at, words, written, where } of await all.evaluateAll(wordsNotWritten, PLACES)) {
     if (!places.includes(where) || !spelled(words).includes(wanted) || spelled(written).includes(wanted)) continue;
     const locator = all.nth(at);
-    if ((await locator.evaluateAll(firstInSight, { ...SIGHT, text: '', measured: '*' })) === 0) return { locator, where };
+    if ((await locator.evaluateAll(windowsInSight, { ...SIGHT, text: '', measured: '*' }))[0]) return { locator, where };
   }
   return null;
 }
