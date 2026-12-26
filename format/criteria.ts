@@ -24,7 +24,7 @@ const OTHER_BLOCK = /^[#>|]/;
 const DECORATION = /^[^\p{L}\p{N}/]+/u;
 const IN_QUOTES = /["“”]/;
 const UNREAD_PAGE = /^(?:Page:|Given\b)/i;
-const KEYWORD = /^(?:when|then|and|but)\b[^\p{L}\p{N}"“`]+/iu;
+export const KEYWORD = /^(?:when|then|and|but)\b[^\p{L}\p{N}"“`]+/iu;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
 

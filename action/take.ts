@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright';
-import type { Criterion, PageOptions, Step } from '../format/criteria.ts';
+import { KEYWORD, type Criterion, type PageOptions, type Step } from '../format/criteria.ts';
 import type { Take } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
@@ -73,7 +73,7 @@ function watch(page: Page): Watched {
   };
 }
 
-const spoken = (step: Step): string => step.source.replace(/^(when|then|and)\s+/i, '').replace(/^./, (first) => first.toUpperCase());
+export const spoken = (step: Step): string => step.source.trim().replace(KEYWORD, '').replace(/^./u, (first) => first.toUpperCase());
 
 function explain(step: Step, error: unknown): string {
   const reason = firstLine(error);
