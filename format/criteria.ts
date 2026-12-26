@@ -16,7 +16,7 @@ const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
 const NON_TEXT = /^(?:(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/;
-const TAG = /<\/?[a-z][^>]*(?:>|$)/gi;
+const TAG = /<\/?[a-z][^>]*(?:>|$)/i;
 const OTHER_BLOCK = /^[#>|]/;
 const DECORATION = /^[^\p{L}\p{N}/]+/u;
 const IN_QUOTES = /["“”]/;
@@ -91,7 +91,7 @@ function joinWrapped(section: string): string[] {
   return joined.filter(Boolean);
 }
 
-const wordsOf = (line: string): string => (NON_TEXT.test(line) ? '' : line.replace(TAG, '').replace(/[*_]/g, '').trim().replace(DECORATION, ''));
+const wordsOf = (line: string): string => (NON_TEXT.test(line) ? '' : line.split(TAG).join('').replace(/[*_]/g, '').trim().replace(DECORATION, ''));
 
 function readLine(current: Criterion, line: string): void {
   const page = line.match(GIVEN);
