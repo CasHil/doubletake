@@ -66,7 +66,7 @@ These are all the steps. Don't invent others.
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. |
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 

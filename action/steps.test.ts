@@ -144,3 +144,11 @@ await test('the pointer is there while clicking, and gone from what the click ch
     await page.waitForTimeout(900);
     assert.deepEqual(await button.screenshot(), plain);
   }));
+
+await test('a picture that did not load is not seen, and one far down the page is', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
+    await play('see picture "far"');
+    await assert.rejects(play('see picture "gone"'), /but it didn't load/);
+  });
+});
