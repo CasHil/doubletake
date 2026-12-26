@@ -1,0 +1,59 @@
+import type { Page } from 'playwright';
+
+const SIGHT = {
+  axes: [
+    { start: 'left', end: 'right', overflow: 'overflowX', scrolled: 'scrollLeft', page: 'scrollWidth', screen: 'clientWidth' },
+    { start: 'top', end: 'bottom', overflow: 'overflowY', scrolled: 'scrollTop', page: 'scrollHeight', screen: 'clientHeight' },
+  ],
+  holdsFixed: ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter', 'backdropFilter'],
+  willHoldFixed: /transform|translate|scale|rotate|perspective|filter/,
+  contains: /paint|layout|strict|content/,
+  boxless: ['contents', 'inline'],
+  least: 1,
+} as const;
+
+function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least }: typeof SIGHT): string {
+  const root = document.scrollingElement ?? document.documentElement;
+  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
+  const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
+  const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
+  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
+  const cutOff = (text: Text): boolean => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    if (range.getClientRects().length === 0) return false;
+    const containers: Element[] = [];
+    let position = '';
+    for (let at = text.parentElement; at && at !== last; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      const passesBy = position === 'fixed' || (position === 'absolute' && style.position === 'static');
+      const holds = holdsFixed.some((property) => style[property] !== 'none') || willHoldFixed.test(style.willChange) || contains.test(style.contain);
+      if (passesBy && !holds) continue;
+      containers.push(at);
+      ({ position } = style);
+    }
+    const box = range.getBoundingClientRect();
+    return axes.some(({ start, end, overflow, scrolled, page, screen }) => {
+      const shown = containers.reduce(({ from, to }, container) => {
+        const [edge, style] = [container.getBoundingClientRect(), getComputedStyle(container)];
+        const how = boxless.some((display) => display === style.display) ? 'visible' : style[overflow];
+        if (how === 'visible' || to - from <= least) return { from, to };
+        if (how === 'auto' || how === 'scroll') return { from: edge[start], to: edge[end] };
+        return { from: Math.max(from, edge[start]), to: Math.min(to, edge[end]) };
+      }, { from: box[start], to: box[end] });
+      const backwards = startsRight && start === 'left' ? root[screen] - root[page] : 0;
+      const reach = position === 'fixed' || (staysPut && start === 'left') ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
+      return Math.min(shown.to, reach.to) - Math.max(shown.from, reach.from) <= least;
+    });
+  };
+  const texts: Text[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (walker.currentNode instanceof Text && walker.currentNode.data.trim()) texts.push(walker.currentNode);
+  for (const text of texts.filter(cutOff)) text.data = '';
+  return document.body.innerText;
+}
+
+export async function takeWords(page: Page): Promise<string[]> {
+  const text = await page.evaluate(textInSight, SIGHT);
+  return text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
