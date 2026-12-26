@@ -83,8 +83,14 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
+const scrolled = (page: Page, text: string): Promise<boolean> =>
+  showsOnScroll(page, text).catch((error: unknown) => {
+    if (error instanceof Error && /context was destroyed|navigat/i.test(error.message)) return false;
+    throw error;
+  });
+
 const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> =>
-  (await visibleText(page, text)) ?? ((await showsOnScroll(page, text)) ? visibleText(page, text) : null);
+  (await visibleText(page, text)) ?? ((await scrolled(page, text)) ? visibleText(page, text) : null);
 
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
   const found = await until(() => textAnywhere(page, text));

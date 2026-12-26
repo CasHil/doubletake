@@ -38,7 +38,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches('input, iframe, frame, object') ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches('input, textarea, iframe, frame, object') ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {
@@ -54,7 +54,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
   const first = elements.findIndex((el, i) => {
-    if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];
+    if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.shadowRoot) return reachable[i];
     const [shown = '', wanted = ''] = [el.innerText, text].map(spelled);
     return shown.includes(wanted);
   });

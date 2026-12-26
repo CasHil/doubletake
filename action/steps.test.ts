@@ -189,6 +189,24 @@ await test('text that fades in when a visitor scrolls to it is seen', async () =
   }
 });
 
+await test('text in a web component that fades in on scroll is seen, and so is text in a textarea', async () => {
+  const shadow = "<h1>Page</h1><p style=\"height:2000px\">Top</p><x-box></x-box><p style=\"height:500px\">End</p><script>const root = document.querySelector('x-box').attachShadow({ mode: 'open' }); root.innerHTML = '<p id=late style=\"opacity:0\">Prices</p>'; new IntersectionObserver(([seen]) => { if (seen.isIntersecting) root.getElementById('late').style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(root.getElementById('late'))</script>";
+  const slotted = "<h1>Page</h1><p style=\"height:2000px\">Top</p><x-box><p id=late style=\"opacity:0\">Prices</p></x-box><p style=\"height:500px\">End</p><script>document.querySelector('x-box').attachShadow({ mode: 'open' }).innerHTML = '<div><slot></slot></div>'; new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>";
+  for (const html of [shadow, slotted]) {
+    await onHtml(html, ({ play }) => play('see "Prices"'));
+    await onHtml(html, ({ play }) => assert.rejects(play('not see "Prices"'), /but it is on the page/, html));
+  }
+  await onHtml('<textarea>Notes</textarea>', async ({ play }) => {
+    await play('see "Notes"');
+    await assert.rejects(play('not see "Notes"'), /but it is on the page/);
+  });
+});
+
+await test('a page that navigates while looking for faded text is looked at again', () =>
+  onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Saved</p><script>setTimeout(() => { location.href = "/?next" }, 300)</script>', async ({ play }) => {
+    await assert.rejects(play('see "Saved"'), /isn't on the page/);
+  }));
+
 await test('text that stays hidden is not seen, and looking for it leaves the page where it was', () =>
   onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><div style="overflow:hidden;height:20px"><p style="height:900px">Menu</p><p style="opacity:0">Parked</p></div>', async ({ page, play }) => {
     await page.evaluate(() => { scrollTo(0, 300); });
