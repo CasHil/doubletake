@@ -158,9 +158,10 @@ await test('a picture is seen when a later match loaded, or its name is only in 
     await page.evaluate(() => {
       document.body.innerHTML = '<img src="/avatar-gone.png" width="80" height="40"><img src="/avatar-ok.svg" width="80" height="40"><p style="height:9000px"></p>'
         + '<img loading="lazy" srcset="/set-far.svg 1x" width="80" height="40"><p style="height:9000px"></p>'
-        + '<picture><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
+        + '<picture><source media="(max-width: 1px)" srcset="/unused.svg"><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
     });
     await play('see picture "avatar"', 'see picture "set-far"', 'see picture "hero-dark"');
     await assert.rejects(play('see picture "hero-light"'), /no visible picture/);
+    await assert.rejects(play('see picture "unused"'), /no visible picture/);
   });
 });
