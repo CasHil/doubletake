@@ -63,8 +63,13 @@ function reasonIn({ output }: Run): string {
 async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { open: Browser; launch: object }, criterion: Criterion): Promise<string> {
   if (baseUrl === null) return 'Not tried on the old version. Pass --old-app to see it fail there.';
   if (criterion.options.kept) return 'Not tried on the old version, because `kept` means that it already worked there.';
-  const page = await browser.open.newPage();
-  await open(page, baseUrl, criterion.path ?? '/').finally(() => page.close());
+  const storageState = await setupStates(setup, baseUrl)(criterion.options);
+  const context = await browser.open.newContext({ ...contextOptions(criterion.options), ...(storageState ? { storageState } : {}) });
+  try {
+    await open(await context.newPage(), baseUrl, criterion.path ?? '/');
+  } finally {
+    await context.close();
+  }
   const old = await runTest(code, { baseURL: baseUrl, setup, times: 1, browser: browser.launch });
   if (old.passed) throw new Error('The test also passes on the old version, so it would never notice that this change broke. Nothing was written.');
   return `Fails on the old version. ${firstLine(reasonIn(old))}`;

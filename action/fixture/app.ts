@@ -115,6 +115,10 @@ type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
 const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
+  '/company': (request, response) => {
+    if (request.headers.cookie?.includes('session=1')) response.writeHead(200, { 'content-type': 'text/html' }).end(layout('<h1>Your account</h1>'));
+    else response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end();
+  },
   '/drop': (request) => { request.socket.destroy(); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
