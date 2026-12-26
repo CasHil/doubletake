@@ -64,11 +64,15 @@ function watch(page: Page, origin: string): Watched {
   let status = 0;
   let address = '';
   let seen = false;
+  let holds = false;
+  let forgotten: string | null = null;
   let silent: string | null = null;
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
     if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
+    if (status >= 400 && holds && !seen) forgotten ??= `${address} answered ${status}, and no step sees anything on that page.`;
     seen = false;
+    holds = false;
     status = response.status();
     address = new URL(response.url()).pathname;
   });
@@ -86,11 +90,12 @@ function watch(page: Page, origin: string): Watched {
     silent: () => silent,
     saw: () => { seen = true; },
     missed: () => {
+      holds = true;
       const elsewhere = leftFor(page, origin);
       const reason = silent ?? (elsewhere === null ? null : `The page went to ${elsewhere}, which isn't the app, so what is missing there says nothing.`);
       if (reason !== null) throw new CouldNotRun(reason);
     },
-    unseen: () => (seen || status < 400 ? null : `${address} answered ${status}, and no step sees anything on that page.`),
+    unseen: () => forgotten ?? (seen || status < 400 ? null : `${address} answered ${status}, and no step sees anything on that page.`),
   };
 }
 
