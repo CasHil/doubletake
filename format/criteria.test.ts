@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLOW_MORE, parseCriteria, parseStep, type Criterion, type Step } from './criteria.ts';
+import { ALLOW_MORE, parseCriteria, parsePage, parseStep, type Criterion, type Step } from './criteria.ts';
 
 function first(body: string): Criterion {
   const criterion = parseCriteria(body).criteria[0];
@@ -250,9 +250,15 @@ await test('a criterion has one page, and each criterion its own number', () => 
   assert.match(parseCriteria(`## Criteria\nGiven /a\n- see "x"\n\n${LIST}`).problems[0] ?? '', /before the first number/);
 });
 
-await test('page options need no space before the bracket, and a path in backticks keeps its brackets', () => {
-  assert.deepEqual([first(one('/pricing(phone)')).path, first(one('/pricing(phone)')).options], ['/pricing', { phone: true }]);
-  assert.equal(first(one('`/wiki/Tea_(drink)`')).path, '/wiki/Tea_(drink)');
+await test('brackets that touch the path stop, and a path in backticks keeps them', () => {
+  for (const path of ['/pricing(phone)', '/wiki/Python_(tv)', '/wiki/Mercury_(dark)', '/wiki/Tea_(drink)', '/wiki/Python_(tv) (phone)']) {
+    assert.match(first(one(path)).error ?? '', /put the path in backticks.*put a space before it/i, path);
+    assert.match(parsePage(path).error ?? '', /put the path in backticks/, path);
+  }
+  assert.match(first(one('/pricing(phone, dark)')).error ?? '', /Write it like Given \/pricing \(phone, dark\)/);
+  const { path, options, error } = first(one('`/wiki/Python_(tv)` (phone)'));
+  assert.deepEqual({ path, options, error }, { path: '/wiki/Python_(tv)', options: { phone: true }, error: null });
+  assert.deepEqual([first(one('/(shop)/cart')).path, first(one('/(shop)/cart')).error], ['/(shop)/cart', null]);
 });
 
 await test('a comment that starts a line and mentions "<!--" hides its example up to the first "-->"', () => {

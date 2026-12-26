@@ -6,7 +6,8 @@ const FLAGS = ['phone', 'dark', 'kept'] as const;
 type Flag = (typeof FLAGS)[number];
 const isFlag = (option: string): option is Flag => FLAGS.some((known) => known === option);
 const LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
-const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(`[^`]+`|\S+?)(?:\s*\(([^)]*)\))?\s*$/i;
+const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(`[^`]+`|\S+)(?:\s+\(([^)]*)\))?\s*$/i;
+const TOUCHING_BRACKETS = /^[^`].*(\([^)]*\))$/;
 const NONE = /^None[:.]\s*([^\n]+)/i;
 const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
@@ -47,12 +48,15 @@ function readOption(current: AppPage, option: string): void {
   const word = option.toLowerCase();
   if (isFlag(word)) current.options[word] = true;
   else if (LOCALE.test(option)) current.options.locale = option;
-  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR). When the brackets belong to the path, put the path in backticks.`;
+  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR).`;
 }
 
 function readPage(current: AppPage, page: RegExpMatchArray): void {
   if (current.path !== null) current.error ??= `A second page, "${page[1]}". Give each criterion its own number, or open the next page with ${STEPS['go to'].example}.`;
-  current.path = (page[1] ?? '').replace(/^`|`$/g, '');
+  const written = page[1] ?? '';
+  const [, brackets] = written.match(TOUCHING_BRACKETS) ?? [];
+  if (brackets) current.error ??= `Does "${brackets}" belong to the path "${written}"? Then put the path in backticks. If it holds options, put a space before it.`;
+  current.path = written.replace(/^`|`$/g, '');
   const options = (page[2] ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   for (const option of options) readOption(current, option);
 }

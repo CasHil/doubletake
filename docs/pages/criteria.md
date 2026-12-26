@@ -26,7 +26,7 @@ optional and only help you read it.
 
 ## Page options
 
-Options go in brackets after the page, separated by commas. Without them the page opens on
+Options go in brackets after the page and a space, separated by commas. Without them it opens on
 a desktop screen, in light mode. When the path itself has brackets, put it in backticks:
 ``Given `/wiki/Tea_(drink)` ``.
 
