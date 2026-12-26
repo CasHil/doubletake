@@ -2,34 +2,34 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { messageOf } from '../action/errors.ts';
-import { keep } from './keep.ts';
-import { configFor, descriptionOf, lookAt, type Project } from './project.ts';
+import { choiceFrom, originOf, plain } from './choice.ts';
+import { criteriaIn, keep } from './keep.ts';
+import { configFor, pullRequest, lookAt, type Project } from './project.ts';
 
-const USAGE = `Turn a criterion of a pull request into a Playwright test.
+const EXAMPLE = 'npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000';
 
-  doubletake keep <number> --url <address> [options]
+const USAGE = `Turn a check of a pull request into a Playwright test that stays in your repository.
 
-  --url <address>       where the new version runs, such as http://localhost:3000
-  --base-url <address>  where the old version runs, to see the test fail there
-  --pr <number>         the pull request; by default the one of this branch
-  --body <file>         a file with the description, instead of --pr
-  --setup <file>        the setup script, if the recorder has one
-  --out <folder>        where the test goes; by default the testDir of your Playwright config`;
+  ${EXAMPLE}
+
+  --check <number>    the check to turn into a test: its number under Criteria in the pull request
+  --app <address>     where your app is running, with the change in it
+  --old-app <address> where your app is running without the change, to see the test fail there
+  --pr <number>       the number of the pull request; without it, the one of the branch you are on
+  --body <file>       a file with the description, instead of --pr
+  --setup <file>      the setup script, if the recorder has one
+  --out <folder>      where the test goes; by default the testDir of your Playwright config`;
 
 const OPTIONS = {
-  url: { type: 'string' },
-  'base-url': { type: 'string' },
+  check: { type: 'string' },
+  app: { type: 'string' },
+  'old-app': { type: 'string' },
   pr: { type: 'string' },
   body: { type: 'string' },
   setup: { type: 'string' },
   out: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 } as const;
-
-function originOf(name: string, address: string): string {
-  if (!/^https?:\/\//.test(address) || !URL.canParse(address)) throw new Error(`--${name} needs a full address, such as http://localhost:3000.`);
-  return new URL(address).origin;
-}
 
 async function finish(project: Project, url: string, file: string): Promise<string[]> {
   const steps: string[] = [];
@@ -47,21 +47,28 @@ async function finish(project: Project, url: string, file: string): Promise<stri
 const read = () => parseArgs({ options: OPTIONS, allowPositionals: true });
 type Values = ReturnType<typeof read>['values'];
 
-async function keepOne(number: string, values: Values & { url: string }): Promise<void> {
-  const url = originOf('url', values.url);
-  const baseUrl = values['base-url'] === undefined ? null : originOf('base-url', values['base-url']);
-  const body = values.body === undefined ? await descriptionOf(values.pr) : await fs.readFile(values.body, 'utf8');
+async function descriptionFrom({ body: file, pr }: Values): Promise<string> {
+  if (file !== undefined) return fs.readFile(file, 'utf8');
+  const { number, title, body } = await pullRequest(pr);
+  console.error(`Using pull request ${number}: ${plain(title)}\n`);
+  return body ?? '';
+}
+
+async function toPlaywright(values: Values): Promise<void> {
+  const baseUrl = values['old-app'] === undefined ? null : originOf('--old-app', values['old-app']);
+  const body = await descriptionFrom(values);
+  const { n, url } = choiceFrom(criteriaIn(body), { check: values.check, app: values.app });
   const project = await lookAt('.');
   const setup = values.setup === undefined ? null : path.resolve(values.setup);
-  const { file, notes } = await keep({ body, n: Number(number), url, baseUrl, setup, directory: path.resolve(values.out ?? project.tests) });
+  const { file, notes } = await keep({ body, n, url, baseUrl, setup, directory: path.resolve(values.out ?? project.tests) });
   const written = path.relative('.', file);
   console.log([`Wrote ${written}`, '', ...[...notes, ...(await finish(project, url, written))].map((line) => `- ${line}`)].join('\n'));
 }
 
 async function main(): Promise<void> {
-  const { values, positionals: [command, number = ''] } = read();
-  if (command === 'keep' && /^[1-9]\d*$/.test(number) && values.url !== undefined && !values.help) {
-    await keepOne(number, { ...values, url: values.url });
+  const { values, positionals: [command, ...others] } = read();
+  if (command === 'to-playwright' && others.length === 0 && !values.help) {
+    await toPlaywright(values);
     return;
   }
   console.log(USAGE);
