@@ -46,7 +46,7 @@ a desktop screen, in light mode.
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
 | `not see "Copied"` | Holds when the text isn't on the page. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
@@ -129,7 +129,9 @@ list:
 None: this only changes how the tests run.
 ```
 
-A description without a `## Criteria` heading fails, and so does an empty section.
+A description without a `## Criteria` heading fails, and so does an empty section. So do a second
+`## Criteria` section, and `None:` next to a numbered list. An example in a comment or a code block
+doesn't count as either.
 
 ## Mistakes that stop a criterion
 
