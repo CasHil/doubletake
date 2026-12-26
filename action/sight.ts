@@ -1,43 +1,54 @@
 import { ALIKE } from './alike.ts';
+import { REACH } from './words.ts';
 
-export const SIGHT = { axes: [['left', 'right', 'overflowX'], ['top', 'bottom', 'overflowY']], least: 1, boxless: 'contents', alike: ALIKE } as const;
+export const SIGHT = { ...REACH, noBox: 'contents', alike: ALIKE } as const;
 
 type Wanted = typeof SIGHT & { text: string };
 
-export function firstInSight(elements: Element[], { text, axes, least, boxless, alike }: Wanted): number {
+export function firstInSight(elements: Element[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, least, alike }: Wanted): number {
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.replace(/\s+/g, '').toLowerCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
     for (let at: Element | null = el; at;) {
-      if (getComputedStyle(at).display !== boxless) boxes.push(at);
+      if (getComputedStyle(at).display !== noBox) boxes.push(at);
       const root = at.getRootNode();
       at = at.assignedSlot ?? at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
     }
     return boxes;
   };
   const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility({ opacityProperty: true }) === true;
+  const root = document.scrollingElement ?? document.documentElement;
+  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
+  const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
+  const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
+  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
   const placed = elements.map((el) => {
     const around: Element[] = [];
     let position = '';
     for (const at of boxesAround(el)) {
-      if (at === document.body || position === 'fixed') break;
+      if (at === last) break;
       const style = getComputedStyle(at);
-      if (position === 'absolute' && style.position === 'static' && style.transform === 'none') continue;
+      const passesBy = position === 'fixed' || (position === 'absolute' && style.position === 'static');
+      if (passesBy && !holdsFixed.some((property) => style[property] !== 'none') && !willHoldFixed.test(style.willChange) && !contains.test(style.contain)) continue;
       around.push(at);
       ({ position } = style);
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, box: (el instanceof HTMLInputElement ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el instanceof HTMLInputElement ? el : inside).getBoundingClientRect() };
   });
-  const reachable = placed.map(({ el, around, box }) => appears(el) && axes.every(([start, end, overflow]) => {
+  const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {
-      const [edge, how] = [at.getBoundingClientRect(), getComputedStyle(at)[overflow]];
+      const [edge, style] = [at.getBoundingClientRect(), getComputedStyle(at)];
+      const how = Array.from<string>(boxless).includes(style.display) ? 'visible' : style[overflow];
       if (how === 'visible' || to - from <= least) return { from, to };
       if (how === 'auto' || how === 'scroll') return { from: edge[start], to: edge[end] };
       return { from: Math.max(from, edge[start]), to: Math.min(to, edge[end]) };
     }, { from: box[start], to: box[end] });
-    return left.to - left.from > least;
+    const backwards = startsRight && start === 'left' ? root[screen] - root[page] : 0;
+    const isFixed = position === 'fixed' || (staysPut && start === 'left');
+    const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
+    return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
   return elements.findIndex((el, i) => {
     if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];

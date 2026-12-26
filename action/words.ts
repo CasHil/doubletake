@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 
-const SIGHT = {
+export const REACH = {
   axes: [
     { start: 'left', end: 'right', overflow: 'overflowX', scrolled: 'scrollLeft', page: 'scrollWidth', screen: 'clientWidth' },
     { start: 'top', end: 'bottom', overflow: 'overflowY', scrolled: 'scrollTop', page: 'scrollHeight', screen: 'clientHeight' },
@@ -12,7 +12,7 @@ const SIGHT = {
   least: 1,
 } as const;
 
-function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least }: typeof SIGHT): string {
+function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least }: typeof REACH): string {
   const root = document.scrollingElement ?? document.documentElement;
   const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
@@ -54,6 +54,6 @@ function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least
 }
 
 export async function takeWords(page: Page): Promise<string[]> {
-  const text = await page.evaluate(textInSight, SIGHT);
+  const text = await page.evaluate(textInSight, REACH);
   return text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }

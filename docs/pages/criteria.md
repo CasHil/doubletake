@@ -45,7 +45,7 @@ a desktop screen, in light mode.
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
-| `see "Copied"` | Holds when a visitor can see the text on the page. |
+| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. |
 | `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
