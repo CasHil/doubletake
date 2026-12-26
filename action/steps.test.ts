@@ -235,3 +235,24 @@ await test('"not see" waits for the text to go, and for text that is still on it
     await assert.rejects(play('not see "Failed"'), /Expected not to see "Failed"/);
   });
 });
+
+await test('a picture that did not load is not seen, and one far down the page is', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
+    await play('see picture "far"');
+    await assert.rejects(play('see picture "gone"'), /but it didn't load/);
+  });
+});
+
+await test('a picture is seen when a later match loaded, or its name is only in srcset or a source', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML = '<img src="/avatar-gone.png" width="80" height="40"><img src="/avatar-ok.svg" width="80" height="40"><p style="height:9000px"></p>'
+        + '<img loading="lazy" srcset="/set-far.svg 1x" width="80" height="40"><p style="height:9000px"></p>'
+        + '<picture><source media="(max-width: 1px)" srcset="/unused.svg"><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
+    });
+    await play('see picture "avatar"', 'see picture "set-far"', 'see picture "hero-dark"');
+    await assert.rejects(play('see picture "hero-light"'), /no visible picture/);
+    await assert.rejects(play('see picture "unused"'), /no visible picture/);
+  });
+});

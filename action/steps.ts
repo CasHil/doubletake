@@ -128,14 +128,27 @@ async function showFramed(locator: Locator, seen: Seen): Promise<void> {
   if (box) seen(box);
 }
 
-function markPicture([name, mark]: readonly [string, string]): true | null {
+type Found = 'loaded' | 'broken';
+
+async function markPicture([name, mark]: readonly [string, string]): Promise<Found | null> {
   for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
-  const picture = [...document.querySelectorAll('body, body *')].find((el) => {
-    const source = el instanceof HTMLImageElement ? el.currentSrc : '';
+  const matches = [...document.querySelectorAll('body, body *')].filter((el) => {
+    const img = el instanceof HTMLImageElement ? el : null;
+    const choices = img?.parentElement instanceof HTMLPictureElement ? [...img.parentElement.querySelectorAll('source')] : [];
+    const source = img?.currentSrc || [img?.src, img?.srcset, ...choices.map(({ srcset }) => srcset)].join(' ');
     return el.checkVisibility({ visibilityProperty: true }) && `${getComputedStyle(el).backgroundImage} ${source}`.includes(name);
   });
-  picture?.setAttribute(mark, '');
-  return picture ? true : null;
+  for (const el of matches) {
+    const isLoaded = !(el instanceof HTMLImageElement) || (el.complete && await el.decode().then(() => true, () => false));
+    if (!isLoaded) continue;
+    el.setAttribute(mark, '');
+    return 'loaded';
+  }
+  for (const el of matches) {
+    if (el instanceof HTMLImageElement && !el.complete) el.scrollIntoView({ block: 'center' });
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+  }
+  return matches.length > 0 ? 'broken' : null;
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
@@ -144,7 +157,12 @@ async function see(page: Page, text: string, seen: Seen): Promise<void> {
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
-  const found = await onceLoaded(page, () => page.evaluate(markPicture, [name, PICTURE_MARK] as const));
+  let found: Found | null = null;
+  await onceLoaded(page, async () => {
+    found = await page.evaluate(markPicture, [name, PICTURE_MARK] as const);
+    return found === 'loaded' ? found : null;
+  });
+  if (found === 'broken') throw new Error(`Expected to see a picture named "${name}", but it didn't load.`);
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }

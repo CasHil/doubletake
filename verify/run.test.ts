@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { commentFor } from './verdict.ts';
-import { github, verdictComment } from './run.ts';
+import { changeId, github, verdictComment } from './run.ts';
 
 const eventFile = join(mkdtempSync(join(tmpdir(), 'event-')), 'event.json');
 writeFileSync(eventFile, JSON.stringify({ pull_request: { number: 7 }, repository: { full_name: 'me/repo' } }));
@@ -58,4 +59,25 @@ await test('the verdict comment is looked for on the next page when a page is fu
   const once = answer([{ body: full.slice(1) }]);
   assert.equal(await verdictComment(), null);
   assert.equal(once.length, 1);
+});
+
+await test('a change is the same one after main moved on, and another one when only its indentation changed', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'change-'));
+  const git = (...args: string[]) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' }).trim();
+  const commit = (file: string, text: string) => {
+    writeFileSync(join(repo, file), text);
+    git('add', file);
+    git('commit', '--quiet', '-m', file);
+    return git('rev-parse', 'HEAD');
+  };
+  git('init', '--quiet');
+  const start = commit('README.md', 'one\n');
+  const nested = commit('close.py', 'if empty:\n    say()\n    close()\n');
+  const first = changeId(repo, start);
+  git('checkout', '--quiet', start);
+  const moved = commit('README.md', 'two\n');
+  git('cherry-pick', nested);
+  assert.equal(changeId(repo, moved), first);
+  commit('close.py', 'if empty:\n    say()\nclose()\n');
+  assert.notEqual(changeId(repo, moved), first);
 });
