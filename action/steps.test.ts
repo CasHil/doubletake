@@ -168,7 +168,7 @@ const isSeen = async (html: string, text = 'Saved'): Promise<void> => {
 const onTop = (html: string, how: string): string => `<h1>Cart</h1><div style="opacity:0;transform:translateZ(0);overflow:hidden;width:120px;height:40px">Card${html}</div><script>document.querySelector('#top').${how}()</script>`;
 
 await test('text counts as seen only where a visitor can see it', async () => {
-  const unseen = ['<p style="opacity:0">Saved</p>', '<div style="max-height:0;overflow:hidden"><p>Saved</p></div>', '<p>Sa<span hidden>ved</span></p>', '<div style="overflow:hidden;width:200px"><p style="margin-left:300px;width:90px">Saved</p></div>',
+  const unseen = ['<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Saved</span>', '<p style="opacity:0">Saved</p>', '<div style="max-height:0;overflow:hidden"><p>Saved</p></div>', '<p>Sa<span hidden>ved</span></p>', '<div style="overflow:hidden;width:200px"><p style="margin-left:300px;width:90px">Saved</p></div>',
     ...['position:fixed;top:0;left:0;width:300px;transform:translateX(-100%)', 'position:fixed;top:0;right:-300px;width:300px', 'position:absolute;left:-9999px', 'position:fixed;top:100%'].map((style) => `<h1>Shop</h1><aside style="${style}"><p>Saved</p></aside>`),
     '<style>body { overflow-x: hidden }</style><h1>Shop</h1><aside style="position:absolute;top:0;left:100%"><p>Saved</p></aside>'];
   for (const html of unseen) {
@@ -186,6 +186,8 @@ await test('text counts as seen only where a visitor can see it', async () => {
   const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
   for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>', onTop('<dialog id="top">Saved</dialog>', 'showModal'), onTop('<p id="top" popover>Saved</p>', 'showPopover'),
     '<textarea>Saved</textarea>', '<select size="3"><option>New</option><option>Saved</option></select>']) await isSeen(html);
+  const dated = "<p>Updated <x-time></x-time></p><script>document.querySelector('x-time').attachShadow({ mode: 'open' }).innerHTML = '<b>2 days ago</b>'</script>";
+  await isSeen(dated, 'Updated 2 days ago');
   await onHtml('<div style="opacity:0"><p style="display:contents">Saved</p></div>', ({ play }) => play('not see "Saved"'));
 });
 
@@ -257,7 +259,7 @@ await test('"not see" also looks at what a field shows', async () => {
 });
 
 await test('dots and quotes match however they are typed', async () => {
-  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) await isSeen(`<p>${shown}</p>`, named);
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>']]) await isSeen(`<p>${shown}</p>`, named);
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {

@@ -92,8 +92,9 @@ page that says "Reserved". They don't look at the order either: when you change 
 sorted, they hold in any order, so watch the clip.
 
 Text counts as seen when it has a place on the page and isn't at `opacity: 0`. Text behind something else, or hidden
-with a colour, a filter or a clip path, counts too. When a box cuts off a part of the text, such as
-"Company Webs…", `see` fails, and so does `not see`.
+with a colour, a filter or a clip path alone, counts too. Text in a box of 1 pixel, only there for
+screen readers (such as `sr-only`), doesn't count.
+When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
 
 They look at the whole page, so `see` can't say in which row or card the text has to be, and
 `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show

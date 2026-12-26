@@ -63,5 +63,7 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **Text in a field, or from a stylesheet.** The test for a `not see` doesn't look there. A `see` for text
   that a stylesheet adds gives a message, and no test.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test.
+- **Text beside the screen or at `opacity: 0`.** Playwright counts it as visible, so a test for
+  `not see` fails there.
 - **A background picture.** `see picture` only becomes a test for an `<img>`. For another
   picture you get a message, and no test.

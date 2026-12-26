@@ -56,7 +56,7 @@ export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, w
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
   const wordsIn = (el: HTMLElement): string => spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText);
-  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot !== null || wordsIn(el).includes(spelled(text));
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || wordsIn(el).includes(spelled(text));
   const windowOf = (around: Element[]): Window => axes.map(({ start, end, overflow }) => {
     const clip = around.find((at) => !Array.from<string>(boxless).includes(getComputedStyle(at).display) && getComputedStyle(at)[overflow] !== 'visible');
     const edge = clip && !['auto', 'scroll'].includes(getComputedStyle(clip)[overflow]) ? clip.getBoundingClientRect() : null;
