@@ -35,7 +35,7 @@ function hintFor(problem: string, path: string, port: number | null): string {
   if (/ 40[13]$/.test(problem)) return ' If it needs a login, write a "setup" script, or set "ready-path" to a page without one.';
   const answered = problem.startsWith('it answered');
   if (port === null) return answered ? ' Look in the log of that deployment.' : ' Is that the address in "base-url" or "pr-url", and was it deployed by then?';
-  return answered ? ' Look in the log for the error of the app.' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port.`;
+  return answered ? ' Look in the log for the error of the app.' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port, or why it didn't start.`;
 }
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
