@@ -37,7 +37,7 @@ export interface Shown {
 
 export function sectionsShown(text: string, title: RegExp): Shown {
   const tree = fromMarkdown(text);
-  const headings = tree.children.filter((node) => node.type === 'heading' && node.depth <= 2).flatMap((node) => partsIn(node).slice(0, 1));
+  const headings = tree.children.filter((node) => node.type === 'heading' && node.depth === 2).flatMap((node) => partsIn(node).slice(0, 1)).filter(({ start }) => text.startsWith('##', start));
   const hidden = partsIn(tree).flatMap((part) => hiddenBy(part, text));
   const unclosed = hidden.find((part) => part.end >= text.trimEnd().length && !isClosed(part, text));
   const sections = headings.flatMap(({ start, end }, i) => (title.test(text.slice(start, end)) ? [{ start: end, end: headings[i + 1]?.start ?? text.length }] : []));
