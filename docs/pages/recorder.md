@@ -116,8 +116,8 @@ list the pages that matter most:
 ```
 
 Doubletake opens each page on both branches, scrolls through it once, and compares the whole
-page and its words, without the words that differ on every visit. For a page that looks
-different, you see:
+page and its words, without the words that differ between two visits right after each other.
+For a page that looks different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change
@@ -131,7 +131,9 @@ close-up. The comment shows the first 3 and says how many more there are.
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
   its own. A page that still looks different on every visit, because of a clock or an
-  advertisement, is unchecked. So is a page that fails to open, without another try.
+  advertisement, is unchecked. So is a page that fails to open, that sends the browser to another
+  site, such as a company login, or that answers with an error on both branches. A clock that
+  shows minutes can look like a change.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 ## All inputs
@@ -163,5 +165,5 @@ close-up. The comment shows the first 3 and says how many more there are.
 ## When a take can't run
 
 These make a criterion [unchecked](verdicts.md): the build fails, the app isn't ready in
-time, a page answers with a server error or stays empty, the setup script fails, or a take
-runs over two minutes. The comment says which, and the log of the job has the details.
+time, a page answers with a server error, stays empty or sends the browser to another site, the
+setup script fails, or a take runs over two minutes. The comment says which, and the log of the job has the details.

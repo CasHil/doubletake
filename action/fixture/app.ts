@@ -67,6 +67,13 @@ function isFirstVisit(path: string): boolean {
   return first;
 }
 
+let items = 0;
+
+function addItem(): string {
+  items += 1;
+  return layout('<h1>Added</h1>');
+}
+
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
@@ -94,6 +101,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/slow-news': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
+  '/items': () => layout(`<h1>Items: ${items}</h1>`),
+  '/items/add': addItem,
   '/empty': () => layout(''),
   '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),

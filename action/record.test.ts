@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { overall, results } from '../format/results.ts';
 import { appFrom, type StartApp } from './apps.ts';
+import { withApp } from './fixture/app.ts';
 import { pagesFrom } from './pages.ts';
 import { record } from './record.ts';
 
@@ -99,6 +100,27 @@ await test('a change is never "same" when it scrolls inside the page, appears on
   assert.deepEqual(pages.map(({ look }) => look), ['different', 'different', 'different', 'unchecked']);
   assert.deepEqual(pages[0]?.words, [{ kind: 'removed', text: 'Costs $9, order …' }, { kind: 'added', text: 'Costs $99, order …' }]);
   assert.equal(pages[3]?.reason, 'It answered 404, before and after.');
+});
+
+await test('a page that goes to another site is unchecked, in the list and in a criterion, and one that goes elsewhere in the app is fine', () =>
+  withApp(true, async (other) => {
+    const away = `/away?to=${other}/`;
+    const recorded = await record({ ...defaults, pages: pagesFrom(`${away}\n/away?to=/song`), body: `## Criteria\n1. Away\n   Given ${away} (kept)\n   - see "Share"\n\n2. Inside\n   Given /away?to=/song (kept)\n   - see "Listen"` });
+    const reason = `${away} went to ${new URL(other).host}, which isn't the app.`;
+    assert.deepEqual(recorded.pages.map((page) => [page.look, page.reason]), [['unchecked', reason], ['same', null]]);
+    assert.deepEqual(recorded.criteria.map(({ verdict, after }) => [verdict, after?.error]), [['unchecked', reason], ['pass', null]]);
+  }));
+
+await test('a request that the app drops does not hold up the picture', async () => {
+  const start = Date.now();
+  const [page] = (await record({ ...defaults, pages: pagesFrom('/cut-off'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
+  assert.equal(page?.look, 'same');
+  assert.ok(Date.now() - start < 25_000, `it took ${Date.now() - start} ms`);
+});
+
+await test('what a criterion adds does not show up as a changed page', async () => {
+  const recorded = await record({ ...defaults, pages: pagesFrom('/items'), body: '## Criteria\n1. Adding works\n   Given /items/add (kept)\n   - see "Added"' });
+  assert.deepEqual([recorded.criteria[0]?.verdict, recorded.pages[0]?.look], ['pass', 'same']);
 });
 
 await test('tries a page again when its pictures differ, never when it answered with an error', async () => {
