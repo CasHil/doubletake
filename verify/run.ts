@@ -37,22 +37,21 @@ export async function verdictComment(page = 1): Promise<{ id: number; body: stri
   return listed.length < PER_PAGE ? null : verdictComment(page + 1);
 }
 
-function git(args: string[], input = ''): string {
-  const { stdout, status, stderr } = spawnSync('git', ['-C', 'work/head', ...args], { encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
+function git(folder: string, args: string[], input = ''): string {
+  const { stdout, status, stderr } = spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 });
   if (status !== 0) throw new Error(stderr);
   return stdout;
 }
 
-function changeId(): string {
-  const base = spawnSync('git', ['-C', 'work/base', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-  return git(['patch-id', '--stable'], git(['diff', '--binary', base, 'HEAD'])).split(' ')[0] ?? '';
+export function changeId(head: string, base: string): string {
+  return git(head, ['patch-id', '--verbatim'], git(head, ['diff', '--binary', base, 'HEAD'])).split(' ')[0] ?? '';
 }
 
 async function ask(): Promise<void> {
   const { body } = z.object({ body: z.string().nullable() }).parse(await github(`/pulls/${pullNumber()}`));
   const comment = await verdictComment();
   const earlier = comment && earlierIn(comment.body);
-  const key = keyFor([changeId(), body ?? '', PROMPT, MODEL]);
+  const key = keyFor([changeId('work/head', git('work/base', ['rev-parse', 'HEAD']).trim()), body ?? '', PROMPT, MODEL]);
   const reuse = stands(earlier, key);
   writeFileSync('work/description.md', body ?? '');
   if (earlier && earlier.verdict !== 'pass') writeFileSync('work/earlier.json', JSON.stringify(earlier, null, 2));

@@ -8,6 +8,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
+- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. Words that differ between two visits right after each other, such as a random number, don't count. A clock that shows minutes can still look like a change. A page that answers with an error on both branches is unchecked.
+- A page that sends the browser to another site, such as a company login, is unchecked: a compared page also when it only leaves after a while, and the `Given` page of a criterion or a `go to` step when it leaves while it opens. `to-playwright` stops there too, with `--app` and with `--old-app`, and writes no test. With `--setup` it opens both apps with the session of that script.
+- Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page, unless both branches share a database that `build` doesn't empty.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
