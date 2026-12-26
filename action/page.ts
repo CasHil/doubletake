@@ -32,24 +32,26 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
 }
 
 const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
-const pending = new WeakMap<Page, Map<Request, number>>();
+const pending = new WeakMap<Page, Map<Request, { since: number; streams: boolean }>>();
 
 export function watchRequests(page: Page): void {
-  const busy = new Map<Request, number>();
+  const busy = new Map<Request, { since: number; streams: boolean }>();
   pending.set(page, busy);
-  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.set(request, Date.now()); });
+  page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.set(request, { since: Date.now(), streams: false }); });
   page.on('response', (response) => {
     const request = response.request();
-    if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(request);
+    const waiting = busy.get(request);
+    if (waiting && response.headers()['content-type']?.startsWith('text/event-stream')) waiting.streams = true;
     if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy.keys()) if (old !== request) busy.delete(old);
   });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }
 
-const isLoading = (page: Page): boolean => [...(pending.get(page)?.values() ?? [])].some((since) => Date.now() - since < PATIENCE);
+const waitingOn = (page: Page): { since: number; streams: boolean }[] => [...(pending.get(page)?.values() ?? [])];
+const isLoading = (page: Page): boolean => waitingOn(page).some(({ since, streams }) => !streams && Date.now() - since < PATIENCE);
 
-export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => ((pending.get(page)?.size ?? 0) === 0 ? true : null), timeout);
+export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => (waitingOn(page).every(({ streams }) => skipStreams && streams) ? true : null), timeout);
 
 export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): Promise<T | null> {
   const soon = await until(look);
