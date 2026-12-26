@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { appOn } from '../demo/app.ts';
 import { fakeGitHub, fakePr, TOKEN_OWNER, type FakePr } from '../demo/github.ts';
 import { looksTheSame } from '../demo/results.ts';
+import { checksOf } from './checks.ts';
 import { cardFor } from './feed.ts';
 
 const target = { repo: 'acme/cli', number: 7 };
@@ -68,6 +69,24 @@ await test('another check that fails or still runs holds it back', async () => {
   const jobs = { compare: 'success' };
   assert.equal((await shownFor({ jobs, checks: 'failure' })).kind, 'none');
   assert.equal((await shownFor({ jobs, checks: null })).kind, 'none');
+});
+
+await test('checks that GitHub does not answer about are never taken for passed ones', async () => {
+  const jobs = { compare: 'success' };
+  const asked = (part: string, status: number) => {
+    const fake = fakeGitHub({ prs: [fakePr({ ...target, jobs })], withoutDoubletake: [target.repo], failing: (call) => (call.includes(part) ? status : null) });
+    return cardFor(appOn(fake, settings), target);
+  };
+  await assert.rejects(asked('/actions/runs?', 403), /GitHub answered 403/);
+  await assert.rejects(asked('/jobs?', 504), /GitHub answered 504/);
+});
+
+await test('a failed run whose jobs GitHub does not list is never taken for a passed one', async () => {
+  const github = { file: async () => new Response(), call: async (path: string) => {
+    const runs = [{ id: 1, workflow_id: 1, status: 'completed', conclusion: 'failure' }, { id: 2, workflow_id: 1, status: 'completed', conclusion: 'success' }];
+    return path.includes('/jobs?') ? { ok: false, status: 403, data: null, needs: null } : { ok: true, status: 200, data: { workflow_runs: runs }, needs: null };
+  } };
+  await assert.rejects(checksOf(github, target.repo, 'abc'), /GitHub answered 403/);
 });
 
 await test('recorded clips go before checks', async () => {

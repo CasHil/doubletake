@@ -4,6 +4,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
+import { standStill, surroundingsOf } from './surroundings.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -50,33 +51,26 @@ export async function findText(page: Page, text: string): Promise<Way> {
 async function glide(locator: Locator): Promise<void> {
   await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
+  await standStill(locator, TIMEOUT);
 }
 
-async function boxOf(locator: Locator): Promise<Spot | null> {
-  const box = await locator.boundingBox({ timeout: TIMEOUT });
-  const text = await locator.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  }, undefined, { timeout: TIMEOUT });
-  return box && text.width > 0 && text.width < box.width ? text : box;
+async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
+  for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
+  seen(box);
 }
 
 async function point(page: Page, text: string, seen: Seen): Promise<Locator> {
   const target = await find(page, text);
   await glide(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
-  if (box) seen(box);
+  if (box) await notice(target, box, seen);
   if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
   return target;
 }
 
 async function show(locator: Locator, seen: Seen): Promise<void> {
   await glide(locator);
-  const box = await boxOf(locator);
-  if (box) seen(box);
-  if (box) await locator.evaluate(ringAround, box, { timeout: TIMEOUT });
+  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: TIMEOUT }), seen);
 }
 
 function markPicture([name, mark]: readonly [string, string]): true | null {

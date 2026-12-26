@@ -49,20 +49,28 @@ await test('each ready commit is announced once, and phones that unsubscribed ar
   const data = phones();
   const store = memoryStore(data);
   const waiting: Card = { ...ready, number: 8, place: 'checking' };
-  assert.deepEqual(await announce([ready, waiting], store, oneGone), { fresh: 1, sent: 1, retry: false });
+  assert.deepEqual(await announce({ cards: [ready, waiting] }, store, oneGone), { fresh: 1, sent: 1, retry: false });
   assert.equal(data.has('sub:b'), false);
-  assert.equal((await announce([ready], store, oneGone)).fresh, 0);
-  assert.equal((await announce([{ ...ready, sha: 'new' }], store, oneGone)).sent, 1);
+  assert.equal((await announce({ cards: [ready] }, store, oneGone)).fresh, 0);
+  assert.equal((await announce({ cards: [{ ...ready, sha: 'new' }] }, store, oneGone)).sent, 1);
+});
+
+await test('a pull request that did not load is not announced a second time', async () => {
+  const store = memoryStore(phones());
+  const other: Card = { ...ready, number: 8 };
+  await announce({ cards: [ready] }, store, async () => 201);
+  assert.equal((await announce({ cards: [other], missing: [target] }, store, async () => 201)).fresh, 1);
+  assert.equal((await announce({ cards: [ready, other] }, store, async () => 201)).fresh, 0);
 });
 
 await test('a PR that is not for you is never announced', async () => {
-  assert.equal((await announce([{ ...ready, place: 'hidden' }], memoryStore(phones()), async () => 201)).fresh, 0);
+  assert.equal((await announce({ cards: [{ ...ready, place: 'hidden' }] }, memoryStore(phones()), async () => 201)).fresh, 0);
 });
 
 await test('a failed send is tried again on the next run', async () => {
   const store = memoryStore(phones());
   for (const failing of [async () => 500, async () => 429, async () => { throw new Error('offline'); }]) {
-    assert.deepEqual(await announce([ready], store, failing), { fresh: 1, sent: 0, retry: true });
+    assert.deepEqual(await announce({ cards: [ready] }, store, failing), { fresh: 1, sent: 0, retry: true });
   }
-  assert.deepEqual(await announce([ready], store, async () => 201), { fresh: 1, sent: 2, retry: false });
+  assert.deepEqual(await announce({ cards: [ready] }, store, async () => 201), { fresh: 1, sent: 2, retry: false });
 });

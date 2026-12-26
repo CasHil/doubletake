@@ -5,7 +5,7 @@ import type { Browser } from 'playwright';
 import { FPS, type Shot } from './film.ts';
 import { takePicture } from './screenshot.ts';
 
-type Tone = 'step' | 'holds' | 'fails';
+type Tone = 'step' | 'aside' | 'holds' | 'fails';
 
 interface Line {
   text: string;
@@ -41,7 +41,7 @@ const MARKUP = `<style>
   .wash.fails { background: #b91c1c }
   .line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px 3px }
   .line p { margin: 0; text-align: center; text-wrap: balance; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
-  .line.step p { color: #9da7b3 }
+  .line.step p, .line.aside p { color: #9da7b3 }
   .line b { color: #fff; font-weight: 650 }
   .line.holds p, .line.fails p { font-weight: 600 }
   .now { animation: enter ${ENTER}ms var(--ease) both }
@@ -59,7 +59,7 @@ const MARKUP = `<style>
   @keyframes fill { from { background-size: 0 100% } to { background-size: 100% 100% } }
 </style>`;
 
-const SIGNS: Record<Tone, string> = { step: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
+const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
 
 const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const partClass = (n: number, now: number): string => (n < now ? 'done' : ['new'][n - now] ?? '');
@@ -71,9 +71,10 @@ function lineHtml({ text, tone }: Line, when: string): string {
 }
 
 function barHtml({ lines, steps }: Script, line: Line): string {
-  const now = lines.indexOf(line);
-  const past = lines.slice(0, now).slice(-1).map((earlier) => lineHtml(earlier, 'past'));
-  const parts = Array.from({ length: line.tone === 'step' ? steps : 0 }, (_, n) => `<i class="${partClass(n, now)}"></i>`);
+  const at = lines.indexOf(line);
+  const now = lines.slice(0, at).filter(({ tone }) => tone !== 'aside').length;
+  const past = lines.slice(0, at).slice(-1).map((earlier) => lineHtml(earlier, 'past'));
+  const parts = Array.from({ length: line.tone === 'step' || line.tone === 'aside' ? steps : 0 }, (_, n) => `<i class="${line.tone === 'aside' && n >= now ? '' : partClass(n, now)}"></i>`);
   return `<div class="wash ${line.tone}"></div>${past.join('')}${lineHtml(line, 'now')}<div class="parts">${parts.join('')}</div>`;
 }
 

@@ -39,14 +39,48 @@ const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => 
   return `${added}<p>Step ${i}, ${changed && i === 50 ? 'slides' : 'slide'} ${i + 3} to ${i + 5}</p>`;
 }).join('');
 
+const beside = (changed: boolean): string => layout(`
+  <main style="position:relative;overflow:clip">
+    <h1>Work</h1><select><option>Dutch</option></select>
+    ${changed ? '<section style="position:absolute;top:0;left:110%;width:100%"><h1>Education</h1><p>Parked beside the page</p></section>' : ''}
+  </main>
+  <div style="overflow:hidden;height:60px"><div style="overflow:auto;height:60px"><p>Terms</p><p style="margin-top:200px">${changed ? 'New' : 'Old'} terms</p></div></div>
+  <a href="#" style="position:absolute;left:-9999px">${changed ? 'Skip' : 'Jump'} to the text</a>
+  <p>Read more <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">${changed ? 'opens' : 'goes to'} a new tab</span></p>
+  <aside style="position:fixed;right:0;top:0;transform:translateX(100%)">${changed ? 'New' : 'Old'} menu</aside>
+  <div style="transform:translateY(0)"><p style="margin-top:2000px"></p><p style="position:fixed;bottom:0">${changed ? 'Privacy' : 'Contact'}</p></div>`);
+
+const far = (changed: boolean): string => layout(`
+  <button onclick="document.querySelector('dialog').showModal()">Export</button>
+  <dialog style="width:760px;height:560px"><h1>Export image</h1><p style="text-align:right;margin-top:300px">${changed ? '1260 px' : '840 px'}</p></dialog>
+  <div role="dialog" style="position:fixed;inset:0;visibility:hidden"><div style="visibility:visible;position:absolute;right:0;bottom:0;width:300px;height:200px"><p>Chat</p></div></div>
+  <aside role="dialog" style="position:fixed;top:0;right:0;width:480px;height:100vh;pointer-events:none"><p style="margin-top:300px">Filters</p></aside>
+  <table style="width:100%;margin-top:9000px"><tr><td>Task 7</td><td style="text-align:right">${changed ? 'Done' : 'Open'}</td></tr></table>`);
+
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
+
+const visited = new Set<string>();
+
+function isFirstVisit(path: string): boolean {
+  const first = !visited.has(path);
+  visited.add(path);
+  return first;
+}
 
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
+  '/ask': () => layout(`<button onclick="answer.textContent = confirm('Cancel this rental?') ? 'It is cancelled' : 'It stays'">Cancel</button><p id="answer"></p>`),
+  '/late': () => layout(`<button onclick="setTimeout(() => confirm('Delete it?'), 700)">Delete</button>`),
+  '/name': () => layout(`<button onclick="saved.textContent = prompt('Name?', 'Untitled')">Name</button><p id="saved"></p>`),
+  '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
+  '/far': far,
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
+  '/stumbles': () => layout('<h1>Ready</h1>'),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
+  '/beside': beside,
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
@@ -55,6 +89,11 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
 }));
 
 const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
+
+function statusOf(path: string, page: string | null): number {
+  if (path === '/stumbles' && isFirstVisit(path)) return 500;
+  return ERRORS[path] ?? (page === null ? 404 : 200);
+}
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
@@ -68,8 +107,7 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
   }
   const render = PAGES.get(path);
   const page = typeof render === 'function' ? render(changed, request) : null;
-  const status = page === null ? 404 : 200;
-  response.writeHead(ERRORS[path] ?? status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
+  response.writeHead(statusOf(path, page), { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }
 
 function portOf(server: Server): number {

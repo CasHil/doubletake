@@ -33,14 +33,15 @@ function importPath(from: string, to: string): string {
   return relative.startsWith('.') ? relative : `./${relative}`;
 }
 
-interface Kept {
+export interface Kept {
   criterion: Criterion;
   lines: string[];
+  answersOk: boolean;
   directory: string;
   setup: string | null;
 }
 
-export function testFile({ criterion, lines, directory, setup }: Kept): string {
+export function testFile({ criterion, lines, answersOk, directory, setup }: Kept): string {
   const use = browserOptions(criterion.options);
   return [
     `import { expect, test } from '@playwright/test';`,
@@ -49,6 +50,7 @@ export function testFile({ criterion, lines, directory, setup }: Kept): string {
     ...(use.length === 0 ? [] : [`test.use({ ${use.join(', ')} });`, '']),
     ...(setup === null ? [] : ['test.beforeEach(async ({ page, context, baseURL }) => {', `  await setup({ page, context, origin: baseURL ?? '', options: ${setupOptions(criterion.options)} });`, '});', '']),
     `test(${quote(criterion.title)}, async ({ page }) => {`,
+    ...(answersOk ? ["  page.on('dialog', (dialog) => dialog.accept(dialog.defaultValue()));"] : []),
     `  await page.goto(${quote(criterion.path ?? '/')});`,
     ...lines.map((line) => `  ${line}`),
     '});',

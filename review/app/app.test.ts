@@ -37,10 +37,10 @@ await test('cards show as soon as they load, and the ones that did not load are 
   const parts: string[] = [];
   const server = serverFor([pr(1), pr(2, { checks: null }), pr(3)]);
   const flaky: Fetch = async (url, init) => (url.startsWith('/api/prs/3') ? new Response('', { status: 502 }) : server(url, init));
-  const loaded = await loadCards(flaky, { onPart: ({ feed: { ready, checking }, left, total }) => parts.push(`${ready.length + checking.length} cards, ${left} of ${total} left`) });
+  const loaded = await loadCards(flaky, { onPart: ({ feed: { ready, checking }, left }) => parts.push(`${ready.length + checking.length} cards, ${left} left`) });
   assert.ok(loaded.kind === 'cards');
   assert.deepEqual([numbers(loaded.feed.ready), numbers(loaded.feed.checking), loaded.missing, loaded.build], [[1], [2], 1, 'b1']);
-  assert.deepEqual([parts.length, parts[0], parts.at(-1)], [4, '0 cards, 3 of 3 left', '2 cards, 0 of 3 left']);
+  assert.deepEqual([parts.length, parts[0], parts.at(-1)], [4, '0 cards, 3 left', '2 cards, 0 left']);
 });
 
 await test('a slow PR does not hold up the others', async () => {
