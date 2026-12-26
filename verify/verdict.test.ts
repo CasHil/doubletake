@@ -92,8 +92,7 @@ await test('each verdict gets its own heading and each claim a tick or a cross',
 
 await test('a comment without a problem has no empty or invented line for it', () => {
   const body = commentFor({ ...pass, claims: [] }, 'k');
-  assert.equal(body.split('\n\n').length, 2);
-  assert.doesNotMatch(body, /Stryker|undefined/);
+  assert.match(body, /^### ✅ Tried out: it does what it says\n\n<!-- verify: [^\n]* -->$/);
 });
 
 await test('the log shows the notes only when there are some, and says they are not the verdict', () => {
