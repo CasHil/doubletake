@@ -98,6 +98,21 @@ await test('a setup script runs before the test, from where it is', async () => 
   assert.match(notes[1] ?? '', /Not tried on the old version, because `kept`/);
 });
 
+await test('a page that leaves the app without the session of the setup is kept with the setup, and not without it', () =>
+  withApp(true, async (other) => {
+    const directory = newFolder();
+    const setup = path.join(directory, 'log-in.ts');
+    fs.writeFileSync(setup, `export default async ({ page, origin }) => {
+  await page.goto(origin);
+  await page.context().addCookies([{ name: 'session', value: '1', url: origin }]);
+};\n`);
+    const body = `1. The account opens\n   Given /company?to=${other}/\n   - go to "/pricing"\n   - Then see "Prices"\n`;
+    await keepOnBoth(body, { setup, directory: path.join(directory, 'with') });
+    assert.equal(fs.readdirSync(path.join(directory, 'with')).length, 1);
+    await assert.rejects(keepOnBoth(body, { directory: path.join(directory, 'without') }), /isn't the app/);
+    assert.equal(fs.existsSync(path.join(directory, 'without')), false);
+  }));
+
 await test('nothing is written when the test would prove nothing, or a file is in the way', async () => {
   const directory = newFolder();
   await assert.rejects(keepOnBoth('1. A title\n   Given /\n   - Then see "Share this page"\n', { directory }), /also passes on the old version/);

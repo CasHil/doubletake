@@ -132,7 +132,7 @@ async function choose(page: Page, { first: option, second: field, seen }: Inputs
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
-  'go to': (page, { first, origin }) => open(page, origin, first),
+  'go to': async (page, { first, origin }) => { await open(page, origin, first); },
   click: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).click({ timeout: TIMEOUT }),
   hover: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).hover({ timeout: TIMEOUT }),
   type,
