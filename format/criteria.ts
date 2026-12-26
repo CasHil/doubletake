@@ -7,7 +7,7 @@ type Flag = (typeof FLAGS)[number];
 const isFlag = (option: string): option is Flag => FLAGS.some((known) => known === option);
 const LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(`[^`]+`|\S+?)(?:\s*\(([^)]*)\))?\s*$/i;
-const NONE = /^None[:.][ \t]*(\S[^\n]*)/im;
+const NONE = /^[ \t]*None[:.]\s*(\S[^\n]*)/im;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
 const HEADING = /^##\s+Criteria\s*$/m;
@@ -15,6 +15,8 @@ const NEVER_CLOSED = 'A code block (```) in or above the criteria is never close
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
+const NON_TEXT = /^(?:(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/;
+const TAG = /<\/?[a-z][^>]*>/gi;
 const OTHER_BLOCK = /^[#>|]/;
 const DECORATION = /^[^\p{L}\p{N}/]+/u;
 const IN_QUOTES = /["“”]/;
@@ -64,6 +66,13 @@ const looksLikeStep = (words: string): boolean => IN_QUOTES.test(words) || KEYWO
 const isStep = (line: string): boolean => verbOf((line.match(BULLET)?.[1] ?? '').replace(KEYWORD, '')) !== null;
 const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, NOT_WORDS, OTHER_BLOCK].some((kind) => kind.test(line));
 
+function isLoose(line: string): boolean {
+  if (BULLET.test(line)) return isStep(line);
+  const words = wordsOf(line);
+  if (GIVEN.test(line) || UNREAD_PAGE.test(words)) return true;
+  return (KEYWORD.test(words) || IN_QUOTES.test(words)) && verbOf(words.replace(KEYWORD, '')) !== null;
+}
+
 function joinWrapped(section: string): string[] {
   const joined: string[] = [];
   let open = false;
@@ -75,10 +84,12 @@ function joinWrapped(section: string): string[] {
   return joined.filter(Boolean);
 }
 
+const wordsOf = (line: string): string => (NON_TEXT.test(line) ? '' : line.replace(TAG, '').replace(/[*_]/g, '').trim().replace(DECORATION, ''));
+
 function readLine(current: Criterion, line: string): void {
   const page = line.match(GIVEN);
   const step = line.match(BULLET);
-  const words = NOT_WORDS.test(line) ? '' : line.replace(/[*_]/g, '').replace(DECORATION, '');
+  const words = wordsOf(line);
   if (page) readPage(current, page);
   else if (step) readStep(current, step[1] ?? '');
   else if (UNREAD_PAGE.test(words)) current.error ??= `"${line}" isn't a page Doubletake can open. Write it like Given /pricing (phone, dark).`;
@@ -93,7 +104,7 @@ function readCriteria(section: string): { criteria: Criterion[]; problems: strin
     const current = criteria.at(-1);
     if (title) criteria.push({ title: (title[1] ?? '').replace(/\*\*|__/g, '').trim(), path: null, options: {}, steps: [], error: null });
     else if (current) readLine(current, line);
-    else if (GIVEN.test(line) || isStep(line)) loose.push(line);
+    else if (isLoose(line)) loose.push(line);
   }
   criteria.forEach(checkCriterion);
   return { criteria, problems: loose.map((line) => `"${line}" comes before the first number. Number each criterion.`) };

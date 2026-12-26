@@ -17,7 +17,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a line without a dash that starts like a step or has text in quotes, at a `Given` line it can't read, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
 - The text of a step may hold quotes of its own, such as `click "Move to "Ready""`.
 - A page with brackets in its path, such as `/wiki/Tea_(drink)`, needs backticks: ``Given `/wiki/Tea_(drink)` ``, also in the `pages` input. Without them the brackets hold options, and an unquoted path like that now stops with a reason. It used to open.
-- A step before the first number or next to `None:` is a problem, and so is a code block that is never closed and hides criteria. A lone `<!--` no longer hides what follows.
+- A step before the first number, with or without a dash, or next to `None:` is a problem, and so is a code block that is never closed and hides criteria. A lone `<!--` no longer hides what follows.
 - `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
 - When GitHub doesn't answer about the checks, the review app says that the pull request did not load. It could show "Checks passed" while one had failed.
 - `to-playwright --out e2e` in a project without a Playwright config writes a config that looks in that folder. It looked in `tests`, so the new test never ran.

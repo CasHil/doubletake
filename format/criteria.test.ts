@@ -118,6 +118,20 @@ await test('a step outside a numbered criterion is reported, and any other list 
   for (const body of ['## Criteria\nNone: only tests.\n- see "x"', `## Criteria\n- Then see "x"\n\n${real}`]) assert.match(parseCriteria(body).problems[0] ?? '', /before the first number/, body);
   assert.deepEqual(parseCriteria(`## Criteria\n- For the sale page\n\n${real}`).problems, []);
   assert.equal(parseCriteria('## Criteria\nNone: only tests.\n- One for the parser').none, 'only tests.');
+  for (const loose of ['Then see "x"', 'Given /admin on a phone', 'see "x"']) {
+    assert.match(parseCriteria(`## Criteria\nNone: only tests.\n\n${loose}`).problems[0] ?? '', /before the first number/, loose);
+    assert.match(parseCriteria(`## Criteria\n${loose}\n\n${real}`).problems[0] ?? '', /before the first number/, loose);
+  }
+  assert.equal(parseCriteria('## Criteria\nNone: only tests,\nnot "x" at all.').problems.length, 0);
+});
+
+await test('"None:" may be indented or have its reason on the next line', () => {
+  for (const body of ['## Criteria\n   None: only CI', '## Criteria\nNone:\nonly CI']) assert.equal(parseCriteria(body).none, 'only CI', body);
+});
+
+await test('a step inside a tag is still read', () => {
+  const body = '## Criteria\n1. Real\n   Given /\n   <b>Then</b> not see "Error"';
+  assert.match(parseCriteria(body).criteria[0]?.error ?? '', /start each step with a dash/);
 });
 
 await test('steps need their text in quotes, and a wait is at most five seconds', () => {
