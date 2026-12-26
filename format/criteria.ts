@@ -173,7 +173,7 @@ export function parseCriteria(body = ''): ParsedCriteria {
   return readSection(section, text);
 }
 
-const QUOTED = /"((?:[^"]|(?<=[\s(])"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
+const QUOTED = /"((?:[^"]|(?<=[\s(]|\w[:=](?!"[,.;]))"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
 const NAMED = '(?:the )?(?:(?:button|link|tab|text|word|field) )?_(?: (?:button|link|tab|field|icon|key))?';
 
 const STEPS = {
