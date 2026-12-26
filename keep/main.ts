@@ -34,7 +34,7 @@ function originOf(name: string, address: string): string {
 async function finish(project: Project, url: string, file: string): Promise<string[]> {
   const steps: string[] = [];
   if (project.config === null) {
-    await fs.writeFile('playwright.config.ts', configFor(url), { flag: 'wx' });
+    await fs.writeFile('playwright.config.ts', configFor(url, path.dirname(file).split(path.sep).join('/')), { flag: 'wx' });
     steps.push(`There was no Playwright config, so playwright.config.ts is new too. It expects the app at ${url}.`);
   } else if (!project.hasBaseURL) {
     steps.push(`Add this under "use" in ${project.config}, or the test can't open the app: baseURL: '${url}'`);

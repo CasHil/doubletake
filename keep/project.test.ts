@@ -17,8 +17,8 @@ await test('the folder and the address come from the Playwright config', async (
 await test('a project without a config gets one that is found again', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-project-'));
   process.on('exit', () => { fs.rmSync(root, { recursive: true, force: true }); });
-  fs.writeFileSync(path.join(root, 'playwright.config.ts'), configFor('http://localhost:3000'));
-  assert.deepEqual(await lookAt(root), { config: 'playwright.config.ts', tests: 'tests', hasBaseURL: true, installed: false });
+  fs.writeFileSync(path.join(root, 'playwright.config.ts'), configFor('http://localhost:3000', 'e2e/kept'));
+  assert.deepEqual(await lookAt(root), { config: 'playwright.config.ts', tests: 'e2e/kept', hasBaseURL: true, installed: false });
 });
 
 await test('without the GitHub CLI it says how to go on', async (t) => {
