@@ -25,6 +25,9 @@ function* chunks(view: DataView, kind: number): Generator<number> {
   }
 }
 
+export const isVideo = (clip: string): boolean => /\.(webm|mp4)(\?|$)/.test(clip);
+export const isAnimated = (clip: string): boolean => /\.webp(\?|$)/.test(clip);
+
 export function lengthOf(webp: ArrayBuffer): number {
   const view = new DataView(webp);
   return [...chunks(view, FRAME)].reduce((total, at) => total + (view.getUint32(at + DURATION, true) & 0xffffff), 0);
