@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { chooseFrom, fieldsNamed, offers, typeInto } from './fields.ts';
+import { chooseFrom, fieldsNamed, markNamedFields, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
@@ -41,7 +41,10 @@ export const fieldWays: Ways = (page, text, exact) => [...fieldsNamed(page, text
 
 const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...(exact ? [] : [...waysToSay(page, text, true), ...waysToSay(page, text, false)])];
 
-const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
+async function visibleWay(page: Page, text: string, ways: Ways): Promise<Way | null> {
+  if (ways !== waysToSay) await markNamedFields(page, text);
+  return firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
+}
 
 export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
   const found = await until(() => visibleWay(page, text, ways));

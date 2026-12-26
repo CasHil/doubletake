@@ -43,13 +43,21 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
   return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
 }
 
+async function which(visible: Locator, target: Locator): Promise<string> {
+  const total = await visible.count();
+  if (total === 1) return '';
+  const element = await target.elementHandle();
+  for (let at = 1; element !== null && at < total; at++) if (await visible.nth(at).evaluate((found, wanted) => found === wanted, element)) return `.nth(${at})`;
+  return '.first()';
+}
+
 async function shortest(page: Page, text: string, { how, locator }: Way): Promise<string> {
   const plain = [candidate(page, how, text, false), candidate(page, how, text, true)] as const;
   const [loose, exact] = how === 'field' ? ([onlyFields(page, plain[0]), onlyFields(page, plain[1])] as const) : plain;
   for (const { code, locator: found } of [...plain, loose, exact]) if (await pointsAt(found, locator)) return code;
   const best = (await exact.locator.filter({ visible: true }).count()) > 0 ? exact : loose;
   const visible = best.locator.filter({ visible: true });
-  return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
+  return `${best.code}${ONLY_VISIBLE}${await which(visible, locator)}`;
 }
 
 const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));

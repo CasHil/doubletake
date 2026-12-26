@@ -12,7 +12,27 @@ export interface Field {
   how: 'field' | 'placeholder';
 }
 
+const NAMED_MARK = 'data-doubletake-named';
+
+function markNamed([text, mark, editable]: readonly [string, string, string]): void {
+  const squash = (words: string | null): string => (words ?? '').replace(/\s+/g, ' ').trim();
+  for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
+  for (const el of document.querySelectorAll(editable)) {
+    const labels = el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement ? [...el.labels] : [];
+    const named = labels.some((label) => {
+      const copy = label.cloneNode(true) as HTMLElement;
+      for (const inner of copy.querySelectorAll(editable)) inner.remove();
+      return squash(copy.textContent) === squash(text);
+    });
+    if (named) el.setAttribute(mark, '');
+  }
+}
+
+/** Marks the fields whose own label text, without the options or text inside them, is exactly `text`. */
+export const markNamedFields = (page: Page, text: string): Promise<void> => page.evaluate(markNamed, [text, NAMED_MARK, EDITABLE] as const).catch(() => undefined);
+
 export const fieldsNamed = (page: Page, text: string, exact: boolean): Field[] => [
+  ...(exact ? [{ how: 'field' as const, locator: page.locator(`[${NAMED_MARK}]`) }] : []),
   { how: 'field', locator: page.getByLabel(text, { exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(text, { exact }) },
 ];
