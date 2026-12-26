@@ -184,3 +184,11 @@ await test('criteria in a code block that ends the description say there are no 
     assert.match(parseCriteria(body).problems[0] ?? '', /no numbered criteria/, body);
   }
 });
+
+await test('a stray "<!--" in a list with no blank lines hides no criterion', () => {
+  const compact = '## Criteria\n1. First\n   Given /\n   - see "y"\n   Reads <!-- here.\n2. Second\n   Given /\n   - see "x"\n<!-- note -->';
+  assert.deepEqual(parseCriteria(compact).criteria.length, 2);
+  const steps = parseCriteria('## Criteria\n1. First\n   Given /\n   - see "y"\n   - not see "<!--"\n   - not see "-->"');
+  assert.deepEqual(steps.criteria.length, 1);
+  assert.match(JSON.stringify(steps.criteria), /<!--/);
+});
