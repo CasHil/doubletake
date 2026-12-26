@@ -93,20 +93,31 @@ await test('a stray "<!--" in the text hides no criterion', () => {
   assert.deepEqual(criteria.map((c) => c.title), ['First', 'Second']);
 });
 
-await test('a stray "<!--" in inline code hides no criterion before a later comment', () => {
-  const { criteria, problems } = parseCriteria('## Criteria\n1. First\n   Given /\n   - see "y"\n\nA stray `<!--` stays.\n\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n<!-- note -->');
-  assert.deepEqual([criteria.map((c) => c.title), problems], [['First', 'Second'], []]);
+await test('a stray "<!--" hides nothing up to the end of a later comment', () => {
+  const two = '## Criteria\n1. First\n   Given /\n   - see "y"\n\nA stray STRAY stays.\n\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n<!-- note -->';
+  for (const stray of ['`<!--`', '<!--', '`<!--` or `-->`']) {
+    for (const body of [two.replace('STRAY', stray), `## Summary\nReads ${stray}.\n\n${two}`]) {
+      const { criteria, problems } = parseCriteria(body);
+      assert.deepEqual([criteria.map((c) => c.title), problems], [['First', 'Second'], []], body);
+    }
+  }
+  assert.deepEqual(parseCriteria(`${two}\nUse \`-->\` to close.`.replace('STRAY', '`<!--`')).criteria.length, 2);
 });
 
-await test('a code block that is never closed is a problem, and inline code is no fence', () => {
-  assert.match(parseCriteria('## Criteria\n```\n1. Example\n').problems[0] ?? '', /never closed/);
-  const { criteria, problems } = parseCriteria('## Criteria\n```js` is a fence\n1. Real\n   Given /\n   - see "y"');
-  assert.deepEqual([criteria.map((c) => c.title), problems], [['Real'], []]);
+await test('a code block that is never closed is a problem when it hides criteria', () => {
+  const real = '## Criteria\n1. Real\n   Given /\n   - see "y"';
+  for (const body of ['## Criteria\n```\n1. Example\n', `## Summary\n~~~\ncode\n\n${real}`, `${real}\n\n\`\`\`\n2. Second`]) assert.match(parseCriteria(body).problems[0] ?? '', /never closed/, body);
+  for (const body of [`${real}\n\n## Evidence\n\`\`\`\noutput`, real.replace('1. Real', '```js` is code\n1. Real')]) {
+    const { criteria, problems } = parseCriteria(body);
+    assert.deepEqual([criteria.map((c) => c.title), problems], [['Real'], []], body);
+  }
 });
 
-await test('a step outside a numbered criterion is reported', () => {
-  assert.match(parseCriteria('## Criteria\nNone: only tests.\n- see "x"').problems[0] ?? '', /before the first number/);
-  assert.match(parseCriteria(`## Criteria\n- see "x"\n\n1. Real\n   Given /\n   - see "y"`).problems[0] ?? '', /before the first number/);
+await test('a step outside a numbered criterion is reported, and any other list is not', () => {
+  const real = '1. Real\n   Given /\n   - see "y"';
+  for (const body of ['## Criteria\nNone: only tests.\n- see "x"', `## Criteria\n- Then see "x"\n\n${real}`]) assert.match(parseCriteria(body).problems[0] ?? '', /before the first number/, body);
+  assert.deepEqual(parseCriteria(`## Criteria\n- For the sale page\n\n${real}`).problems, []);
+  assert.equal(parseCriteria('## Criteria\nNone: only tests.\n- One for the parser').none, 'only tests.');
 });
 
 await test('steps need their text in quotes, and a wait is at most five seconds', () => {

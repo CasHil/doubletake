@@ -10,6 +10,8 @@ const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(`[^`]+`|\S+?)(?:\s*\(([^)]*)\))?\
 const NONE = /^None[:.][ \t]*(\S[^\n]*)/im;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
+const HEADING = /^##\s+Criteria\s*$/m;
+const NEVER_CLOSED = 'A code block (```) in or above the criteria is never closed, so GitHub shows what follows as code. Close it.';
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const OTHER_BLOCK = /^(?:#|>|\||<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
@@ -38,7 +40,7 @@ function readOption(current: AppPage, option: string): void {
   const word = option.toLowerCase();
   if (isFlag(word)) current.options[word] = true;
   else if (LOCALE.test(option)) current.options.locale = option;
-  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR).`;
+  else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR). When the brackets belong to the path, put the path in backticks.`;
 }
 
 function readPage(current: AppPage, page: RegExpMatchArray): void {
@@ -55,6 +57,7 @@ function readStep(current: Criterion, text: string): void {
 }
 
 const looksLikeStep = (line: string): boolean => KEYWORD.test(line) || verbOf(line) !== null;
+const isStep = (line: string): boolean => verbOf((line.match(BULLET)?.[1] ?? '').replace(KEYWORD, '')) !== null;
 const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, OTHER_BLOCK].some((kind) => kind.test(line));
 
 function joinWrapped(section: string): string[] {
@@ -84,7 +87,7 @@ function readCriteria(section: string): { criteria: Criterion[]; problems: strin
     const current = criteria.at(-1);
     if (title) criteria.push({ title: (title[1] ?? '').replace(/\*\*|__/g, '').trim(), path: null, options: {}, steps: [], error: null });
     else if (current) readLine(current, line);
-    else if (GIVEN.test(line) || BULLET.test(line)) loose.push(line);
+    else if (GIVEN.test(line) || isStep(line)) loose.push(line);
   }
   criteria.forEach(checkCriterion);
   return { criteria, problems: loose.map((line) => `"${line}" comes before the first number. Number each criterion.`) };
@@ -126,11 +129,13 @@ function readNone(reason: string, criteria: Criterion[]): ParsedCriteria {
   return { criteria, problems: [], none: reason };
 }
 
+const hidesCriteria = (kept: string, unclosed: string): boolean => unclosed !== '' && (HEADING.test(unclosed) || HEADING.test(kept.match(/^##\s.*$/gm)?.at(-1) ?? ''));
+
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
-  const plain = withoutExamples(withoutComments(text));
-  if (plain.open) return { criteria: [], problems: ['A code block (```) in the description is never closed. Close it, so nothing after it is skipped.'], none: null };
-  const sections = [...plain.text.matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
+  const { kept, unclosed } = withoutExamples(withoutComments(text));
+  if (hidesCriteria(kept, unclosed)) return { criteria: [], problems: [NEVER_CLOSED], none: null };
+  const sections = [...kept.matchAll(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/gm)].map((match) => match[1] ?? '');
   const [section] = sections;
   if (section === undefined) {
     return {
