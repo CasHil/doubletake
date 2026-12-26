@@ -50,7 +50,7 @@ export function testFile({ criterion, lines, answersOk, directory, setup }: Kept
     ...(use.length === 0 ? [] : [`test.use({ ${use.join(', ')} });`, '']),
     ...(setup === null ? [] : ['test.beforeEach(async ({ page, context, baseURL }) => {', `  await setup({ page, context, origin: baseURL ?? '', options: ${setupOptions(criterion.options)} });`, '});', '']),
     `test(${quote(criterion.title)}, async ({ page }) => {`,
-    ...(answersOk ? ["  page.on('dialog', (dialog) => dialog.accept());"] : []),
+    ...(answersOk ? ["  page.on('dialog', (dialog) => dialog.accept(dialog.defaultValue()));"] : []),
     `  await page.goto(${quote(criterion.path ?? '/')});`,
     ...lines.map((line) => `  ${line}`),
     '});',

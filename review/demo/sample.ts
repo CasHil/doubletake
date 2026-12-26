@@ -11,7 +11,7 @@ interface Sample {
 
 const shown = (n: number, { title, clips, options = {} }: Sample): object => ({
   n, title, path: '/chairs', options, steps: [], verdict: 'pass', reason: null,
-  before: take(`${clips}-before.gif`, false, 'Not on the page.'), after: take(`${clips}-after.gif`, true),
+  before: take(`${clips}-before.webp`, false, 'Not on the page.'), after: take(`${clips}-after.webp`, true),
 });
 
 const changed = (...names: string[]): { filename: string; status: string }[] => names.map((filename) => ({ filename, status: 'modified' }));
@@ -31,7 +31,7 @@ const copy = passing([
 ], { preview: 'https://preview.example.com' });
 
 const failing = passing([
-  { ...shown(1, { title: 'The menu closes when you choose a page', clips: 'menu', options: { phone: true } }), before: take('menu-before.gif', true), verdict: 'fail', reason: ALREADY },
+  { ...shown(1, { title: 'The menu closes when you choose a page', clips: 'menu', options: { phone: true } }), before: take('menu-before.webp', true), verdict: 'fail', reason: ALREADY },
 ]);
 
 const unchecked = passing([

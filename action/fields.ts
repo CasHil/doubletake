@@ -7,15 +7,25 @@ const FOCUS_COMES = 1500;
 export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
+const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
+
 export interface Field {
   locator: Locator;
-  how: 'field' | 'placeholder';
+  how: 'field' | 'placeholder' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
+
+const labelledAround = (page: Page, text: string): Field[] =>
+  ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name: text, exact: true }).and(page.locator(EDITABLE)) }));
 
 export const fieldsNamed = (page: Page, text: string, exact: boolean): Field[] => [
   { how: 'field', locator: page.getByLabel(text, { exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(text, { exact }) },
+  ...(exact ? labelledAround(page, text) : []),
 ];
+
+const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
+
+export const isField = (how: string): boolean => !LEADS_ELSEWHERE.includes(how);
 
 export const SELECT_ALL = 'ControlOrMeta+a';
 

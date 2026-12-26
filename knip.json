@@ -11,8 +11,7 @@
     "demo/app/server.ts"
   ],
   "ignoreBinaries": [
-    "ffmpeg",
-    "ffprobe"
+    "ffmpeg"
   ],
   "ignoreDependencies": [
     "wrangler"

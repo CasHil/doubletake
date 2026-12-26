@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { z } from 'zod';
+import { parseSettings } from '../review/settings.ts';
 
 const read = (file: string): string => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
 
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
 await test('the pictures in the README stay at one commit, because npm shows an old README with the files of today', () => {
-  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((picture) => picture[1] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
   assert.ok(pictures.length > 0);
   for (const picture of pictures) assert.match(picture, /^https:\/\/raw\.githubusercontent\.com\/CasHil\/doubletake\/[0-9a-f]{40}\/docs\/images\//);
 });
@@ -21,7 +22,7 @@ await test('the recorder page lists every input of the action, and no others', (
 });
 
 await test('the review app page names every setting', () => {
-  const settings = z.record(z.string(), z.unknown()).parse(JSON.parse(read('../examples/review-app/doubletake.json')));
+  const settings = parseSettings(read('../examples/review-app/doubletake.json'));
   const page = read('pages/review.md');
   assert.deepEqual(Object.keys(settings).filter((name) => !page.includes(`\`${name}\``) && !page.includes(`"${name}"`)), []);
 });
@@ -42,6 +43,12 @@ await test('the README links to the docs of the version it installs, not to thos
   for (const before of linked) assert.match(before, new RegExp(`CasHil/doubletake/(blob/)?v${version.replaceAll('.', '\\.')}/$`));
 });
 
+await test('the README shows a command that the version on npm has', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  const command = version === '0.3.0' ? 'keep 1 --url http://localhost:3000' : 'to-playwright --check 1 --app http://localhost:3000';
+  assert.match(read('../README.md'), new RegExp(`^npx @cashil/doubletake ${command}$`, 'm'));
+});
+
 function workflow(file: string): string | undefined {
   const [block, indent = ''] = /^( *)```yaml\n\1name: Doubletake\n[\s\S]*?```/m.exec(read(file)) ?? [];
   return block?.split('\n').map((line) => line.slice(indent.length)).join('\n');
@@ -50,4 +57,9 @@ function workflow(file: string): string | undefined {
 await test('the README has the same workflow to copy as the start page', () => {
   assert.ok(workflow('../README.md'));
   assert.equal(workflow('../README.md'), workflow('pages/start.md'));
+});
+
+await test('the dry run of the review app uses the version of this release', () => {
+  const { version } = z.object({ version: z.string() }).parse(JSON.parse(read('../package.json')));
+  assert.equal(/git clone --branch v(\S+)/.exec(read('pages/review.md'))?.[1], version);
 });

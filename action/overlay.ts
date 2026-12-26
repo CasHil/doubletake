@@ -78,17 +78,25 @@ function showHand(arrow: string): void {
   }, true);
 }
 
-export function ringAround(node: Element, { x, y, width, height }: Spot): void {
-  const first = node.getBoundingClientRect();
+export function ringAround(node: Element): Spot {
+  const spot = (): Spot => {
+    const box = node.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const text = range.getBoundingClientRect();
+    const { x, y, width, height } = text.width > 0 && text.width < box.width ? text : box;
+    return { x, y, width, height };
+  };
   const shown = { transform: 'scale(1)', opacity: 1 };
   const ring = window.doubletakeOverlay?.pass('ring', [{ transform: 'scale(1.12)', opacity: 0 }, { ...shown, offset: 0.2 }, { ...shown, offset: 0.85 }, { ...shown, opacity: 0 }], { duration: 1500 });
   const follow = (): void => {
     if (!ring?.isConnected) return;
-    const now = node.getBoundingClientRect();
-    Object.assign(ring.style, { left: `${x - 7 + now.x - first.x}px`, top: `${y - 7 + now.y - first.y}px`, width: `${width + 14}px`, height: `${height + 14}px` });
+    const { x, y, width, height } = spot();
+    Object.assign(ring.style, { left: `${x - 7}px`, top: `${y - 7}px`, width: `${width + 14}px`, height: `${height + 14}px` });
     requestAnimationFrame(follow);
   };
   follow();
+  return spot();
 }
 
 export async function showCursor(page: Page): Promise<void> {

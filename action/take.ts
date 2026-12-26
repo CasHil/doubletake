@@ -11,6 +11,7 @@ import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
 import { showCursor } from './overlay.ts';
 import { open, sayOk } from './page.ts';
+import { removeFolder } from './remove.ts';
 import { runStep } from './steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -111,11 +112,12 @@ async function samePlace(page: Page, { held }: Outcome, look: Look): Promise<voi
   else if (held === false && look.scrolled) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
 }
 
-async function perform(page: Page, criterion: Criterion, stage: Stage, captions: Captions): Promise<Outcome> {
+async function perform(page: Page, criterion: Criterion, stage: Stage & { answered: Answers }, captions: Captions): Promise<Outcome> {
   const outcome = await playSteps(page, criterion, stage, captions);
   await samePlace(page, outcome, stage.look).catch(() => undefined);
   if (outcome.held) captions.say(criterion.title, 'holds');
   else captions.say(stage.watched.refused().trim() || (outcome.error ?? criterion.title), 'fails');
+  stage.answered.done();
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
 }
@@ -128,18 +130,26 @@ async function viewOf(last: Shot | undefined, { held }: Outcome, look: Look, vie
   return held === false && await isEmpty(last, close) ? whole : close;
 }
 
-function answersOk(page: Page, captions: Captions): { filming: () => Promise<void> } {
+interface Answers {
+  filming: () => Promise<void>;
+  done: () => void;
+}
+
+function answersOk(page: Page, captions: Captions): Answers {
   const beforeTheFilm: string[] = [];
   let filming = false;
+  let over = false;
   const tell = async (question: string): Promise<void> => {
     captions.say(`Answers OK to "${question.replaceAll('"', '')}"`, 'aside');
     await new Promise((resolve) => { setTimeout(resolve, END_PAUSE); });
   };
   sayOk(page, async (question) => {
+    if (over) return;
     if (filming) await tell(question);
     else beforeTheFilm.push(question);
   });
   return {
+    done: () => { over = true; },
     filming: async () => {
       filming = true;
       for (const question of beforeTheFilm) await tell(question);
@@ -164,7 +174,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newLook();
   look.whole ||= !endsInView(criterion.steps);
-  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched }, captions);
+  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered }, captions);
   if (outcome.held === null) return { ...outcome, clip: null };
   await stop();
   await context.close();
@@ -193,6 +203,6 @@ export async function recordTake(criterion: Criterion, scene: Scene): Promise<Ta
   } catch (error) {
     return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
   } finally {
-    await fs.rm(folder, { recursive: true, force: true });
+    await removeFolder(folder);
   }
 }

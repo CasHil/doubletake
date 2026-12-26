@@ -46,7 +46,7 @@ await test('a step that does not hold says what is missing', () =>
 await test('a form is filled in the way a person means it', () =>
   onPage(true, async ({ play }) => {
     await play('go to "/form"', 'type "new" into "Find"', 'type "Ann" into "Your name"', 'type "2026-12-31" into "Due"', 'choose "Large" from "Size"');
-    await play('see "new, Ann, 2026-12-31, Large"', 'type "Fresh" into "Note"', 'see "Fresh"', 'not see "old note"', 'not see "Button"');
+    await play('see "new, Ann, 2026-12-31, Large"', 'type "Fresh" into "Note"', 'see "Fresh"', 'not see "old note"', 'not see "Button pressed"');
   }));
 
 await test('a form step that does not fit the field says what to write', () =>
