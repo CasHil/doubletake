@@ -1,9 +1,11 @@
 import type { Locator } from 'playwright';
 import { EDITABLE } from './fields.ts';
 
-export const REACH = { button: 'button, [role=button], a, [role=link]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false };
+export const REACH = { button: 'button, [role=button], a, [role=link]', whole: 'summary, label', editable: EDITABLE, disabled: ':is(button, input, select, textarea):disabled, [aria-disabled=true]', most: 20, direct: false };
 
-export function whatCovers(elements: Element[], { button, whole, editable, most, direct }: typeof REACH): (string | null)[] {
+export const HOVER: typeof REACH = { ...REACH, disabled: '' };
+
+export function whatCovers(elements: Element[], { button, whole, editable, disabled, most, direct }: typeof REACH): (string | null)[] {
   const lineage = (el: Element | null): Element[] => {
     if (!el) return [];
     const root = el.getRootNode();
@@ -16,9 +18,10 @@ export function whatCovers(elements: Element[], { button, whole, editable, most,
   const takes = (el: Element, hit: Element): boolean => {
     if (lineage(hit).includes(el.closest(button) ?? el)) return true;
     if (direct) return false;
-    return getComputedStyle(el).pointerEvents === 'none' ? hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
+    return (getComputedStyle(el).pointerEvents === 'none' && hit.closest(editable) !== null) || el.closest(whole)?.contains(hit) === true;
   };
   return elements.slice(0, most).map((el) => {
+    if (disabled && el.closest(disabled)) return 'it is disabled';
     const before = lineage(el).map((box) => ({ box, left: box.scrollLeft, top: box.scrollTop }));
     el.scrollIntoView({ behavior: 'instant', block: 'center' });
     const box = [...el.getClientRects()].find(({ width, height }) => width > 0 && height > 0);

@@ -7,7 +7,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { passesOn, REACH, whatCovers } from './reach.ts';
+import { HOVER, passesOn, REACH, whatCovers } from './reach.ts';
 import { showsOnScroll } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
@@ -28,7 +28,7 @@ type Seen = (spot: Spot) => void;
 
 export interface Way {
   locator: Locator;
-  how: 'button' | 'link' | 'heading' | 'label' | 'text' | Field['how'];
+  how: 'button' | 'link' | 'heading' | 'title' | 'label' | 'text' | Field['how'];
   said: Said;
 }
 
@@ -39,6 +39,7 @@ const waysToSay: Ways = (page, { name, exact }) => [
   { how: 'link', locator: page.getByRole('link', { name, exact }) },
   { how: 'label', locator: page.getByLabel(name, { exact }) },
   { how: 'text', locator: page.getByText(name, { exact }) },
+  { how: 'title', locator: page.getByTitle(name, { exact }) },
 ];
 
 async function firstVisible(ways: Way[]): Promise<Way | null> {
@@ -108,10 +109,10 @@ function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
 
 const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> => firstVisible(allWays(page, text, inOrder));
 
-async function firstFree(ways: Way[], onlyFirst: boolean): Promise<Way | null> {
+async function firstFree(ways: Way[], onlyFirst: boolean, reaching: typeof REACH): Promise<Way | null> {
   const looked = await Promise.all(ways.map(async ({ locator, ...way }) => {
     const visible = locator.filter({ visible: true });
-    return { way, visible, covers: await visible.evaluateAll(whatCovers, REACH) };
+    return { way, visible, covers: await visible.evaluateAll(whatCovers, reaching) };
   }));
   const [first, ...others] = looked.filter(({ covers }) => covers.length > 0);
   if (!first) return null;
@@ -120,9 +121,9 @@ async function firstFree(ways: Way[], onlyFirst: boolean): Promise<Way | null> {
   return free ? { ...free.way, locator: free.visible.nth(free.covers.indexOf(null)) } : null;
 }
 
-export async function findToPoint(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
+export async function findToPoint(page: Page, text: string, ways: Ways[] = [waysToSay], reaching = REACH): Promise<Way> {
   const start = Date.now();
-  const free = await onceLoaded(page, () => firstFree(allWays(page, text, ways), Date.now() - start < FIRST_COMES_FREE));
+  const free = await onceLoaded(page, () => firstFree(allWays(page, text, ways), Date.now() - start < FIRST_COMES_FREE, reaching));
   const found = free ?? (await visibleWay(page, text, ways));
   if (!found) throw new Error(`Nothing on the page says "${text}".`);
   return found;
@@ -194,8 +195,8 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
-  const target = await point(page, await findToPoint(page, text, ways), seen);
+async function reach(page: Page, text: string, { ways, reaching, seen }: { ways?: Ways[]; reaching?: typeof REACH; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
+  const target = await point(page, await findToPoint(page, text, ways, reaching), seen);
   await act(target, { force: await passesOn(target), timeout: TIMEOUT }).catch(async (error: unknown) => {
     const cover = (await target.evaluateAll(whatCovers, REACH))[0];
     if (typeof cover !== 'string') throw error;
@@ -294,7 +295,7 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
   click: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.click(how)),
-  hover: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.hover(how)),
+  hover: (page, { first, seen }) => reach(page, first, { reaching: HOVER, seen }, (target, how) => target.hover(how)),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(keysOf(first)),

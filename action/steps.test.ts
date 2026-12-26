@@ -273,6 +273,20 @@ await test('"see" leaves the page where it is when the text is in view, and scro
 await test('text that a visitor saw for a second is seen', () =>
   onHtml('<button onclick="note.innerHTML = `<b>Saved</b>`; setTimeout(() => { note.innerHTML = ``; }, 1000)">Save</button><p id="note"></p>', ({ play }) => play('click "Save"', 'see "Saved"')));
 
+await test('a click takes the button that is not disabled, and says so when there is none', async () => {
+  await onHtml('<button disabled>Three</button><button onclick="note.textContent = `Booked`">Three</button><p id="note"></p>', ({ play }) => play('click "Three"', 'see "Booked"'));
+  await onHtml('<button disabled>Three</button>', ({ play }) => assert.rejects(play('click "Three"'), /it is disabled, so a visitor can't click it/));
+  await onHtml('<button disabled onpointerenter="note.textContent = `Sold out`">Three</button><button>Three</button><p id="note"></p>', ({ play }) => play('hover "Three"', 'see "Sold out"'));
+});
+
+await test('a click waits for a button that is disabled for a moment', () =>
+  onHtml('<button id="save" disabled onclick="note.textContent = `Saved`">Save</button><p id="note"></p><script>setTimeout(() => { save.disabled = false; }, 2000)</script>', ({ play }) => play('click "Save"', 'see "Saved"')));
+
+await test('a button is found by its title, and a word in a label by what takes the click there', async () => {
+  await onHtml('<style>button::before { content: "\\e713" }</style><button title="Settings" onclick="note.textContent = `Colours`"></button><p id="note"></p>', ({ play }) => play('click "Settings"', 'see "Colours"'));
+  await onHtml('<label style="position:relative"><input type="checkbox" onchange="note.textContent = `Open`" style="pointer-events:none"><b style="pointer-events:none">Library</b><span style="position:absolute;inset:0"></span></label><p id="note"></p>', ({ play }) => play('click "Library"', 'see "Open"'));
+});
+
 await test('"scroll to" goes to a heading before a link with the same name', () =>
   onHtml('<nav style="position:fixed;top:0">Harvest <a href="#soil">Harvest</a></nav><h2 style="margin:3000px 0">Harvest</h2>', async ({ page, play }) => {
     await play('scroll to "Harvest"');

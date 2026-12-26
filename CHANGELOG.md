@@ -16,6 +16,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `see` leaves the page where it is when the text is already in view, holds for a message that is gone again a second later, and no longer stops when such a message disappears while the clip points at it. `scroll to` goes to a heading before a link with the same name, such as one in a side outline.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
 - `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
+- `click` takes the button that is not disabled when two have the same name, and says so when all are. A button that only has an icon is also found by its `title`, and a word inside a label is clicked although another part of that label lies over it.
 - `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.
 - `type` finds a field right after a label that isn't tied to it.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
