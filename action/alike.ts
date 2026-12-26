@@ -5,7 +5,7 @@ const SINGLE = String.raw`[\u0027\u2018\u2019]`;
 const DOUBLE = String.raw`[\u0022\u201c\u201d]`;
 const SPELLINGS: Record<string, string> = { '...': DOTS, '…': DOTS, "'": SINGLE, '‘': SINGLE, '’': SINGLE, '"': DOUBLE, '“': DOUBLE, '”': DOUBLE };
 
-const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`);
+const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`).replaceAll('>', String.raw`\u003e`);
 
 const anySpelling = (text: string): string =>
   text.split(/(\.{3}|[…‘’'“”"])/).map((part) => SPELLINGS[part] ?? escaped(part)).join('').replace(/\s+/g, String.raw`\s+`);
