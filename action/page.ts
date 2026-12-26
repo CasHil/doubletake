@@ -54,10 +54,15 @@ export function leftFor(page: Page, origin: string): string | null {
   return bareHost(now) === bareHost(app) && (now.port === app.port || bareHost(app) !== 'localhost') ? null : now.host;
 }
 
+export function stayInApp(page: Page, origin: string, path: string): void {
+  const elsewhere = leftFor(page, origin);
+  if (elsewhere !== null) throw new CouldNotRun(`${path} went to ${elsewhere}, which isn't the app.`);
+}
+
 const showsSomething = (): true | null =>
   document.body.innerText.trim() !== '' || document.querySelector('img, svg, canvas, video, iframe, input') ? true : null;
 
-export async function open(page: Page, origin: string, path: string): Promise<void> {
+export async function open(page: Page, origin: string, path: string): Promise<number> {
   const url = pageUrl(origin, path);
   let status = 0;
   try {
@@ -68,8 +73,8 @@ export async function open(page: Page, origin: string, path: string): Promise<vo
   }
   if (status >= 500) throw new CouldNotRun(`${path} didn't load: the app answered ${status}.`);
   await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT }).catch(() => undefined);
-  const elsewhere = leftFor(page, origin);
-  if (elsewhere !== null) throw new CouldNotRun(`${path} went to ${elsewhere}, which isn't the app.`);
   const visible = await until(() => page.evaluate(showsSomething).catch(() => null));
+  stayInApp(page, origin, path);
   if (!visible) throw new CouldNotRun(`${path} stayed empty.`);
+  return status;
 }

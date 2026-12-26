@@ -16,7 +16,7 @@ const comments = z.array(z.object({ id: z.number(), body: z.string(), user: z.ob
 const asked = z.object({ key: z.string(), reuse: z.boolean() });
 const env = (name: string): string => process.env[name] ?? '';
 
-async function github(path: string, method = 'GET', body?: object): Promise<unknown> {
+export async function github(path: string, method = 'GET', body?: object): Promise<unknown> {
   const { repository } = event.parse(JSON.parse(readFileSync(env('GITHUB_EVENT_PATH'), 'utf8')));
   const response = await fetch(`https://api.github.com/repos/${repository.full_name}${path}`, {
     method,
@@ -30,7 +30,7 @@ async function github(path: string, method = 'GET', body?: object): Promise<unkn
 
 const pullNumber = (): number => event.parse(JSON.parse(readFileSync(env('GITHUB_EVENT_PATH'), 'utf8'))).pull_request.number;
 
-async function verdictComment(page = 1): Promise<{ id: number; body: string } | null> {
+export async function verdictComment(page = 1): Promise<{ id: number; body: string } | null> {
   const listed = comments.parse(await github(`/issues/${pullNumber()}/comments?per_page=${PER_PAGE}&page=${page}`));
   const found = listed.find(({ user, body }) => user.login === BOT && isVerdict(body));
   if (found) return found;

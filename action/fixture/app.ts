@@ -67,6 +67,13 @@ function isFirstVisit(path: string): boolean {
   return first;
 }
 
+let items = 0;
+
+function addItem(): string {
+  items += 1;
+  return layout('<h1>Added</h1>');
+}
+
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
@@ -89,11 +96,18 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>Size <select><option>Small</option><option>Large</option></select></label>
     <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p><p id="pressed"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
+  '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}, order ${Math.random()}</p><p>Visit ${Math.random()}</p></div>`),
+  '/reveal': (changed) => layout(`<p style="margin-top:3000px;opacity:0" id="low">Low</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) { low.style = 'margin-top:3000px;color:${changed ? 'red' : 'blue'}'; } }).observe(low)</script>`),
+  '/slow-news': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
+  '/items': () => layout(`<h1>Items: ${items}</h1>`),
+  '/items/add': addItem,
+  '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
   '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
   '/waiting': () => layout('<h1>Inbox</h1><p id="news"></p><script>fetch(location.search.slice(1)).then((answer) => answer.text()).then((text) => { news.textContent = text; })</script>'),
+  '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
@@ -103,9 +117,13 @@ type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
 const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
-  '/drop': (request) => { request.socket.destroy(); },
   '/hang': () => undefined,
   '/stream': (_request, response) => { response.writeHead(200, { 'content-type': 'text/event-stream' }).write('data: 1\n\n'); },
+  '/company': (request, response) => {
+    if (request.headers.cookie?.includes('session=1')) response.writeHead(200, { 'content-type': 'text/html' }).end(layout('<h1>Your account</h1>'));
+    else response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end();
+  },
+  '/drop': (request) => { request.socket.destroy(); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 
