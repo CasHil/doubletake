@@ -103,10 +103,12 @@ export async function merge(app: App, { base, ...target }: Commit & { base: stri
   return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST } });
 }
 
+const notFollowed = ({ number }: Card) => (error: unknown): Outcome => ({ ok: false, message: `#${number} isn't merged yet. ${error instanceof Error ? error.message : 'Something went wrong.'}` });
+
 export async function mergeApproved(app: App, cards: Card[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
   for (const card of cards) {
-    const outcome = card.approved ? await follow(app, card, { left: FOLLOWED_PER_REQUEST + 1 }) : null;
+    const outcome = card.approved ? await follow(app, card, { left: FOLLOWED_PER_REQUEST + 1 }).catch(notFollowed(card)) : null;
     if (outcome) outcomes.push(outcome);
   }
   return outcomes;

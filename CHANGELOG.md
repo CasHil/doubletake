@@ -34,6 +34,7 @@ style sheet adds. Watch the clip for those.
 - The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
+- When GitHub doesn't answer about the checks, the review app says that the pull request did not load. It could show "Checks passed" while one had failed.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
 - On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The pause button next to the progress bars turns this off. It's only there while something can move on.
