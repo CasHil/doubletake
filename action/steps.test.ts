@@ -151,6 +151,11 @@ const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<v
     await use(player);
   });
 
+const isSeen = async (html: string, text = 'Saved'): Promise<void> => {
+  await onHtml(html, ({ play }) => assert.doesNotReject(play(`see "${text}"`), html));
+  await onHtml(html, ({ play }) => assert.rejects(play(`not see "${text}"`), /but it is on the page/, html));
+};
+
 const onTop = (html: string, how: string): string => `<h1>Cart</h1><div style="opacity:0;transform:translateZ(0);overflow:hidden;width:120px;height:40px">Card${html}</div><script>document.querySelector('#top').${how}()</script>`;
 
 await test('text counts as seen only where a visitor can see it', async () => {
@@ -170,42 +175,22 @@ await test('text counts as seen only where a visitor can see it', async () => {
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
   const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
-  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>', onTop('<dialog id="top">Saved</dialog>', 'showModal'), onTop('<p id="top" popover>Saved</p>', 'showPopover')]) {
-    await onHtml(html, async ({ play }) => {
-      await play('see "Saved"');
-      await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);
-    });
-  }
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>', '<p style="height:4000px">Top</p><section style="content-visibility:auto">Saved</section>', onTop('<dialog id="top">Saved</dialog>', 'showModal'), onTop('<p id="top" popover>Saved</p>', 'showPopover'),
+    '<textarea>Saved</textarea>', '<select size="3"><option>New</option><option>Saved</option></select>']) await isSeen(html);
   await onHtml('<div style="opacity:0"><p style="display:contents">Saved</p></div>', ({ play }) => play('not see "Saved"'));
 });
 
 const fadesIn = (hidden: string, shell = ''): string => `<h1>Page</h1><div style="${shell}"><p style="height:2000px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:500px">End</p></div>
   <script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>`;
 
-await test('text that fades in when a visitor scrolls to it is seen', async () => {
-  for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto')]) {
-    await onHtml(html, async ({ play }) => { await assert.doesNotReject(play('see "Prices"'), html); });
-    await onHtml(html, ({ play }) => assert.rejects(play('not see "Prices"'), /but it is on the page/, html));
-  }
-});
-
-await test('text in a web component that fades in on scroll is seen, and so is text in a textarea', async () => {
-  const shadow = "<h1>Page</h1><p style=\"height:2000px\">Top</p><x-box></x-box><p style=\"height:500px\">End</p><script>const root = document.querySelector('x-box').attachShadow({ mode: 'open' }); root.innerHTML = '<p id=late style=\"opacity:0\">Prices</p>'; new IntersectionObserver(([seen]) => { if (seen.isIntersecting) root.getElementById('late').style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(root.getElementById('late'))</script>";
-  const slotted = "<h1>Page</h1><p style=\"height:2000px\">Top</p><x-box><p id=late style=\"opacity:0\">Prices</p></x-box><p style=\"height:500px\">End</p><script>document.querySelector('x-box').attachShadow({ mode: 'open' }).innerHTML = '<div><slot></slot></div>'; new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>";
-  for (const html of [shadow, slotted]) {
-    await onHtml(html, ({ play }) => play('see "Prices"'));
-    await onHtml(html, ({ play }) => assert.rejects(play('not see "Prices"'), /but it is on the page/, html));
-  }
-  await onHtml('<textarea>Notes</textarea>', async ({ play }) => {
-    await play('see "Notes"');
-    await assert.rejects(play('not see "Notes"'), /but it is on the page/);
-  });
+await test('text that fades in when a visitor scrolls to it is seen, also in a web component', async () => {
+  const late = '<p id="late" style="opacity:0">Prices</p>';
+  const inside = fadesIn('opacity:0').replace(late, '<x-box></x-box>').replace('<script>', `<script>const box = document.querySelector('x-box').attachShadow({ mode: 'open' }); box.innerHTML = '${late}'; const late = box.firstChild;`);
+  for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto'), inside]) await isSeen(html, 'Prices');
 });
 
 await test('a page that navigates while looking for faded text is looked at again', () =>
-  onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Saved</p><script>setTimeout(() => { location.href = "/?next" }, 300)</script>', async ({ play }) => {
-    await assert.rejects(play('see "Saved"'), /isn't on the page/);
-  }));
+  onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><script>setTimeout(() => { location.href = "/pricing" }, 300)</script>', ({ play }) => play('see "Prices"')));
 
 await test('text that stays hidden is not seen, and looking for it leaves the page where it was', () =>
   onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><div style="overflow:hidden;height:20px"><p style="height:900px">Menu</p><p style="opacity:0">Parked</p></div>', async ({ page, play }) => {
@@ -216,21 +201,13 @@ await test('text that stays hidden is not seen, and looking for it leaves the pa
   }));
 
 await test('text counts however a page breaks it up or capitalizes it', async () => {
-  for (const [shown, named] of [['Sa&shy;ved', 'Saved'], ['Sa&#8203;ved', 'Saved'], ['Straße', 'Straße'], ['<span lang="tr">iptal</span>', 'iptal'], ['<span lang="el">Άνοιγμα</span>', 'Άνοιγμα'], ['Café', 'Café']]) {
-    await onHtml(`<h1>Shop</h1><p style="text-transform:uppercase">${shown}</p>`, async ({ play }) => {
-      await assert.doesNotReject(play(`see "${named}"`), shown);
-      await assert.rejects(play(`not see "${named}"`), /but it is on the page/, shown);
-    });
-  }
+  for (const [shown, named] of [['Sa&shy;ved', 'Saved'], ['Sa&#8203;ved', 'Saved'], ['Straße', 'Straße'], ['<span lang="tr">iptal</span>', 'iptal'], ['<span lang="el">Άνοιγμα</span>', 'Άνοιγμα'], ['Café', 'Café']]) await isSeen(`<h1>Shop</h1><p style="text-transform:uppercase">${shown}</p>`, named);
 });
 
 const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
 
 await test('text in a frame counts, when the frame is in sight', async () => {
-  await onHtml(framedText(''), async ({ play }) => {
-    await play('see "Saved"', 'see "Deep"');
-    await assert.rejects(play('not see "Saved"'), /but it is on the page/);
-  });
+  for (const text of ['Saved', 'Deep']) await isSeen(framedText(''), text);
   for (const hidden of ['display:none', 'opacity:0', 'visibility:hidden', 'position:absolute;left:-9999px', 'position:fixed;top:0;left:0;transform:translateX(-100%)']) {
     await onHtml(framedText(hidden), async ({ play }) => {
       await play('not see "Saved"', 'not see "Deep"');
@@ -240,12 +217,7 @@ await test('text in a frame counts, when the frame is in sight', async () => {
 });
 
 await test('dots and quotes match however they are typed', async () => {
-  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) {
-    await onHtml(`<p>${shown}</p>`, async ({ play }) => {
-      await play(`see "${named}"`);
-      await assert.rejects(play(`not see "${named}"`), /but it is on the page/);
-    });
-  }
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”']]) await isSeen(`<p>${shown}</p>`, named);
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {

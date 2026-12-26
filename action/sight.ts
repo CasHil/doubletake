@@ -38,7 +38,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches('input, textarea, iframe, frame, object') ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches('input, textarea, option, iframe, frame, object') ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {

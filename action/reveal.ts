@@ -7,13 +7,13 @@ async function scrollToFadedOut(elements: Element[], { most, wait, seen }: typeo
   const root = document.scrollingElement ?? document.documentElement;
   const isShown = (el: Element): boolean => el.checkVisibility(seen);
   const windowOf = (scroller: Element): { top: number; height: number } => (scroller === root ? { top: 0, height: root.clientHeight } : scroller.getBoundingClientRect());
-  const outerOf = (el: Element): Element | null => {
-    const top = el.getRootNode();
-    return el.assignedSlot ?? el.parentElement ?? (top instanceof ShadowRoot ? top.host : null);
-  };
   const scrollersAround = (el: Element): Element[] => {
     const around: Element[] = [];
-    for (let at = outerOf(el); at; at = outerOf(at)) if (at === root || ['auto', 'scroll'].includes(getComputedStyle(at).overflowY)) around.push(at);
+    for (let at: Element | null = el; at;) {
+      const top = at.getRootNode();
+      at = at.assignedSlot ?? at.parentElement ?? (top instanceof ShadowRoot ? top.host : null);
+      if (at && (at === root || ['auto', 'scroll'].includes(getComputedStyle(at).overflowY))) around.push(at);
+    }
     return around;
   };
   const isInView = (el: Element, scrollers: Element[]): boolean => {
