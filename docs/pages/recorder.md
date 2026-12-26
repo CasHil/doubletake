@@ -116,7 +116,8 @@ list the pages that matter most:
 ```
 
 Doubletake opens each page on both branches, scrolls through it once, and compares the whole
-page and its words. For a page that looks different, you see:
+page and its words, without the words that differ on every visit. For a page that looks
+different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change

@@ -13,7 +13,7 @@ import { takePicture } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
 import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
-import { takeWords } from './words.ts';
+import { steadyLines, takeWords } from './words.ts';
 
 const SHOT_TIMEOUT = 60_000;
 const QUIET_TIMEOUT = 8000;
@@ -89,8 +89,6 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
 
 const sameLines = (a: Seen, b: Seen): boolean => a.lines.join('\n') === b.lines.join('\n');
 
-const sameWords = (a: Seen, b: Seen): boolean => a.lines.length === 0 || b.lines.length === 0 || sameLines(a, b);
-
 const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
 
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
@@ -98,8 +96,7 @@ async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promis
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    const steady = sameLines(shot, again) ? shot : { ...shot, lines: [] };
-    return shot.picture.equals(again.picture) ? steady : { problem: DIFFERENT };
+    return shot.picture.equals(again.picture) ? { ...shot, lines: steadyLines(shot.lines, again.lines) } : { problem: DIFFERENT };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
@@ -159,7 +156,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if ('problem' in before) return { ...result, look: 'unchecked', reason: before.problem };
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
-  if (before.picture.equals(after.picture) && sameWords(before, after)) return { ...result, look: 'same', reason: null };
+  if (before.picture.equals(after.picture) && sameLines(before, after)) return { ...result, look: 'same', reason: null };
   const names = { before: `page-${n}-before.png`, after: `page-${n}-after.png` };
   await fs.writeFile(path.join(out, names.before), before.picture);
   await fs.writeFile(path.join(out, names.after), after.picture);

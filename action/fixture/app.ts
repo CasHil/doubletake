@@ -89,7 +89,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <label>Size <select><option>Small</option><option>Large</option></select></label>
     <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p><p id="pressed"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
-  '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}</p></div>`),
+  '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}, order ${Math.random()}</p><p>Visit ${Math.random()}</p></div>`),
   '/reveal': (changed) => layout(`<p style="margin-top:3000px;opacity:0" id="low">Low</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) { low.style = 'margin-top:3000px;color:${changed ? 'red' : 'blue'}'; } }).observe(low)</script>`),
   '/slow-news': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>

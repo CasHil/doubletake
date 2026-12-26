@@ -7,7 +7,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
-- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
+- Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. Words that differ on every visit, such as a clock, don't count. A page that answers with an error on both branches is unchecked.
+- A page that sends the browser to another site, such as a company login, is unchecked, in a criterion and in the compared pages.
 - Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page.
 - A comment with many changed pages leaves out the last pages, no longer the criteria.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
