@@ -48,6 +48,14 @@ const far = (changed: boolean): string => layout(`
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
+const visited = new Set<string>();
+
+function isFirstVisit(path: string): boolean {
+  const first = !visited.has(path);
+  visited.add(path);
+  return first;
+}
+
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
@@ -58,6 +66,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/far': far,
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
+  '/stumbles': () => layout('<h1>Ready</h1>'),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
@@ -67,6 +77,11 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
 }));
 
 const ERRORS: Record<string, number> = { '/broken': 500, '/private': 401 };
+
+function statusOf(path: string, page: string | null): number {
+  if (path === '/stumbles' && isFirstVisit(path)) return 500;
+  return ERRORS[path] ?? (page === null ? 404 : 200);
+}
 
 function answer(changed: boolean, request: IncomingMessage, response: ServerResponse): void {
   const path = (request.url ?? '/').split('?')[0] ?? '/';
@@ -80,8 +95,7 @@ function answer(changed: boolean, request: IncomingMessage, response: ServerResp
   }
   const render = PAGES.get(path);
   const page = typeof render === 'function' ? render(changed, request) : null;
-  const status = page === null ? 404 : 200;
-  response.writeHead(ERRORS[path] ?? status, { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
+  response.writeHead(statusOf(path, page), { 'content-type': 'text/html' }).end(page ?? layout('<h1>Not found</h1>'));
 }
 
 function portOf(server: Server): number {
