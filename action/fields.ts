@@ -12,8 +12,11 @@ const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
 
 export interface Field {
   locator: Locator;
-  how: 'field' | 'placeholder' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
+  how: 'field' | 'placeholder' | 'beside' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
+
+export const LOOSE_LABEL = 'label:not(:has(input, select, textarea))';
+export const RIGHT_AFTER = 'xpath=following-sibling::*[not(self::br)][1]/descendant-or-self::*';
 
 const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
   ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
@@ -22,6 +25,7 @@ export const fieldsNamed = (page: Page, said: Said): Field[] => [
   { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
   ...labelledAround(page, said),
+  { how: 'beside', locator: page.getByText(said.name, { exact: said.exact }).and(page.locator(LOOSE_LABEL)).locator(RIGHT_AFTER).and(page.locator(EDITABLE)) },
 ];
 
 const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
@@ -61,6 +65,11 @@ async function waitForField(page: Page, field: string): Promise<void> {
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
 }
 
+interface Entry {
+  field: string;
+  how: { force: boolean; timeout: number };
+}
+
 async function refuseWords(target: Locator, text: string, field: string): Promise<void> {
   const onlyNumbers = await target.evaluate((el) => el instanceof HTMLInputElement && el.type === 'number', undefined, { timeout: TIMEOUT });
   if (onlyNumbers && text !== '' && !/\d/.test(text)) throw new Error(`Expected a number for "${field}", not "${text}".`);
@@ -75,11 +84,11 @@ async function pickInstead(target: Locator, text: string, field: string): Promis
   return true;
 }
 
-export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+export async function typeInto(target: Locator, text: string, { field, how }: Entry): Promise<void> {
   if (await pickInstead(target, text, field)) return;
   const page = target.page();
   const { keyboard } = page;
-  await target.click({ timeout: TIMEOUT });
+  await target.click(how);
   await waitForField(page, field);
   const reached = page.locator(FOCUSED);
   if ((await reached.count()) === 1 && (await pickInstead(reached, text, field))) return;
@@ -98,6 +107,12 @@ interface Option {
 const optionsOf = (target: Locator): Promise<Option[] | null> =>
   target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map((option) => ({ index: option.index, label: option.label.trim(), off: option.matches(':disabled'), hidden: option.hidden })) : null), undefined, { timeout: TIMEOUT });
 
+export const BESIDE = ['xpath=..', 'select'] as const;
+
+export const besideOf = (field: Locator): Locator => field.locator(BESIDE[0]).locator(BESIDE[1]);
+
+export const isDropDown = async (field: Locator): Promise<boolean> => (await optionsOf(field).catch(() => null)) !== null;
+
 export async function offers(target: Locator, wanted: string): Promise<boolean> {
   const options = await optionsOf(target).catch((): Option[] => []);
   return options?.some(({ label, off, hidden }) => label === wanted && !off && !hidden) ?? true;
@@ -107,7 +122,7 @@ type Choice = { label: string } | { index: number };
 
 export async function choiceIn(target: Locator, wanted: string, field: string): Promise<Choice> {
   const options = await optionsOf(target);
-  if (options === null) throw new Error(`Expected a drop-down, but "${field}" is built another way. Click "${field}", and then click "${wanted}".`);
+  if (options === null) throw new Error(`Expected a drop-down, but "${field}" isn't one that a browser knows. If a click on "${field}" opens a list, write: click "${field}", and then click "${wanted}".`);
   const shown = options.filter(({ hidden }) => !hidden);
   const named = shown.filter(({ label }) => label === wanted);
   if (named.length === 0) throw new Error(`Expected "${wanted}" in "${field}", but it ${shown.length === 0 ? 'has no options' : `only has ${shown.map(({ label }) => `"${label}"`).join(', ')}`}.`);

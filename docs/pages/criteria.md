@@ -43,7 +43,7 @@ a desktop screen, in light mode.
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
-| `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
+| `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"` or `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
@@ -106,11 +106,12 @@ shows, such as what is typed in it or its grey hint, but `see` doesn't.
 ## What no step can do
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
-- **Click or type inside a frame.**
+- **Click or type inside a frame.** `see` and `not see` do look there.
 - **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
-- **Choose between two things with the same name.** `click` takes the first one, and `click "All"` also
-  finds "Select all" when nothing is called exactly "All". Give them different names for screen
-  readers, which helps your visitors too, or open a page with only one of them.
+- **Choose between two things with the same name.** `click` takes the first one that a
+  visitor can click, and `click "All"` also finds "Select all" when nothing is called exactly "All".
+  Give them different names for screen readers, which helps your visitors too, or open a page with only
+  one of them.
 
 ## At most three
 

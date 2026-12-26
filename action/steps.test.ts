@@ -7,7 +7,7 @@ import { CouldNotRun } from './errors.ts';
 import { withApp } from './fixture/app.ts';
 import { showCursor } from './overlay.ts';
 import { open, watchRequests } from './page.ts';
-import { runStep } from './steps.ts';
+import { findToPoint, runStep } from './steps.ts';
 
 interface Player {
   page: Page;
@@ -56,7 +56,7 @@ await test('a form step that does not fit the field says what to write', () =>
     await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
     await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
     await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
-    await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+    await assert.rejects(play('choose "Red" from "Colour"'), /click "Colour", and then click "Red"/);
     await page.setContent('<label><span>Status</span> <span>*</span> <select><option>Open</option><option>Done</option></select></label>');
     await assert.rejects(play('type "Done" into "Status"'), /Write: choose "Done" from "Status"/);
     await page.setContent('<label>Servings <input type="number" value="4"></label>');
@@ -84,7 +84,7 @@ await test('"choose" and "type" only do what a visitor can do', () =>
 await test('a "type" step that ends up nowhere fails', () =>
   onPage(true, async ({ page, play }) => {
     await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
-    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Comment"'), /"Comment" is a button or a link/);
     await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
     await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
     await page.setContent('<div contenteditable><p>Old words</p></div>');
@@ -286,3 +286,48 @@ await test('a picture is seen when a later match loaded, or its name is only in 
     await assert.rejects(play('see picture "unused"'), /no visible picture/);
   });
 });
+
+const COVERED: [name: string, html: string, step: string][] = [
+  ['behind an open dialog', '<button>Save</button><dialog id="box"><button onclick="document.title = \'done\'">Save</button></dialog><script>box.showModal()</script>', 'click "Save"'],
+  ['in a menu that waits outside the screen', '<nav style="position:fixed;left:-300px;width:200px"><button>Save</button></nav><button onclick="document.title = \'done\'">Save</button>', 'click "Save"'],
+  ['under its own look', '<label style="position:relative" onclick="document.title = \'done\'"><input type="checkbox" style="position:absolute;inset:0;opacity:0.1"><span style="position:relative;background:red">Save</span></label>', 'click "Save"'],
+  ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
+  ['under a screen that goes away', '<div id="busy" style="position:fixed;inset:0;background:red"></div><button onclick="document.title = \'done\'">Save</button><script>setTimeout(() => busy.remove(), 2500)</script>', 'click "Save"'],
+  ['in a web component', '<x-a></x-a><script>document.querySelector("x-a").attachShadow({ mode: "open" }).innerHTML = "<button onclick=\\"document.title = \'done\'\\"><b>Save</b></button>"</script>', 'click "Save"'],
+  ['as a hidden label under an icon', '<details><summary onclick="document.title = \'done\'" style="width:40px"><img alt="" width="20" height="20" style="position:relative;z-index:2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Save</span></summary><p>Edit</p></details>', 'click "Save"'],
+  ['a field behind an open dialog', '<input aria-label="Name"><dialog id="box"><input aria-label="Name" oninput="document.title = \'done\'"></dialog><script>box.showModal()</script>', 'type "Ann" into "Name"'],
+];
+
+await test('a step takes what a visitor can click, not what is covered', async () => {
+  for (const [name, html, step] of COVERED) {
+    await onHtml(html, async ({ page, play }) => {
+      await play(step);
+      assert.equal(await page.title(), 'done', name);
+    });
+  }
+});
+
+await test('a step on something that stays covered says what is in the way', async () => {
+  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
+  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
+});
+
+await test('"type" never presses a button or a link to get to a field', async () => {
+  for (const opener of ['<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>']) {
+    await onHtml(`${opener}<dialog id="d"><input autofocus></dialog>`, async ({ page, play }) => {
+      await assert.rejects(play('type "tea" into "Search"'), /"Search" is a button or a link/, opener);
+      assert.equal(await page.locator('dialog').getAttribute('open'), null);
+    });
+  }
+});
+
+await test('a shortcut is sent the way a keyboard sends it', () =>
+  onHtml('<p id="said"></p><script>onkeydown = ({ key }) => { said.textContent += `[${key}]`; }</script>', ({ play }) =>
+    play('press "Control+K"', 'press "Control+Shift+K"', 'press "K"', 'press "Escape"', 'see "[Control][k][Control][Shift][K][K][Escape]"')));
+
+await test('looking for what can be clicked does not move the page', () =>
+  onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
+    await page.evaluate(() => { scrollTo(0, 100); document.title = '0'; addEventListener('scroll', () => { if (scrollY !== 100) document.title = 'moved'; }); });
+    await findToPoint(page, 'Save');
+    assert.deepEqual([await page.title(), await page.evaluate(() => scrollY)], ['0', 100]);
+  }));

@@ -1,6 +1,7 @@
 import type { Locator, Page } from 'playwright';
-import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
+import { BESIDE, choiceIn, EDITABLE, FOCUSED, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
+import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
 import { alike } from '../action/alike.ts';
 
@@ -30,6 +31,11 @@ function candidate(page: Page, how: Way['how'], { name: text, exact }: Way['said
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label' || how === 'field') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
+  if (how === 'beside') {
+    const label = page.getByText(text, { exact }).and(page.locator(LOOSE_LABEL));
+    const code = `page.getByText(${name}${options}).and(page.locator(${quote(LOOSE_LABEL)})).locator(${quote(RIGHT_AFTER)}).and(page.locator(${quote(EDITABLE)}))`;
+    return { code, locator: label.locator(RIGHT_AFTER).and(page.locator(EDITABLE)) };
+  }
   if (how === 'text') return { code: `page.getByText(${name}${options})`, locator: page.getByText(text, { exact }) };
   return { code: `page.getByRole('${how}', { name: ${name}${exact ? ', exact: true' : ''} })`, locator: page.getByRole(how, { name: text, exact }) };
 }
@@ -44,42 +50,53 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
   return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
 }
 
+async function whichOf(visible: Locator, target: Locator): Promise<string> {
+  if ((await visible.count()) === 1) return '';
+  const at = await visible.evaluateAll((found, wanted) => found.findIndex((one) => one === wanted), await target.elementHandle());
+  return at > 0 ? `.nth(${at})` : '.first()';
+}
+
 async function shortest(page: Page, text: string, { how, locator, said }: Way): Promise<string> {
   const plain = [{ name: text, exact: false }, { name: text, exact: true }].map((words) => candidate(page, how, words));
   const named = candidate(page, how, said);
-  const onlyField = isField(how) && how !== 'placeholder' ? onlyFields(page, named) : named;
+  const onlyField = isField(how) && !['placeholder', 'beside'].includes(how) ? onlyFields(page, named) : named;
   const all = [...plain, named, ...(onlyField === named ? [] : plain.map((one) => onlyFields(page, one))), onlyField];
   for (const { code, locator: found } of all) if (await pointsAt(found, locator)) return code;
   const best = onlyField;
-  const visible = best.locator.filter({ visible: true });
-  return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
+  return `${best.code}${ONLY_VISIBLE}${await whichOf(best.locator.filter({ visible: true }), locator)}`;
 }
 
-const target = async (page: Page, text: string): Promise<string> => shortest(page, text, await findWay(page, text));
+const force = async (target: Locator): Promise<string> => ((await passesOn(target)) ? '{ force: true }' : '');
+
+async function pointed(page: Page, text: string, act: 'click' | 'hover'): Promise<string> {
+  const way = await findToPoint(page, text);
+  return `await ${await shortest(page, text, way)}.${act}(${await force(way.locator)});`;
+}
 
 const takesFill = (field: Locator): Promise<boolean> =>
   field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
-  const way = await findWay(page, field, fieldWays);
+  const way = await findToPoint(page, field, fieldWays);
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
   const leadsThere = isField(way.how) ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
-  return `await ${code}.click();${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
+  return `await ${code}.click(${await force(way.locator)});${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 
 async function asReached(page: Page, code: string, text: string): Promise<string> {
   const [click = ''] = code.split('\n');
   const reached = page.locator(FOCUSED);
-  const picked = click.endsWith('.click();') && (await reached.count()) === 1 && (await isPicker(reached));
+  const picked = /\.click\(.*\);$/.test(click) && (await reached.count()) === 1 && (await isPicker(reached));
   return picked ? `${click}\nawait page.locator(${quote(FOCUSED)}).fill(${quote(text)});` : code;
 }
 
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
-  const way = await findOffering(page, option, field);
-  const choice = await choiceIn(way.locator, option, field);
-  return `await ${await shortest(page, field, way)}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
+  const { way, dropDown, beside } = await findOffering(page, option, field);
+  const choice = await choiceIn(dropDown, option, field);
+  const next = beside ? BESIDE.map((step) => `.locator(${quote(step)})`).join('') : '';
+  return `await ${await shortest(page, field, way)}${next}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
@@ -118,12 +135,12 @@ type Write = (page: Page, asked: Asked) => Promise<string> | string;
 
 const BEFORE: Partial<Record<Step['verb'], Write>> = {
   'go to': (_page, { first: path }) => `await page.goto(${quote(path)});`,
-  click: async (page, { first: text }) => `await ${await target(page, text)}.click();`,
-  hover: async (page, { first: text }) => `await ${await target(page, text)}.hover();`,
+  click: (page, { first: text }) => pointed(page, text, 'click'),
+  hover: (page, { first: text }) => pointed(page, text, 'hover'),
   type: types,
   choose: chooses,
-  press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
-  'scroll to': async (page, { first: text }) => `await ${await target(page, text)}.scrollIntoViewIfNeeded();`,
+  press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
+  'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findWay(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
 

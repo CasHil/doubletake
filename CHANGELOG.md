@@ -14,6 +14,11 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A field, button or link is found by its whole name first: `type "Ann" into "Name"` takes "Name *" before "Username". Its dots and quotes may be typed either way, such as `...` for `…`.
 - `not see` also looks at what a field shows, and both `see` and `not see` at text that a stylesheet adds. `not see` held while that text was there. A text area counts by what is in it now.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
+- `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
+- `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.
+- `type` finds a field right after a label that isn't tied to it.
+- `press "Control+K"` sends a small k, as a keyboard does without Shift.
+- `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
 - A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block or comment that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment, also when the list has no blank lines.
