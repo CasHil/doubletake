@@ -4,7 +4,7 @@ import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
 import { passing } from '../demo/results.ts';
 import { card as cardSchema } from '../shared/card.ts';
-import { approvalOf } from './approval.ts';
+import { approvalOf, promiseOf } from './approval.ts';
 import { approvalKey, cardFor, openPrs, sentBackKey, summaryOf } from './feed.ts';
 
 const target = { repo: 'acme/site', number: 7 };
@@ -32,7 +32,7 @@ await test('a card shows both takes of each criterion, from this app only', asyn
   assert.equal(state, 'ready');
   assert.equal(shown.verdict, 'pass');
   assert.deepEqual(shown.criteria[0]?.options, ['phone', 'nl']);
-  assert.match(shown.criteria[0]?.before?.clip ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/1-before\.webm$/);
+  assert.match(shown.criteria[0]?.before?.clip ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/1-before\.webm\?[0-9a-f]{16}$/);
   const odd = await cardOf({ results: passing([criterion({ after: take(true, '../../secret.webm'), before: take(false, 'https://evil.example/x.webm') })]) });
   assert.equal(odd.proof.criteria[0]?.after?.clip, null);
   assert.equal(odd.proof.criteria[0]?.before?.clip, null);
@@ -44,7 +44,7 @@ await test('a changed page has its close-ups from this app only, and hidden char
     spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png' }], words: [{ kind: 'added', text: 'safe\u202e' }],
   };
   const [shown] = (await cardOf({ results: passing([criterion()], { pages: [page] }) })).proof.pages;
-  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png$/);
+  assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png\?[0-9a-f]{16}$/);
   assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
 });
 
@@ -86,7 +86,7 @@ await test('a PR on another open PR is stacked, and one on a plain branch says w
 
 await test('an approval or a send back only counts for the commit it was given on', async () => {
   const pr = fakePr(target);
-  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null })], [sentBackKey(target), 'an older commit']]));
+  const store = memoryStore(new Map([[approvalKey(target), approvalOf({ sha: pr.sha, base: 'main', change: null, promise: await promiseOf(pr) })], [sentBackKey(target), 'an older commit']]));
   const card = await cardFor(appOn(fakeGitHub({ prs: [pr] }), {}, store), target);
   assert.deepEqual([card?.approved, card?.sentBack], [true, false]);
 });
@@ -123,4 +123,10 @@ await test('a long summary gets a notice only with a limit set, and never blocks
 await test('a preview link is only kept when it is https', async () => {
   assert.equal((await cardOf({ results: passing([], { preview: 'https://pr-7.example.com' }) })).preview, 'https://pr-7.example.com');
   assert.equal((await cardOf({ results: passing([], { preview: 'javascript:alert(1)' }) })).preview, null);
+});
+
+await test('a PR that GitHub fails to answer for is missing, not closed', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ number: 8 })], failing: (call) => (call.endsWith('/pulls/8') ? 502 : null) }));
+  await assert.rejects(cardFor(app, { repo: 'acme/site', number: 8 }), /GitHub answered 502 to #8/);
+  assert.equal(await cardFor(app, { repo: 'acme/site', number: 999 }), null);
 });

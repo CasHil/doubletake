@@ -8,7 +8,7 @@ const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.option
 export type Refusal = z.infer<typeof refusal>;
 export type Outcome = z.infer<typeof outcome>;
 
-type Body = { action: 'merge'; sha: string; base: string } | { action: 'sendback'; sha: string; reason: string };
+type Body = { action: 'merge'; sha: string; base: string; seen: string } | { action: 'sendback'; sha: string; reason: string };
 type BringBack = (refused?: Refusal) => void;
 
 export interface Decision {

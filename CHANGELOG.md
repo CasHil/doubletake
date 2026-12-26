@@ -15,6 +15,12 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - Two pages only look the same when their words are the same too, so a change inside a part that scrolls is no longer missed. Doubletake scrolls through a page and waits for what still loads before it takes the picture. A page that answers with an error on both branches is unchecked.
 - Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page.
 - A comment with many changed pages leaves out the last pages, no longer the criteria.
+- The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
+- An approved pull request comes back when GitHub refuses to merge it. It used to disappear.
+- Merging keeps the branch when another open pull request needs it.
+- Checks that were all skipped no longer count as passed.
+- The `send-back.yml` example also fixes pull requests in your other public repositories.
+- A pull request that waits for your review also waits for checks outside GitHub Actions, such as CircleCI or Vercel. When GitHub only shows them after your review, a failing one stops the merge.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 - A step waits up to 30 seconds while the page still loads something. It used to give up after 5, so a slow page on the base branch counted as proof that the change was new.
 - A field is found by its whole name first: `type "Ann" into "Name"` takes "Name *" before "Username".

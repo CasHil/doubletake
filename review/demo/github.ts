@@ -13,9 +13,11 @@ export interface FakePr {
   reviewers: string[];
   teams: string[];
   dismissed: boolean;
-  checks: 'success' | 'failure' | null;
+  checks: 'success' | 'failure' | 'skipped' | null;
   jobs: Record<string, string>;
+  outside?: { checks?: Record<string, string | null>; statuses?: string[] };
   results: object | null;
+  recording?: string;
   state: 'open' | 'closed';
   fork: boolean;
   hidden: boolean;
@@ -136,14 +138,26 @@ function runsOf(pr: FakePr | undefined): object {
 
 const jobsOf = (pr: FakePr | undefined): object => ({ jobs: Object.entries(pr?.jobs ?? {}).map(([name, conclusion]) => ({ name, conclusion })) });
 
+const outsideOf = (pr: FakePr | undefined): object => ({
+  check_runs: [{ status: 'completed', conclusion: pr?.checks ?? null, app: { slug: 'github-actions' } }, ...Object.entries(pr?.outside?.checks ?? {}).map(([slug, conclusion]) => ({ status: conclusion ? 'completed' : 'in_progress', conclusion, app: { slug } }))],
+  statuses: (pr?.outside?.statuses ?? []).map((state) => ({ state })),
+});
+
+function checksIn(prs: FakePr[], { rest, query }: Call): object {
+  if (rest === 'actions/runs') return runsOf(prs.find((pr) => pr.sha === query.get('head_sha')));
+  if (rest.endsWith('/jobs')) return jobsOf(prs.find((pr) => rest === `actions/runs/${pr.number}/jobs`));
+  return outsideOf(prs.find((pr) => rest.includes(pr.sha)));
+}
+
 const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
 
 export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async ({ repo, rest }: Call): Promise<Response> => {
-    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})\/(.+)$/.exec(rest) ?? [];
+    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})(?:\/(.+))?$/.exec(rest) ?? [];
     const pr = prs.find((p) => p.repo === repo && p.number === Number(number) && p.sha.startsWith(sha));
     if (!pr?.results) return notFound();
+    if (!file) return Response.json([{ name: '1-after.webp', sha: pr.recording ?? 'first' }]);
     if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
     return clip ? clip(file).then((bytes) => new Response(bytes), notFound) : notFound();
   };
@@ -155,8 +169,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, 
     if (rest.startsWith('compare/')) return comparedWith(inRepo.find((pr) => rest.endsWith(pr.sha)));
     if (rest.startsWith('contents/')) return contents(call);
     if (rest.startsWith('branches/')) return withoutDoubletake.includes(repo) ? notFound() : Response.json({});
-    if (rest === 'actions/runs') return Response.json(runsOf(inRepo.find((pr) => pr.sha === query.get('head_sha'))));
-    if (rest.endsWith('/jobs')) return Response.json(jobsOf(inRepo.find((pr) => rest === `actions/runs/${pr.number}/jobs`)));
+    if (/^(?:actions|commits)\//.test(rest)) return Response.json(checksIn(inRepo, call));
     return call.method === 'GET' ? notFound() : new Response(null, { status: 204 });
   };
   const fetcher: Fetcher = async (url, init = {}) => {
@@ -171,7 +184,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, 
   };
   const refusing: Fetcher = async (url, init = {}) => {
     const status = failing(`${init.method ?? 'GET'} ${url}`);
-    return status === null ? fetcher(url, init) : Response.json({ message: 'Refused.' }, { status });
+    return status === null ? fetcher(url, init) : Response.json({ message: status === 403 ? 'Resource not accessible by personal access token' : 'Refused.' }, { status });
   };
   return { prs, fetcher: refusing, writes };
 }

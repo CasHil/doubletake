@@ -1,6 +1,6 @@
 import { contradicted, overall, type Results } from '../../format/results.ts';
 import type { State } from '../shared/card.ts';
-import type { Checks } from './checks.ts';
+import { finished, type Checks } from './checks.ts';
 import type { Proof } from './proof.ts';
 
 export interface Standing {
@@ -31,13 +31,13 @@ function byResults(recorded: Results): Standing {
 }
 
 function withoutProof(allowed: boolean, checks: Checks): Standing {
-  return allowed ? { ...READY, why: checks === 'none' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
+  return allowed ? { ...READY, why: checks !== 'passed' ? `${NO_PROOF}, and no checks` : `${NO_PROOF}, checks are green` } : blocked(NO_PROOF);
 }
 
 function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
   if (proof.kind === 'results') return byResults(proof.results);
   if (proof.kind === 'broken') return blocked(proof.why);
-  if (proof.kind === 'pending') return checks === 'passed' ? blocked('Its checks are done, but there is no proof for this commit') : waiting('No proof for this commit yet');
+  if (proof.kind === 'pending') return finished(checks) ? blocked('Its checks are done, but there is no proof for this commit') : waiting('No proof for this commit yet');
   return proof.kind === 'none' ? withoutProof(mergeWithoutProof, checks) : READY;
 }
 
@@ -50,9 +50,9 @@ export interface Evidence {
 }
 
 function byMergeState({ mergeState, waitsForMyReview, checks }: Pick<Evidence, 'mergeState' | 'waitsForMyReview' | 'checks'>): Standing {
-  if (checks === 'passed' && waitsForMyReview) return READY;
+  if (finished(checks) && waitsForMyReview) return READY;
   if (!waitsForMyReview && checks === 'none' && mergeState === 'blocked') return blocked('GitHub still needs a check or a review');
-  if (checks === 'passed' && mergeState === 'blocked') return blocked('Checks are green, but a branch rule or a review on GitHub still blocks it');
+  if (finished(checks) && mergeState === 'blocked') return blocked('Checks are done, but a branch rule or a review on GitHub still blocks it');
   return BY_MERGE_STATE[mergeState] ?? waiting('GitHub is still working out if it can merge');
 }
 
