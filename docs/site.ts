@@ -8,6 +8,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 
 export const pages: Page[] = [
   { slug: 'index', nav: 'Home' },
+  { slug: 'demos', nav: 'Demos' },
   { slug: 'start', nav: 'Get started' },
   { slug: 'apps', nav: 'Your kind of app' },
   { slug: 'criteria', nav: 'Writing criteria' },

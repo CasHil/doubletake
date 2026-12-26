@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { complaints, examples, knownVerbs, stepsInTable, verbOf } from './examples.ts';
 
-const FILES = ['../README.md', '../demo/README.md', 'pages/index.md', 'pages/start.md', 'pages/criteria.md', '../skills/doubletake/SKILL.md'];
+const FILES = ['../README.md', '../demo/README.md', 'pages/index.md', 'pages/demos.md', 'pages/start.md', 'pages/criteria.md', '../skills/doubletake/SKILL.md'];
 const STEP_LISTS = ['pages/criteria.md', '../skills/doubletake/SKILL.md'];
 const read = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
 
