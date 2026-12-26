@@ -30,22 +30,27 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
 }
 
 const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
-const pending = new WeakMap<Page, Set<Request>>();
+const pending = new WeakMap<Page, { busy: Set<Request>; streams: Set<Request> }>();
 
 export function watchRequests(page: Page): void {
   const busy = new Set<Request>();
-  pending.set(page, busy);
+  const streams = new Set<Request>();
+  pending.set(page, { busy, streams });
   page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
   page.on('response', (response) => {
     const request = response.request();
-    if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(request);
-    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy) if (old !== request) busy.delete(old);
+    if (response.headers()['content-type']?.startsWith('text/event-stream')) streams.add(request);
+    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy) if (old !== request) { busy.delete(old); streams.delete(old); }
   });
-  page.on('requestfinished', (request) => { busy.delete(request); });
-  page.on('requestfailed', (request) => { busy.delete(request); });
+  page.on('requestfinished', (request) => { busy.delete(request); streams.delete(request); });
+  page.on('requestfailed', (request) => { busy.delete(request); streams.delete(request); });
 }
 
-export const quiet = (page: Page, timeout: number): Promise<true | null> => until(async () => ((pending.get(page)?.size ?? 0) === 0 ? true : null), timeout);
+export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => {
+  const watched = pending.get(page);
+  const waiting = watched ? [...watched.busy].filter((request) => !(skipStreams && watched.streams.has(request))) : [];
+  return waiting.length === 0 ? true : null;
+}, timeout);
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 
