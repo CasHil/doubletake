@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { chooseFrom, type Field, fieldsNamed, offers, type Typed, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { open, TIMEOUT, until } from './page.ts';
@@ -119,11 +119,10 @@ interface Inputs {
   second: string;
   origin: string;
   seen: Seen;
-  typed: (how: Typed) => void;
 }
 
-async function type(page: Page, { first: text, second: field, seen, typed }: Inputs): Promise<void> {
-  typed(await typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field));
+async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
+  await typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field);
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
@@ -145,11 +144,11 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'not see': (page, { first }) => notSee(page, first),
 };
 
-export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined, typed: (how: Typed) => void = () => undefined): Promise<void> {
+export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
   if (step.verb === 'wait') {
     await page.waitForTimeout(step.args[0]);
     return;
   }
   const [first = '', second = ''] = step.args;
-  await ACTIONS[step.verb](page, { first, second, origin, seen, typed });
+  await ACTIONS[step.verb](page, { first, second, origin, seen });
 }

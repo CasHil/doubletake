@@ -4,7 +4,7 @@ import { TIMEOUT, until } from './page.ts';
 
 const FOCUS_COMES = 1500;
 
-export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
+export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=file]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
 const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
@@ -27,6 +27,7 @@ const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
 
 export const isField = (how: string): boolean => !LEADS_ELSEWHERE.includes(how);
 
+export const FOCUSED = 'input:focus, select:focus';
 export const SELECT_ALL = 'ControlOrMeta+a';
 
 const exampleFor = async (field: Locator): Promise<string | undefined> =>
@@ -40,57 +41,50 @@ async function pick(target: Locator, value: string, { field, example }: { field:
   });
 }
 
-type Focus = { kind: 'field' | 'read-only' | 'none' | 'drop-down' } | { kind: 'picker'; example: string };
+type Focus = 'field' | 'read-only' | 'none';
 
-function focusOn({ editable, pickers }: { editable: string; pickers: Record<string, string> }): Focus {
+function focusOn(editable: string): Focus {
   let at = document.activeElement;
   while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
-  if (at instanceof HTMLIFrameElement || (at instanceof HTMLElement && at.isContentEditable)) return { kind: 'field' };
-  if (!at?.matches(editable)) return { kind: 'none' };
-  if (at instanceof HTMLSelectElement) return { kind: 'drop-down' };
-  const example = at instanceof HTMLInputElement ? pickers[at.type] : undefined;
-  if (example !== undefined) return { kind: 'picker', example };
-  return { kind: at.matches(':read-only') ? 'read-only' : 'field' };
+  if (at instanceof HTMLIFrameElement || (at instanceof HTMLElement && at.isContentEditable)) return 'field';
+  if (!at?.matches(editable)) return 'none';
+  return at.matches('[readonly]') ? 'read-only' : 'field';
 }
 
-const focusNow = (page: Page): Promise<Focus> => page.evaluate(focusOn, { editable: EDITABLE, pickers: PICKERS }).catch((): Focus => ({ kind: 'none' }));
+const focusNow = (page: Page): Promise<Focus> => page.evaluate(focusOn, EDITABLE).catch(() => 'none' as const);
 
-async function waitForField(page: Page, field: string, text: string): Promise<Focus> {
-  const ready = await until(async () => {
-    const focus = await focusNow(page);
-    return focus.kind === 'none' || focus.kind === 'read-only' ? null : focus;
-  }, FOCUS_COMES);
-  if (ready?.kind === 'drop-down') throw new Error(dropDown(field, text));
-  if (ready) return ready;
-  if ((await focusNow(page)).kind === 'read-only') throw new Error(`Expected a field to type in, but "${field}" is read-only.`);
+async function waitForField(page: Page, field: string): Promise<void> {
+  const ready = await until(async () => ((await focusNow(page)) === 'field' ? true : null), FOCUS_COMES);
+  if (ready) return;
+  if ((await focusNow(page)) === 'read-only') throw new Error(`Expected a field to type in, but "${field}" is read-only.`);
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
 }
 
-const dropDown = (field: string, text: string): string => `Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`;
+async function refuseWords(target: Locator, text: string, field: string): Promise<void> {
+  const onlyNumbers = await target.evaluate((el) => el instanceof HTMLInputElement && el.type === 'number', undefined, { timeout: TIMEOUT });
+  if (onlyNumbers && text !== '' && !/\d/.test(text)) throw new Error(`Expected a number for "${field}", not "${text}".`);
+}
 
-export type Typed = 'keys' | 'fill';
+async function pickInstead(target: Locator, text: string, field: string): Promise<boolean> {
+  if ((await optionsOf(target)) !== null) throw new Error(`Expected a field to type in, but "${field}" is a drop-down. Write: choose "${text}" from "${field}".`);
+  await refuseWords(target, text, field);
+  const example = await exampleFor(target);
+  if (example === undefined) return false;
+  await pick(target, text, { field, example });
+  return true;
+}
 
-async function typeOver(target: Locator, text: string, field: string): Promise<Typed> {
+export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+  if (await pickInstead(target, text, field)) return;
   const page = target.page();
   const { keyboard } = page;
   await target.click({ timeout: TIMEOUT });
-  const focus = await waitForField(page, field, text);
-  if (focus.kind === 'picker') {
-    await pick(page.locator(':focus'), text, { field, example: focus.example });
-    return 'fill';
-  }
+  await waitForField(page, field);
+  const reached = page.locator(FOCUSED);
+  if ((await reached.count()) === 1 && (await pickInstead(reached, text, field))) return;
   await keyboard.press(SELECT_ALL);
   if (text === '') await keyboard.press('Delete');
   else await keyboard.type(text, { delay: 60 });
-  return 'keys';
-}
-
-export async function typeInto(target: Locator, text: string, field: string): Promise<Typed> {
-  if ((await optionsOf(target)) !== null) throw new Error(dropDown(field, text));
-  const example = await exampleFor(target);
-  if (example === undefined) return typeOver(target, text, field);
-  await pick(target, text, { field, example });
-  return 'fill';
 }
 
 interface Option {

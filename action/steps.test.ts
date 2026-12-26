@@ -54,10 +54,14 @@ await test('a form step that does not fit the field says what to write', () =>
     await play('go to "/form"');
     await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
     await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
-    await page.setContent('<label><span>Status</span> <span>*</span> <select><option>Open</option><option>Done</option></select></label>');
-    await assert.rejects(play('type "Done" into "Status"'), /Write: choose "Done" from "Status"/);
     await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
     await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+    await page.setContent('<label><span>Status</span> <span>*</span> <select><option>Open</option><option>Done</option></select></label>');
+    await assert.rejects(play('type "Done" into "Status"'), /Write: choose "Done" from "Status"/);
+    await page.setContent('<label>Servings <input type="number" value="4"></label>');
+    await assert.rejects(play('type "many" into "Servings"'), /Expected a number for "Servings", not "many"/);
+    await page.setContent('<label>Resume <input type="file"></label>');
+    await assert.rejects(play('type "me.pdf" into "Resume"'), /a click on "Resume" doesn't lead to one/);
   }));
 
 await test('"choose" and "type" only do what a visitor can do', () =>
