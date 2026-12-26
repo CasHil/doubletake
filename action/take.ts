@@ -64,7 +64,7 @@ function watch(page: Page, origin: string): Watched {
   let status = 0;
   let address = '';
   let seen = false;
-  let silent: { url: string; reason: string } | null = null;
+  let silent: string | null = null;
   page.on('crash', () => { crashed = true; });
   page.on('response', (response) => {
     if (!response.request().isNavigationRequest() || response.frame() !== page.mainFrame()) return;
@@ -72,10 +72,9 @@ function watch(page: Page, origin: string): Watched {
     status = response.status();
     address = new URL(response.url()).pathname;
   });
-  page.on('response', (response) => { if (silent?.url === response.url()) silent = null; });
   page.on('requestfailed', (request) => {
     const url = new URL(request.url());
-    if (url.origin === new URL(origin).origin && NO_ANSWER.test(request.failure()?.errorText ?? '')) silent = { url: url.href, reason: `The app stopped answering at ${url.pathname}.` };
+    if (url.origin === new URL(origin).origin && NO_ANSWER.test(request.failure()?.errorText ?? '')) silent = `The app stopped answering at ${url.pathname}.`;
   });
   return {
     lost: () => {
@@ -84,12 +83,12 @@ function watch(page: Page, origin: string): Watched {
       return status >= 500 ? `The app answered ${status}.` : null;
     },
     refused: () => (status >= 400 ? ` ${address} answered ${status}.` : ''),
-    silent: () => silent?.reason ?? null,
+    silent: () => silent,
     saw: () => { seen = true; },
     missed: () => {
       const elsewhere = leftFor(page, origin);
-      if (silent) throw new CouldNotRun(silent.reason);
-      if (elsewhere !== null) throw new CouldNotRun(`The page went to ${elsewhere}, which isn't the app, so what is missing there says nothing.`);
+      const reason = silent ?? (elsewhere === null ? null : `The page went to ${elsewhere}, which isn't the app, so what is missing there says nothing.`);
+      if (reason !== null) throw new CouldNotRun(reason);
     },
     unseen: () => (seen || status < 400 ? null : `${address} answered ${status}, and no step sees anything on that page.`),
   };

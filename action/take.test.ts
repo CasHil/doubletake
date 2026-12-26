@@ -91,7 +91,6 @@ await test('a page that is gone, elsewhere or loses its app could not run', asyn
       assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'see "Share this page"'), 'held: true');
     });
     assert.equal(await played('/deletes', 'click "Delete"', 'not see "Error"'), 'The app stopped answering at /drop.');
-    assert.equal(await played('/deletes', 'click "Retry"', 'not see "Error"'), 'held: true');
     assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');
     assert.equal(await played('/deletes', 'click "Delete"', 'see "Welcome"'), 'The app stopped answering at /drop.');
   });

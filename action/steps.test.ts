@@ -170,14 +170,13 @@ await test('text counts as seen only where a visitor can see it', async () => {
   ];
   for (const html of seen) await onHtml(html, ({ play }) => play('see "Saved"'));
   const slotted = "<x-tab>Saved</x-tab><script>document.querySelector('x-tab').attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: contents }</style><div><slot></slot></div>'</script>";
-  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted]) {
+  for (const html of ['<h1>Page</h1><div style="display:contents;overflow:hidden">Saved</div>', slotted, '<p style="height:4000px">Top</p><section style="content-visibility:auto"><p>Saved</p></section>']) {
     await onHtml(html, async ({ play }) => {
       await play('see "Saved"');
       await assert.rejects(play('not see "Saved"'), /but it is on the page/, html);
     });
   }
-  const contents = '<div style="opacity:0"><p style="display:contents">Saved</p></div>';
-  await onHtml(contents, ({ play }) => play('not see "Saved"'));
+  await onHtml('<div style="opacity:0"><p style="display:contents">Saved</p></div>', ({ play }) => play('not see "Saved"'));
 });
 
 const fadesIn = (hidden: string, shell = ''): string => `<h1>Page</h1><div style="${shell}"><p style="height:2000px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:500px">End</p></div>

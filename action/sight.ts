@@ -22,6 +22,8 @@ export function firstInSight(elements: Element[], { text, axes, holdsFixed, will
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
   const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
   const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
+  const drawnLate = elements.flatMap(boxesAround).filter((at) => at instanceof HTMLElement).filter((at) => getComputedStyle(at).contentVisibility === 'auto').map(({ style }) => ({ style, own: style.cssText }));
+  for (const { style } of drawnLate) style.setProperty('content-visibility', 'visible', 'important');
   const placed = elements.map((el) => {
     const around: Element[] = [];
     let position = '';
@@ -50,9 +52,11 @@ export function firstInSight(elements: Element[], { text, axes, holdsFixed, will
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  return elements.findIndex((el, i) => {
+  const first = elements.findIndex((el, i) => {
     if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];
     const [shown = '', wanted = ''] = [el.innerText, text].map(spelled);
     return shown.includes(wanted);
   });
+  for (const { style, own } of drawnLate) style.cssText = own;
+  return first;
 }
