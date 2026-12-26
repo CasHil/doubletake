@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { changesIn } from './align.ts';
 
 const SIGHT = {
   axes: [
@@ -52,6 +53,23 @@ function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least
   for (const text of texts.filter(cutOff)) text.data = '';
   return document.body.innerText;
 }
+
+const EVERY_VISIT_ANOTHER = '…';
+
+function sharedBy(one: string[], other: string[], instead: (one: string[], other: string[]) => string[]): string[] {
+  const shared: string[] = [];
+  let at = 0;
+  for (const { before, after } of changesIn(one, other)) {
+    shared.push(...one.slice(at, before.from), ...instead(one.slice(before.from, before.to), other.slice(after.from, after.to)));
+    at = before.to;
+  }
+  return [...shared, ...one.slice(at)];
+}
+
+const steadyLine = (one: string, other: string): string => sharedBy(one.split(' '), other.split(' '), () => [EVERY_VISIT_ANOTHER]).join(' ');
+
+export const steadyLines = (one: string[], other: string[]): string[] =>
+  sharedBy(one, other, (a, b) => (a.length === b.length ? a.map((line, i) => steadyLine(line, b[i] ?? '')) : [EVERY_VISIT_ANOTHER]));
 
 export async function takeWords(page: Page): Promise<string[]> {
   const text = await page.evaluate(textInSight, SIGHT);

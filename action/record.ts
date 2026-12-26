@@ -67,8 +67,8 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
     try {
-      await playAll(list, side, { origin, stateFor, takes });
       shots = await shootPages(side.pages, { origin, stateFor });
+      await playAll(list, side, { origin, stateFor, takes });
     } finally {
       await stop();
     }
