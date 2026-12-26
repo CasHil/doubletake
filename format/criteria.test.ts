@@ -146,6 +146,18 @@ await test('a code block inside a list ends with the block or with the list', ()
   }
 });
 
+const titles = (body: string): string[] => parseCriteria(body).criteria.map((c) => c.title);
+
+await test('a comment ends where GitHub ends it', () => {
+  for (const hidden of ['<!--\nExample, see `<!--`:\n\n1. Example\n\n-->', '<!-- one\n```\n-->', '   <!--\n~~~\n   -->', '- Note\n  <!-- a\n\n  1. b -->']) assert.deepEqual(titles(`## Criteria\n${hidden}\n\n${LIST}`), ['Real'], hidden);
+  for (const shown of ['Reads <!-- here.\n\nAnd --> there.', '```\n<!--\n```', '`<!--` and `-->`']) assert.deepEqual(titles(`${REAL}\n\n${shown}\n\n2. Second\n   Given /\n   - see "y"\n\n-->`), ['Real', 'Second'], shown);
+  assert.match(parseCriteria(`## Criteria\n<!--\n${LIST}`).problems.join(), /never closed/);
+});
+
+await test('criteria in a code block are no criteria', () => {
+  for (const end of ['', '\n', '\n\n## Evidence\n']) assert.match(parseCriteria(`## Criteria\n\`\`\`\n${LIST}\n\`\`\`${end}`).problems.join(), /no numbered criteria/);
+});
+
 await test('a second section, or "None:" next to a numbered list, is a problem', () => {
   assert.match(parseCriteria(`${REAL}\n\n${EXAMPLE}`).problems[0] ?? '', /more than one "## Criteria"/);
   for (const body of [`## Criteria\nNone: only tests.\n\n${LIST}`, `## Criteria\nNone:\n${LIST}`, `${REAL}\n\n  None: only tests.`]) {
@@ -241,4 +253,36 @@ await test('a criterion has one page, and each criterion its own number', () => 
 await test('page options need no space before the bracket, and a path in backticks keeps its brackets', () => {
   assert.deepEqual([first(one('/pricing(phone)')).path, first(one('/pricing(phone)')).options], ['/pricing', { phone: true }]);
   assert.equal(first(one('`/wiki/Tea_(drink)`')).path, '/wiki/Tea_(drink)');
+});
+
+await test('a comment that starts a line and mentions "<!--" hides its example up to the first "-->"', () => {
+  const body = '## Criteria\n<!--\nExample, see `<!--`:\n1. Example\n   Given /\n   - see "x"\n-->\n1. Real\n   Given /\n   - see "y"';
+  const { criteria } = parseCriteria(body);
+  assert.deepEqual(criteria.map((c) => c.steps.map((s) => s.source)), [['see "y"']]);
+});
+
+await test('criteria in a code block that ends the description say there are no numbered criteria', () => {
+  for (const body of ['## Criteria\n```\n1. x\n```', '## Criteria\n```\n1. x\n```\n', '## Criteria']) {
+    assert.match(parseCriteria(body).problems[0] ?? '', /no numbered criteria/, body);
+  }
+});
+
+await test('a stray "<!--" in a list with no blank lines hides no criterion', () => {
+  const compact = '## Criteria\n1. First\n   Given /\n   - see "y"\n   Reads <!-- here.\n2. Second\n   Given /\n   - see "x"\n<!-- note -->';
+  assert.deepEqual(parseCriteria(compact).criteria.length, 2);
+  const steps = parseCriteria('## Criteria\n1. First\n   Given /\n   - see "y"\n   - not see "<!--"\n   - not see "-->"');
+  assert.deepEqual(steps.criteria.length, 1);
+  assert.match(JSON.stringify(steps.criteria), /<!--/);
+});
+
+await test('a block under a step ends where its criterion ends', () => {
+  for (const [open, close] of [['~~~', '~~~'], ['```', '```'], ['<!--', '-->']]) {
+    const body = `## Criteria\n1. First\n   Given /\n   - see "y"\n   ${open}\n   output\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n${open}\nnpm test\n${close}`;
+    assert.deepEqual([titles(body), parseCriteria(body).problems], [['First', 'Second'], []], body);
+  }
+});
+
+await test('a comment inside a line leaves the rest of that line', () => {
+  const { criteria, problems } = parseCriteria('## Criteria\n1. Real <!-- b\n   c --> title\n   Given / <!-- d --> (phone)\n   - <!-- e --> see <!-- f --> "x"');
+  assert.deepEqual([criteria.map((c) => [c.title, c.options, c.steps.map((step) => step.source)]), problems], [[['Real  title', { phone: true }, ['see  "x"']]], []]);
 });
