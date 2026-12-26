@@ -6,6 +6,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
+- `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - `not see` waits for the text to go, for at most 5 seconds, and for text that still has to load. It used to look once, so it could hold on a page that was still loading.
 - A criterion is unchecked, no longer passed, when its page answers with an error such as 404 and no step sees anything there, and when a step fails because the app stopped answering. `not see` is also unchecked on another site and after a request that the app never answered, or that was still open after 5 seconds. A stream of events doesn't count. A test that `to-playwright` writes waits for the page too.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.

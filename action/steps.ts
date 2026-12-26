@@ -1,5 +1,6 @@
-import type { Locator, Page } from 'playwright';
+import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
+import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
@@ -35,7 +36,22 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-const saying = (page: Page, text: string): Way[] => [{ how: 'text', locator: page.getByText(text) }];
+const saying = (page: Page | Frame, text: string): Way[] => [{ how: 'text', locator: page.getByText(alike(text)) }];
+
+async function isShown(frame: Frame): Promise<boolean> {
+  const parent = frame.parentFrame();
+  return !parent || ((await (await frame.frameElement()).isVisible()) && isShown(parent));
+}
+
+async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
+  for (const frame of page.frames()) {
+    const framed = frame !== page.mainFrame();
+    const look = async (): Promise<Way | null> => ((await isShown(frame)) ? firstVisible(saying(frame, text)) : null);
+    const found = framed ? await look().catch(() => null) : await firstVisible(saying(page, text));
+    if (found) return { ...found, framed };
+  }
+  return null;
+}
 
 type Ways = (page: Page, text: string, exact: boolean) => Way[];
 
@@ -61,8 +77,8 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-export async function findText(page: Page, text: string): Promise<Way> {
-  const found = await until(() => firstVisible(saying(page, text)));
+export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
+  const found = await until(() => visibleText(page, text));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
@@ -91,6 +107,12 @@ async function show(locator: Locator, seen: Seen): Promise<void> {
   await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: TIMEOUT }), seen);
 }
 
+async function showFramed(locator: Locator, seen: Seen): Promise<void> {
+  await glide(locator);
+  const box = await locator.boundingBox({ timeout: TIMEOUT });
+  if (box) seen(box);
+}
+
 type Found = 'loaded' | 'broken';
 
 async function markPicture([name, mark]: readonly [string, string]): Promise<Found | null> {
@@ -115,7 +137,8 @@ async function markPicture([name, mark]: readonly [string, string]): Promise<Fou
 }
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
-  await show((await findText(page, text)).locator, seen);
+  const { locator, framed } = await findText(page, text);
+  await (framed ? showFramed(locator, seen) : show(locator, seen));
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
@@ -132,7 +155,7 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
   if (!(await quiet(page, TIMEOUT))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
-  const isGone = async (): Promise<true | null> => ((await firstVisible(saying(page, text))) ? null : true);
+  const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
   const gone = await until(isGone);
   const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
   if (!gone || back) throw new Error(`Expected not to see "${text}", but it is on the page.`);

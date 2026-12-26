@@ -151,6 +151,27 @@ const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<v
     await use(player);
   });
 
+const isSeen = async (html: string, text = 'Saved'): Promise<void> => {
+  await onHtml(html, ({ play }) => assert.doesNotReject(play(`see "${text}"`), html));
+  await onHtml(html, ({ play }) => assert.rejects(play(`not see "${text}"`), /but it is on the page/, html));
+};
+
+const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
+
+await test('text in a frame counts, when the frame is in sight', async () => {
+  for (const text of ['Saved', 'Deep']) await isSeen(framedText(''), text);
+  for (const hidden of ['display:none', 'visibility:hidden']) {
+    await onHtml(framedText(hidden), async ({ play }) => {
+      await play('not see "Saved"', 'not see "Deep"');
+      await assert.rejects(play('see "Saved"'), /isn't on the page/, hidden);
+    });
+  }
+});
+
+await test('dots and quotes match however they are typed', async () => {
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>']]) await isSeen(`<p>${shown}</p>`, named);
+});
+
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
   await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
   await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {
