@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GitHub } from './github.ts';
+import type { Answer, GitHub } from './github.ts';
 
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
@@ -39,10 +39,15 @@ export async function judgeRuns(runs: Run[], jobsOf: JobsOf): Promise<Checks> {
   return runs.every(({ conclusion }) => conclusion === 'skipped') ? 'skipped' : 'passed';
 }
 
-const jobsIn = (github: GitHub, repo: string): JobsOf => async (id) => jobList.safeParse((await github.call(`/repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+function readable({ ok, status, data }: Answer): unknown {
+  if (!ok) throw new Error(`GitHub answered ${status} to the question about its checks.`);
+  return data;
+}
+
+const jobsIn = (github: GitHub, repo: string): JobsOf => async (id) => jobList.parse(readable(await github.call(`/repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`))).jobs;
 
 async function runsOn(github: GitHub, repo: string, sha: string): Promise<Run[]> {
-  return runList.safeParse((await github.call(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs ?? [];
+  return runList.parse(readable(await github.call(`/repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`))).workflow_runs;
 }
 
 export async function passedJobs(github: GitHub, { repo, sha, names }: { repo: string; sha: string; names: string[] }): Promise<string[]> {

@@ -126,6 +126,11 @@ function matching(prs: FakePr[], query: URLSearchParams): FakePr[] {
   return prs.filter((pr) => pr.state === 'open' && (head ? pr.head === head && !pr.fork : pr.base === base));
 }
 
+function pageOf(prs: FakePr[], query: URLSearchParams): FakePr[] {
+  const [size, page] = [Number(query.get('per_page')), Number(query.get('page'))];
+  return prs.slice((page - 1) * size, page * size);
+}
+
 function runsOf(pr: FakePr | undefined): object {
   return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
 }
@@ -162,7 +167,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, 
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     if (method !== 'GET') writes.push({ call: `${method} ${pathname}`, body });
     if (pathname === '/user') return Response.json({ login: TOKEN_OWNER });
-    if (pathname === '/search/issues') return Response.json({ items: prs.filter((pr) => pr.state === 'open').map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
+    if (pathname === '/search/issues') return Response.json({ items: pageOf(prs.filter((pr) => pr.state === 'open'), query).map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
     const [, repo = '', rest = ''] = /^\/repos\/([^/]+\/[^/]+)\/?(.*)$/.exec(pathname) ?? [];
     return answer({ repo, rest, method, query, body });
   };

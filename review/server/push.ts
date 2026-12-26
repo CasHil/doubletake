@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Card } from '../shared/card.ts';
+import type { Target } from './github.ts';
 import type { Store } from './feed.ts';
 
 const HALF_DAY_S = 12 * 60 * 60;
@@ -77,15 +78,16 @@ interface Announced {
   retry: boolean;
 }
 
-export async function announce(cards: Card[], store: ListingStore, send: Send): Promise<Announced> {
+export async function announce({ cards, missing = [] }: { cards: Card[]; missing?: Target[] }, store: ListingStore, send: Send): Promise<Announced> {
   const before = new Set(z.array(z.string()).parse(JSON.parse((await store.get(ANNOUNCED)) ?? '[]')));
   const ready = cards.filter(({ place }) => place === 'ready').map((card) => `${card.repo}#${card.number}@${card.sha}`);
   const fresh = ready.filter((commit) => !before.has(commit)).length;
   if (fresh === 0) return { fresh, sent: 0, retry: false };
+  const stillKnown = [...before].filter((commit) => missing.some(({ repo, number }) => commit.startsWith(`${repo}#${number}@`)));
   const phones = await store.list(SUBSCRIPTION);
   const results = await Promise.all(phones.map(async ({ key, value }) => ({ key, status: await send(endpointIn(value)).catch(() => 0) })));
   await Promise.all(results.filter(({ status }) => GONE.has(status)).map(({ key }) => store.delete(key)));
   const retry = results.some(({ status }) => transient(status));
-  if (!retry) await store.put(ANNOUNCED, JSON.stringify(ready));
+  if (!retry) await store.put(ANNOUNCED, JSON.stringify([...ready, ...stillKnown]));
   return { fresh, sent: results.filter(({ status }) => status >= 200 && status < 300).length, retry };
 }

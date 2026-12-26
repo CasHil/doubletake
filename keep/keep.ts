@@ -1,14 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser } from 'playwright';
-import { open } from '../action/page.ts';
+import { open, sayOk } from '../action/page.ts';
 import { firstLine } from '../action/errors.ts';
 import { setupStates } from '../action/setup.ts';
 import { contextOptions } from '../action/take.ts';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
 import { withInstalledBrowser } from './browser.ts';
 import { translate, type Typing } from './code.ts';
-import { fileName, testFile } from './file.ts';
+import { fileName, testFile, type Kept } from './file.ts';
 import { runTest, type Run } from './run.ts';
 
 const RUNS = 3;
@@ -22,25 +22,32 @@ export interface Wanted {
   directory: string;
 }
 
-function pick(body: string, n: number): Criterion {
+export function criteriaIn(body: string): Criterion[] {
   const { criteria, problems, none } = parseCriteria(body);
   if (none !== null) throw new Error(`This pull request has no criteria. It says: ${none}`);
   if (criteria.length === 0) throw new Error(problems.join('\n'));
+  return criteria;
+}
+
+function pick(body: string, n: number): Criterion {
+  const criteria = criteriaIn(body);
   const criterion = criteria[n - 1];
   if (!criterion) throw new Error(`There is no criterion ${n}. The pull request has:\n${criteria.map((c, i) => `${i + 1}. ${c.title}`).join('\n')}`);
   if (criterion.error !== null) throw new Error(`Criterion ${n} can't be played: ${criterion.error}`);
   return criterion;
 }
 
-async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, typing: Typing): Promise<string[]> {
+async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, typing: Typing): Promise<Pick<Kept, 'lines' | 'answersOk'>> {
   const storageState = await setupStates(setup, origin)(criterion.options);
   const context = await browser.newContext({ ...contextOptions(criterion.options), ...(storageState ? { storageState } : {}) });
   try {
     const page = await context.newPage();
+    const questions: string[] = [];
+    sayOk(page, (question) => { questions.push(question); });
     await open(page, origin, criterion.path ?? '/');
     const lines: string[] = [];
     for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, typing }));
-    return lines;
+    return { lines, answersOk: questions.length > 0 };
   } finally {
     await context.close();
   }
@@ -54,7 +61,7 @@ function reasonIn({ output }: Run): string {
 }
 
 async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { open: Browser; launch: object }, criterion: Criterion): Promise<string> {
-  if (baseUrl === null) return 'Not tried on the old version. Pass --base-url to see it fail there.';
+  if (baseUrl === null) return 'Not tried on the old version. Pass --old-app to see it fail there.';
   if (criterion.options.kept) return 'Not tried on the old version, because `kept` means that it already worked there.';
   const page = await browser.open.newPage();
   await open(page, baseUrl, criterion.path ?? '/').finally(() => page.close());
@@ -67,7 +74,7 @@ async function workingTest(browser: { open: Browser; launch: object }, criterion
   const { directory, setup, url } = wanted;
   let problem = '';
   for (const typing of ['fill', 'keys'] as const) {
-    const code = testFile({ criterion, lines: await linesFor(browser.open, criterion, wanted, typing), directory, setup });
+    const code = testFile({ criterion, ...await linesFor(browser.open, criterion, wanted, typing), directory, setup });
     const run = await runTest(code, { baseURL: url, setup, times: RUNS, browser: browser.launch });
     if (run.passed) return code;
     problem = `${reasonIn(run)}\n\nThe test was:\n\n${code}`;

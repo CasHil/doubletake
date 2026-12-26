@@ -9,7 +9,7 @@ Doubletake checks out both branches. In each one it runs `build`, then `start`, 
 the criteria once the app answers:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     working-directory: apps/web
     build: npm ci && npm run build
@@ -25,7 +25,7 @@ If your hosting makes a preview of every pull request, give both addresses. Noth
 built then:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     base-url: https://example.com
     pr-url: https://pr-${{ github.event.pull_request.number }}.example.com
@@ -42,9 +42,9 @@ request.
 
 ## Logins and stored settings
 
-`setup` is the path of a script in your repository that prepares the browser. Its default
-export runs before filming, once for each branch and for each combination of `phone`,
-`dark` and language:
+`setup` is the path of a TypeScript or JavaScript file in your repository that prepares the browser, such as
+`.github/doubletake-setup.ts`. It works for an app in any language. Its default export runs
+before filming, once for each branch and for each combination of `phone`, `dark` and language:
 
 ```ts
 import type { Page } from 'playwright';
@@ -71,19 +71,30 @@ behind. The login itself isn't filmed.
   that account sees.
 - The script comes from the pull request, and also runs for the base branch.
 - It also gets `context` and the `options` of the criterion.
+- With an empty database, it can make the first account itself. It runs more than once, so let it
+  look first whether that account is already there.
+- An app with only a Google or company login has no form to fill in. Let the script get a session
+  another way, such as a login for development, or a session that your seed script stores and that
+  the script sets with `context.addCookies`.
+- Every criterion then starts logged in. For one about the login page itself, let the first step log
+  out.
+- A password prompt of the browser itself, called basic auth, isn't supported. Turn it off for this
+  job.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
 ## Clips of a desktop page
 
-On a desktop page, a clip opens on the window and then closes in on the part that the steps
-touch, so you can read it on a phone. The clip before the change shows the same place, also when the step fails there.
+On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on
+the part that the steps touch, so you can read it on a phone. When a step touches something in a
+dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step fails there.
 When the steps are far apart, the clip shows more of the page.
 
 You get the whole window in the cases where a close-up could hide something:
 
 - a step fails after the change
 - that place was empty before the change
+- what the last step finds isn't on the screen
 - a step is `not see`, or the last step isn't `see` or `see picture`
 
 A phone page is always shown whole.
@@ -94,7 +105,7 @@ Criteria show what the pull request was meant to do. To see what it changed besi
 list the pages that matter most:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.2.0
+- uses: CasHil/doubletake/action@v0.3.0
   with:
     build: npm ci && npm run build
     start: npm run preview -- --port "$PORT"
@@ -113,12 +124,13 @@ looks different, you see:
 
 When something new pushes the rest of the page down, only the new part counts. A place that
 moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up, and the comment says how many more there are.
+close-up. The comment shows the first 3 and says how many more there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
-- Every page is opened twice on each branch. A page that looks different on every visit,
-  because of a clock or an advertisement, is unchecked.
+- Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
+  its own. A page that still looks different on every visit, because of a clock or an
+  advertisement, is unchecked. So is a page that fails to open, without another try.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 ## All inputs

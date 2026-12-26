@@ -14,6 +14,8 @@ import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
 
 const LONGEST_BODY = 10_000;
+const PER_PAGE = 100;
+const MOST_PAGES = 10;
 const CLIP_FILE = /^[\w-][\w.-]*$/;
 
 export interface Store {
@@ -36,14 +38,20 @@ const found = z.object({ items: z.array(z.object({ number: z.number(), repositor
 
 function searchFor({ show }: Settings): string {
   const scope = 'owner' in show ? `user:${show.owner}` : show.repos.map((repo) => `repo:${repo}`).join(' ');
-  return `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
+  return `/search/issues?per_page=${PER_PAGE}&q=${encodeURIComponent(`is:pr is:open draft:false archived:false ${scope}`)}`;
 }
 
-export async function openPrs({ github, settings }: App): Promise<Target[]> {
-  const answer = await github.call(searchFor(settings));
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
-  const targets = found.parse(answer.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
-  return targets.filter(({ repo }) => shows(settings, repo));
+export async function openPrs(app: App): Promise<Target[]> {
+  const items: z.infer<typeof found>['items'] = [];
+  for (let page = 1; page <= MOST_PAGES; page += 1) {
+    const answer = await app.github.call(`${searchFor(app.settings)}&page=${page}`);
+    if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the search for open PRs.`);
+    const onPage = found.parse(answer.data).items;
+    items.push(...onPage);
+    if (onPage.length < PER_PAGE) break;
+  }
+  const targets = items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
+  return targets.filter(({ repo }) => shows(app.settings, repo));
 }
 
 export function summaryOf(body: string | null | undefined): string {
@@ -156,6 +164,6 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     why,
     size: { added: pr.additions, removed: pr.deletions, files: pr.changed_files },
     facts,
-    sendBack: sendBackFor(app.settings, pr.base.repo).via,
+    sendBack: sendBackFor(app.settings, pr).via,
   };
 }
