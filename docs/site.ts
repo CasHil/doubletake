@@ -8,11 +8,12 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 
 export const pages: Page[] = [
   { slug: 'index', nav: 'Home' },
+  { slug: 'demos', nav: 'Demos' },
   { slug: 'start', nav: 'Get started' },
   { slug: 'apps', nav: 'Your kind of app' },
   { slug: 'criteria', nav: 'Writing criteria' },
   { slug: 'recorder', nav: 'The recorder' },
-  { slug: 'keep', nav: 'Keep it as a test' },
+  { slug: 'keep', nav: 'Make a Playwright test' },
   { slug: 'review', nav: 'The review app' },
   { slug: 'verdicts', nav: 'Verdicts' },
   { slug: 'security', nav: 'Security and limits' },

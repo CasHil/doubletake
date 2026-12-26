@@ -9,19 +9,29 @@ const FOCUS_COMES = 1500;
 export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
+const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
+
 export interface Field {
   locator: Locator;
-  how: 'field' | 'placeholder' | 'beside';
+  how: 'field' | 'placeholder' | 'beside' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
 
 export const LOOSE_LABEL = 'label:not(:has(input, select, textarea))';
 export const RIGHT_AFTER = 'xpath=following-sibling::*[not(self::br)][1]/descendant-or-self::*';
 
-export const fieldsNamed = (page: Page, { name, exact }: Said): Field[] => [
-  { how: 'field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)) },
-  { how: 'placeholder', locator: page.getByPlaceholder(name, { exact }) },
-  { how: 'beside', locator: page.getByText(name, { exact }).and(page.locator(LOOSE_LABEL)).locator(RIGHT_AFTER).and(page.locator(EDITABLE)) },
+const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
+  ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
+
+export const fieldsNamed = (page: Page, said: Said): Field[] => [
+  { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
+  { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
+  ...labelledAround(page, said),
+  { how: 'beside', locator: page.getByText(said.name, { exact: said.exact }).and(page.locator(LOOSE_LABEL)).locator(RIGHT_AFTER).and(page.locator(EDITABLE)) },
 ];
+
+const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
+
+export const isField = (how: string): boolean => !LEADS_ELSEWHERE.includes(how);
 
 const SHOWN = 'input:not([type=password], [type=hidden], [type=checkbox], [type=radio]), textarea, select';
 

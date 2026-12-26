@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
-import { BESIDE, choiceIn, EDITABLE, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
+import { BESIDE, choiceIn, EDITABLE, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
 import { alike } from '../action/alike.ts';
@@ -58,7 +58,7 @@ async function whichOf(visible: Locator, target: Locator): Promise<string> {
 
 async function shortest(page: Page, text: string, { how, locator, said }: Way): Promise<string> {
   const plain = [{ name: text, exact: false }, { name: text, exact: true }, said].map((words) => candidate(page, how, words));
-  const all = how === 'field' ? [...plain, ...plain.map((one) => onlyFields(page, one))] : plain;
+  const all = isField(how) && !['placeholder', 'beside'].includes(how) ? [...plain, ...plain.map((one) => onlyFields(page, one))] : plain;
   for (const { code, locator: found } of all) if (await pointsAt(found, locator)) return code;
   const best = all.at(-1);
   if (!best) throw new Error(`Nothing on the page says "${text}".`);
@@ -80,7 +80,7 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
-  const leadsThere = ['field', 'placeholder', 'beside'].includes(way.how) ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
+  const leadsThere = isField(way.how) ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
   return `await ${code}.click(${await force(way.locator)});${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 
@@ -101,7 +101,7 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);
   const { locator: found, framed, added } = await findText(page, text);
-  if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`keep\` doesn't write tests for those.`);
+  if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
   if (added) throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
