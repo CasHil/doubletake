@@ -8,9 +8,16 @@ import { headOf, openPulls, readPull, type Pull } from './pull.ts';
 const SETTLE_TRIES = 4;
 const SETTLE_MS = 2000;
 const FOLLOWED_PER_REQUEST = 2;
+const ENDED = 'ended';
 
 interface Budget {
   left: number;
+}
+
+interface Attempt {
+  reading: Reading;
+  budget: Budget;
+  waited: boolean;
 }
 
 const stale = (message: string): Outcome => ({ ok: false, stale: true, message });
@@ -62,7 +69,7 @@ async function follow(app: App, target: Target, budget: Budget): Promise<Outcome
   if (reading?.state !== 'ready' || reading.onto) return null;
   const approval = await approvalOn(app, target, reading);
   if (approval === 'none' || approval === 'lapsed' || (approval === 'carried' && reading.checks !== 'passed')) return null;
-  return mergeRead(app, { ...target, sha: reading.pr.head.sha }, { reading, budget });
+  return mergeRead(app, { ...target, sha: reading.pr.head.sha }, { reading, budget, waited: true });
 }
 
 async function followAll(app: App, repo: string, above: number[], budget: Budget): Promise<string> {
@@ -86,16 +93,21 @@ function refused({ repo, number }: Target, answer: Answer, url: string): Outcome
   return { ok: false, message: `GitHub didn't merge #${number}. ${why}`, refused: { why, url } };
 }
 
-async function mergeRefused({ store }: App, target: Commit, { answer, url }: { answer: Answer; url: string }): Promise<Outcome> {
-  const forNow = answer.status >= 500 || answer.status === 429;
-  if (!forNow && (await store.get(approvalKey(target)))) await Promise.all([store.delete(approvalKey(target)), store.put(returnedKey(target), crypto.randomUUID())]);
-  return refused(target, answer, url);
+async function endApproval({ store }: App, target: Commit, { waited }: Attempt): Promise<void> {
+  if (waited) await Promise.all([store.delete(approvalKey(target)), store.put(returnedKey(target), crypto.randomUUID())]);
+  else if (await store.get(approvalKey(target))) await store.put(approvalKey(target), ENDED);
 }
 
-async function notGreen({ store }: App, target: Commit, url: string): Promise<Outcome> {
-  await store.delete(approvalKey(target));
+async function mergeRefused(app: App, target: Commit, { answer, attempt }: { answer: Answer; attempt: Attempt }): Promise<Outcome> {
+  const forNow = answer.status >= 500 || answer.status === 429;
+  if (!forNow) await endApproval(app, target, attempt);
+  return refused(target, answer, attempt.reading.pr.html_url);
+}
+
+async function notGreen(app: App, target: Commit, attempt: Attempt): Promise<Outcome> {
+  await endApproval(app, target, attempt);
   const why = "A check outside GitHub Actions didn't pass, or still runs. Your approval is on GitHub.";
-  return { ok: false, message: `#${target.number} isn't merged. ${why}`, refused: { why, url } };
+  return { ok: false, message: `#${target.number} isn't merged. ${why}`, refused: { why, url: attempt.reading.pr.html_url } };
 }
 
 async function forget({ store }: App, target: Commit, { returned }: Reading): Promise<void> {
@@ -103,14 +115,15 @@ async function forget({ store }: App, target: Commit, { returned }: Reading): Pr
   await Promise.all(keys.map((key) => store.delete(key))).catch(() => null);
 }
 
-async function mergeRead(app: App, target: Commit, { reading, budget }: { reading: Reading; budget: Budget }): Promise<Outcome> {
+async function mergeRead(app: App, target: Commit, attempt: Attempt): Promise<Outcome> {
+  const { reading, budget } = attempt;
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
-  if (review?.ok === false) return mergeRefused(app, target, { answer: review, url: reading.pr.html_url });
-  if (review && (await settled(app, target)) === 'unstable') return notGreen(app, target, reading.pr.html_url);
+  if (review?.ok === false) return mergeRefused(app, target, { answer: review, attempt });
+  if (review && (await settled(app, target)) === 'unstable') return notGreen(app, target, attempt);
   const merged = await putMerge(app, target);
-  if (!merged.ok) return mergeRefused(app, target, { answer: merged, url: reading.pr.html_url });
+  if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
   await forget(app, target, reading);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
@@ -122,7 +135,7 @@ export async function merge(app: App, { base, seen, ...target }: Commit & { base
   if (reading.pr.head.sha !== target.sha) return outdated(target.number);
   if (reading.pr.base.ref !== base) return stale(`#${target.number} now merges into ${reading.pr.base.ref}, not ${base}.`);
   if (seen !== undefined && seen !== reading.seen) return stale(`The description or the proof of #${target.number} changed since you saw it.`);
-  return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST } });
+  return mergeRead(app, target, { reading, budget: { left: FOLLOWED_PER_REQUEST }, waited: false });
 }
 
 const notFollowed = ({ number }: Card) => (error: unknown): Outcome => ({ ok: false, message: `#${number} isn't merged yet. ${error instanceof Error ? error.message : 'Something went wrong.'}` });
