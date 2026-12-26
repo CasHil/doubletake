@@ -131,7 +131,7 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (!(await quiet(page, TIMEOUT))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
   const isGone = async (): Promise<true | null> => ((await firstVisible(saying(page, text))) ? null : true);
   const gone = await until(isGone);
   const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
