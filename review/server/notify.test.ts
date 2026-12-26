@@ -42,6 +42,10 @@ await test('an approved PR that GitHub fails to answer for while it merges stays
   const approved = fakePr({ number: 7, results: showsNew() });
   let asked = 0;
   const fake = fakeGitHub({ prs: [approved], failing: (call) => (call.endsWith('/pulls/7') && (asked += 1) > 1 ? 502 : null) });
-  const lines = await notify({ ...appOn(fake), store: await phoneStore(approved), contact: 'https://review.example.com', post: async () => 201 });
+  const store = await phoneStore(approved);
+  const approval = await store.get('approved:acme/site#7');
+  const lines = await notify({ ...appOn(fake), store, contact: 'https://review.example.com', post: async () => 201 });
   assert.deepEqual(lines, ["#7 isn't merged yet. GitHub answered 502 to #7.", '0 newly ready, 0 notifications sent.']);
+  assert.ok(approval);
+  assert.equal(await store.get('approved:acme/site#7'), approval);
 });

@@ -95,6 +95,20 @@ await test('an approved PR that GitHub refuses to merge comes back', async () =>
   assert.equal((await cardFor(app, seven))?.place, 'ready');
 });
 
+await test('a merge of yours that GitHub refuses can be tried again as it is, also with an older approval', async () => {
+  const seven = pr(7, { checks: null });
+  const { app } = setup([seven], {}, (call) => (call.startsWith('PUT') ? 405 : null));
+  const card = async () => (await cardFor(app, seven)) ?? assert.fail('no card');
+  assert.match((await merge(app, at(seven))).message, /^Approved #7/);
+  Object.assign(seven, { checks: 'success', body: 'Another promise.' });
+  const { seen } = await card();
+  for (const round of [1, 2]) {
+    assert.equal((await merge(app, { ...at(seven), seen })).refused?.why, 'Refused.', `round ${round}`);
+    const { cameBack, approved, seen: now } = await card();
+    assert.deepEqual({ cameBack, approved, now }, { cameBack: true, approved: false, now: seen });
+  }
+});
+
 await test('an approved PR whose review GitHub refuses comes back too, unless GitHub only fails for now', async () => {
   for (const [status, left] of [[422, false], [502, true]] as const) {
     const seven = pr(7, { checks: null, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
