@@ -1,6 +1,6 @@
 import type { Card } from '../shared/card.ts';
 import { approvalOf, movedAfter } from './approval.ts';
-import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
+import { approvalKey, approvalOn, read, returnedKey, sentBackKey, type App, type Reading } from './feed.ts';
 import { refusal, type Answer, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
 import { headOf, openPulls, readPull, type Pull } from './pull.ts';
@@ -59,7 +59,7 @@ async function follow(app: App, target: Target, budget: Budget): Promise<Outcome
   const reading = await read(app, target);
   if (reading?.state !== 'ready' || reading.onto) return null;
   const approval = await approvalOn(app, target, reading);
-  if (approval === 'none' || (approval === 'carried' && reading.checks !== 'passed')) return null;
+  if (approval === 'none' || approval === 'lapsed' || (approval === 'carried' && reading.checks !== 'passed')) return null;
   return mergeRead(app, { ...target, sha: reading.pr.head.sha }, { reading, budget });
 }
 
@@ -85,7 +85,8 @@ function refused({ repo, number }: Target, answer: Answer, url: string): Outcome
 }
 
 async function mergeRefused({ store }: App, target: Commit, { answer, url }: { answer: Answer; url: string }): Promise<Outcome> {
-  if (answer.status < 500 && answer.status !== 429) await store.delete(approvalKey(target));
+  const forNow = answer.status >= 500 || answer.status === 429;
+  if (!forNow && (await store.get(approvalKey(target)))) await Promise.all([store.delete(approvalKey(target)), store.put(returnedKey(target), crypto.randomUUID())]);
   return refused(target, answer, url);
 }
 
@@ -97,7 +98,7 @@ async function mergeRead(app: App, target: Commit, { reading, budget }: { readin
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, url: reading.pr.html_url });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
-  await Promise.all([approvalKey(target), sentBackKey(target)].map((key) => app.store.delete(key))).catch(() => null);
+  await Promise.all([approvalKey(target), sentBackKey(target), ...(reading.returned === null ? [] : [returnedKey(target)])].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 

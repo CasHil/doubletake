@@ -53,12 +53,12 @@ async function onlyMergesSince(github: GitHub, { repo, number }: Target, sha: st
   return at !== -1 && listed.length < PER_PAGE && listed.slice(at + 1).every(({ parents }) => parents.length > 1);
 }
 
-export type Standing = 'none' | 'exact' | 'carried';
+export type Standing = 'none' | 'lapsed' | 'exact' | 'carried';
 
 export async function approvalStands(github: GitHub, target: Target, { approval, now }: { approval: string | null; now: Version }): Promise<Standing> {
   const approved = readApproval(approval);
-  if (approved?.promise !== now.promise) return 'none';
+  if (approved?.promise !== now.promise) return approval === null ? 'none' : 'lapsed';
   const sameChange = approved.change !== null && approved.change === now.change;
-  if (approved.sha === now.sha) return approved.base === now.base || sameChange ? 'exact' : 'none';
-  return sameChange && (await onlyMergesSince(github, target, approved.sha)) ? 'carried' : 'none';
+  if (approved.sha === now.sha) return approved.base === now.base || sameChange ? 'exact' : 'lapsed';
+  return sameChange && (await onlyMergesSince(github, target, approved.sha)) ? 'carried' : 'lapsed';
 }

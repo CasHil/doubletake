@@ -39,7 +39,8 @@ For code without a screen, such as a library or a command-line tool, you can let
 
 A pull request that you approved doesn't come back when it only merges in its base branch,
 or when its checks start again: it merges by itself once everything passes on the new
-commit. Any other new commit, title or description brings it back.
+commit. Any other new commit, title or description brings it back, and so does a merge that
+GitHub refuses. You then get a notification again.
 A change of more than 100 files can't be compared, so then every new commit brings it back.
 
 ## Merge or send back
