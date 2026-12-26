@@ -148,6 +148,13 @@ await test('a line under a step belongs to it, and a step without a dash is an e
   assert.equal(first(`${one('/')}\n   + see "y"\n\nA note in between.`).steps.length, 2);
 });
 
+await test('another block right under a step does not belong to it', () => {
+  for (const line of ['</details>', '<img src="/a.png">', '---', '***', '___', '===', '> A quote', '| A | table |', '### More', '![After](/a.png)', 'https://example.com/clip.mp4', '```\nsee "y"\n```']) {
+    const { error, steps } = first(`${one('/')}\n${line}\n`);
+    assert.deepEqual([error, steps.length], [null, 1], line);
+  }
+});
+
 await test('a criterion has one page, and each criterion its own number', () => {
   const { criteria } = parseCriteria(`${REAL}\n\n**2. On a phone**\n   Given / (phone)\n   - see "x"`);
   assert.deepEqual(criteria.map((c) => [c.title, c.options.phone]), [['Real', undefined], ['On a phone', true]]);

@@ -12,6 +12,7 @@ const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
+const OTHER_BLOCK = /^(?:#|>|\||<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
 const KEYWORD = /^(?:when|then|and)\s+/i;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
@@ -54,7 +55,7 @@ function readStep(current: Criterion, text: string): void {
 }
 
 const looksLikeStep = (line: string): boolean => KEYWORD.test(line) || verbOf(line) !== null;
-const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, /^#/].some((kind) => kind.test(line));
+const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, OTHER_BLOCK].some((kind) => kind.test(line));
 
 function joinWrapped(section: string): string[] {
   const joined: string[] = [];
