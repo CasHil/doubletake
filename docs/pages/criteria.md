@@ -26,8 +26,10 @@ optional and only help you read it.
 
 ## Page options
 
-Options go in brackets after the page, separated by commas. Without them the page opens on
-a desktop screen, in light mode.
+Options go in brackets after the page and a space, separated by commas. Without them it opens on
+a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks:
+``Given `/wiki/Tea_(drink)` (phone)``. Anything else on the line stops the criterion, and so does a
+second `Given`.
 
 - `phone` opens it on a phone screen.
 - `dark` opens it in dark mode.

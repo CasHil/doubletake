@@ -46,7 +46,7 @@ be in Dutch too? Someone sent me a screenshot from their phone and it was all En
 
 - The heading is exactly `## Criteria`.
 - Each criterion has a number, a title, one `Given` line and at least one step.
-- `Given` takes a path in the app that starts with one `/`, never a full URL.
+- `Given` takes a path in the app that starts with one `/`, never a full URL, and no other words. Put a path that has brackets in backticks: ``Given `/wiki/Tea_(drink)` (phone)``.
 - Options go in brackets after the path, separated by commas: `phone`, `dark`, `kept`, and
   a language such as `nl` or `pt-BR`. The default is a desktop screen in light mode.
 - A step starts with `-`. `When`, `Then` and `And` in front of it are optional.
