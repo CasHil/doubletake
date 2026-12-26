@@ -36,6 +36,11 @@ export function watchRequests(page: Page): void {
   const busy = new Set<Request>();
   pending.set(page, busy);
   page.on('request', (request) => { if (!LISTENS.has(request.resourceType())) busy.add(request); });
+  page.on('response', (response) => {
+    const request = response.request();
+    if (response.headers()['content-type']?.startsWith('text/event-stream')) busy.delete(request);
+    if (request.isNavigationRequest() && response.frame() === page.mainFrame()) for (const old of busy) if (old !== request) busy.delete(old);
+  });
   page.on('requestfinished', (request) => { busy.delete(request); });
   page.on('requestfailed', (request) => { busy.delete(request); });
 }
@@ -44,7 +49,7 @@ export const quiet = (page: Page, timeout: number): Promise<true | null> => unti
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 
-function leftFor(page: Page, origin: string): string | null {
+export function leftFor(page: Page, origin: string): string | null {
   const [now, app] = [new URL(page.url()), new URL(origin)];
   return bareHost(now) === bareHost(app) && (now.port === app.port || bareHost(app) !== 'localhost') ? null : now.host;
 }

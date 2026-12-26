@@ -1,14 +1,16 @@
 import type { Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
+import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { open, TIMEOUT, until } from './page.ts';
+import { open, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
+const STAYS_AWAY = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
 type Seen = (spot: Spot) => void;
@@ -129,7 +131,11 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (await firstVisible(saying(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  if (!(await quiet(page, TIMEOUT))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  const isGone = async (): Promise<true | null> => ((await firstVisible(saying(page, text))) ? null : true);
+  const gone = await until(isGone);
+  const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
+  if (!gone || back) throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
 interface Inputs {
