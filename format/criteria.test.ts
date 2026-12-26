@@ -286,3 +286,11 @@ await test('a comment inside a line leaves the rest of that line', () => {
   const { criteria, problems } = parseCriteria('## Criteria\n1. Real <!-- b\n   c --> title\n   Given / <!-- d --> (phone)\n   - <!-- e --> see <!-- f --> "x"');
   assert.deepEqual([criteria.map((c) => [c.title, c.options, c.steps.map((step) => step.source)]), problems], [[['Real  title', { phone: true }, ['see  "x"']]], []]);
 });
+
+await test('only a "## " heading ends the section', () => {
+  for (const between of ['# Notes', 'These need an account:\n---', 'These need an account:\n===', '### Notes']) {
+    const body = `${REAL}\n\n${between}\n\n2. Second\n   Given /\n   - see "y"`;
+    assert.deepEqual([titles(body), parseCriteria(body).problems], [['Real', 'Second'], []], between);
+  }
+  for (const divider of ['---', '\n---', '===']) assert.deepEqual(parseCriteria(`## Criteria\nNone: only CI changes.\n${divider}\n## Evidence`), { criteria: [], problems: [], none: 'only CI changes.' }, divider);
+});

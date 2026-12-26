@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { withBrowser } from './browser.ts';
-import { takeWords } from './words.ts';
+import { steadyLines, takeWords } from './words.ts';
 
 const FAR = '<p style="margin-top:1500px">FAR</p>';
 const SKIP = '<a style="position:absolute;left:-9999px">SKIP</a>';
@@ -42,3 +42,13 @@ await test('the words of a page are those that a visitor can see or scroll to', 
       }
     }
   }));
+
+await test('only the words that differ between two visits are left out', () => {
+  const cases: [one: string[], other: string[], steady: string[]][] = [
+    [['Costs $9', 'Terms'], ['Costs $9', 'Terms'], ['Costs $9', 'Terms']],
+    [['Costs $9 at 12:31', 'Terms'], ['Costs $9 at 12:32', 'Terms'], ['Costs $9 at …', 'Terms']],
+    [['Top', 'Ad one', 'Costs $9'], ['Top', 'Ad two', 'and more', 'Costs $9'], ['Top', '…', 'Costs $9']],
+    [['Top', 'Costs $9'], ['Top', 'Ad', 'Costs $9'], ['Top', '…', 'Costs $9']],
+  ];
+  for (const [one, other, steady] of cases) assert.deepEqual([steadyLines(one, other), steadyLines(other, one)], [steady, steady]);
+});

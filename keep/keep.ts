@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Browser } from 'playwright';
+import type { Browser, BrowserContext } from 'playwright';
 import { open, sayOk } from '../action/page.ts';
 import { firstLine } from '../action/errors.ts';
 import { setupStates } from '../action/setup.ts';
@@ -37,9 +37,13 @@ function pick(body: string, n: number): Criterion {
   return criterion;
 }
 
+async function contextFor(browser: Browser, { options }: Criterion, { url: origin, setup }: Pick<Wanted, 'url' | 'setup'>): Promise<BrowserContext> {
+  const storageState = await setupStates(setup, origin)(options);
+  return browser.newContext({ ...contextOptions(options), ...(storageState ? { storageState } : {}) });
+}
+
 async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, typing: Typing): Promise<Pick<Kept, 'lines' | 'answersOk'>> {
-  const storageState = await setupStates(setup, origin)(criterion.options);
-  const context = await browser.newContext({ ...contextOptions(criterion.options), ...(storageState ? { storageState } : {}) });
+  const context = await contextFor(browser, criterion, { url: origin, setup });
   try {
     const page = await context.newPage();
     const questions: string[] = [];
@@ -63,8 +67,12 @@ function reasonIn({ output }: Run): string {
 async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { open: Browser; launch: object }, criterion: Criterion): Promise<string> {
   if (baseUrl === null) return 'Not tried on the old version. Pass --old-app to see it fail there.';
   if (criterion.options.kept) return 'Not tried on the old version, because `kept` means that it already worked there.';
-  const page = await browser.open.newPage();
-  await open(page, baseUrl, criterion.path ?? '/').finally(() => page.close());
+  const context = await contextFor(browser.open, criterion, { url: baseUrl, setup });
+  try {
+    await open(await context.newPage(), baseUrl, criterion.path ?? '/');
+  } finally {
+    await context.close();
+  }
   const old = await runTest(code, { baseURL: baseUrl, setup, times: 1, browser: browser.launch });
   if (old.passed) throw new Error('The test also passes on the old version, so it would never notice that this change broke. Nothing was written.');
   return `Fails on the old version. ${firstLine(reasonIn(old))}`;
