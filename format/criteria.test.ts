@@ -101,3 +101,53 @@ await test('steps need their text in quotes, and a wait is at most five seconds'
   assert.match(errorOf('click Copy'), /in quotes/);
   assert.match(errorOf('wait a bit'), /wait 1s/);
 });
+
+await test('a stray "<!--" hides nothing up to the end of a later comment', () => {
+  const two = '## Criteria\n1. First\n   Given /\n   - see "y"\n\nA stray STRAY stays.\n\n2. Second\n   Given /\n   - see "x"\n\n## Evidence\n<!-- note -->';
+  for (const stray of ['`<!--`', '<!--', '`<!--` or `-->`']) {
+    for (const body of [two.replace('STRAY', stray), `## Summary\nReads ${stray}.\n\n${two}`]) {
+      const { criteria, problems } = parseCriteria(body);
+      assert.deepEqual([criteria.map((c) => c.title), problems], [['First', 'Second'], []], body);
+    }
+  }
+  assert.deepEqual(parseCriteria(`${two}\nUse \`-->\` to close.`.replace('STRAY', '`<!--`')).criteria.length, 2);
+});
+
+await test('a code block that is never closed is a problem when it hides criteria', () => {
+  const real = '## Criteria\n1. Real\n   Given /\n   - see "y"';
+  for (const body of ['## Criteria\n```\n1. Example\n', `## Summary\n~~~\ncode\n\n${real}`, `${real}\n\n\`\`\`\n2. Second`]) assert.match(parseCriteria(body).problems[0] ?? '', /never closed/, body);
+  for (const body of [`${real}\n\n## Evidence\n\`\`\`\noutput`, real.replace('1. Real', '```js` is code\n1. Real')]) {
+    const { criteria, problems } = parseCriteria(body);
+    assert.deepEqual([criteria.map((c) => c.title), problems], [['Real'], []], body);
+  }
+});
+
+const LIST = '1. Real\n   Given /\n   - see "x"';
+const REAL = `## Criteria\n${LIST}`;
+const EXAMPLE = '## Criteria\n1. Example\n   Given /\n   - see "old"\n';
+
+await test('an example of the whole section, in a comment or a code block, is skipped', () => {
+  for (const example of [`<!--\n${EXAMPLE}-->`, `<!--\n## Criteria\nNone: <why>\n-->`, `\`\`\`md\n${EXAMPLE}\`\`\``, `~~~\n${EXAMPLE}~~~`]) {
+    const { criteria, problems } = parseCriteria(`${example}\n${REAL}`);
+    assert.deepEqual([criteria.map((c) => c.title), problems], [['Real'], []], example);
+  }
+});
+
+await test('a second section, or "None:" next to a numbered list, is a problem', () => {
+  assert.match(parseCriteria(`${REAL}\n\n${EXAMPLE}`).problems[0] ?? '', /more than one "## Criteria"/);
+  for (const body of [`## Criteria\nNone: only tests.\n\n${LIST}`, `## Criteria\nNone:\n${LIST}`, `${REAL}\n\n  None: only tests.`]) {
+    const { problems, none } = parseCriteria(body);
+    assert.equal(none, null, body);
+    assert.match(problems.join(), /both a numbered list and a "None:"/, body);
+  }
+});
+
+await test('"None:" only counts as the first text of the section, with a reason of its own', () => {
+  for (const above of ['Expect "Total"', '- The menu opens on a phone']) {
+    const { problems, none } = parseCriteria(`## Criteria\n${above}\n\nNone: only tests.`);
+    assert.equal(none, null, above);
+    assert.match(problems.join(), /no numbered criteria/, above);
+  }
+  for (const body of ['   None: only CI', 'None:\nonly CI', '\n<!-- a note -->\nNone: only CI\nand its docs']) assert.equal(parseCriteria(`## Criteria\n${body}`).none, 'only CI', body);
+  assert.match(parseCriteria('## Criteria\nNone: <why nothing a visitor sees changes>').problems.join(), /example text/);
+});

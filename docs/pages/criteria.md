@@ -129,7 +129,9 @@ list:
 None: this only changes how the tests run.
 ```
 
-A description without a `## Criteria` heading fails, and so does an empty section.
+A description without a `## Criteria` heading fails, and so does an empty section. So do a second
+`## Criteria` section, and `None:` next to a numbered list. An example in a comment or a code block
+doesn't count as either.
 
 ## Mistakes that stop a criterion
 
