@@ -91,6 +91,9 @@ other data in each, or [make it one criterion](apps.md#test-data).
 page that says "Reserved". They don't look at the order either: when you change how a list is
 sorted, they hold in any order, so watch the clip.
 
+Text counts as seen when it has a place on the page and isn't at `opacity: 0`. Text behind something else, or hidden
+with a colour, a filter or a clip path, counts too.
+
 They look at the whole page, so `see` can't say in which row or card the text has to be, and
 `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
 the text, such as a list filtered to one item.
