@@ -22,10 +22,15 @@ export interface Wanted {
   directory: string;
 }
 
-function pick(body: string, n: number): Criterion {
+export function criteriaIn(body: string): Criterion[] {
   const { criteria, problems, none } = parseCriteria(body);
   if (none !== null) throw new Error(`This pull request has no criteria. It says: ${none}`);
   if (criteria.length === 0) throw new Error(problems.join('\n'));
+  return criteria;
+}
+
+function pick(body: string, n: number): Criterion {
+  const criteria = criteriaIn(body);
   const criterion = criteria[n - 1];
   if (!criterion) throw new Error(`There is no criterion ${n}. The pull request has:\n${criteria.map((c, i) => `${i + 1}. ${c.title}`).join('\n')}`);
   if (criterion.error !== null) throw new Error(`Criterion ${n} can't be played: ${criterion.error}`);
@@ -56,7 +61,7 @@ function reasonIn({ output }: Run): string {
 }
 
 async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { open: Browser; launch: object }, criterion: Criterion): Promise<string> {
-  if (baseUrl === null) return 'Not tried on the old version. Pass --base-url to see it fail there.';
+  if (baseUrl === null) return 'Not tried on the old version. Pass --old-app to see it fail there.';
   if (criterion.options.kept) return 'Not tried on the old version, because `kept` means that it already worked there.';
   const page = await browser.open.newPage();
   await open(page, baseUrl, criterion.path ?? '/').finally(() => page.close());

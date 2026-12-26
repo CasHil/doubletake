@@ -21,3 +21,15 @@ await test('a run merges what you approved and announces what is ready, once', a
   assert.deepEqual(await notify(app), ['0 newly ready, 0 notifications sent.']);
   assert.deepEqual(sent, ['https://push.example/1']);
 });
+
+await test('a pull request that does not load does not hold up the others', async () => {
+  const keys = await newVapidKeys();
+  const [lost, approved] = [fakePr({ number: 6, results: showsNew() }), fakePr({ number: 7, results: showsNew() })];
+  const store = memoryStore(new Map([
+    [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
+    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })],
+  ]));
+  const fake = fakeGitHub({ prs: [lost, approved], failing: (call) => (call.includes(`head_sha=${lost.sha}`) ? 403 : null) });
+  const app = { ...appOn(fake), store, contact: 'https://review.example.com', post: async () => 201 };
+  assert.deepEqual(await notify(app), ['#6 did not load.', 'Merged #7.', '0 newly ready, 0 notifications sent.']);
+});

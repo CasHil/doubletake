@@ -1,14 +1,5 @@
 {
-  "title": "Doubletake",
   "show": { "owner": "acme" },
-  "hostname": "review.example.com",
   "cloudflareProject": "acme-doubletake",
-  "accessTeam": "acme",
-  "clipsBranch": "doubletake-clips",
-  "summaryWordLimit": null,
-  "mergeMethod": "merge",
-  "nothingToCompare": "show",
-  "mergeWithoutProof": false,
-  "deleteMergedBranch": true,
-  "sendBack": { "via": "comment" }
+  "accessTeam": "acme"
 }

@@ -23,7 +23,7 @@ It plays the steps in the description of the pull request:
 ```
 
 It passes only when the steps **fail before the change and work after it**. For something that
-should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
+should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
 that plays only after the change.
 
 See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
@@ -41,7 +41,7 @@ npx @cashil/doubletake keep 1 --url http://localhost:3000
 Do you use a coding agent? Paste this:
 
 ```text
-Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/CasHil/doubletake/v0.2.0/docs/pages/start.md
+Set up Doubletake in this repository. Follow https://raw.githubusercontent.com/CasHil/doubletake/v0.3.0/docs/pages/start.md
 ```
 
 Or do it yourself:
@@ -73,7 +73,7 @@ Or do it yourself:
          - uses: actions/setup-node@v7
            with:
              node-version: 22
-         - uses: CasHil/doubletake/action@v0.2.0
+         - uses: CasHil/doubletake/action@v0.3.0
            with:
              build: npm ci && npm run build
              start: npm run preview -- --port "$PORT"
@@ -84,7 +84,7 @@ Or do it yourself:
    ```sh
    mkdir -p .claude/skills/doubletake
    curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-     https://raw.githubusercontent.com/CasHil/doubletake/v0.2.0/skills/doubletake/SKILL.md
+     https://raw.githubusercontent.com/CasHil/doubletake/v0.3.0/skills/doubletake/SKILL.md
    ```
 
 3. Open a pull request with that, and see your first clip. Quote a text from your home page
@@ -99,33 +99,35 @@ Or do it yourself:
    ```
 
 From then on, describe what each pull request changes with
-[steps like the ones at the top](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md#steps). The clips take a minute or two.
+[steps like the ones at the top](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/criteria.md#steps). The clips take a minute or two.
 
 ## Good to know
 
 - It works with any web app on GitHub that starts with a command or
-  [already runs at a URL](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md#use-an-app-that-already-runs), also
-  [behind a login](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md#logins-and-stored-settings).
-- It can turn a check that matters into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/keep.md) that stays in your
+  [already runs at a URL](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/recorder.md#use-an-app-that-already-runs), also
+  [behind a login](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/recorder.md#logins-and-stored-settings).
+- It can turn a check that matters into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/keep.md) that stays in your
   repository.
 - It skips pull requests from forks.
 - It's free in public repositories. Private ones use your GitHub Actions minutes.
 - Anyone who can push to your repository can fake a pass. Read
-  [what to trust](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/security.md).
+  [what to trust](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/security.md).
 
 ## Review on your phone
 
 There is also an optional app that shows the pull requests that are ready, one at a time. You
 merge one, or send it back with a reason. You host it [on your own Cloudflare
-account](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/review.md).
+account](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/review.md).
 
-![The review app: a pull request with what to check before merging, the clips before and after, and the pull requests that aren't ready yet](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/review.gif)
+<p align="center">
+  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/3e7507fb378b1b802948ed2afc582fed2971707b/docs/images/review-phone.webp">
+</p>
 
 ## Documentation
 
-[Get started](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/criteria.md) ·
-[Settings](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/recorder.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/verdicts.md) ·
-[Security](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/security.md) · [Review app](https://github.com/CasHil/doubletake/blob/v0.2.0/docs/pages/review.md) ·
+[Get started](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/criteria.md) ·
+[Settings](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/recorder.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/verdicts.md) ·
+[Security](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/security.md) · [Review app](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/review.md) ·
 [Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
 [MIT licence](LICENSE)
