@@ -254,7 +254,8 @@ a fixture, and add the account that your [login script](recorder.md#logins-and-s
 uses.
 
 - **Each branch builds its own.** A database file inside your repository is new for each branch.
-  A database outside it is shared, and the branch of the pull request goes first.
+  A database outside it is shared, and the branch of the pull request goes first. What its criteria
+  add there can then show up as a changed page.
 - **Criteria share it.** They play one after the other on the same app. When the first one
   deletes a booking, it's gone for the second one, and after logging out the next one may
   not be logged in. Give each criterion its own data, or make it one criterion.
