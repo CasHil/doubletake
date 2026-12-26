@@ -142,6 +142,18 @@ await test('a code block inside a list ends with the block or with the list', ()
   }
 });
 
+const titles = (body: string): string[] => parseCriteria(body).criteria.map((c) => c.title);
+
+await test('a comment ends where GitHub ends it', () => {
+  for (const hidden of ['<!--\nExample, see `<!--`:\n\n1. Example\n\n-->', '<!-- one\n```\n-->', '   <!--\n~~~\n   -->', '- Note\n  <!-- a\n\n  1. b -->']) assert.deepEqual(titles(`## Criteria\n${hidden}\n\n${LIST}`), ['Real'], hidden);
+  for (const shown of ['Reads <!-- here.\n\nAnd --> there.', '```\n<!--\n```', '`<!--` and `-->`']) assert.deepEqual(titles(`${REAL}\n\n${shown}\n\n2. Second\n   Given /\n   - see "y"\n\n-->`), ['Real', 'Second'], shown);
+  assert.match(parseCriteria(`## Criteria\n<!--\n${LIST}`).problems.join(), /never closed/);
+});
+
+await test('criteria in a code block are no criteria', () => {
+  for (const end of ['', '\n', '\n\n## Evidence\n']) assert.match(parseCriteria(`## Criteria\n\`\`\`\n${LIST}\n\`\`\`${end}`).problems.join(), /no numbered criteria/);
+});
+
 await test('a second section, or "None:" next to a numbered list, is a problem', () => {
   assert.match(parseCriteria(`${REAL}\n\n${EXAMPLE}`).problems[0] ?? '', /more than one "## Criteria"/);
   for (const body of [`## Criteria\nNone: only tests.\n\n${LIST}`, `## Criteria\nNone:\n${LIST}`, `${REAL}\n\n  None: only tests.`]) {

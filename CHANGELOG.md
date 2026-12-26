@@ -7,8 +7,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
-- Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria.
-- A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment.
+- Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
+- A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block or comment that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
