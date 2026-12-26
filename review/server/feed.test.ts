@@ -110,6 +110,7 @@ await test('the summary is the first paragraph, as plain text', () => {
   assert.equal(summaryOf('Just a line.\n\n## Criteria\n1. x'), 'Just a line.');
   assert.equal(summaryOf('## Criteria\n1. x'), '');
   assert.equal(summaryOf(null), '');
+  assert.equal(summaryOf('## Summary\nSay `<!-- doubletake: allow-more -->` here.\n\n<!-- x -->'), 'Say here.');
 });
 
 await test('a long summary gets a notice only with a limit set, and never blocks', async () => {
