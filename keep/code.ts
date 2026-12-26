@@ -25,8 +25,8 @@ interface Candidate {
   locator: Locator;
 }
 
-function candidate(page: Page, how: Way['how'], text: string, exact: boolean): Candidate {
-  const name = quote(text);
+function candidate(page: Page, how: Way['how'], { name: text, exact }: Way['said']): Candidate {
+  const name = typeof text === 'string' ? quote(text) : text.toString();
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label' || how === 'field') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
@@ -44,11 +44,13 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
   return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
 }
 
-async function shortest(page: Page, text: string, { how, locator }: Way): Promise<string> {
-  const plain = [candidate(page, how, text, false), candidate(page, how, text, true)] as const;
-  const [loose, exact] = isField(how) && how !== 'placeholder' ? ([onlyFields(page, plain[0]), onlyFields(page, plain[1])] as const) : plain;
-  for (const { code, locator: found } of [...plain, loose, exact]) if (await pointsAt(found, locator)) return code;
-  const best = (await exact.locator.filter({ visible: true }).count()) > 0 ? exact : loose;
+async function shortest(page: Page, text: string, { how, locator, said }: Way): Promise<string> {
+  const plain = [{ name: text, exact: false }, { name: text, exact: true }].map((words) => candidate(page, how, words));
+  const named = candidate(page, how, said);
+  const onlyField = isField(how) && how !== 'placeholder' ? onlyFields(page, named) : named;
+  const all = [...plain, named, ...(onlyField === named ? [] : plain.map((one) => onlyFields(page, one))), onlyField];
+  for (const { code, locator: found } of all) if (await pointsAt(found, locator)) return code;
+  const best = onlyField;
   const visible = best.locator.filter({ visible: true });
   return `${best.code}${ONLY_VISIBLE}${(await visible.count()) === 1 ? '' : '.first()'}`;
 }
@@ -81,7 +83,7 @@ async function chooses(page: Page, { first: option, second: field }: Asked): Pro
 }
 
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
-  const plain = candidate(page, 'text', text, false);
+  const plain = candidate(page, 'text', { name: text, exact: false });
   const words = alike(text);
   if (typeof words === 'string' || (await plain.locator.count()) > 0) return plain;
   return { code: `page.getByText(${words.toString()})`, locator: page.getByText(words) };

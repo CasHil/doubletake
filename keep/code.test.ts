@@ -42,6 +42,8 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "tea" into "Search"', 'keys'), "await page.getByLabel('Search', { exact: true }).filter({ visible: true }).click();\nawait page.locator(':focus').and(page.locator('input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=file]), textarea, select, [contenteditable]')).waitFor();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.type('tea');");
     await page.setContent('<div contenteditable aria-label="Note">Old</div>');
     assert.equal(await line('type "New" into "Note"'), "await page.getByLabel('Note').fill('New');");
+    await page.setContent('<label>Username <input></label><label>Name * <input></label>');
+    assert.equal(await line('type "Ann" into "Name"'), String.raw`await page.getByLabel(/^[^\p{L}\p{N}]*Name[^\p{L}\p{N}]*$/iu).fill('Ann');`);
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu)).toBeVisible();`);
     await assert.rejects(line('see "Deep"'), /it is inside a frame/);

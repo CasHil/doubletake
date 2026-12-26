@@ -235,3 +235,15 @@ await test('"not see" waits for the text to go, and for text that is still on it
     await assert.rejects(play('not see "Failed"'), /Expected not to see "Failed"/);
   });
 });
+
+const fields = (...names: string[]): string => `${names.map((name) => `<label>${name} <input></label>`).join('')}<p id="said"></p><script>oninput = () => { said.textContent = [...document.querySelectorAll('input')].map(({ value }) => value || '-').join(' '); }</script>`;
+
+const buttons = (...names: string[]): string => `${names.map((name) => `<button onclick="said.textContent = 'Clicked ' + textContent">${name}</button>`).join('')}<p id="said"></p>`;
+
+await test('a name is found whole before a longer name that contains it', async () => {
+  for (const [names, step, said] of [[['Username', 'Name *'], 'type "Ann" into "Name"', '- Ann'], [['Username', 'Name (as on your passport)'], 'type "Ann" into "Name"', '- Ann'], [['Usernames', 'Full name'], 'type "Ann" into "name"', '- Ann'], [['Username', 'City'], 'type "Ann" into "User"', 'Ann -']] as const) {
+    await onHtml(fields(...names), async ({ play }) => { await assert.doesNotReject(play(step, `see "${said}"`), names.join()); });
+  }
+  await onHtml(buttons('Unsave', '→ Save'), ({ play }) => play('click "Save"', 'see "Clicked → Save"'));
+  await onHtml(buttons('Don’t “stop”'), ({ play }) => play('click "Don\'t"', 'see "Clicked Don\'t"'));
+});

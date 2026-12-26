@@ -1,6 +1,7 @@
 import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
 import { TIMEOUT, until } from './page.ts';
+import type { Said } from './said.ts';
 
 const FOCUS_COMES = 1500;
 
@@ -14,13 +15,13 @@ export interface Field {
   how: 'field' | 'placeholder' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
 
-const labelledAround = (page: Page, text: string): Field[] =>
-  ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name: text, exact: true }).and(page.locator(EDITABLE)) }));
+const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
+  ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
 
-export const fieldsNamed = (page: Page, text: string, exact: boolean): Field[] => [
-  { how: 'field', locator: page.getByLabel(text, { exact }).and(page.locator(EDITABLE)) },
-  { how: 'placeholder', locator: page.getByPlaceholder(text, { exact }) },
-  ...(exact ? labelledAround(page, text) : []),
+export const fieldsNamed = (page: Page, said: Said): Field[] => [
+  { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
+  { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
+  ...labelledAround(page, said),
 ];
 
 const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
