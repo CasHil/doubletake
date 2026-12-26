@@ -43,6 +43,52 @@ await test('a step that does not hold says what is missing', () =>
     await assert.rejects(play('click "Buy"'), /Nothing on the page says "Buy"/);
   }));
 
+await test('a form is filled in the way a person means it', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/form"', 'type "new" into "Find"', 'type "Ann" into "Your name"', 'type "2026-12-31" into "Due"', 'choose "Large" from "Size"');
+    await play('see "new, Ann, 2026-12-31, Large"', 'type "Fresh" into "Note"', 'see "Fresh"', 'not see "old note"', 'not see "Button pressed"');
+  }));
+
+await test('a form step that does not fit the field says what to write', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/form"');
+    await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
+    await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
+    await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
+    await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+  }));
+
+await test('"choose" and "type" only do what a visitor can do', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<label>Size <select><option>S</option><option disabled>XL</option><optgroup label="Sold out" disabled><option>XXL</option></optgroup><option hidden>None</option></select></label>');
+    for (const size of ['XL', 'XXL']) await assert.rejects(play(`choose "${size}" from "Size"`), new RegExp(`Expected to choose "${size}" from "Size", but that option is disabled`));
+    await assert.rejects(play('choose "None" from "Size"'), /it only has "S", "XL", "XXL"/);
+    assert.equal(await page.locator('select').inputValue(), 'S');
+    await page.setContent('<label>Code <input readonly value="old" onfocus="this.readOnly = false"></label><label>Size <select><option disabled>S</option><option>L</option><option value="free">S</option></select></label>');
+    await play('choose "S" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'free');
+    await play('type "new" into "Code"');
+    assert.equal(await page.locator('input').inputValue(), 'new');
+    await page.setContent('<label>Size <select><option>S</option><option id="late" disabled>XL</option></select></label><script>setTimeout(() => { late.disabled = false; }, 1500)</script>');
+    await play('choose "XL" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'XL');
+  }));
+
+await test('a "type" step that ends up nowhere fails', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
+    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
+    await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
+    await page.setContent('<div contenteditable><p>Old words</p></div>');
+    await play('type "New" into "Old words"', 'see "New"', 'not see "Old words"');
+  }));
+
+await test('"choose" waits for options that arrive later', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
+  }));
+
 await test('"go to" stays in the app, whatever the pull request says', () =>
   onPage(true, async ({ page, play }) => {
     const before = page.url();
