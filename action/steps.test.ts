@@ -161,5 +161,6 @@ await test('a picture is seen when a later match loaded, or its name is only in 
         + '<picture><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
     });
     await play('see picture "avatar"', 'see picture "set-far"', 'see picture "hero-dark"');
+    await assert.rejects(play('see picture "hero-light"'), /no visible picture/);
   });
 });
