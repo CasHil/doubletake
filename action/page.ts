@@ -48,8 +48,8 @@ export function watchRequests(page: Page): void {
 
 export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => {
   const watched = pending.get(page);
-  const open = watched ? [...watched.busy].filter((request) => !(skipStreams && watched.streams.has(request))) : [];
-  return open.length === 0 ? true : null;
+  const waiting = watched ? [...watched.busy].filter((request) => !(skipStreams && watched.streams.has(request))) : [];
+  return waiting.length === 0 ? true : null;
 }, timeout);
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
