@@ -176,6 +176,24 @@ await test('text counts as seen only where a visitor can see it', async () => {
   await onHtml(contents, ({ play }) => play('not see "Saved"'));
 });
 
+const fadesIn = (hidden: string, shell = ''): string => `<h1>Page</h1><div style="${shell}"><p style="height:2000px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:500px">End</p></div>
+  <script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>`;
+
+await test('text that fades in when a visitor scrolls to it is seen', async () => {
+  for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto')]) {
+    await onHtml(html, async ({ play }) => { await assert.doesNotReject(play('see "Prices"'), html); });
+    await onHtml(html, ({ play }) => assert.rejects(play('not see "Prices"'), /but it is on the page/, html));
+  }
+});
+
+await test('text that stays hidden is not seen, and looking for it leaves the page where it was', () =>
+  onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><div style="overflow:hidden;height:20px"><p style="height:900px">Menu</p><p style="opacity:0">Parked</p></div>', async ({ page, play }) => {
+    await page.evaluate(() => { scrollTo(0, 300); });
+    await play('not see "Prices"', 'not see "Parked"');
+    assert.equal(await page.evaluate(() => scrollY), 300);
+    await assert.rejects(play('see "Prices"'), /isn't on the page/);
+  }));
+
 const framedText = (style: string): string => `<h1>Page</h1><iframe style="${style}" srcdoc="<p style='margin-top:900px'>Saved</p><iframe srcdoc='<p>Deep</p>'></iframe>"></iframe>`;
 
 await test('text in a frame counts, when the frame is in sight', async () => {
