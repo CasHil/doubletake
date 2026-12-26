@@ -1,5 +1,6 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
+import { compareNode } from './compare.ts';
 import { loadInTurn } from './preload.ts';
 
 type Side = 'before' | 'after';
@@ -108,7 +109,19 @@ export const enlarge = (title: string, pictures: Pictures): void => open(pairOf(
 export const picturesNode = ({ title, close, phone, before, after }: Pictures & Required<Pick<Pair, 'title' | 'close' | 'phone'>>, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
   takesNode({ ...pairOf(title, { before, after }), phone: phone && !close, close }, branches);
 
+const ANIMATED = /\.webp(\?|$)/;
+const onPhone = matchMedia('(max-width: 759px)');
+
+function comparable({ title, close, phone, before, after }: Pair): HTMLElement | null {
+  if (!onPhone.matches || calm() || close || !before?.clip || !after?.clip) return null;
+  if (!ANIMATED.test(before.clip) || !ANIMATED.test(after.clip)) return null;
+  const sides = { before: { clip: before.clip, outcome: outcomeOf(before) }, after: { clip: after.clip, outcome: outcomeOf(after) } };
+  return compareNode({ title, phone, ...sides }, (side, from) => open({ title, options: [], phone, before, after }, side, from));
+}
+
 export function takesNode(criterion: Pair, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
+  const compared = comparable(criterion);
+  if (compared) return compared;
   const onlyAfter = criterion.before === null && criterion.options.includes('kept');
   const sides: Side[] = onlyAfter ? ['after'] : SIDES;
   return el('div', { className: `takes${criterion.phone ? ' phone' : ''}${criterion.close ? ' close-up' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));

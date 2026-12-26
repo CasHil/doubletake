@@ -4,14 +4,16 @@ import { keyOf, loadCards, shortName, type Part } from './cards.ts';
 import { checkingNode } from './checking.ts';
 import { decider, UNDO_MS, type Outcome, type Refusal } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
+import { finishedNode, type Decided } from './finished.ts';
 import { showList } from './list.ts';
+import { lookAround } from './looking.ts';
 import { notificationOffer } from './notify.ts';
-import { showPause } from './pause.ts';
 import { leave } from './swipe.ts';
 
 document.documentElement.dataset['started'] = 'yes';
 
 const feed = find(document, '#feed', HTMLElement);
+const loadingNode = find(feed, '.message', HTMLElement);
 const toast = find(document, '#toast', HTMLElement);
 const dialog = find(document, '#send-back', HTMLDialogElement);
 const reasonBox = find(dialog, 'textarea', HTMLTextAreaElement);
@@ -27,6 +29,7 @@ let shown: Shown | null = null;
 let loading: Promise<string | null> | null = null;
 let nodes = new Map<string, { made: string; node: HTMLElement }>();
 const refusals = new Map<string, Refusal>();
+const decided = new Map<string, Decided>();
 let drawn = 0;
 let hideToast: ReturnType<typeof setTimeout> | undefined;
 
@@ -51,12 +54,14 @@ const commitOf = (card: Card): string => `${keyOf(card)}@${card.sha}`;
 
 const open = (cards: Card[] | undefined): Card[] => (cards ?? []).filter((card) => !decide.isDecided(card));
 
-const loadingNotice = ({ left, total }: Part): HTMLElement =>
-  el('section', { className: 'message' }, [el('p', { className: 'loading', role: 'status', textContent: `Loaded ${total - left} of ${total} pull requests` })]);
+function loadingNotice({ feed: { ready } }: Part): HTMLElement {
+  find(loadingNode, '.loading', HTMLElement).textContent = ready.length > 0 ? 'Looking for more' : 'Looking for pull requests that are ready for you';
+  return loadingNode;
+}
 
 function showEmpty(): void {
-  if (feed.querySelector('.card, .message')) return;
-  feed.prepend(notice('Nothing to review', 'A pull request shows up here once it is ready for you. One that fails or conflicts stays on GitHub until it is fixed.'));
+  if (!feed.querySelector('.card, .message')) feed.prepend(finishedNode([...decided.values()]));
+  lookAround(feed);
 }
 
 function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
@@ -90,6 +95,17 @@ function setAsideToMerge(node: HTMLElement, card: Card): (refused?: Refusal) => 
   };
 }
 
+function decideOn(card: Card, merged: boolean, setItAside: () => (refused?: Refusal) => void): () => (refused?: Refusal) => void {
+  return () => {
+    decided.set(keyOf(card), { card, merged });
+    const bringBack = setItAside();
+    return (refused) => {
+      decided.delete(keyOf(card));
+      bringBack(refused);
+    };
+  };
+}
+
 const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
 
 const actions: CardActions = {
@@ -97,13 +113,13 @@ const actions: CardActions = {
     pr: card,
     body: { action: 'merge', sha: card.sha, base: card.base },
     doing: `Merging ${shortName(card)}`,
-    setAside: () => setAsideToMerge(node, card),
+    setAside: decideOn(card, true, () => setAsideToMerge(node, card)),
   }),
   sendBack: (node, card, about) => askReason(card, about, (reason) => void decide.now({
     pr: card,
     body: { action: 'sendback', sha: card.sha, reason },
     doing: `Sending ${shortName(card)} back`,
-    setAside: () => setAside(node, 'left'),
+    setAside: decideOn(card, false, () => setAside(node, 'left')),
   })),
 };
 
@@ -171,6 +187,7 @@ function draw(): void {
 function failed(why: string): void {
   if (shown) report({ ok: false, message: `Couldn't refresh. ${why}` });
   else feed.replaceChildren(notice("Couldn't load the pull requests", why, { label: 'Try again', run: () => void load() }));
+  lookAround(feed);
 }
 
 async function loadNow(): Promise<string | null> {
@@ -179,7 +196,7 @@ async function loadNow(): Promise<string | null> {
   if (loaded.kind === 'failed') failed(loaded.why);
   if (loaded.kind !== 'cards') return null;
   const { feed: { ready, checking }, missing } = loaded;
-  show({ feed: { ready, checking }, missing, left: 0, total: ready.length + checking.length });
+  show({ feed: { ready, checking }, missing, left: 0 });
   const still = new Set(ready.map(keyOf));
   nodes = new Map([...nodes].filter(([key]) => still.has(key)));
   return loaded.build;
@@ -200,7 +217,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
 });
 
-showPause();
+lookAround(feed);
 await load();
 const offer = await notificationOffer(report).catch(() => null);
 if (offer) feed.before(offer);

@@ -35,7 +35,7 @@ request adds a search field, and its description says what that should do:
 </div>
 
 The criterion fails before and holds after, so it passes. These are stills of the demo app,
-not a recording.
+not a recording. For real clips, see [the demos on six open-source apps](demos.md).
 
 ## From criterion to merge
 

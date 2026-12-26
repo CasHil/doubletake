@@ -33,6 +33,7 @@ export interface FakeGitHub {
 interface Options {
   prs: FakePr[];
   withoutDoubletake?: string[];
+  failing?: (call: string) => number | null;
   clip?: (file: string) => Promise<Uint8Array<ArrayBuffer>>;
 }
 
@@ -124,6 +125,11 @@ function matching(prs: FakePr[], query: URLSearchParams): FakePr[] {
   return prs.filter((pr) => pr.state === 'open' && (head ? pr.head === head && !pr.fork : pr.base === base));
 }
 
+function pageOf(prs: FakePr[], query: URLSearchParams): FakePr[] {
+  const [size, page] = [Number(query.get('per_page')), Number(query.get('page'))];
+  return prs.slice((page - 1) * size, page * size);
+}
+
 function runsOf(pr: FakePr | undefined): object {
   return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
 }
@@ -132,7 +138,7 @@ const jobsOf = (pr: FakePr | undefined): object => ({ jobs: Object.entries(pr?.j
 
 const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
 
-export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): FakeGitHub {
+export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async ({ repo, rest }: Call): Promise<Response> => {
     const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})\/(.+)$/.exec(rest) ?? [];
@@ -159,9 +165,13 @@ export function fakeGitHub({ prs, withoutDoubletake = [], clip }: Options): Fake
     const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     if (method !== 'GET') writes.push({ call: `${method} ${pathname}`, body });
     if (pathname === '/user') return Response.json({ login: TOKEN_OWNER });
-    if (pathname === '/search/issues') return Response.json({ items: prs.filter((pr) => pr.state === 'open').map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
+    if (pathname === '/search/issues') return Response.json({ items: pageOf(prs.filter((pr) => pr.state === 'open'), query).map((pr) => ({ number: pr.number, repository_url: `${API}/repos/${pr.repo}` })) });
     const [, repo = '', rest = ''] = /^\/repos\/([^/]+\/[^/]+)\/?(.*)$/.exec(pathname) ?? [];
     return answer({ repo, rest, method, query, body });
   };
-  return { prs, fetcher, writes };
+  const refusing: Fetcher = async (url, init = {}) => {
+    const status = failing(`${init.method ?? 'GET'} ${url}`);
+    return status === null ? fetcher(url, init) : Response.json({ message: 'Refused.' }, { status });
+  };
+  return { prs, fetcher: refusing, writes };
 }

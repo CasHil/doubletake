@@ -76,6 +76,11 @@ await test('compares the listed pages on both branches, and never guesses about 
   assert.equal(overall({ ...recorded, pages: [] }), 'pass');
 });
 
+await test('names only changed words that a visitor can see or scroll to', async () => {
+  const [page] = (await record({ ...defaults, pages: pagesFrom('/beside'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
+  assert.deepEqual(page?.words.map(({ text }) => text), ['Old terms', 'New terms', '', 'Contact', 'Privacy']);
+});
+
 await test('cuts the changed places out of a long page, also below something new, and names the changed words', async () => {
   const [first, dutch] = (await record({ ...defaults, pages: pagesFrom('/long\n/long (nl)'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
   assert.deepEqual(first?.words, [
@@ -87,6 +92,12 @@ await test('cuts the changed places out of a long page, also below something new
   for (const [width, short] of sizes.flat()) assert.deepEqual([Number(width) <= 640, short], [true, true]);
   assert.notDeepEqual(dutch?.options, first.options);
   assert.deepEqual([dutch?.before, dutch?.spots], [first.before, first.spots]);
+});
+
+await test('tries a page again when its pictures differ, never when it answered with an error', async () => {
+  const recorded = await record({ ...defaults, pages: pagesFrom('/settles\n/stumbles'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'unchecked']);
+  assert.match(recorded.pages[1]?.reason ?? '', /answered 500/);
 });
 
 await test('an audio player looks the same on every visit', async () => {
