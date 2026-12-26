@@ -256,6 +256,10 @@ await test('brackets that touch the path stop, and a path in backticks keeps the
     assert.match(parsePage(path).error ?? '', /put the path in backticks/, path);
   }
   assert.match(first(one('/pricing(phone, dark)')).error ?? '', /Write it like Given \/pricing \(phone, dark\)/);
+  for (const path of ['`/pricing`(phone)', '`/pricing(phone)', '/pricing`(phone)', '`/pricing', '`/pricing`?a=1']) {
+    assert.match(first(one(path)).error ?? '', /don't go around the whole path/, path);
+    assert.match(parsePage(path).error ?? '', /don't go around the whole path/, path);
+  }
   const { path, options, error } = first(one('`/wiki/Python_(tv)` (phone)'));
   assert.deepEqual({ path, options, error }, { path: '/wiki/Python_(tv)', options: { phone: true }, error: null });
   assert.deepEqual([first(one('/(shop)/cart')).path, first(one('/(shop)/cart')).error], ['/(shop)/cart', null]);
