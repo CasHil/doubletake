@@ -11,6 +11,7 @@ import { showsOnScroll } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
+import { unwritten } from './unwritten.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -42,28 +43,38 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-async function textIn(page: Page | Frame, text: string): Promise<Locator | null> {
+interface Place {
+  locator: Locator;
+  where: 'page' | 'field' | 'stylesheet';
+}
+
+type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
+
+const written: Look = async (page, text) => {
   const named = page.getByText(alike(text));
   const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
-  return at === -1 ? null : named.nth(at);
-}
+  return at === -1 ? null : { locator: named.nth(at), where: 'page' };
+};
+
+const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['stylesheet']);
+
+const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
   return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
 }
 
-interface Text {
-  locator: Locator;
+interface Text extends Place {
   framed: boolean;
 }
 
-async function visibleText(page: Page, text: string): Promise<Text | null> {
+async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text | null> {
   for (const frame of page.frames()) {
     const framed = frame !== page.mainFrame();
-    const look = async (): Promise<Locator | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
-    const locator = framed ? await look().catch(() => null) : await textIn(page, text);
-    if (locator) return { locator, framed };
+    const look = async (): Promise<Place | null> => ((await isShown(frame)) ? lookIn(frame, text) : null);
+    const found = framed ? await look().catch(() => null) : await lookIn(page, text);
+    if (found) return { ...found, framed };
   }
   return null;
 }
@@ -97,11 +108,11 @@ const scrolled = (page: Page, text: string): Promise<boolean> =>
     throw error;
   });
 
-const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> =>
-  (await visibleText(page, text)) ?? ((await scrolled(page, text)) ? visibleText(page, text) : null);
+const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> =>
+  (await visibleText(page, text, lookIn)) ?? ((await scrolled(page, text)) ? visibleText(page, text, lookIn) : null);
 
 export async function findText(page: Page, text: string): Promise<Text> {
-  const found = await onceLoaded(page, () => textAnywhere(page, text));
+  const found = await onceLoaded(page, () => textAnywhere(page, text, forSee));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
@@ -160,10 +171,10 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
   if (!(await quiet(page, PATIENCE))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
-  const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
-  const gone = await until(isGone);
-  const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
-  if (!gone || back || (await textAnywhere(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  const there = (): ReturnType<typeof visibleText> => visibleText(page, text, forNotSee);
+  await until(async () => ((await there()) ? null : true));
+  const found = (await until(there, STAYS_AWAY)) ?? (await textAnywhere(page, text, forNotSee));
+  if (found) throw new Error(`Expected not to see "${text}", but ${found.where === 'field' ? 'a field shows it' : 'it is on the page'}.`);
 }
 
 interface Inputs {

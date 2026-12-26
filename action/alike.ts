@@ -1,5 +1,7 @@
 export const ALIKE = [['…', '...'], ['‘', "'"], ['’', "'"], ['“', '"'], ['”', '"']] as const;
 
+export const spelled = (words: string): string => ALIKE.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
+
 const DOTS = String.raw`(?:\u2026|\.{3})`;
 const SINGLE = String.raw`[\u0027\u2018\u2019]`;
 const DOUBLE = String.raw`[\u0022\u201c\u201d]`;
