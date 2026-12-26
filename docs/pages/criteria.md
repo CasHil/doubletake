@@ -159,7 +159,8 @@ This is the same criterion, corrected:
 Each step says one thing. A step with words that Doubletake can't carry out, such as
 `click "+" 3 times` or `see no "Error"`, also stops the criterion. It is never played
 without them. The same goes for a line without a dash that starts like a step or has text in
-quotes. Any other line is a note, and Doubletake skips it.
+quotes. Any other line is a note, and Doubletake skips it. Put an empty line between a step and
+a note: a line directly below a step belongs to that step, as it does on GitHub.
 
 If a coding agent writes your pull requests, give it the
 [Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),

@@ -131,6 +131,12 @@ await test('"None:" may be indented or have its reason on the next line', () => 
   for (const body of ['## Criteria\n   None: only CI', '## Criteria\nNone:\nonly CI']) assert.equal(parseCriteria(body).none, 'only CI', body);
 });
 
+await test('a note below a step needs an empty line above it', () => {
+  const step = '## Criteria\n1. Real\n   Given /\n   - see "Cart"\n';
+  assert.equal(parseCriteria(`${step}\n   This is the new badge.`).criteria[0]?.error, null);
+  assert.match(parseCriteria(`${step}   This is the new badge.`).criteria[0]?.error ?? '', /says more than this step can do/);
+});
+
 await test('a step inside a tag is still read', () => {
   const body = '## Criteria\n1. Real\n   Given /\n   <b>Then</b> not see "Error"';
   assert.match(parseCriteria(body).criteria[0]?.error ?? '', /start each step with a dash/);
