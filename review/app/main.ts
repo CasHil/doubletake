@@ -6,6 +6,7 @@ import { decider, UNDO_MS, type Outcome, type Refusal } from './decide.ts';
 import { button, buzz, calm, el, find } from './dom.ts';
 import { finishedNode, type Decided } from './finished.ts';
 import { showList } from './list.ts';
+import { lookAround } from './looking.ts';
 import { notificationOffer } from './notify.ts';
 import { leave } from './swipe.ts';
 
@@ -59,8 +60,8 @@ function loadingNotice({ feed: { ready } }: Part): HTMLElement {
 }
 
 function showEmpty(): void {
-  if (feed.querySelector('.card, .message')) return;
-  feed.prepend(finishedNode([...decided.values()]));
+  if (!feed.querySelector('.card, .message')) feed.prepend(finishedNode([...decided.values()]));
+  lookAround(feed);
 }
 
 function setAside(node: HTMLElement, direction: 'left' | 'right'): () => void {
@@ -186,6 +187,7 @@ function draw(): void {
 function failed(why: string): void {
   if (shown) report({ ok: false, message: `Couldn't refresh. ${why}` });
   else feed.replaceChildren(notice("Couldn't load the pull requests", why, { label: 'Try again', run: () => void load() }));
+  lookAround(feed);
 }
 
 async function loadNow(): Promise<string | null> {
@@ -215,6 +217,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
 });
 
+lookAround(feed);
 await load();
 const offer = await notificationOffer(report).catch(() => null);
 if (offer) feed.before(offer);

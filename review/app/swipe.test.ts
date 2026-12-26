@@ -256,8 +256,8 @@ await test('the next pull request waits under the one you swipe, and the last pa
   await end.locator('.shelf .result > *').nth(2).waitFor();
 });
 
-await test('the eyes keep looking until every pull request has loaded', async (t) => {
-  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+async function openWaiting(browser: Browser, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<{ page: Page; arrive: () => void }> {
+  const page = await browser.newPage({ viewport: { width: 390, height: 700 }, reducedMotion });
   const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
   await page.route(/\/api\/prs\/\d+/, async (route) => {
     await arrived;
@@ -265,10 +265,60 @@ await test('the eyes keep looking until every pull request has loaded', async (t
   });
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.getByText('Looking for pull requests that are ready for you').waitFor();
+  return { page, arrive };
+}
+
+const drawing = (page: Page): Promise<string> => page.locator('.crowd').evaluate((node) => (node instanceof HTMLCanvasElement ? node.toDataURL() : ''));
+
+await test('a crowd of eyes moves until the first pull request is there', async (t) => {
+  const { page, arrive } = await openWaiting(await demo(t));
   assert.doesNotMatch(await page.locator('#feed').innerText(), /\d/);
-  const looking = (): Promise<number> => page.evaluate(() => document.querySelector('#feed')?.getAnimations({ subtree: true }).filter((one) => one.effect?.getTiming().iterations === Infinity).length ?? 0);
-  assert.equal(await looking(), 1);
+  await page.waitForTimeout(1000);
+  const before = await drawing(page);
+  await page.waitForTimeout(200);
+  assert.notEqual(await drawing(page), before);
+  assert.equal(await page.locator('#feed .eyes').isVisible(), false);
   arrive();
+  await page.locator('.card').first().waitFor();
+  await page.locator('.crowd').waitFor({ state: 'detached' });
   await page.getByText(/^Looking for/).waitFor({ state: 'detached' });
-  assert.equal(await looking(), 0);
+});
+
+await test('with nothing to review, the crowd ends as the one pair of eyes on that page', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+  const { promise: arrived, resolve: arrive } = Promise.withResolvers<void>();
+  await page.route(/\/api\/prs$/, async (route) => {
+    const response = await route.fetch();
+    const list: unknown = await response.json();
+    await arrived;
+    await route.fulfill({ response, json: Object.assign({}, list, { prs: [] }) });
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.locator('.crowd').waitFor();
+  arrive();
+  await page.locator('.finished').waitFor();
+  assert.equal(await page.locator('.finished > .eyes').isVisible(), false);
+  await page.locator('.crowd').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.finished > .eyes').isVisible(), true);
+  assert.equal(await page.getByText('Nothing to review').isVisible(), true);
+});
+
+await test('the crowd leaves when the pull requests cannot be loaded', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 } });
+  await page.route(/\/api\/prs$/, async (route) => {
+    await page.locator('.crowd').waitFor();
+    await route.abort();
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.getByText("Couldn't load the pull requests").waitFor();
+  await page.locator('.crowd').waitFor({ state: 'detached' });
+});
+
+await test('someone who asked for less motion sees the still icon while loading', async (t) => {
+  const { page, arrive } = await openWaiting(await demo(t), 'reduce');
+  assert.equal(await page.locator('.crowd').count(), 0);
+  assert.equal(await page.locator('#feed .eyes').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  arrive();
+  await page.locator('.card').first().waitFor();
 });
