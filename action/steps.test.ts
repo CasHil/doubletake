@@ -213,7 +213,12 @@ await test('text in a frame counts, when the frame is in sight', async () => {
     await play('see "Saved"', 'see "Deep"');
     await assert.rejects(play('not see "Saved"'), /but it is on the page/);
   });
-  await onHtml(framedText('display:none'), ({ play }) => play('not see "Saved"', 'not see "Deep"'));
+  for (const hidden of ['display:none', 'opacity:0', 'visibility:hidden', 'position:absolute;left:-9999px', 'position:fixed;top:0;left:0;transform:translateX(-100%)']) {
+    await onHtml(framedText(hidden), async ({ play }) => {
+      await play('not see "Saved"', 'not see "Deep"');
+      await assert.rejects(play('see "Saved"'), /isn't on the page/, hidden);
+    });
+  }
 });
 
 await test('dots and quotes match however they are typed', async () => {

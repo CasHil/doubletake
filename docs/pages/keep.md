@@ -29,6 +29,8 @@ test('Searching shows only the teas that match', async ({ page }) => {
   await page.getByLabel('Search teas').fill('green');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Sencha')).toBeVisible();
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+  await page.waitForTimeout(1000);
   await expect(page.getByText('Assam')).toBeHidden();
 });
 ```
@@ -58,5 +60,6 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
   Without a Playwright config you get a small one.
 - **Test data.** The test finds what was there when you made it.
 - **A `wait`.** It becomes `waitForTimeout`. Look for something to wait for instead.
+- **Text in a frame.** `see` for text inside a frame gives a message, and no test.
 - **A background picture.** `see picture` only becomes a test for an `<img>`. For another
   picture you get a message, and no test.

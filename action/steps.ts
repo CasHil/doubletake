@@ -1,6 +1,7 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
+import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
@@ -43,9 +44,19 @@ async function textIn(page: Page | Frame, text: string): Promise<Way | null> {
   return at === -1 ? null : { how: 'text', locator: visible.nth(at) };
 }
 
+const FRAME_MARK = 'data-doubletake-frame';
+
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
-  return !parent || ((await (await frame.frameElement()).isVisible()) && isShown(parent));
+  if (!parent) return true;
+  const element = await frame.frameElement();
+  await element.evaluate((el, mark) => { el.setAttribute(mark, ''); }, FRAME_MARK);
+  try {
+    const marked = parent.locator(`[${FRAME_MARK}]`);
+    return (await marked.evaluateAll(firstInSight, { ...SIGHT, text: '' })) !== -1 && (await isShown(parent));
+  } finally {
+    await element.evaluate((el, mark) => { el.removeAttribute(mark); }, FRAME_MARK);
+  }
 }
 
 async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
@@ -154,7 +165,7 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  await quiet(page, TIMEOUT);
+  if (!(await quiet(page, TIMEOUT))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
   const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
   const gone = await until(isGone);
   const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);

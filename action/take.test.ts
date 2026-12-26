@@ -91,6 +91,8 @@ await test('a page that is gone, elsewhere or loses its app could not run', asyn
       assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'see "Share this page"'), 'held: true');
     });
     assert.equal(await played('/deletes', 'click "Delete"', 'not see "Error"'), 'The app stopped answering at /drop.');
+    assert.equal(await played('/waiting', 'not see "Slow news"'), 'Expected not to see "Slow news", but it is on the page.');
+    assert.equal(await played('/hanging', 'not see "Missing"'), 'A request was still waiting for an answer after 5 seconds, so what is missing says nothing.');
     assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');
     assert.equal(await played('/deletes', 'click "Delete"', 'see "Welcome"'), 'The app stopped answering at /drop.');
   });

@@ -95,7 +95,7 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
 
-const SETTLED = "await page.waitForLoadState('networkidle');\nawait page.waitForTimeout(1000);";
+const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);

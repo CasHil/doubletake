@@ -65,9 +65,9 @@ These are all the steps. Don't invent others.
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
-| `see "Copied"` | Holds when the text is on the page. |
-| `see picture "hero-dark"` | Holds when a visible picture has that in its file name. |
-| `not see "Copied"` | Holds when the text isn't on the page. |
+| `see "Copied"` | Holds when a visitor can see the text, also in a frame, or once they scroll to it. |
+| `see picture "hero-dark"` | Holds when a visible picture has that in its file name and it loaded. |
+| `not see "Copied"` | Holds when the text goes away, within 5 seconds. Unchecked on another site, or after the app stops answering. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.
