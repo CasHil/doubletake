@@ -10,11 +10,20 @@ const GIVEN = /^(?:Page:|Given\b(?:\s+page\b)?)\s*(.*)$/i;
 const PATH_AND_OPTIONS = /^(?:`([^`\s]+)`|([^`\s]*[^`\s)]))(?:\s+\(([^)]*)\))?$/;
 const NONE = /^None[:.]\s*([^\n]+)/i;
 const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
+const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
 const HEADING = /^##\s+Criteria\s*$/;
 const NEVER_CLOSED = 'A code block (```) or a comment (<!--) in or above the criteria is never closed, so GitHub shows no list below it. Close it.';
-const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
-const KEYWORD = /^(?:when|then|and)\s+/i;
+const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
+const BULLET = /^[-*+]\s+(.*)$/;
+const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
+const NON_TEXT = /^(?:(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/;
+const TAG = /<\/?[a-z][^>]*(?:>|$)/i;
+const OTHER_BLOCK = /^[#>|]/;
+const DECORATION = /^[^\p{L}\p{N}/]+/u;
+const IN_QUOTES = /["“”]/;
+const UNREAD_PAGE = /^(?:Page:|Given\b)/i;
+export const KEYWORD = /^(?:when|then|and|but)\b[^\p{L}\p{N}"“`]+/iu;
 
 export type PageOptions = Partial<Record<Flag, boolean>> & { locale?: string };
 
@@ -61,18 +70,59 @@ function readStep(current: Criterion, text: string): void {
   else current.steps.push(parsed);
 }
 
-function readLine(criteria: Criterion[], line: string): void {
-  const title = line.match(/^\d+[.)]\s+(.*)$/);
-  if (title) {
-    criteria.push({ title: (title[1] ?? '').replace(/\*\*/g, '').trim(), path: null, options: {}, steps: [], error: null });
-    return;
+const looksLikeStep = (words: string): boolean => IN_QUOTES.test(words) || KEYWORD.test(words) || verbOf(words) !== null;
+const startsSomething = (line: string): boolean => [TITLE, GIVEN, BULLET, NOT_WORDS, OTHER_BLOCK].some((kind) => kind.test(line));
+
+const namesStep = (words: string): boolean => verbOf(words.replace(KEYWORD, '')) !== null;
+const startsSentence = (words: string): boolean => /^\p{Lu}/u.test(words);
+const isLooseBullet = (words: string): boolean => UNREAD_PAGE.test(words) || namesStep(words) || (KEYWORD.test(words) && IN_QUOTES.test(words));
+
+function isLooseLine(words: string): boolean {
+  if (UNREAD_PAGE.test(words)) return startsSentence(words) || /\s`?\//.test(words);
+  if (namesStep(words) && IN_QUOTES.test(words)) return true;
+  return KEYWORD.test(words) && startsSentence(words) && (namesStep(words) || IN_QUOTES.test(words));
+}
+
+function isLoose(line: string): boolean {
+  const bullet = line.match(BULLET)?.[1];
+  return bullet === undefined ? isLooseLine(wordsOf(line)) : isLooseBullet(wordsOf(bullet));
+}
+
+function joinWrapped(section: string): string[] {
+  const joined: string[] = [];
+  let open = false;
+  for (const line of section.split('\n').map((raw) => raw.trim())) {
+    if (open && line !== '' && !startsSomething(line)) joined.push(`${joined.pop()} ${line}`);
+    else joined.push(line);
+    open = line !== '' && (BULLET.test(line) || (open && !startsSomething(line)));
   }
-  const current = criteria.at(-1);
-  if (!current) return;
+  return joined.filter(Boolean);
+}
+
+const wordsOf = (line: string): string => (NON_TEXT.test(line) ? '' : line.split(TAG).join('').replace(/[*_]/g, '').trim().replace(DECORATION, ''));
+
+function readLine(current: Criterion, line: string): void {
   const page = line.match(GIVEN);
-  const step = line.match(/^[-*]\s+(.*)$/);
+  const step = line.match(BULLET);
+  const words = wordsOf(line);
   if (page) readPage(current, page[1] ?? '');
   else if (step) readStep(current, step[1] ?? '');
+  else if (UNREAD_PAGE.test(words)) current.error ??= `"${line}" isn't a page Doubletake can open. Write it like Given /pricing (phone, dark).`;
+  else if (looksLikeStep(words)) current.error ??= `"${line}": start each step with a dash, like - ${STEPS.see.example}.`;
+}
+
+function readCriteria(section: string): { criteria: Criterion[]; problems: string[] } {
+  const criteria: Criterion[] = [];
+  const loose: string[] = [];
+  for (const line of joinWrapped(section)) {
+    const title = line.match(TITLE);
+    const current = criteria.at(-1);
+    if (title) criteria.push({ title: (title[1] ?? '').replace(/\*\*|__/g, '').trim(), path: null, options: {}, steps: [], error: null });
+    else if (current) readLine(current, line);
+    else if (isLoose(line)) loose.push(line);
+  }
+  criteria.forEach(checkCriterion);
+  return { criteria, problems: loose.map((line) => `"${line}" comes before the first number. Number each criterion.`) };
 }
 
 function checkPath(c: AppPage): void {
@@ -106,11 +156,10 @@ function countProblems(count: number, text: string): string[] {
 const noCriteria = (problem: string): ParsedCriteria => ({ criteria: [], problems: [problem], none: null });
 
 function readSection(section: string, text: string): ParsedCriteria {
-  const criteria: Criterion[] = [];
-  for (const line of section.split('\n').map((raw) => raw.trim()).filter(Boolean)) readLine(criteria, line);
-  criteria.forEach(checkCriterion);
+  const { criteria, problems } = readCriteria(section);
   if (criteria.length > 0 && NONE_ANYWHERE.test(section)) return { criteria, problems: ['The "## Criteria" section has both a numbered list and a "None:" line. Remove one of them.'], none: null };
   const reason = section.trim().match(NONE)?.[1]?.trim();
+  if (problems.length > 0) return { criteria, problems, none: null };
   if (reason === undefined) return { criteria, problems: countProblems(criteria.length, text), none: null };
   return PLACEHOLDER.test(reason) ? noCriteria('"None:" still has the example text. Write the reason, or write criteria.') : { criteria, problems: [], none: reason };
 }
@@ -124,47 +173,58 @@ export function parseCriteria(body = ''): ParsedCriteria {
   return readSection(section, text);
 }
 
-const quoted = (s: string): string[] => [...s.matchAll(/"([^"]*)"|“([^”]*)”/g)].map((m) => m[1] ?? m[2] ?? '');
+const QUOTED = /"((?:[^"]|(?<=[\s(])"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
+const NAMED = '(?:the )?(?:(?:button|link|tab|text|word|field) )?_(?: (?:button|link|tab|field|icon|key))?';
 
 const STEPS = {
-  'go to': { args: 1, example: 'go to "/pricing"' },
-  click: { args: 1, example: 'click "Copy"' },
-  hover: { args: 1, example: 'hover "Copy"' },
-  type: { args: 2, example: 'type "hello" into "Search"' },
-  choose: { args: 2, example: 'choose "Large" from "Size"' },
-  press: { args: 1, example: 'press "Enter"' },
-  'scroll to': { args: 1, example: 'scroll to "Get in touch"' },
-  see: { args: 1, example: 'see "Copied"' },
-  'see picture': { args: 1, example: 'see picture "hero-dark"' },
-  'not see': { args: 1, example: 'not see "Copied"' },
-  wait: { args: 0, example: 'wait 1s' },
+  'go to': { args: 1, example: 'go to "/pricing"', shape: '(?:the )?(?:page )?_(?: page)?' },
+  click: { args: 1, example: 'click "Copy"', shape: `(?:on )?${NAMED}` },
+  hover: { args: 1, example: 'hover "Copy"', shape: `(?:on |over )?${NAMED}` },
+  type: { args: 2, example: 'type "hello" into "Search"', shape: `_ (?:into|in) ${NAMED}` },
+  choose: { args: 2, example: 'choose "Large" from "Size"', shape: `_ (?:from|in) ${NAMED}` },
+  press: { args: 1, example: 'press "Enter"', shape: NAMED },
+  'scroll to': { args: 1, example: 'scroll to "Get in touch"', shape: NAMED },
+  see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page)?` },
+  'see picture': { args: 1, example: 'see picture "hero-dark"', shape: '(?:named )?_' },
+  'not see': { args: 1, example: 'not see "Copied"', shape: `${NAMED}(?: on the page)?` },
+  wait: { args: 0, example: 'wait 1s', shape: '' },
 } as const;
 
 type Verb = keyof typeof STEPS;
 const isVerb = (word: string): word is Verb => word in STEPS;
 
+function verbOf(step: string): Verb | null {
+  const s = step.toLowerCase();
+  const verbs = Object.keys(STEPS).filter(isVerb).toSorted((a, b) => b.length - a.length);
+  return verbs.find((verb) => s.startsWith(`${verb} `) || s === verb) ?? null;
+}
+
 export type Step =
   | { verb: 'wait'; args: [number]; source: string }
   | { verb: Exclude<Verb, 'wait'>; args: string[]; source: string };
 
+function readWait(text: string, source: string): Step | { error: string } {
+  const m = text.match(/^(?:for )?(\d+(?:\.\d+)?)\s*(ms|s)$/i);
+  if (!m) return { error: `"${source}": write the wait as "wait 1s" or "wait 500ms".` };
+  const ms = Math.min(5000, Number(m[1]) * ((m[2] ?? '').toLowerCase() === 's' ? 1000 : 1));
+  return { verb: 'wait', args: [ms], source };
+}
+
 export function parseStep(source: string): Step | { error: string } {
-  const s = source.trim().replace(/`/g, '"').replace(KEYWORD, '');
-  const verb = Object.keys(STEPS)
-    .filter(isVerb)
-    .toSorted((a, b) => b.length - a.length)
-    .find((v) => s.toLowerCase().startsWith(v + ' ') || s.toLowerCase() === v);
+  const s = source.trim().replace(KEYWORD, '');
+  const verb = verbOf(s);
   if (!verb) {
     return { error: `Unknown step "${source}". Known: ${Object.values(STEPS).map((v) => v.example).join('; ')}.` };
   }
-  if (verb === 'wait') {
-    const m = s.match(/(\d+(?:\.\d+)?)\s*(ms|s)\b/i);
-    if (!m) return { error: `"${source}": write the wait as "wait 1s" or "wait 500ms".` };
-    const ms = Math.min(5000, Number(m[1]) * ((m[2] ?? '').toLowerCase() === 's' ? 1000 : 1));
-    return { verb, args: [ms], source };
+  const said = s.slice(verb.length).trim().replace(/[.,;]$/, '');
+  if (verb === 'wait') return readWait(said, source);
+  const { args: wanted, example, shape } = STEPS[verb];
+  const args = [...said.matchAll(QUOTED)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+  if (args.length < wanted || args.slice(verb === 'type' ? 1 : 0).includes('')) {
+    return { error: `"${source}": put the text in quotes, like ${example}.` };
   }
-  const args = quoted(s.slice(verb.length));
-  if (args.length !== STEPS[verb].args) {
-    return { error: `"${source}": put the text in quotes, like ${STEPS[verb].example}.` };
+  if (args.length > wanted || !new RegExp(`^${shape}$`, 'i').test(said.replace(QUOTED, '_').replace(/\s+/g, ' '))) {
+    return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
   }
   return { verb, args, source };
 }
