@@ -53,11 +53,8 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  const first = elements.findIndex((el, i) => {
-    if (!reachable[i] || !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el.shadowRoot) return reachable[i];
-    const [shown = '', wanted = ''] = [el instanceof HTMLTextAreaElement ? el.value : el.innerText, text].map(spelled);
-    return shown.includes(wanted);
-  });
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText).includes(spelled(text));
+  const first = elements.findIndex((el, i) => reachable[i] && says(el));
   for (const { style, own } of drawnLate) style.cssText = own;
   return first;
 }
