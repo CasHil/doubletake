@@ -25,7 +25,7 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['a text that says exactly the name, before a field that only contains it', '<p onclick="box.focus()">A</p><input id="box"><label>Aunt <input value="old"></label>', 'type "8" into "A"', '8,old'],
   ['a button that says exactly the name, before a placeholder that starts with it', '<button onclick="box.hidden = false; box.focus()">A</button><input id="box" hidden><input placeholder="A setting">', 'type "8" into "A"', '8,'],
   ['a heading before a drop-down with a longer name', '<h2>A</h2><label>A, in cm <select><option>S</option><option>L</option></select></label>', 'choose "L" from "A"', 'L'],
-  ['a field that only knows keys', '<label>A <input value="4" onkeydown="if (event.key === \'8\') this.dataset.key = \'8\'"></label>', 'type "8" into "A"', '8'],
+  ['a field that only knows keys', '<label>A <input value="4" onkeydown="this.dataset.key = event.key" oninput="if (this.dataset.key !== \'8\') value = \'\'"></label>', 'type "8" into "A"', '8'],
   ['a field with a mask', '<label>A <input value="4" oninput="value = value.replace(/\\D/g, \'\')"></label>', 'type "8x" into "A"', '8'],
   ['a date', '<label>A <input type="date" value="2020-01-01"></label>', 'type "2026-12-31" into "A"', '2026-12-31'],
   ['a colour', '<label>A <input type="color"></label>', 'type "#ff8800" into "A"', '#ff8800'],
@@ -35,6 +35,10 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['two options with one name', '<label>A <select><option>S</option><option value="one">L</option><option value="two">L</option></select></label>', 'choose "L" from "A"', 'one'],
   ['a drop-down with spaces in its options', '<label>A <select><option>S</option><option value="big">  Extra\n large </option></select></label>', 'choose "Extra large" from "A"', 'big'],
   ['a drop-down next to a button with its name', '<button aria-label="A">x</button><select aria-label="A"><option>S</option><option>L</option></select>', 'choose "L" from "A"', 'L'],
+  ['a drop-down after one with a longer name', '<label>Main A <select><option>-</option><option>L</option></select></label><label>A <select><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', '-,L'],
+  ['a drop-down after one with a longer name that lacks the option', '<label>Main A <select><option>-</option></select></label><label>A <select><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', '-,L'],
+  ['a list after one with a longer name', '<label>Main A <select size="2"><option>-</option><option>L</option></select></label><label>A <select size="2"><option>-</option><option>L</option></select></label>', 'choose "L" from "A"', ',L'],
+  ['several lines of text after a field with a longer name', '<label>Private A <textarea>one</textarea></label><label>A <textarea>two</textarea></label>', 'type "8" into "A"', 'one,8'],
 ];
 
 const stepFrom = (source: string): Step => {

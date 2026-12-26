@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { choiceIn, EDITABLE, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
@@ -45,7 +45,7 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
 
 async function shortest(page: Page, text: string, { how, locator }: Way): Promise<string> {
   const plain = [candidate(page, how, text, false), candidate(page, how, text, true)] as const;
-  const [loose, exact] = how === 'field' ? ([onlyFields(page, plain[0]), onlyFields(page, plain[1])] as const) : plain;
+  const [loose, exact] = isField(how) && how !== 'placeholder' ? ([onlyFields(page, plain[0]), onlyFields(page, plain[1])] as const) : plain;
   for (const { code, locator: found } of [...plain, loose, exact]) if (await pointsAt(found, locator)) return code;
   const best = (await exact.locator.filter({ visible: true }).count()) > 0 ? exact : loose;
   const visible = best.locator.filter({ visible: true });
@@ -62,7 +62,7 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
-  const leadsThere = way.how === 'field' || way.how === 'placeholder' ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
+  const leadsThere = isField(way.how) ? '' : `\nawait page.locator(':focus').and(page.locator(${quote(EDITABLE)})).waitFor();`;
   return `await ${code}.click();${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 

@@ -31,7 +31,7 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "Town" into "City"', 'keys'), "await page.getByLabel('City').click();\nawait page.keyboard.press('ControlOrMeta+a');\nawait page.keyboard.type('Town');");
     assert.equal(await line('type "2026-12-31" into "Due"', 'keys'), "await page.getByLabel('Due').fill('2026-12-31');");
     assert.equal(await line('type "Ann" into "Name"'), "await page.getByPlaceholder('Name').fill('Ann');");
-    assert.equal(await line('choose "L" from "Size"'), "await page.getByLabel('Size').selectOption({ label: 'L' });");
+    assert.equal(await line('choose "L" from "Size"'), "await page.getByRole('combobox', { name: 'Size' }).selectOption({ label: 'L' });");
     await page.setContent('<button aria-label="Search">Go</button><input aria-label="Search"><button aria-label="Size">x</button><select aria-label="Size"><option>S</option></select>');
     assert.equal(await line('type "tea" into "Search"'), "await page.getByLabel('Search').and(page.locator('input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio]), textarea, select, [contenteditable]')).fill('tea');");
     assert.match(await line('choose "S" from "Size"'), /^await page\.getByLabel\('Size'\)\.and\(page\.locator\(.*\)\)\.selectOption/);
@@ -59,7 +59,7 @@ await test('text from a pull request stays text', () => {
 await test('the file sets the browser up the way the criterion asks', () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /account (phone, dark, nl, kept)\n   - Then see "Hello"\n').criteria;
   assert.ok(criterion);
-  assert.equal(testFile({ criterion, lines: ['done();'], directory: '/app/tests', setup: '/app/log-in.ts' }), `import { expect, test } from '@playwright/test';
+  assert.equal(testFile({ criterion, lines: ['done();'], answersOk: false, directory: '/app/tests', setup: '/app/log-in.ts' }), `import { expect, test } from '@playwright/test';
 import setup from '../log-in';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: 'dark', locale: 'nl' });
@@ -78,7 +78,7 @@ test('A title', async ({ page }) => {
 await test('the file is a test that Playwright runs', async () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /\n   - Then see "Hello"\n').criteria;
   assert.ok(criterion);
-  const code = testFile({ criterion, lines: ["await page.getByRole('button', { name: 'Copy' }).click();", "await expect(page.getByText('Copied')).toBeVisible();"], directory: '/app/tests', setup: null });
+  const code = testFile({ criterion, lines: ["await page.getByRole('button', { name: 'Copy' }).click();", "await expect(page.getByText('Copied')).toBeVisible();"], answersOk: false, directory: '/app/tests', setup: null });
   const executablePath = process.env['CHROMIUM_PATH'];
   const run = (baseURL: string): ReturnType<typeof runTest> => runTest(code, { baseURL, setup: null, times: 1, browser: executablePath ? { executablePath } : {} });
   await withApp(true, async (origin) => assert.equal((await run(origin)).passed, true));

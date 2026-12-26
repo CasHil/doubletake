@@ -1,18 +1,22 @@
-# Keep a criterion as a test
+# Turn a criterion into a Playwright test
 
 Doubletake plays a criterion for one pull request. After the merge nothing plays it again.
 For what may never break, such as paying or signing in, turn the criterion into a
 [Playwright](https://playwright.dev) test. It stays in your repository and doesn't need
 Doubletake.
 
-## Turn one into a test
+## Make the test
 
-Start the app from the branch of the pull request, and run this in that checkout. The number
-is that of the criterion:
+Start the app from the branch of the pull request, and run this in that checkout. `--check` is
+the number of the criterion:
 
 ```sh
-npx @cashil/doubletake keep 1 --url http://localhost:3000
+npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
 ```
+
+It uses the pull request of the branch you are on, and says which one that is. Without
+`--check` or `--app` it lists the checks of the pull request with their numbers. In
+version 0.3.0 the command is still `keep 1 --url http://localhost:3000`.
 
 For the search in the [example](https://github.com/CasHil/doubletake/tree/main/demo/changes/search) it writes
 `tests/searching-shows-only-the-teas-that-match.spec.ts`:
@@ -30,15 +34,16 @@ test('Searching shows only the teas that match', async ({ page }) => {
 ```
 
 The test is only written after it passed three times in a row. If you also run the old
-version of the app, pass its address as `--base-url`. The test then has to fail there.
+version of the app, pass its address as `--old-app`. The test then has to fail there.
 
 ## Options
 
 | Option | What it is |
 | --- | --- |
-| `--url` | The address of the new version. |
-| `--base-url` | The address of the old version. |
-| `--pr` | The number of the pull request. By default the one of your branch. |
+| `--check` | The number of the criterion. |
+| `--app` | Where your app is running, with the change in it. |
+| `--old-app` | Where your app is running without the change. |
+| `--pr` | The number of the pull request. By default the one of the branch you are on. |
 | `--body` | A file with the description, instead of `--pr`. |
 | `--setup` | The [setup script](recorder.md#logins-and-stored-settings), if you have one. The test imports it. |
 | `--out` | The folder for the test. By default the `testDir` of your Playwright config. |

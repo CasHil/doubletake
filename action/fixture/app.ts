@@ -39,6 +39,17 @@ const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => 
   return `${added}<p>Step ${i}, ${changed && i === 50 ? 'slides' : 'slide'} ${i + 3} to ${i + 5}</p>`;
 }).join('');
 
+const beside = (changed: boolean): string => layout(`
+  <main style="position:relative;overflow:clip">
+    <h1>Work</h1><select><option>Dutch</option></select>
+    ${changed ? '<section style="position:absolute;top:0;left:110%;width:100%"><h1>Education</h1><p>Parked beside the page</p></section>' : ''}
+  </main>
+  <div style="overflow:hidden;height:60px"><div style="overflow:auto;height:60px"><p>Terms</p><p style="margin-top:200px">${changed ? 'New' : 'Old'} terms</p></div></div>
+  <a href="#" style="position:absolute;left:-9999px">${changed ? 'Skip' : 'Jump'} to the text</a>
+  <p>Read more <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">${changed ? 'opens' : 'goes to'} a new tab</span></p>
+  <aside style="position:fixed;right:0;top:0;transform:translateX(100%)">${changed ? 'New' : 'Old'} menu</aside>
+  <div style="transform:translateY(0)"><p style="margin-top:2000px"></p><p style="position:fixed;bottom:0">${changed ? 'Privacy' : 'Contact'}</p></div>`);
+
 const far = (changed: boolean): string => layout(`
   <button onclick="document.querySelector('dialog').showModal()">Export</button>
   <dialog style="width:760px;height:560px"><h1>Export image</h1><p style="text-align:right;margin-top:300px">${changed ? '1260 px' : '840 px'}</p></dialog>
@@ -60,18 +71,23 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/': home,
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
+  '/ask': () => layout(`<button onclick="answer.textContent = confirm('Cancel this rental?') ? 'It is cancelled' : 'It stays'">Cancel</button><p id="answer"></p>`),
+  '/late': () => layout(`<button onclick="setTimeout(() => confirm('Delete it?'), 700)">Delete</button>`),
+  '/name': () => layout(`<button onclick="saved.textContent = prompt('Name?', 'Untitled')">Name</button><p id="saved"></p>`),
+  '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/far': far,
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
   '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
   '/stumbles': () => layout('<h1>Ready</h1>'),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),
+  '/beside': beside,
   '/long': (changed) => layout(plan(changed)),
   '/inner': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto">${plan(changed)}</div>`),
   '/keys': () => layout('<label>Find <input onkeyup="found.textContent = `Results for ${value}`"></label><p id="found"></p>'),
-  '/form': () => layout(`<button onclick="said.textContent = 'Button'">Find</button> <label>Find <input value="old"></label>
+  '/form': () => layout(`<button onclick="pressed.textContent = 'Button pressed'">Find</button> <label>Find <input value="old"></label>
     <input placeholder="Your name"> <label>Due <input type="date"></label>
     <label>Size <select><option>Small</option><option>Large</option></select></label>
-    <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p>
+    <div contenteditable aria-label="Note">old note</div><button>Colour</button><p id="said"></p><p id="pressed"></p>
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
