@@ -40,6 +40,9 @@ test('The copy button confirms the copy', async ({ page }) => {
   assert.match(notes[1] ?? '', /^Fails on the old version\. It waited for getByText\('Copied'\)/);
 });
 
+await test('a "not see" that fails once the answer is in becomes no test', () =>
+  assert.rejects(keepOnBoth('1. A\n   Given /waiting?/slowly\n   - not see "Slow news"\n'), /Expected not to see "Slow news", but it is on the page/));
+
 await test('every other step and page option has its own line', async () => {
   const { code } = await keepOnBoth(`1. It's all there
    Given / (phone, dark, nl)
