@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
-import { BESIDE, choiceIn, EDITABLE, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
+import { BESIDE, choiceIn, EDITABLE, FOCUSED, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
 import { alike } from '../action/alike.ts';
@@ -84,6 +84,13 @@ async function types(page: Page, { first: text, second: field, typing }: Asked):
   return `await ${code}.click(${await force(way.locator)});${leadsThere}\nawait page.keyboard.press(${quote(SELECT_ALL)});\n${entry}`;
 }
 
+async function asReached(page: Page, code: string, text: string): Promise<string> {
+  const [click = ''] = code.split('\n');
+  const reached = page.locator(FOCUSED);
+  const picked = /\.click\(.*\);$/.test(click) && (await reached.count()) === 1 && (await isPicker(reached));
+  return picked ? `${click}\nawait page.locator(${quote(FOCUSED)}).fill(${quote(text)});` : code;
+}
+
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
   const { way, dropDown, beside } = await findOffering(page, option, field);
   const choice = await choiceIn(dropDown, option, field);
@@ -143,7 +150,8 @@ export async function translate(page: Page, step: Step, { origin, typing }: { or
   const asked = { first, second, typing };
   const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);
-  const code = before ?? (await AFTER[step.verb]?.(page, asked));
+  const played = before !== undefined && step.verb === 'type' ? await asReached(page, before, first) : before;
+  const code = played ?? (await AFTER[step.verb]?.(page, asked));
   if (code === undefined) throw new Error(`Can't translate "${step.source}".`);
   return code.split('\n');
 }
