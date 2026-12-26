@@ -252,7 +252,7 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
 
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (!(await quiet(page, PATIENCE))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
+  if (!(await quiet(page, PATIENCE, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
   const there = (): ReturnType<typeof visibleText> => visibleText(page, text, forNotSee);
   await until(async () => ((await there()) ? null : true));
   const found = (await until(there, STAYS_AWAY)) ?? (await textAnywhere(page, text, forNotSee));
