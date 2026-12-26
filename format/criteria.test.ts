@@ -133,6 +133,15 @@ await test('an example of the whole section, in a comment or a code block, is sk
   }
 });
 
+await test('a code block inside a list ends with the block or with the list', () => {
+  for (const block of ['- ```sh\n  npm i\n  ```', '1. ```sh\n   npm i\n   ```', '* ~~~\n  npm i\n  ~~~', '- [ ] ```\n  npm i\n  ```', '- 1. ```\n     npm i\n     ```', '- ```sh\n  npm i\n', '- Run\n  ```\n  npm i\n  ```', '- Run\n    ```\n    npm i\n    ```', '- Run\n  ```\n  npm i']) {
+    for (const body of [`## Summary\n${block}\n\n${REAL}\n\n## Evidence\n\`\`\`\noutput\n\`\`\``, `${REAL}\n\n${block}\n\n2. Second\n   Given /\n   - see "y"`]) {
+      const { criteria, problems } = parseCriteria(body);
+      assert.deepEqual([criteria[0]?.title, criteria.at(-1)?.steps.length, problems], ['Real', 1, []], body);
+    }
+  }
+});
+
 await test('a second section, or "None:" next to a numbered list, is a problem', () => {
   assert.match(parseCriteria(`${REAL}\n\n${EXAMPLE}`).problems[0] ?? '', /more than one "## Criteria"/);
   for (const body of [`## Criteria\nNone: only tests.\n\n${LIST}`, `## Criteria\nNone:\n${LIST}`, `${REAL}\n\n  None: only tests.`]) {
