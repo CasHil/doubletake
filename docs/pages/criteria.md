@@ -53,8 +53,8 @@ a desktop screen, in light mode.
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
 answers OK, and the clip says so.
 
-Put the text in quotes. There is no step that runs code, so a criterion can only do what a
-visitor could.
+Put the text in quotes. It may hold quotes of its own, as in `click "Move to "Ready""`. There is no
+step that runs code, so a criterion can only do what a visitor could.
 
 ## It has to fail on the base branch
 
@@ -154,6 +154,10 @@ This is the same criterion, corrected:
    - When click "Menu"
    - Then see "Pricing"
 ```
+
+Each step says one thing. A step with words that Doubletake can't carry out, such as
+`click "+" 3 times` or `see no "Error"`, also stops the criterion. It is never played
+without them.
 
 If a coding agent writes your pull requests, give it the
 [Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),

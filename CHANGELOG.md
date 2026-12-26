@@ -25,6 +25,18 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` finds a field right after a label that isn't tied to it.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
 - `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
+- Doubletake answers OK when a page asks "Are you sure?" in a pop-up of the browser, and gives a question with a field its default text. It used to cancel it without a word.
+- The changed words of a page leave out text that a visitor can't see or scroll to because of where it is, such as another page that waits beside this one.
+- `type` replaces what is already in a field. It used to add to it, so typing 8 over a 4 gave 48.
+- `type` works for a date, a time, a colour or a range, and finds a field by its placeholder too. It no longer clicks a button that has the same name as the field.
+- A `type` step fails when a click on the name doesn't lead to a field, or when the field is read-only. It used to hold while nothing was typed.
+- `choose "Large" from "Size"` chooses from a drop-down.
+- Doubletake no longer skips a part of your criteria without a word. It reads past a commented or fenced example, and it stops at a second `## Criteria` section, at `None:` next to criteria, at a step without a dash, and at a step that says more than it can do, such as `see no "Error"`. Each of those could give a green tick for something that was never checked.
+- The text of a step may hold quotes of its own, such as `click "Move to "Ready""`.
+- `Given /pricing(phone)`, without a space, opens the page on a phone. It used to open it on a desktop.
+- When GitHub doesn't answer about the checks, the review app says that the pull request did not load. It could show "Checks passed" while one had failed.
+- `to-playwright --out e2e` in a project without a Playwright config writes a config that looks in that folder. It looked in `tests`, so the new test never ran.
+- When the app doesn't start in time, the message also points to the log for the reason.
 
 ## 0.3.0
 
@@ -57,7 +69,6 @@ style sheet adds. Watch the clip for those.
 - The review app shows more than 100 open pull requests, and no longer calls a changed text file readable when GitHub shows no lines for it. A renamed file without lines still counts as only renamed.
 - The review app shows a pull request that only waits for your own review, and merging it there gives that review. That includes a review of yours that GitHub dismissed.
 - When the checks are the proof, the review app says so once.
-- When GitHub doesn't answer about the checks, the review app says that the pull request did not load. It could show "Checks passed" while one had failed.
 - The review app sees a new Rust test inside a source file. It used to say that the pull request had no tests.
 - On a phone, the review app shows one proof at a time. A tap on the right shows the next one, a tap on the left goes back. After the last proof comes the next pull request.
 - On a phone, each proof moves on to the next one by itself, once its clips have played or you had time to read. Hold it to stay. It stops at the last proof, and it never merges anything. The pause button next to the progress bars turns this off. It's only there while something can move on.
@@ -70,8 +81,6 @@ style sheet adds. Watch the clip for those.
 - When GitHub refuses a merge, the review app says why above the buttons of that pull request, with a link to it on GitHub. The message used to disappear.
 - The review app uses far fewer of the 5,000 questions an hour that GitHub allows. With many open pull requests it could run out.
 - When close-ups show every changed place of a page, the review app puts the text that changed behind a button. A close-up has one outline around changes that touch, no longer several on top of each other.
-- `keep --out e2e` in a project without a Playwright config writes a config that looks in that folder. It looked in `tests`, so the new test never ran.
-- When the app doesn't start in time, the message also points to the log for the reason.
 
 ## 0.2.0
 
