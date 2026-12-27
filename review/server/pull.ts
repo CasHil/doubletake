@@ -21,7 +21,10 @@ export type Pull = z.infer<typeof pull>;
 const numbered = z.array(z.object({ number: z.number() }));
 
 export async function readPull(github: GitHub, { repo, number }: Target): Promise<Pull | null> {
-  return pull.safeParse((await github.call(`/repos/${repo}/pulls/${number}`)).data).data ?? null;
+  const answer = await github.call(`/repos/${repo}/pulls/${number}`);
+  if (answer.status === 404) return null;
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to #${number}.`);
+  return pull.parse(answer.data);
 }
 
 const account = z.object({ login: z.string() });
@@ -42,13 +45,16 @@ export async function waitsForMyReview(github: GitHub, pr: Pull): Promise<boolea
 
 export async function openPulls(github: GitHub, repo: string, filter: { head: string } | { base: string }): Promise<number[]> {
   const query = new URLSearchParams({ state: 'open', per_page: '100', ...filter });
-  const listed = numbered.safeParse((await github.call(`/repos/${repo}/pulls?${query}`)).data).data ?? [];
-  return listed.map(({ number }) => number);
+  const answer = await github.call(`/repos/${repo}/pulls?${query}`);
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to the list of open pull requests.`);
+  return numbered.parse(answer.data).map(({ number }) => number);
 }
+
+export const headOf = (repo: string, ref: string): string => `${repo.split('/')[0]}:${ref}`;
 
 export async function stackedOn(github: GitHub, pr: Pull): Promise<string | null> {
   const { ref, repo } = pr.base;
   if (ref === repo.default_branch) return null;
-  const below = await openPulls(github, repo.full_name, { head: `${repo.full_name.split('/')[0]}:${ref}` });
+  const below = await openPulls(github, repo.full_name, { head: headOf(repo.full_name, ref) });
   return below.length > 0 ? ref : null;
 }
