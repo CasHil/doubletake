@@ -219,7 +219,7 @@ await test('text in a frame counts, when the frame is in sight', async () => {
 });
 
 await test('dots and quotes match however they are typed', async () => {
-  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>']]) await isSeen(`<p>${shown}</p>`, named);
+  for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>'], ['It’s sa&shy;ved to&#8203;day', "It's saved today"], ['Load&shy;ing now...', 'Loading now...']]) await isSeen(`<p>${shown}</p>`, named);
 });
 
 await test('"not see" waits for the text to go, and for text that is still on its way', async () => {

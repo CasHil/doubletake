@@ -104,6 +104,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/items': () => layout(`<h1>Items: ${items}</h1>`),
   '/items/add': addItem,
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
+  '/framed': (changed) => layout(`<button onclick="${changed ? 'banner.remove()' : ''}">Dismiss</button><iframe id="banner" srcdoc="<p>Old banner</p>"></iframe>`),
   '/empty': () => layout(''),
   '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
   '/waiting': () => layout('<h1>Inbox</h1><p id="news"></p><script>fetch(location.search.slice(1)).then((answer) => answer.text()).then((text) => { news.textContent = text; })</script>'),
