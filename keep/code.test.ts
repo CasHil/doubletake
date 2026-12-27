@@ -48,9 +48,13 @@ await test('a line does what the step does, or the step is refused', async () =>
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu)).toBeVisible();`);
     await assert.rejects(line('see "Deep"'), /it is inside a frame/);
+<<<<<<< HEAD
     assert.match(await line('not see "Gone"'), /\nfor \(const frame of page\.frames\(\)\) await expect\(frame\.getByText\('Gone'\)\.filter\({ visible: true }\)\)\.toHaveCount\(0\);$/);
     await page.setContent('<style>p::before { content: "Sold out" }</style><p>Tea</p>');
     await assert.rejects(line('see "Sold out"'), /a stylesheet adds that text/);
+=======
+    assert.match(await line('not see "Gone"'), /\nfor \(const frame of page\.frames\(\)\.filter\(\(one\) => one\.url\(\)\)\) await expect\(frame\.getByText\('Gone'\)\.filter\({ visible: true }\)\)\.toHaveCount\(0\);$/);
+>>>>>>> fix/whole-names
     await page.setContent('<p hidden>Loading...</p><p>Loading…</p>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu).filter({ visible: true }).first()).toBeVisible();`);
     await page.setContent('<p>Sa&shy;ving…</p>');
