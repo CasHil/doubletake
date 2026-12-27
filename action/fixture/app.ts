@@ -99,16 +99,24 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
     <script>oninput = () => { said.textContent = [...document.querySelectorAll('input, select')].map(({ value }) => value).join(', '); };</script>`),
   '/shell': (changed) => layout(`<div style="position:fixed;inset:0;overflow:auto"><p style="margin-top:2000px">Costs $${changed ? 99 : 9}, order ${Math.random()}</p><p>Visit ${Math.random()}</p></div>`),
   '/reveal': (changed) => layout(`<p style="margin-top:3000px;opacity:0" id="low">Low</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) { low.style = 'margin-top:3000px;color:${changed ? 'red' : 'blue'}'; } }).observe(low)</script>`),
-  '/slow-news': (changed) => layout(`<p id="news">Loading</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
+  '/slow-news': (changed) => layout(`<p id="news">News</p><script>fetch('/slowly').then((r) => r.text()).then((text) => { news.textContent = text + '${changed ? '!' : ''}'; })</script>`),
   '/travel': () => layout(`<label>Country <select onchange="setTimeout(() => { city.innerHTML = '<option>Paris</option><option>Lyon</option>'; }, 1500)"><option>-</option><option>France</option></select></label>
     <label>City <select id="city" onchange="said.textContent = 'To ' + value"></select></label><p id="said"></p>`),
   '/items': () => layout(`<h1>Items: ${items}</h1>`),
   '/items/add': addItem,
+  '/slow-start': (changed) => layout(`<p id="tea">Loading your tea…</p><script>setTimeout(() => { tea.textContent = '${changed ? 'Oolong' : 'Assam'}'; }, 6000)</script>`),
+  '/drawer': (changed) => layout(`<p id="tea">Loading...</p><div id="drawer" style="height:0;overflow:hidden"><p>Costs $${changed ? 99 : 9}</p></div><div style="height:2000px"></div>
+    <script>setTimeout(() => { tea.textContent = 'Tea'; }, 2000); addEventListener('scroll', () => { drawer.style.height = 'auto'; })</script>`),
+  '/shop': (changed) => layout(`<p id="hold">Loading...</p><script>setTimeout(() => {
+    hold.outerHTML = '<div style="height:2000px">Shop</div><p id="price">Loading...</p>';
+    new IntersectionObserver(([seen]) => { if (seen.isIntersecting) setTimeout(() => { price.textContent = 'Costs $${changed ? 99 : 9}'; }, 500); }).observe(price);
+  }, 1000)</script>`),
+  '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
   '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
   '/waiting': () => layout('<h1>Inbox</h1><p id="news"></p><script>fetch(location.search.slice(1)).then((answer) => answer.text()).then((text) => { news.textContent = text; })</script>'),
-  '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
+  '/cut-off': () => layout('<h1>Orders</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
 
