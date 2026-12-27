@@ -115,6 +115,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/report': () => layout(`<button onclick="fetch('/slower').then((r) => r.text()).then((text) => { news.textContent = text; })">Load</button><p id="news">Old news</p>`),
   '/reports': () => layout(`<a href="/slow-report">Open report</a><form action="/slow-report"><button>Make report</button></form>`),
+  '/off-at-first': () => layout(`<button disabled onclick="said.textContent = 'Saved'">Save</button><label>Name <input disabled oninput="said.textContent = 'Hello ' + value"></label><p id="said"></p>
+    <script>fetch('/slower').then(() => { for (const el of document.querySelectorAll('[disabled]')) el.disabled = false; })</script>`),
   '/busy': () => layout('<h1>Busy</h1><script>setInterval(() => fetch("/slowly"), 700)</script>'),
   '/leaves': () => layout('<a href="/slow-head">Home</a>'),
   '/lazy-frame': () => layout('<h1>Home</h1><div style="height:9000px"></div><iframe loading="lazy" src="/items"></iframe>'),

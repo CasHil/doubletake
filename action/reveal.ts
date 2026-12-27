@@ -26,11 +26,17 @@ function scrollToMiddle(el: Node): { back: () => void } | null {
   return { back: () => { for (const { scroller, top } of before) scroller.scrollTo({ top, behavior: 'instant' }); } };
 }
 
+async function withFramesAround(el: ElementHandle): Promise<ElementHandle[]> {
+  const frame = await el.ownerFrame();
+  return frame?.parentFrame() ? [...(await withFramesAround(await frame.frameElement())), el] : [el];
+}
+
 async function lookAt<T>(el: ElementHandle, look: () => Promise<T | null>): Promise<T | null> {
-  const scrolled = await el.evaluateHandle(scrollToMiddle);
-  const moved = await scrolled.evaluate((position) => position !== null);
-  const found = moved ? await until(look, WAIT) : null;
-  if (found === null) await scrolled.evaluate((position) => position?.back());
+  const scrolled = [];
+  for (const box of await withFramesAround(el)) scrolled.push(await box.evaluateHandle(scrollToMiddle));
+  const moved = await Promise.all(scrolled.map((one) => one.evaluate((position) => position !== null)));
+  const found = moved.includes(true) ? await until(look, WAIT) : null;
+  if (found === null) for (const one of scrolled) await one.evaluate((position) => position?.back());
   return found;
 }
 
