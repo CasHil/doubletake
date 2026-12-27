@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLOW_MORE, parseCriteria, parseStep, type Criterion, type Step } from './criteria.ts';
+import { ALLOW_MORE, parseCriteria, parsePage, parseStep, type Criterion, type Step } from './criteria.ts';
 
 function first(body: string): Criterion {
   const criterion = parseCriteria(body).criteria[0];
@@ -171,6 +171,23 @@ await test('"None:" only counts as the first text of the section, with a reason 
   }
   for (const body of ['   None: only CI', 'None:\nonly CI', '\n<!-- a note -->\nNone: only CI\nand its docs']) assert.equal(parseCriteria(`## Criteria\n${body}`).none, 'only CI', body);
   assert.match(parseCriteria('## Criteria\nNone: <why nothing a visitor sees changes>').problems.join(), /example text/);
+});
+
+await test('a page line is a path and its options, and anything else stops', () => {
+  const read: [string, string, object][] = [
+    ['/', '/', {}], ['/pricing (phone, dark, nl)', '/pricing', { phone: true, dark: true, locale: 'nl' }], ['/a?b=(c)&d=1#e', '/a?b=(c)&d=1#e', {}], ['/(shop)/cart', '/(shop)/cart', {}],
+    ['`/pricing`', '/pricing', {}], ['`/wiki/Tea_(drink)`', '/wiki/Tea_(drink)', {}], ['`/wiki/Tea_(drink)` (phone)', '/wiki/Tea_(drink)', { phone: true }], ['/pricing  (phone) ', '/pricing', { phone: true }],
+  ];
+  for (const [line, path, options] of read) {
+    for (const { path: found, options: chosen, error } of [first(one(line)), parsePage(line)]) assert.deepEqual([found, chosen, error], [path, options, null], line);
+  }
+  const unread = ['/pricing(phone)', '/wiki/Tea_(drink)', '/wiki/Tea_(drink) (phone)', '`/pricing`(phone)', '`/pricing(phone)', '`/pricing (phone)`', '`/pricing (phone, dark)`', '/pricing`(phone)', '`/pricing', '`/pricing`?a=1', '``/pricing``', '/pricing on a phone', '/pricing (phone) and dark', '/pricing phone', '/pricing (phone', '/pricing (phone) (dark)', 'the /pricing page', '/a b', '(phone)', ''];
+  for (const line of unread) for (const { error } of [first(one(line)), parsePage(line)]) assert.match(error ?? '', /isn't a page Doubletake can open/, line);
+  for (const line of ['Given I am an admin', 'Page: the start page']) assert.match(first(`${one('/')}\n   ${line}`).error ?? '', /isn't a page Doubletake can open/, line);
+});
+
+await test('a criterion has one page', () => {
+  assert.match(first(`${one('/')}\n   Given /b (phone)\n   - see "y"`).error ?? '', /second page, "\/b"/);
 });
 
 await test('a comment that starts a line and mentions "<!--" hides its example up to the first "-->"', () => {
