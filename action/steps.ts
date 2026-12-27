@@ -308,6 +308,7 @@ export async function findToType(page: Page, field: string): Promise<Way> {
   if (await onceLoaded(page, () => visibleWay(page, field, fieldWays))) {
     const way = await findToPoint(page, field, fieldWays);
     if (isField(way.how) || !(await pressesButton(way.locator))) return way;
+    if (await visibleWay(page, field, [fieldsNamed])) return findToPoint(page, field, [fieldsNamed]);
   }
   known(await visibleWay(page, field, [waysToSay]), field);
   throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);

@@ -43,7 +43,7 @@ second `Given`.
 | `go to "/pricing"` | Opens another page. |
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field. It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, also when the button says exactly "Search". A plain text that says exactly "Search" still goes before a longer field name. It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
