@@ -126,7 +126,9 @@ For a page that looks different, you see:
 
 When something new pushes the rest of the page down, only the new part counts. A place that
 moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up. The comment shows the first 3 and says how many more there are.
+close-up: first the one with the largest difference in colour and size, then the one nearest the
+top, then the rest from large to small. The comment shows the first 3 and says how many more
+there are.
 
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
