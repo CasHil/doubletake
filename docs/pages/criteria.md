@@ -115,9 +115,10 @@ shows, such as what is typed in it or its grey hint, but `see` doesn't.
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
 - **Click or type inside a frame.**
 - **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
-- **Choose between two things with the same name.** `click` takes the first one, and `click "All"` also
-  finds "Select all" when nothing is called exactly "All". Give them different names for screen
-  readers, which helps your visitors too, or open a page with only one of them.
+- **Choose between two things with the same name.** `click` takes the first one. When nothing
+  is called exactly "All", `click "All"` takes a longer name: one with "All" as a whole word, such
+  as "Select all", before one with it inside a word, such as "Installed". Give them different names
+  for screen readers, which helps your visitors too, or open a page with only one of them.
 
 ## At most three
 
