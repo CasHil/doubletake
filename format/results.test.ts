@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT_VERSION, judge, overall, results, type Results, type Take, type Verdict } from './results.ts';
+import { alsoDifferent, FORMAT_VERSION, judge, overall, results, type Results, type Take, type Verdict } from './results.ts';
 
 const played = (held: boolean | null, error: string | null = null): Take => ({ clip: null, held, error });
 
@@ -45,6 +45,49 @@ await test('a description that says nothing visible changes only passes when eve
   assert.equal(overall({ ...none, pages: [page('same')] }), 'pass');
   assert.equal(overall({ ...none, pages: [page('same'), page('unchecked')] }), 'unchecked');
   assert.equal(overall({ ...none, pages: [page('different')] }), 'unchecked');
+});
+
+const found = (criteria: Results['criteria'], pages: Results['pages']): [string[], number] => {
+  const also = alsoDifferent({ criteria, pages });
+  return [also.pages.map(({ path }) => path), also.criteria.length];
+};
+
+await test('a change counts as also different unless a new criterion is about that page', () => {
+  const end = { ...page('different'), look: 'different' as const };
+  const [fresh, kept] = [criterion('pass'), { ...criterion('pass'), options: { kept: true } }];
+  const other = { ...page('different'), path: '/other' };
+  assert.deepEqual(found([fresh], [page('different'), other, page('same'), page('unchecked')]), [['/other'], 0]);
+  assert.deepEqual(found([kept], [page('different')]), [['/'], 0]);
+  assert.deepEqual(found([{ ...fresh, verdict: 'fail' }], [page('different')]), [[], 0]);
+  assert.deepEqual(found([{ ...kept, end }, { ...kept, end: { ...end, look: 'same' } }], []), [[], 1]);
+  assert.deepEqual(found([fresh, { ...kept, end }], []), [[], 0]);
+});
+
+const go = (...steps: string[]) => ({ ...criterion('pass'), steps });
+
+await test('a page opened by a go to step of a new criterion is covered, but not one opened by a kept criterion', () => {
+  const pricing = { ...page('different'), path: '/pricing' };
+  assert.deepEqual(found([go('go to "/pricing"', 'see "New price"')], [pricing]), [[], 0]);
+  assert.deepEqual(found([go('go to the page "/pricing"')], [pricing]), [[], 0]);
+  assert.deepEqual(found([{ ...go('go to "/pricing"'), options: { kept: true } }], [pricing]), [['/pricing'], 0]);
+});
+
+await test('the end of a kept criterion belongs to the page it opened last', () => {
+  const end = { ...page('different'), look: 'different' as const };
+  const keptEnd = (...steps: string[]) => ({ ...go(...steps), options: { kept: true }, end });
+  const pricing = { ...criterion('pass'), path: '/pricing' };
+  assert.deepEqual(found([criterion('pass'), keptEnd('go to "/settings"', 'see "Save"')], []), [[], 1]);
+  assert.deepEqual(found([pricing, keptEnd('go to "/pricing"', 'click "Menu"')], []), [[], 0]);
+  assert.deepEqual(found([pricing, keptEnd('go to "/pricing"', 'go to "/"')], []), [[], 1]);
+});
+
+const on = (path: string) => ({ ...criterion('pass'), path });
+const at = (path: string) => ({ ...page('different'), path });
+
+await test('a place on a page counts as that page, but a route after # is a page of its own', () => {
+  assert.deepEqual(found([on('/#contact')], [at('/')]), [[], 0]);
+  assert.deepEqual(found([on('/')], [at('/#contact')]), [[], 0]);
+  assert.deepEqual(found([on('/')], [at('/#/pricing')]), [['/#/pricing'], 0]);
 });
 
 await test('results from another format version are refused', () => {
