@@ -101,11 +101,10 @@ Put the files in a pull request, and quote a text from your home page in the des
 ```
 
 Doubletake answers with a comment, two clips and a green check. `kept` means that this already
-worked. It is filmed before and after, but it only has to hold on the pull request. If your app
-doesn't start, the comment says so.
+worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so.
 
-From the next pull request on, write [criteria](criteria.md) for what changes. Those have to fail
-on the base branch. Expect one to two minutes for a small app.
+From the next pull request on, write [criteria](criteria.md) for what changes. Those have
+to fail on the base branch, before the change. Expect one to two minutes for a small app.
 
 ## After that
 

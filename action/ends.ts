@@ -12,10 +12,7 @@ const MOVES = 'It kept moving, so the end could not be compared.';
 
 export type End = { picture: Buffer } | { problem: string };
 
-export interface Ended {
-  held: Take['held'] | undefined;
-  end: End | undefined;
-}
+export type Ended = { held: Take['held'] | undefined; end: End | undefined };
 
 export async function takeEnd(page: Page): Promise<End> {
   const shoot = (): Promise<Buffer> => takePicture(page, { animations: 'disabled', scale: 'css' });
