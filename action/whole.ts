@@ -22,11 +22,23 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
   const pen = document.createElement('canvas').getContext('2d');
   const hasDots = ({ textOverflow, overflowX, display, writingMode }: CSSStyleDeclaration): boolean =>
     textOverflow !== 'clip' && overflowX !== 'visible' && writingMode === 'horizontal-tb' && Array.from<string>(writesDots).includes(display);
+  const range = document.createRange();
+  const boxesOf = (from: Text, start: number, to: Text, end: number): Box[] => {
+    range.setStart(from, start);
+    range.setEnd(to, end);
+    return [...range.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
+  };
+  const onTheLinesOf = (el: Element): Box[] => [...el.childNodes].flatMap((child) => {
+    if (child instanceof Text) return boxesOf(child, 0, child, child.length);
+    if (!(child instanceof Element)) return [];
+    const { display } = getComputedStyle(child);
+    if (display === 'contents') return onTheLinesOf(child);
+    return display.startsWith('inline') ? [...child.getClientRects()] : [];
+  });
   const dotsCover = (at: Element, boxes: Box[]): boolean => {
     const style = getComputedStyle(at);
     if (!(at instanceof HTMLElement) || !hasDots(style)) return false;
-    const inside = document.createRange();
-    inside.selectNodeContents(at);
+    const inside = onTheLinesOf(at);
     if (pen) pen.font = style.font;
     const edge = at.getBoundingClientRect();
     const [across, down] = [edge.width / at.offsetWidth, edge.height / at.offsetHeight];
@@ -37,18 +49,12 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
     const to = edge.right - scale * (at.offsetWidth - at.clientLeft - at.clientWidth + parseFloat(style.paddingRight));
     const isLeftward = style.direction === 'rtl';
     return boxes.some(({ left, right, top, bottom }) => {
-      const line = [...inside.getClientRects()].filter((one) => one.top < (top + bottom) / 2 && one.bottom > (top + bottom) / 2);
+      const line = inside.filter((one) => one.top < (top + bottom) / 2 && one.bottom > (top + bottom) / 2);
       return isLeftward ? line.some((one) => one.left < from - scale) && left < from + dots + scale : line.some((one) => one.right > to + scale) && right > to - dots - scale;
     });
   };
-  const underDots = (node: Text, boxes: Box[]): boolean => {
-    for (let at = node.parentElement; at; at = at.parentElement) {
-      if (dotsCover(at, boxes)) return true;
-      const { display } = getComputedStyle(at);
-      if (display !== 'contents' && !display.startsWith('inline')) return false;
-    }
-    return false;
-  };
+  const underDots = (at: Element | null, boxes: Box[]): boolean =>
+    at !== null && (dotsCover(at, boxes) || (/^(contents|inline)/.test(getComputedStyle(at).display) && underDots(at.parentElement, boxes)));
   const wanted = spelled(text);
   return elements.map((el) => {
     const letters = lettersOf(el);
@@ -56,11 +62,8 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
     return letters.flatMap((from, start) => {
       const to = letters[start + wanted.length - 1];
       if (!to || !said.startsWith(wanted, start)) return [];
-      const range = document.createRange();
-      range.setStart(from.node, from.at);
-      range.setEnd(to.node, to.at + 1);
-      const boxes = [...range.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
-      return [{ boxes, underDots: underDots(to.node, boxes) }];
+      const boxes = boxesOf(from.node, from.at, to.node, to.at + 1);
+      return [{ boxes, underDots: underDots(to.node.parentElement, boxes) }];
     });
   });
 }
