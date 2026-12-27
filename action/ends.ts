@@ -2,10 +2,10 @@ import type { Page } from 'playwright';
 import type { Comparison } from '../format/results.ts';
 import { comparePictures } from './closeups.ts';
 import { firstLine } from './errors.ts';
+import { onlyRedrawn } from './nudge.ts';
 import { hideCursor } from './overlay.ts';
 import { readPicture } from './picture.ts';
 import { takePicture } from './screenshot.ts';
-import { alikeToAVisitor } from './spots.ts';
 
 const STILL_FOR = 700;
 const MOVES = 'It kept moving, so the end could not be compared.';
@@ -25,7 +25,7 @@ export async function takeEnd(page: Page): Promise<End> {
 }
 
 async function looksAlike(before: Buffer, after: Buffer): Promise<boolean> {
-  return before.equals(after) || alikeToAVisitor({ before: await readPicture(before), after: await readPicture(after) });
+  return before.equals(after) || onlyRedrawn({ before: await readPicture(before), after: await readPicture(after) });
 }
 
 export async function compareEnds(n: number, { before, after }: Record<'before' | 'after', End | undefined>, out: string): Promise<Comparison | null> {

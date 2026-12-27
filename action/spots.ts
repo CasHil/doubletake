@@ -129,12 +129,8 @@ function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
 
 const shorterPage = ({ before, after }: Pictures, place: Place): boolean => place.blank && place.before.to === before.height && place.after.to === after.height;
 
-const placesIn = (pictures: Pictures): Place[] => changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
-
-export const alikeToAVisitor = (pictures: Pictures): boolean => placesIn(pictures).every((place) => onlyNudged(pictures, place));
-
 export function spotsIn(pictures: Pictures): Pictures[] {
-  const changes = placesIn(pictures);
+  const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
   const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyNudged(pictures, place));
   return nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place)))
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
