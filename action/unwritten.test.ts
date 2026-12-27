@@ -10,9 +10,18 @@ await test('text that a stylesheet adds counts, when it is in sight', async () =
   for (const hidden of OUT_OF_SIGHT) await onHtml(styled(`content: "Sold out"; ${hidden}`), ({ play }) => play('not see "Sold out"'));
   for (const html of ['<p hidden>9 euro</p>', '<div style="height:0;overflow:hidden"><p>9 euro</p></div>', '<p style="position:fixed;left:-900px">9 euro</p>', '<p style="height:18px;overflow:hidden;width:60px">9 euro and more</p>']) await onHtml(styled('content: "Sold out"', html), ({ play }) => play('not see "Sold out"'));
   for (const picture of ['url("/i/sold out.svg")', 'image-set("/i/sold out.png" 1x, "/i/sold out.png" 2x)', 'url("data:image/svg+xml,sold out")', '"→" / "In" "Sold out"']) await onHtml(styled(`content: ${picture}`), ({ play }) => play('not see "Sold out"'));
-  for (const drawnBare of ['<input>', '<img alt="">', '<select></select>']) await onHtml(styled('content: "Sold out"', drawnBare).replace('p::before', 'input::before, img::before, select::before'), ({ play }) => play('not see "Sold out"'));
+  for (const drawnBare of ['<input>', '<img alt="" width="50" height="50">', '<select></select>']) await onHtml(styled('content: "Sold out"', drawnBare).replace('p::before', 'input::before, img::before, select::before'), ({ play }) => play('not see "Sold out"'));
   await onHtml(styled('content: " "', '<p>Tea <span style="opacity:0">Sold out</span></p>'), ({ play }) => play('see "Tea"', 'not see "Sold out"'));
 });
+
+await test('"see" and "not see" go by what a text area holds now', () =>
+  onHtml('<label>Note <textarea placeholder="Rome">Paris</textarea></label>', async ({ play }) => {
+    await play('see "Paris"', 'type "Oslo" into "Note"', 'see "Oslo"', 'not see "Paris"');
+    await assert.rejects(play('not see "Oslo"'), /but a field shows it/);
+    await assert.rejects(play('see "Paris"'), /it isn't on the page/);
+    await play('type "" into "Note"');
+    await assert.rejects(play('see "Rome"'), /it isn't on the page/);
+  }));
 
 await test('"not see" also looks at what a field shows', async () => {
   for (const html of ['<input value="Paris">', '<input placeholder="Such as Paris">', '<input type="password" placeholder="Not Paris">', '<select><option>Rome</option><option selected>Paris</option></select>', '<textarea>Rome</textarea><script>document.querySelector("textarea").value = "Paris"</script>']) {
