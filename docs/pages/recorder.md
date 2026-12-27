@@ -130,6 +130,8 @@ close-up. The comment shows the first 3 and says how many more there are.
 - When every criterion passes, but a page looks different and no new criterion covers it, the
   headline of the comment says "but more looks different" and names it. A new criterion covers the
   page of its `Given` and those of its `go to` steps, not a page it reaches with a click.
+- The headline also names a `kept` criterion that ends with a different picture, unless a new
+  criterion covers the page that the `kept` one opened last, with its `Given` or a `go to` step.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on

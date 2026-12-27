@@ -94,17 +94,20 @@ export interface AlsoDifferent {
   criteria: Results['criteria'];
 }
 
-function opens(source: string): string[] {
-  const step = parseStep(source);
-  return 'error' in step || step.verb !== 'go to' ? [] : step.args;
+function withoutAnchor(path: string): string {
+  return path.replace(/#(?![/!]).*$/, '');
+}
+
+function opened({ path, steps }: Results['criteria'][number]): string[] {
+  const gone = steps.map((source) => parseStep(source)).flatMap((step) => ('error' in step || step.verb !== 'go to' ? [] : step.args));
+  return [...(path === null ? [] : [path]), ...gone].map(withoutAnchor);
 }
 
 export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'pages'>): AlsoDifferent {
-  const fresh = criteria.filter(({ options }) => options.kept !== true);
-  const meant = new Set([...fresh.map(({ path }) => path), ...fresh.flatMap(({ steps }) => steps.flatMap(opens))]);
+  const covered = new Set(criteria.filter(({ options }) => options.kept !== true).flatMap(opened));
   return {
-    pages: pages.filter(({ look, path }) => look === 'different' && !meant.has(path)),
-    criteria: criteria.filter(({ end, path }) => end?.look === 'different' && !meant.has(path)),
+    pages: pages.filter(({ look, path }) => look === 'different' && !covered.has(withoutAnchor(path))),
+    criteria: criteria.filter((criterion) => criterion.end?.look === 'different' && !covered.has(opened(criterion).at(-1) ?? '')),
   };
 }
 

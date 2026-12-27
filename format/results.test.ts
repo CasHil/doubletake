@@ -72,6 +72,24 @@ await test('a page opened by a go to step of a new criterion is covered, but not
   assert.deepEqual(found([{ ...go('go to "/pricing"'), options: { kept: true } }], [pricing]), [['/pricing'], 0]);
 });
 
+await test('the end of a kept criterion belongs to the page it opened last', () => {
+  const end = { ...page('different'), look: 'different' as const };
+  const keptEnd = (...steps: string[]) => ({ ...go(...steps), options: { kept: true }, end });
+  const pricing = { ...criterion('pass'), path: '/pricing' };
+  assert.deepEqual(found([criterion('pass'), keptEnd('go to "/settings"', 'see "Save"')], []), [[], 1]);
+  assert.deepEqual(found([pricing, keptEnd('go to "/pricing"', 'click "Menu"')], []), [[], 0]);
+  assert.deepEqual(found([pricing, keptEnd('go to "/pricing"', 'go to "/"')], []), [[], 1]);
+});
+
+const on = (path: string) => ({ ...criterion('pass'), path });
+const at = (path: string) => ({ ...page('different'), path });
+
+await test('a place on a page counts as that page, but a route after # is a page of its own', () => {
+  assert.deepEqual(found([on('/#contact')], [at('/')]), [[], 0]);
+  assert.deepEqual(found([on('/')], [at('/#contact')]), [[], 0]);
+  assert.deepEqual(found([on('/')], [at('/#/pricing')]), [['/#/pricing'], 0]);
+});
+
 await test('results from another format version are refused', () => {
   const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')], pages: [] };
   assert.equal(results.safeParse(valid).success, true);
