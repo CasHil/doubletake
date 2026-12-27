@@ -64,7 +64,11 @@ const page = (path: string, look: string): object => ({ path, options: {}, look,
 
 await test('pages that look different ask for a look, and contradict a description that says nothing changes', async () => {
   const pages = [page('/', 'same'), page('/pricing', 'different'), page('/clock', 'unchecked')];
-  assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'care'), /1 page looks different: \/pricing/);
+  assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'care'), /1 page looks different: No new criterion covers \/pricing$/m);
+  assert.match(await factsOf({ results: passing([criterion('pass')], { pages: [page('/', 'different'), page('/pricing', 'different')] }) }, 'care'), /2 pages look different: \/, \/pricing. No new criterion covers \/pricing$/m);
+  for (const verdict of ['pass', 'fail', 'unchecked']) assert.match(await factsOf({ results: passing([criterion(verdict)], { pages: [page('/', 'different')] }) }, 'care'), /^1 page looks different: \/$/m, verdict);
+  const ends = { ...criterion('pass'), options: { kept: true }, end: page('/', 'different') };
+  assert.match(await factsOf({ results: passing([ends]) }, 'care'), /^A criterion ends with a different picture: x$/m);
   assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'unknown'), /1 page not compared: \/clock/);
   assert.match(await factsOf({}, 'unknown'), /Other pages not compared/);
   const card = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: passing([], { pages }) })] })), target);

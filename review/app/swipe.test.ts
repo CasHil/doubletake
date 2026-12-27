@@ -199,6 +199,20 @@ await test('a line drags between before and after, without swiping the card or m
   await shows(page, 'Copying a link confirms the copy');
 });
 
+await test('clips shrink to the room that is left without losing their shape, so they never cover their own buttons', async (t) => {
+  const page = await openDemo(await demo(t), 640);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  for (const height of [700, 560, 480]) {
+    await page.setViewportSize({ width: 640, height });
+    const [sides, stage, step] = await Promise.all(['.sides', '.stage', '.clips'].map((part) => page.locator(`${part}:visible`).first().boundingBox()));
+    assert.ok(sides && stage && step);
+    assert.ok(stage.y >= sides.y + sides.height - 1, `covers the buttons at ${height} pixels`);
+    assert.ok(stage.y + stage.height <= step.y + step.height + 1, `cut off at ${height} pixels`);
+    const stretched = await page.locator('.stage:visible img').evaluateAll((images) => images.filter((image) => image instanceof HTMLImageElement && Math.abs(image.width / image.height - image.naturalWidth / image.naturalHeight) > 0.02).length);
+    assert.equal(stretched, 0, `another shape at ${height} pixels`);
+  }
+});
+
 await test('the first page shows the result when there is room, and never scrolls because of it', async (t) => {
   const browser = await demo(t);
   for (const { height, seen } of [{ height: 780, seen: true }, { height: 420, seen: false }]) {

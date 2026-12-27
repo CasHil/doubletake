@@ -2,6 +2,23 @@
 
 Found a security problem? [Report it privately](https://github.com/CasHil/doubletake/security/advisories/new).
 
+## Your data
+
+There is no Doubletake server. The action has no tracking, and no AI model.
+
+- It runs on your own GitHub Actions runner. Your code, and the secrets you give the job, aren't
+  sent to the makers of Doubletake.
+- Clips, pictures and results go to a branch in your own repository, and the comment goes on
+  your pull request.
+- Doubletake itself talks to GitHub and to your app. During the installation it also downloads
+  packages from npm, a browser from Playwright, and ffmpeg and system packages from the package
+  servers of the runner.
+- Your app does what it always does. If it loads a font or sends statistics, it also does that
+  while Doubletake films it.
+
+The [review app](review.md) is optional and runs on your own Cloudflare account. Its proof and
+the text of your pull requests then also pass through Cloudflare.
+
 ## A pass can be faked
 
 **Anyone who can push to your repository can fake a pass.** Doubletake protects you from
@@ -22,6 +39,25 @@ What helps:
   the check keeps the outcome of its own run.
 - Keep your tests and your code review. A clip shows that something works once, not that it
   is built well.
+
+## Pin the action to a commit
+
+A tag such as `v0.3.0` can be moved to other code. The full hash of a commit can't, which is why
+[GitHub advises it](https://docs.github.com/en/actions/reference/security/secure-use). Look up the
+hash of the version:
+
+```sh
+git ls-remote https://github.com/CasHil/doubletake refs/tags/v0.3.0
+```
+
+Put it in your workflow, with the version behind it:
+
+```yaml
+- uses: CasHil/doubletake/action@<the full hash> # v0.3.0
+```
+
+That also fixes the versions of the npm packages and the browser. The system packages, such as
+ffmpeg, are the newest ones of the runner.
 
 ## Pull requests from forks aren't supported
 

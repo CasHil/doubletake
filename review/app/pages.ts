@@ -1,4 +1,4 @@
-import type { Card, PageCard } from '../shared/card.ts';
+import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { button, el, switcher } from './dom.ts';
 import { loadNow } from './preload.ts';
 import { enlarge, picturesNode } from './takes.ts';
@@ -14,10 +14,15 @@ const places = (count: number): string => (count === 1 ? '1 place' : `${count} p
 
 const textNodes = (lines: PageCard['words']): HTMLElement[] => (lines.length > 0 ? [el('h4', { textContent: 'Text that changed' }), linesNode(lines)] : []);
 
-function changesNode(page: PageCard, card: Card): HTMLElement {
-  const { spots, moreSpots, words } = page;
-  const pairs = spots.length > 0 ? spots : [page];
-  const spotNodes = pairs.map((pair) => picturesNode({ title: page.path, ...pair, close: spots.length > 0, phone: page.phone }, card));
+interface Changed extends Pick<PageCard, 'before' | 'after' | 'spots' | 'moreSpots' | 'words' | 'phone'> {
+  title: string;
+  whole: 'page' | 'picture';
+}
+
+function changesNode(changed: Changed, card: Card): HTMLElement {
+  const { title, phone, spots, moreSpots, words } = changed;
+  const pairs = spots.length > 0 ? spots : [changed];
+  const spotNodes = pairs.map((pair) => picturesNode({ title, ...pair, close: spots.length > 0, phone }, card));
   const [lines, hidden] = [spots.length > 0 && moreSpots === 0 ? [] : words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
   const text = el('div', {}, textNodes(lines));
   const [rest, below] = [el('div', {}), el('div', { className: 'wording' })];
@@ -29,7 +34,7 @@ function changesNode(page: PageCard, card: Card): HTMLElement {
     (lines.length > 0 ? text : below).replaceChildren(...textNodes(words));
     wording.remove();
   });
-  const whole = button('more', [moreSpots > 0 ? `See the whole page, with ${places(moreSpots)} more` : 'See the whole page'], () => enlarge(page.path, page));
+  const whole = button('more', [moreSpots > 0 ? `See the whole ${changed.whole}, with ${places(moreSpots)} more` : `See the whole ${changed.whole}`], () => enlarge(title, changed));
   const actions = [hidden.length > 0 ? more : null, words.length > lines.length ? wording : null, whole];
   return el('div', { className: 'changes' }, [text, ...spotNodes.slice(0, FIRST_SPOTS), rest, below, el('footer', { className: 'page-actions' }, actions)]);
 }
@@ -43,7 +48,7 @@ function viewsNode(pages: PageCard[], card: Card): { views: HTMLElement; body: H
   const views = switcher('Seen on', names.map((name) => name.replace(/^./, (first) => first.toUpperCase())), (at) => {
     const page = inOrder[at]?.[0];
     if (!page) return;
-    const changes = built.get(at) ?? changesNode(page, card);
+    const changes = built.get(at) ?? changesNode({ ...page, title: page.path, whole: 'page' }, card);
     built.set(at, changes);
     body.replaceChildren(changes);
     if (at > 0) loadNow(changes);
@@ -69,6 +74,15 @@ function pageNode(alike: Map<string, PageCard[]>, card: Card): HTMLElement {
   };
   show([...alike.keys()][0] ?? '');
   return node;
+}
+
+export function endNode({ title, phone, end }: CriterionCard, card: Card): HTMLElement | null {
+  if (end?.look !== 'different') return null;
+  return el('article', { className: 'criterion page' }, [
+    el('header', {}, [el('h3', { textContent: `Also different: ${title}` })]),
+    el('p', { className: 'alike', textContent: 'It holds before and after, but it ends with a different picture.' }),
+    changesNode({ ...end, title, phone, words: [], whole: 'picture' }, card),
+  ]);
 }
 
 const changeOf = ({ words, spots, moreSpots }: PageCard): string => JSON.stringify([words, spots.length + moreSpots]);

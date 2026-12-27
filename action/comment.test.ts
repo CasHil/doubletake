@@ -51,6 +51,18 @@ await test('a criterion that holds on both sides shows where it ends differently
   assert.doesNotMatch(shown({ end: { ...end, look: 'same' } }), /1-end/);
 });
 
+const different = (path: string): Results['pages'][number] => ({ path, options: {}, look: 'different', reason: null, before: null, after: null, spots: [], moreSpots: 0, words: [] });
+
+await test('the headline says when more changed than the new criteria cover', () => {
+  const kept = criterion({ n: 2, path: '/menu', options: { kept: true }, end: { look: 'different', reason: null, before: null, after: null, spots: [], moreSpots: 0 } });
+  const pages = ['/', '/a', '/a', '/b', '/c', '/d', '/e', '/f'].map(different);
+  const markdown = decoded(commentFor(recorded([criterion(), kept], { pages }), null));
+  assert.match(markdown, /### 👀 2 of 2 criteria pass, but more looks different\n\nNo new criterion covers what changed here: <code>\/a<\/code>, .*<code>\/e<\/code>, 1 more page, the end of criterion 2\.\n/);
+  assert.ok(markdown.indexOf('<summary><code>/f</code>') < markdown.indexOf('<summary><code>/</code>'));
+  assert.equal(headline(recorded([criterion()], { pages: [different('/')] })), '### ✅ 1 of 1 criteria pass');
+  assert.equal(headline(recorded([criterion({ verdict: 'fail' })], { pages })), '### ❌ 0 of 1 criteria pass, 1 fail');
+});
+
 await test('unchecked never looks like a pass', () => {
   const unchecked = criterion({ before: { clip: null, held: null, error: 'x' }, verdict: 'unchecked', reason: 'No base app.' });
   const markdown = commentFor(recorded([unchecked]), 'https://clips');

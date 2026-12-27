@@ -108,6 +108,8 @@ From then on, describe what each pull request changes with
   [behind a login](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/recorder.md#logins-and-stored-settings).
 - It can turn a check that matters into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.3.0/docs/pages/keep.md) that stays in your
   repository.
+- There is no Doubletake server. It runs on your GitHub Actions runner, and the clips stay in your
+  repository.
 - It skips pull requests from forks.
 - It's free in public repositories. Private ones use your GitHub Actions minutes.
 - Anyone who can push to your repository can fake a pass. Read

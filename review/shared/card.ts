@@ -9,6 +9,15 @@ const place = z.enum(['ready', 'checking', 'hidden']);
 const fact = z.object({ kind: z.enum(['good', 'care', 'unknown']), label: z.string(), detail: text });
 const take = z.nullable(z.object({ clip: text, held: z.nullable(z.boolean()) }));
 
+const comparison = z.object({
+  look: z.enum(['same', 'different', 'unchecked']),
+  reason: text,
+  before: text,
+  after: text,
+  spots: z.array(z.object({ before: text, after: text })),
+  moreSpots: z.number(),
+});
+
 const criterion = z.object({
   n: z.number(),
   title: z.string(),
@@ -18,20 +27,15 @@ const criterion = z.object({
   reason: text,
   before: take,
   after: take,
+  end: z.nullable(comparison),
 });
 
 const line = z.object({ kind: z.enum(['added', 'removed', 'same', 'gap']), text: z.string() });
 
-const page = z.object({
+const page = z.extend(comparison, {
   path: z.string(),
   options: z.array(z.string()),
   phone: z.boolean(),
-  look: z.enum(['same', 'different', 'unchecked']),
-  reason: text,
-  before: text,
-  after: text,
-  spots: z.array(z.object({ before: text, after: text })),
-  moreSpots: z.number(),
   words: z.array(line),
 });
 
@@ -74,6 +78,7 @@ export type Fact = z.infer<typeof fact>;
 export type State = z.infer<typeof state>;
 export type Place = z.infer<typeof place>;
 export type TextFile = z.infer<typeof textFile>;
+export type Comparison = z.infer<typeof comparison>;
 export type PageCard = z.infer<typeof page>;
 export type CriterionCard = z.infer<typeof criterion>;
 
