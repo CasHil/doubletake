@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { takePicture } from './screenshot.ts';
+import { withBrowser } from './browser.ts';
+import { readPicture, rowAt } from './picture.ts';
+import { takePicture, takeWholePage } from './screenshot.ts';
 
 const REFUSED = 'page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot';
 
@@ -35,3 +37,13 @@ await test('does not ask again after any other error', async () => {
   await assert.rejects(takePicture(page, {}), /has been closed/);
   assert.equal(page.taken(), 1);
 });
+
+await test('a very tall page has its last part in the picture, and what is fixed to the window only once', () =>
+  withBrowser(async (browser) => {
+    const page = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    const bar = '<header style="position:fixed;top:0;width:100%;height:20px;background:#00f"></header>';
+    await page.setContent(`<body style="margin:0"><main style="backdrop-filter:blur(8px)"><p style="height:19000px;margin:0">Top</p><p style="height:100px;margin:0;background:#f00">End</p></main>${bar}`);
+    const picture = await readPicture(await takeWholePage(page));
+    const colourAt = (y: number): number[] => [...rowAt(picture, y).subarray(-3)];
+    assert.deepEqual([picture.height, colourAt(10), colourAt(8010), colourAt(16_010), colourAt(19_050)], [19_100, [0, 0, 255], [255, 255, 255], [255, 255, 255], [255, 0, 0]]);
+  }));
