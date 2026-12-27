@@ -75,6 +75,7 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): 
 }
 
 const CLICKED = /click action done/;
+const isTimeout = (error: unknown): error is Error => error instanceof Error && error.name === 'TimeoutError';
 
 export async function patiently(page: Page, act: () => Promise<void>): Promise<void> {
   const deadline = Date.now() + PATIENCE;
@@ -84,23 +85,30 @@ export async function patiently(page: Page, act: () => Promise<void>): Promise<v
       await act();
       return;
     } catch (error) {
-      const tooSoon = error instanceof Error && error.name === 'TimeoutError' && !CLICKED.test(error.message);
+      const tooSoon = isTimeout(error) && !CLICKED.test(error.message);
       if (!loads || !tooSoon) throw error;
     }
   }
 }
 
-const opened = (page: Page): Promise<true | null> =>
-  until(async () => ([...(pending.get(page)?.keys() ?? [])].some((request) => request.isNavigationRequest()) ? null : true), PATIENCE);
+const opened = (page: Page, timeout: number): Promise<true | null> =>
+  until(async () => ([...(pending.get(page)?.keys() ?? [])].some((request) => request.isNavigationRequest()) ? null : true), timeout);
+
+function tooLate(error: unknown): false {
+  if (isTimeout(error)) return false;
+  throw error;
+}
 
 export async function click(target: Locator, how: { force: boolean; timeout: number }): Promise<void> {
   const page = target.page();
+  const deadline = Date.now() + LOAD_TIMEOUT;
+  const left = (): number => Math.max(1, deadline - Date.now());
   try {
     await target.click(how);
   } catch (error) {
     if (!(error instanceof Error && CLICKED.test(error.message))) throw error;
-    if (!(await opened(page))) throw new CouldNotRun(`A click opened a page that was still loading after ${(TIMEOUT + PATIENCE) / 1000} seconds.`, { cause: error });
-    await page.waitForLoadState('domcontentloaded', { timeout: TIMEOUT });
+    const loaded = (await opened(page, left())) && (await page.waitForLoadState('domcontentloaded', { timeout: left() }).then(() => true, tooLate));
+    if (!loaded) throw new CouldNotRun(`A click opened a page that was still loading after ${LOAD_TIMEOUT / 1000} seconds.`, { cause: error });
   }
 }
 
