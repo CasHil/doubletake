@@ -85,8 +85,16 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-const scrolledTo = (page: Page, text: string): ReturnType<typeof visibleText> =>
-  whileScrolledTo(page.getByText(alike(text)), () => visibleText(page, text));
+async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleText> {
+  for (const frame of loadedFrames(page)) {
+    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text)).catch((error: unknown) => {
+      if (frame === page.mainFrame() || movedOn(error)) throw error;
+      return null;
+    });
+    if (found) return found;
+  }
+  return null;
+}
 
 const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
 
