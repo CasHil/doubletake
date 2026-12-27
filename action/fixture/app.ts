@@ -104,6 +104,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/items': () => layout(`<h1>Items: ${items}</h1>`),
   '/items/add': addItem,
   '/slow-start': (changed) => layout(`<p id="tea">Loading your tea…</p><script>setTimeout(() => { tea.textContent = '${changed ? 'Oolong' : 'Assam'}'; }, 6000)</script>`),
+  '/drawer': (changed) => layout(`<p id="tea">Loading...</p><div id="drawer" style="height:0;overflow:hidden"><p>Costs $${changed ? 99 : 9}</p></div><div style="height:2000px"></div>
+    <script>setTimeout(() => { tea.textContent = 'Tea'; }, 2000); addEventListener('scroll', () => { drawer.style.height = 'auto'; })</script>`),
   '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
