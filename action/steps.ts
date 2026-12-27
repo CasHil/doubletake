@@ -7,7 +7,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { showsOnScroll } from './reveal.ts';
+import { whileScrolledTo } from './reveal.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
 
@@ -85,14 +85,13 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-const scrolled = (page: Page, text: string): Promise<boolean> =>
-  showsOnScroll(page, text).catch((error: unknown) => {
-    if (error instanceof Error && /context was destroyed|navigat/i.test(error.message)) return false;
+const scrolledTo = (page: Page, text: string): ReturnType<typeof visibleText> =>
+  whileScrolledTo(page.getByText(alike(text)), () => visibleText(page, text)).catch((error: unknown) => {
+    if (error instanceof Error && /context was destroyed|navigat/i.test(error.message)) return null;
     throw error;
   });
 
-const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> =>
-  (await visibleText(page, text)) ?? ((await scrolled(page, text)) ? visibleText(page, text) : null);
+const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
 
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
   const found = await onceLoaded(page, () => textAnywhere(page, text));
