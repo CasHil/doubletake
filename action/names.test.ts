@@ -23,6 +23,9 @@ await test('of longer names, one that has it as whole words goes first, and then
     ['<button>Select all</button><button>All products</button>', 'click "All"', 'Select all'],
     ['<button>Reorder</button><a href="#all">Order history</a>', 'click "Order"', 'Order history'],
     ['<button>Reorder</button><button>Preorder</button>', 'click "Order"', 'Reorder'],
+    ['<p>Unsaved</p><div role="none" onclick="said.textContent = \'Clicked Save now\'">Save now</div>', 'click "Save"', 'Save now'],
+    ['<a href="#all">toString</a>', 'click "toString"', 'toString'],
+    ['<button>The constructor</button>', 'click "constructor"', 'The constructor'],
     ['<button>Run `make` now</button>', 'click "`make`"', 'Run `make` now'],
     ['<button>Type ` here</button>', 'click "` here"', 'Type ` here'],
   ] as const) await onHtml(`${html}${CLICKED}`, async ({ play }) => { await assert.doesNotReject(play(step, `see "Clicked ${said}"`), html); });
