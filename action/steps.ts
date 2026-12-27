@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { movedOn, open, quiet, TIMEOUT, until } from './page.ts';
+import { click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { firstInSight, SIGHT } from './sight.ts';
@@ -69,18 +69,21 @@ const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, ex
 
 const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
 
+function known(way: Way | null, text: string): Way {
+  if (!way) throw new Error(`Nothing on the page says "${text}".`);
+  return way;
+}
+
 export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
-  const found = await until(() => visibleWay(page, text, ways));
-  if (!found) throw new Error(`Nothing on the page says "${text}".`);
-  return found;
+  return known(await onceLoaded(page, () => visibleWay(page, text, ways)), text);
 }
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
-  const offering = await until(async () => {
+  const offering = await onceLoaded(page, async () => {
     const way = await visibleWay(page, field, dropDownWays);
     return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
   });
-  return offering ?? findWay(page, field, dropDownWays);
+  return offering ?? known(await visibleWay(page, field, dropDownWays), field);
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
@@ -99,7 +102,7 @@ async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleTe
 const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
 
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
-  const found = await until(() => textAnywhere(page, text).catch((error: unknown) => {
+  const found = await onceLoaded(page, () => textAnywhere(page, text).catch((error: unknown) => {
     if (movedOn(error)) return null;
     throw error;
   }));
@@ -167,7 +170,7 @@ async function see(page: Page, text: string, seen: Seen): Promise<void> {
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   let found: Found | null = null;
-  await until(async () => {
+  await onceLoaded(page, async () => {
     found = await page.evaluate(markPicture, [name, PICTURE_MARK] as const);
     return found === 'loaded' ? found : null;
   });
@@ -188,7 +191,7 @@ async function sightOf(page: Page, text: string, look = visibleText): Promise<Si
 }
 
 async function onceStill(page: Page, text: string): Promise<Sight> {
-  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  if (!(await quiet(page, PATIENCE, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
   const gone = await until(async () => ((await sightOf(page, text)) === 'gone' ? true : null));
   if (!gone) return (await sightOf(page, text)) === 'moving' ? 'moving' : 'shown';
   const changed = await until(async () => {
@@ -215,20 +218,27 @@ interface Inputs {
   seen: Seen;
 }
 
+async function onPoint(page: Page, text: string, seen: Seen, act: (target: Locator) => Promise<void>): Promise<void> {
+  const target = await point(page, await findWay(page, text), seen);
+  await patiently(page, () => act(target));
+}
+
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  await typeInto(await point(page, await findWay(page, field, fieldWays), seen), text, field);
+  const target = await point(page, await findWay(page, field, fieldWays), seen);
+  await typeInto(target, text, field);
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
-  await chooseFrom(await point(page, await findOffering(page, option, field), seen), option, field);
+  const target = await point(page, await findOffering(page, option, field), seen);
+  await patiently(page, () => chooseFrom(target, option, field));
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).click({ timeout: TIMEOUT }),
-  hover: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).hover({ timeout: TIMEOUT }),
+  click: (page, { first, seen }) => onPoint(page, first, seen, click),
+  hover: (page, { first, seen }) => onPoint(page, first, seen, (target) => target.hover({ timeout: TIMEOUT })),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(first),

@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { firstLine } from './errors.ts';
-import { TIMEOUT, until } from './page.ts';
+import { click, onceLoaded, patiently, TIMEOUT } from './page.ts';
 
 const FOCUS_COMES = 1500;
 
@@ -54,7 +54,7 @@ function focusOn(editable: string): Focus {
 const focusNow = (page: Page): Promise<Focus> => page.evaluate(focusOn, EDITABLE).catch(() => 'none' as const);
 
 async function waitForField(page: Page, field: string): Promise<void> {
-  const ready = await until(async () => ((await focusNow(page)) === 'field' ? true : null), FOCUS_COMES);
+  const ready = await onceLoaded(page, async () => ((await focusNow(page)) === 'field' ? true : null), FOCUS_COMES);
   if (ready) return;
   if ((await focusNow(page)) === 'read-only') throw new Error(`Expected a field to type in, but "${field}" is read-only.`);
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
@@ -75,13 +75,13 @@ async function pickInstead(target: Locator, text: string, field: string): Promis
 }
 
 export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
-  if (await pickInstead(target, text, field)) return;
   const page = target.page();
   const { keyboard } = page;
-  await target.click({ timeout: TIMEOUT });
+  if (await patiently(page, () => pickInstead(target, text, field))) return;
+  await patiently(page, () => click(target));
   await waitForField(page, field);
   const reached = page.locator(FOCUSED);
-  if ((await reached.count()) === 1 && (await pickInstead(reached, text, field))) return;
+  if ((await reached.count()) === 1 && (await patiently(page, () => pickInstead(reached, text, field)))) return;
   await keyboard.press(SELECT_ALL);
   if (text === '') await keyboard.press('Delete');
   else await keyboard.type(text, { delay: 60 });
