@@ -45,7 +45,7 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
 
 interface Place {
   locator: Locator;
-  where: 'page' | 'field' | 'stylesheet';
+  where: 'page' | 'field' | 'text area' | 'stylesheet';
 }
 
 type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
@@ -56,9 +56,9 @@ const written: Look = async (page, text) => {
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
 };
 
-const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['stylesheet']);
+const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['text area', 'stylesheet']);
 
-const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'stylesheet']);
+const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'text area', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
@@ -238,7 +238,7 @@ async function notSee(page: Page, text: string): Promise<void> {
     return sight === 'moving' ? null : sight;
   });
   if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');
-  if (now !== 'gone') throw new Error(`Expected not to see "${text}", but ${now === 'field' ? 'a field shows it' : 'it is on the page'}.`);
+  if (now !== 'gone') throw new Error(`Expected not to see "${text}", but ${now === 'field' || now === 'text area' ? 'a field shows it' : 'it is on the page'}.`);
 }
 
 interface Inputs {
