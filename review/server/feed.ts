@@ -9,7 +9,7 @@ import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { withOutside } from './outside-checks.ts';
 import { placeOf } from './place.ts';
-import { clipsFolder, readProof, recordedFiles, orElse, type Commit, type Proof } from './proof.ts';
+import { clipsFolder, readRecording, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
@@ -115,8 +115,8 @@ export async function read({ github, settings, store }: App, target: Target): Pr
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [recorded, inActions, onto, changes, needsMe, returned] = await Promise.all([
-    readProof(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
+  const [recording, inActions, onto, changes, needsMe, returned] = await Promise.all([
+    readRecording(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),
@@ -125,11 +125,11 @@ export async function read({ github, settings, store }: App, target: Target): Pr
   ]);
   const checks = needsMe && (finished(inActions) || inActions === 'none') ? await withOutside(inActions, github, { repo: target.repo, sha: pr.head.sha }) : inActions;
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
-  const proof = await orElse(recorded, { checks, files: changedText(changes, pr.changed_files), passed });
+  const proof = await orElse(recording.proof, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
   const promise = await promiseOf(pr);
-  const recording = proof.kind === 'results' ? await recordedFiles(github, { ...target, sha: pr.head.sha }, settings.clipsBranch) : proof.kind;
-  const seen = await digestOf(JSON.stringify([promise, pr.base.ref, returned, recording]));
+  const recorded = proof.kind === 'results' ? recording.files : null;
+  const seen = await digestOf(JSON.stringify([promise, pr.base.ref, returned, recorded]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
   return { pr, proof, onto, change, checks, needsMe, seen, promise, returned, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
 }

@@ -206,6 +206,17 @@ const edited = (patch: string): Pick<FakePr, 'files'> => ({ files: [{ filename: 
 const LINE = '-old\n+new';
 const since = (sha: string, ...parents: string[]): Pick<FakePr, 'commits'> => ({ commits: [{ sha: 'older', parents: ['x'] }, { sha, parents }] });
 
+await test('checks that start again while you look at a text change are not a change', async () => {
+  const seven = pr(7, { files: [{ filename: 'docs/returns.md', status: 'modified', changes: 2, patch: `@@ -1,2 +1,2 @@\n${LINE}` }], results: null });
+  const { app } = setup([seven]);
+  const card = await cardFor(app, seven);
+  assert.equal(card?.proof.kind, 'text');
+  seven.checks = null;
+  assert.match((await merge(app, { ...at(seven), seen: card.seen })).message, /^Approved #7/);
+  seven.checks = 'success';
+  assert.equal((await cardFor(app, seven))?.approved, true);
+});
+
 async function approvedAt(sha: string, base = 'main') {
   const { app, kept, calls } = setup([]);
   const change = (await read(appOn(fakeGitHub({ prs: [pr(8, edited(`@@ -1,2 +1,2 @@ top\n${LINE}`))] })), pr(8)))?.change ?? null;

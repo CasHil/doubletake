@@ -39,10 +39,19 @@ export async function readProof(github: GitHub, { repo, number, sha }: Commit, b
   return broken(`The proof can't be read: GitHub answered ${response.status}.`);
 }
 
-export async function recordedFiles(github: GitHub, { repo, number, sha }: Commit, branch: string): Promise<{ name: string; sha: string }[]> {
+const listing = z.array(z.object({ name: z.string(), sha: z.string() }));
+
+export interface Recording {
+  proof: Proof;
+  files: z.infer<typeof listing>;
+}
+
+export async function readRecording(github: GitHub, commit: Commit, branch: string): Promise<Recording> {
+  const { repo, number, sha } = commit;
   const { ok, status, data } = await github.call(`/repos/${repo}/contents/${clipsFolder(number, sha)}?ref=${encodeURIComponent(branch)}`);
-  if (!ok && status !== 404) throw new Error(`GitHub answered ${status} to the clips of #${number}.`);
-  return z.array(z.object({ name: z.string(), sha: z.string() })).parse(ok ? data : []);
+  if (status === 404) return { files: [], proof: await missing(github, repo, branch) };
+  if (!ok) return { files: [], proof: broken(`The proof can't be read: GitHub answered ${status}.`) };
+  return { files: listing.parse(data), proof: await readProof(github, commit, branch) };
 }
 
 export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {

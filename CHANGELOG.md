@@ -12,10 +12,11 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
 - An approved pull request comes back when GitHub refuses to merge it. It used to disappear.
-- Merging keeps the branch when another open pull request needs it.
-- Checks that were all skipped no longer count as passed.
 - The `send-back.yml` example also fixes pull requests in your other public repositories.
 - A pull request that waits for your review also waits for checks outside GitHub Actions, such as CircleCI or Vercel. When GitHub only shows them after your review, a failing one stops the merge.
+- In the review app, checks that were all skipped no longer count as passed.
+- Merging in the review app keeps the branch when another open pull request needs it.
+- When GitHub fails to answer for a pull request, the review app says so. The pull request used to disappear from the list without a word, and a merge said that it wasn't open any more.
 - A comment with many changed pages leaves out the last pages, no longer the criteria, and counts them one by one. The line that says how many pages look different or are unchecked always stays.
 - Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
 - A second `## Criteria` section is a problem, and so is `None:` next to a numbered list, `None:` with its example text still in it, or a code block or comment that is never closed and hides criteria. The first three could pass while your criteria weren't played. A lone `<!--` no longer hides the criteria up to the next comment, also when the list has no blank lines.
