@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
+import { parseStep } from '../../format/criteria.ts';
+import { withBrowser } from '../browser.ts';
+import { open, watchRequests } from '../page.ts';
+import { runStep } from '../steps.ts';
+import { withApp } from './app.ts';
+
+export interface Player {
+  page: Page;
+  play: (...sources: string[]) => Promise<void>;
+}
+
+export const onPage = (changed: boolean, use: (player: Player) => Promise<void>): Promise<void> =>
+  withApp(changed, (origin) => withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    watchRequests(page);
+    await open(page, origin, '/');
+    const play = async (...sources: string[]): Promise<void> => {
+      for (const source of sources) {
+        const step = parseStep(source);
+        assert.ok(!('error' in step));
+        await runStep(page, step, origin);
+      }
+    };
+    await use({ page, play });
+  }));
+
+export const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<void> =>
+  onPage(true, async (player) => {
+    await player.page.setContent(html);
+    await use(player);
+  });
