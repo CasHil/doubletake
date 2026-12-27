@@ -1,10 +1,11 @@
-import { contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../format/results.ts';
+import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 
 const MAX_TEXT = 500;
 const MOST_SPOTS = 3;
 const MOST_WORDS = 12;
+const MOST_NAMED = 5;
 const MAX_COMMENT = 60_000;
 const ICONS: Record<Verdict, string> = { pass: '✅', fail: '❌', unchecked: '⚠️' };
 const ALERTS: Record<Verdict, string> = { pass: 'NOTE', fail: 'CAUTION', unchecked: 'WARNING' };
@@ -96,7 +97,20 @@ function heading(recorded: Results): string {
   const parts = [`${count('pass')} of ${criteria.length} criteria pass`];
   if (count('fail') > 0) parts.push(`${count('fail')} fail`);
   if (count('unchecked') > 0) parts.push(`${count('unchecked')} unchecked`);
-  return `### ${ICONS[verdict]} ${parts.join(', ')}`;
+  const also = verdict === 'pass' ? alsoLine(recorded) : null;
+  return also === null ? `### ${ICONS[verdict]} ${parts.join(', ')}` : `### 👀 ${parts.join(', ')}, but more looks different\n\n${also}\n`;
+}
+
+function alsoLine(recorded: Results): string | null {
+  const { pages, criteria } = alsoDifferent(recorded);
+  const paths = [...new Set(pages.map(({ path }) => `<code>${plain(path)}</code>`))];
+  const more = paths.length - MOST_NAMED;
+  const places = [
+    ...paths.slice(0, MOST_NAMED),
+    ...(more > 0 ? [`${more} more ${more === 1 ? 'page' : 'pages'}`] : []),
+    ...criteria.map(({ n }) => `the end of criterion ${n}`),
+  ];
+  return places.length > 0 ? `No new criterion covers what changed here: ${places.join(', ')}.` : null;
 }
 
 function optionsOf(options: Criterion['options']): string {
@@ -135,12 +149,14 @@ function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null)
 
 type Block = { lines: string[]; count: number };
 
-function pageBlocks({ pages }: Results, clipsAt: string | null): { summary: string[]; blocks: Block[] } {
+function pageBlocks(recorded: Results, clipsAt: string | null): { summary: string[]; blocks: Block[] } {
+  const { pages } = recorded;
   if (pages.length === 0) return { summary: [], blocks: [] };
   const looks = (wanted: PageResult['look']) => pages.filter(({ look }) => look === wanted);
   const [different, unchecked] = [looks('different'), looks('unchecked')];
   const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
-  const distinct = [...Map.groupBy(different, ({ path, before, after }) => `${path} ${before} ${after}`).values()];
+  const also = new Set(alsoDifferent(recorded).pages);
+  const distinct = [...Map.groupBy(different.toSorted((a, b) => Number(also.has(b)) - Number(also.has(a))), ({ path, before, after }) => `${path} ${before} ${after}`).values()];
   return {
     summary: ['', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`],
     blocks: [

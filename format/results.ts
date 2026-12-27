@@ -88,6 +88,19 @@ export function judge(before: Take | null, after: Take | null, kept: boolean): J
 
 export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): boolean => none !== null && pages.some(({ look }) => look === 'different');
 
+export interface AlsoDifferent {
+  pages: Results['pages'];
+  criteria: Results['criteria'];
+}
+
+export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'pages'>): AlsoDifferent {
+  const meant = new Set(criteria.filter((one) => one.options.kept !== true && one.verdict === 'pass').map(({ path }) => path));
+  return {
+    pages: pages.filter(({ look, path }) => look === 'different' && !meant.has(path)),
+    criteria: criteria.filter(({ end, path }) => end?.look === 'different' && !meant.has(path)),
+  };
+}
+
 export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';
   if (none !== null) return pages.every(({ look }) => look === 'same') ? 'pass' : 'unchecked';

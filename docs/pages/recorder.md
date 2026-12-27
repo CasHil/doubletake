@@ -127,6 +127,8 @@ When something new pushes the rest of the page down, only the new part counts. A
 moved by just a pixel is left out when something else changed too. Up to 12 places get a
 close-up. The comment shows the first 3 and says how many more there are.
 
+- When every criterion passes, but a page looks different and no new criterion opens that page, the
+  headline of the comment says "but more looks different" and names it.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on

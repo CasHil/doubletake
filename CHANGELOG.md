@@ -25,6 +25,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page, unless both branches share a database that `build` doesn't empty.
 - A `kept` criterion is filmed on the base branch too, so the comment shows it before and after. When it holds on both, the last pictures are compared, so a change in a menu or dialog that a step opened gets a close-up. The verdict stays the same. The base branch now also starts when all criteria are `kept`. `results.json` has version 4: update the review app before the action.
 - The review app shows a `kept` criterion before and after too. When it ends with a different picture, the changed places get close-ups below it. With `nothingToCompare` set to `hide`, such a pull request is shown.
+- When every criterion passes but a page also looks different, and no new criterion is about that page, the headline says "but more looks different" and names the page. The same goes for a `kept` criterion that ends with a different picture. The review app names them with the facts of the pull request. The verdict and the check stay the same.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
