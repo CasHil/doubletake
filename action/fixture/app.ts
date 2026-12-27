@@ -117,6 +117,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/reports': () => layout(`<a href="/slow-report">Open report</a><form action="/slow-report"><button>Make report</button></form>`),
   '/off-at-first': () => layout(`<button disabled onclick="said.textContent = 'Saved'">Save</button><label>Name <input disabled oninput="said.textContent = 'Hello ' + value"></label><p id="said"></p>
     <script>fetch('/slower').then(() => { for (const el of document.querySelectorAll('[disabled]')) el.disabled = false; })</script>`),
+  '/busy-reports': () => layout(`<a href="/slow-twice">Open report</a><a href="/stuck">Open archive</a><script>setInterval(() => fetch("/slowly"), 700)</script>`),
   '/busy': () => layout('<h1>Busy</h1><script>setInterval(() => fetch("/slowly"), 700)</script>'),
   '/leaves': () => layout('<a href="/slow-head">Home</a>'),
   '/lazy-frame': () => layout('<h1>Home</h1><div style="height:9000px"></div><iframe loading="lazy" src="/items"></iframe>'),
@@ -143,6 +144,8 @@ const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/drop': (request) => { request.socket.destroy(); },
   '/slower': (_request, response) => { setTimeout(() => response.end('Slower news'), 7000); },
   '/slow-report': (_request, response) => { setTimeout(() => response.setHeader('content-type', 'text/html').end('<h1>Your report</h1>'), 7000); },
+  '/slow-twice': (_request, response) => { setTimeout(() => response.setHeader('content-type', 'text/html').end('<head><script src="/slower"></script></head><body><p>Your report</p><a href="/leaves">Open report</a></body>'), 7000); },
+  '/stuck': (_request, response) => { setTimeout(() => response.setHeader('content-type', 'text/html').end('<head><script src="/hang"></script></head><body><p>Your archive</p></body>'), 7000); },
   '/slow-head': (_request, response) => { response.setHeader('content-type', 'text/html').end('<head><script src="/slowly"></script></head><body><p>Welcome back</p></body>'); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
