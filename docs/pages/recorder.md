@@ -131,9 +131,13 @@ close-up. The comment shows the first 3 and says how many more there are.
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
   its own. A page that still looks different on every visit, because of a clock or an
-  advertisement, is unchecked. So is a page that still says "Loading..." after 15 seconds, that fails to open, that sends the browser to another
+  advertisement, is unchecked. So is a page that fails to open, that sends the browser to another
   site, such as a company login, or that answers with an error on both branches. A clock that
   shows minutes can look like a change.
+- A page that still says it is loading after 15 seconds is unchecked too. That is any line that is
+  only "Loading", or a short one that starts with "Loading" or "Please wait" and ends in dots, such
+  as "Loading your orders...", also in a few other languages. So a page with a fixed line like
+  "Please wait for our next sale..." can't be compared.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 ## All inputs
