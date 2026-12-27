@@ -2,7 +2,7 @@ import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
-import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, isField, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
@@ -74,8 +74,19 @@ export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), .
 
 const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
-const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> =>
-  firstVisible(inOrder.flatMap((ways) => saidWays(text).flatMap((said) => ways(page, said).map((way) => ({ ...way, said })))));
+const AFTER_FIELDS = [['button', 'link'], ['label'], ['text']];
+
+function turnOf({ how, said }: Way): number {
+  if (said.exact) return 0;
+  return isField(how) ? 1 : 2 + AFTER_FIELDS.findIndex((kinds) => kinds.includes(how));
+}
+
+function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
+  const words = saidWays(text);
+  return inOrder.flatMap((ways) => words.flatMap((said) => ways(page, said).map((way) => ({ ...way, said }))).toSorted((a, b) => turnOf(a) - turnOf(b)));
+}
+
+const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> => firstVisible(allWays(page, text, inOrder));
 
 export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
   const found = await onceLoaded(page, () => visibleWay(page, text, ways));

@@ -261,6 +261,25 @@ await test('a name is found whole before a longer name that contains it', async 
   await onHtml(buttons('Don’t “stop”'), ({ play }) => play('click "Don\'t"', 'see "Clicked Don\'t"'));
 });
 
+const CLICKED = '<p id="said"></p><script>onclick = ({ target }) => { if (target.matches("button, a")) said.textContent = "Clicked " + target.textContent; }</script>';
+const TYPED = '<p id="said"></p><script>oninput = ({ target }) => { said.textContent = "Typed " + target.value; }</script>';
+
+const BESIDE_PLAIN_TEXT = [
+  ['<h2>Delete?</h2><button>Delete account</button>', 'click "Delete"', 'Clicked Delete account'],
+  ['<p>Subscribe!</p><button>Subscribe now</button>', 'click "Subscribe"', 'Clicked Subscribe now'],
+  ['<p>Pricing:</p><a href="#all">All pricing</a>', 'click "Pricing"', 'Clicked All pricing'],
+  ['<div role="dialog" aria-label="Delete item?"><p>Sure?</p><button>Delete item now</button></div>', 'click "Delete item"', 'Clicked Delete item now'],
+  ['<div><span>Name:</span> <input placeholder="Your full name"></div>', 'type "Ann" into "Name"', 'Typed Ann'],
+  ['<table><tr><td>Email:</td><td><input aria-label="Email address"></td></tr></table>', 'type "Ann" into "Email"', 'Typed Ann'],
+  ['<button>Email:</button><input aria-label="Email address">', 'type "Ann" into "Email"', 'Typed Ann'],
+] as const;
+
+await test('a longer name of a button, link or field goes before plain text that is only the name', async () => {
+  for (const [html, step, said] of BESIDE_PLAIN_TEXT) {
+    await onHtml(`${html}${step.startsWith('type') ? TYPED : CLICKED}`, async ({ play }) => { await assert.doesNotReject(play(step, `see "${said}"`), html); });
+  }
+});
+
 await test('a picture that did not load is not seen, and one far down the page is', async () => {
   await onPage(true, async ({ page, play }) => {
     await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
