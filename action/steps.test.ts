@@ -145,6 +145,19 @@ await test('the pointer is there while clicking, and gone from what the click ch
     assert.deepEqual(await button.screenshot(), plain);
   }));
 
+const onHtml = (html: string, use: (player: Player) => Promise<void>): Promise<void> =>
+  onPage(true, async (player) => {
+    await player.page.setContent(html);
+    await use(player);
+  });
+
+await test('"not see" waits for the text to go, and for text that is still on its way', async () => {
+  await onHtml('<p id="row">Assam</p><script>setTimeout(() => row.remove(), 1200)</script>', ({ play }) => play('not see "Assam"'));
+  await onHtml('<p id="row"></p><script>setTimeout(() => { row.textContent = "Failed"; }, 900)</script>', async ({ play }) => {
+    await assert.rejects(play('not see "Failed"'), /Expected not to see "Failed"/);
+  });
+});
+
 await test('a picture that did not load is not seen, and one far down the page is', async () => {
   await onPage(true, async ({ page, play }) => {
     await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
