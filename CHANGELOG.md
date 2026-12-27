@@ -22,7 +22,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
 - `choose "hours" from "Period"` finds a drop-down that stands beside the field with that label.
 - `see` no longer holds for text that its box cuts off, such as "Company Webs…" for "Company Website". `not see` does find it.
-- `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades in when you scroll to it does count.
+- `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades or slides in when you scroll to it does count.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - Merging in the review app keeps the branch when another open pull request needs it.
 - When GitHub fails to answer for a pull request, the review app says so. The pull request used to disappear from the list without a word, and a merge said that it wasn't open any more.
