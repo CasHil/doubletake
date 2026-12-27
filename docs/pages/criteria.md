@@ -21,7 +21,7 @@ They go under a `## Criteria` heading in the description of the pull request:
 ```
 
 Each one has a number and a title, a `Given` line with the page to open, and at least one
-step. The page is a path in your app, never another site. `When`, `Then` and `And` are
+step. The page is a path in your app, never another site. `When`, `Then`, `And` and `But` are
 optional and only help you read it.
 
 ## Page options
@@ -55,8 +55,8 @@ second `Given`.
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
 answers OK, and the clip says so.
 
-Put the text in quotes. There is no step that runs code, so a criterion can only do what a
-visitor could.
+Put the text in quotes. It may hold quotes of its own, as in `click "Move to "Ready""`. There is no
+step that runs code, so a criterion can only do what a visitor could.
 
 ## It has to fail on the base branch
 
@@ -98,9 +98,9 @@ They look at the whole page, so `see` can't say in which row or card the text ha
 the text, such as a list filtered to one item.
 
 Some text is there for a visitor, but not for a step. Examples are what is filled in in a form field or its
-grey hint, the choices of a drop-down, text inside a frame, text on a canvas or in a picture, and text that
-a stylesheet adds with `content`. So `not see` holds while it is there. Watch the clip, or list the
-page under [`pages`](recorder.md#see-what-else-changed).
+grey hint, the choices of a drop-down, text on a canvas or in a picture, text that
+a stylesheet adds with `content`, and text in a frame that only loads when you scroll to it.
+So `not see` holds while it is there. Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed).
 
 ## What no step can do
 
@@ -158,6 +158,12 @@ This is the same criterion, corrected:
    - When click "Menu"
    - Then see "Pricing"
 ```
+
+Each step says one thing. A step with words that Doubletake can't carry out, such as
+`click "+" 3 times` or `see no "Error"`, also stops the criterion. It is never played
+without them. The same goes for a line without a dash that starts like a step or has text in
+quotes. Any other line is a note, and Doubletake skips it. Put an empty line between a step and
+a note: a line directly below a step belongs to that step, as it does on GitHub.
 
 If a coding agent writes your pull requests, give it the
 [Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),
