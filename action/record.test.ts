@@ -103,10 +103,10 @@ await test('a change is never "same" when it scrolls inside the page, appears on
 });
 
 await test('a page is compared once it stopped saying that it loads, and is unchecked when it never does', async () => {
-  const { pages } = await record({ ...defaults, pages: pagesFrom('/slow-start\n/never-ready\n/drawer'), body: '## Criteria\n\nNone: only the build changes.' });
-  assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['different', null], ['unchecked', 'It still said "Loading..." after 15 seconds, so it could not be compared.'], ['different', null]]);
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/slow-start\n/never-ready\n/drawer\n/shop'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['different', null], ['unchecked', 'It still said "Loading..." after 15 seconds, so it could not be compared.'], ['different', null], ['different', null]]);
   assert.deepEqual(pages[0]?.words, [{ kind: 'removed', text: 'Assam' }, { kind: 'added', text: 'Oolong' }]);
-  assert.deepEqual(pages[2]?.words, [{ kind: 'removed', text: 'Costs $9' }, { kind: 'added', text: 'Costs $99' }]);
+  for (const page of pages.slice(2)) assert.deepEqual(page.words, [{ kind: 'removed', text: 'Costs $9' }, { kind: 'added', text: 'Costs $99' }]);
 });
 
 await test('a page that goes to another site is unchecked, in the list and in a criterion, and one that goes elsewhere in the app is fine', () =>

@@ -12,10 +12,15 @@ async function loadingLine(page: Page): Promise<string | null> {
   return saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
 }
 
-export async function untilLoaded(page: Page): Promise<void> {
+export async function untilLoaded(page: Page, scroll: () => Promise<void>): Promise<void> {
   let why = 'It could not be read';
+  const look = async (): Promise<string | null> => {
+    const before = await loadingLine(page);
+    await scroll();
+    return (await loadingLine(page)) ?? before;
+  };
   const loaded = await until(async () => {
-    const said = await loadingLine(page).catch(() => undefined);
+    const said = await look().catch(() => undefined);
     if (said) why = `It still said "${said}"`;
     return said === null ? true : null;
   }, PATIENCE);

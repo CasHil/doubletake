@@ -72,10 +72,10 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
 }
 
 async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
-  await untilLoaded(tab);
-  await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
-  await quiet(tab, QUIET_TIMEOUT);
-  await untilLoaded(tab);
+  await untilLoaded(tab, async () => {
+    await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
+    await quiet(tab, QUIET_TIMEOUT);
+  });
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
   const picture = await takeWholePage(tab);

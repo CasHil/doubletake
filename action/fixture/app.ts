@@ -106,6 +106,10 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/slow-start': (changed) => layout(`<p id="tea">Loading your tea…</p><script>setTimeout(() => { tea.textContent = '${changed ? 'Oolong' : 'Assam'}'; }, 6000)</script>`),
   '/drawer': (changed) => layout(`<p id="tea">Loading...</p><div id="drawer" style="height:0;overflow:hidden"><p>Costs $${changed ? 99 : 9}</p></div><div style="height:2000px"></div>
     <script>setTimeout(() => { tea.textContent = 'Tea'; }, 2000); addEventListener('scroll', () => { drawer.style.height = 'auto'; })</script>`),
+  '/shop': (changed) => layout(`<p id="hold">Loading...</p><script>setTimeout(() => {
+    hold.outerHTML = '<div style="height:2000px">Shop</div><p id="price">Loading...</p>';
+    new IntersectionObserver(([seen]) => { if (seen.isIntersecting) setTimeout(() => { price.textContent = 'Costs $${changed ? 99 : 9}'; }, 500); }).observe(price);
+  }, 1000)</script>`),
   '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
