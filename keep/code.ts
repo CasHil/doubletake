@@ -96,7 +96,7 @@ async function asReached(page: Page, code: string, text: string): Promise<string
 async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
   const { way, dropDown, beside } = await findOffering(page, option, field);
   const choice = await choiceIn(dropDown, option, field);
-  const next = beside ? BESIDE.map((step) => `.locator(${quote(step)})`).join('') : '';
+  const next = beside ? `.locator(${quote(BESIDE)})` : '';
   return `await ${await shortest(page, field, way)}${next}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 

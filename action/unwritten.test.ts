@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isSeen, onHtml } from './fixture/play.ts';
+
+const styled = (rule: string, html = '<p title="Sold out">9 euro</p>'): string => `<style>p::before { ${rule} }</style><h1>Page</h1>${html}`;
+
+await test('text that a stylesheet adds counts, when it is in sight', async () => {
+  for (const [rule, text] of [['content: "Sold out"', 'Sold out'], ['content: attr(title)', 'Sold out'], ['content: "Only "', 'Only 9 euro'], [String.raw`content: "Don\'t"`, "Don't"], ['content: "→" / "Sold out"', '→']] as const) await isSeen(styled(rule), text);
+  const OUT_OF_SIGHT = ['display: none', 'visibility: hidden', 'opacity: 0', 'position: absolute; left: -9999px', 'position: relative; top: -900px', 'transform: scale(0)', 'scale: 0', 'position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0)', 'font-size: 0', 'display: block; height: 0; overflow: hidden', 'color: transparent', 'clip-path: inset(100%)', 'filter: opacity(0)', 'margin-left: -900px', 'display: block; text-indent: -900px'];
+  for (const hidden of OUT_OF_SIGHT) await onHtml(styled(`content: "Sold out"; ${hidden}`), ({ play }) => play('not see "Sold out"'));
+  for (const html of ['<p hidden>9 euro</p>', '<div style="height:0;overflow:hidden"><p>9 euro</p></div>', '<p style="position:fixed;left:-900px">9 euro</p>', '<p style="height:18px;overflow:hidden;width:60px">9 euro and more</p>']) await onHtml(styled('content: "Sold out"', html), ({ play }) => play('not see "Sold out"'));
+  for (const drawnBare of ['<input>', '<img alt="">', '<select></select>']) await onHtml(styled('content: "Sold out"', drawnBare).replace('p::before', 'input::before, img::before, select::before'), ({ play }) => play('not see "Sold out"'));
+  await onHtml(styled('content: " "', '<p>Tea <span style="opacity:0">Sold out</span></p>'), ({ play }) => play('see "Tea"', 'not see "Sold out"'));
+});
+
+await test('"not see" also looks at what a field shows', async () => {
+  for (const html of ['<input value="Paris">', '<input placeholder="Such as Paris">', '<select><option>Rome</option><option selected>Paris</option></select>', '<textarea>Rome</textarea><script>document.querySelector("textarea").value = "Paris"</script>']) {
+    await onHtml(`<h1>Trip</h1>${html}`, ({ play }) => assert.rejects(play('not see "paris"'), /but a field shows it/, html));
+  }
+  for (const html of ['<input type="password" value="Paris">', '<input type="hidden" value="Paris">', '<input type="checkbox" value="Paris">', '<select><option>Rome</option><option>Paris</option></select>', '<input value="Rome" placeholder="Paris">', '<div style="opacity:0"><input value="Paris"></div>', '<textarea>Paris</textarea><script>document.querySelector("textarea").value = "Rome"</script>']) {
+    await onHtml(`<h1>Trip</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('not see "Paris"'), html); });
+  }
+});

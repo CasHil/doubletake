@@ -1,4 +1,4 @@
-import type { Dialog, Page, Request } from 'playwright';
+import type { Dialog, Locator, Page, Request } from 'playwright';
 import { CouldNotRun, firstLine } from './errors.ts';
 
 export const TIMEOUT = 5000;
@@ -16,6 +16,10 @@ export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT)
     await new Promise((resolve) => { setTimeout(resolve, POLL); });
   }
 }
+
+const MOVES_ON = /context was destroyed|navigat|cannot find context/i;
+
+export const movedOn = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
 
 function pageUrl(origin: string, path: string): string {
   const url = new URL(path, origin);
@@ -68,6 +72,22 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): 
     return found !== null || Date.now() - calmSince > AFTER_LOADING ? { found } : null;
   }, PATIENCE);
   return late?.found ?? null;
+}
+
+const CLICKED = /click action done/;
+
+const opened = (page: Page): Promise<true | null> =>
+  until(async () => ([...(pending.get(page)?.keys() ?? [])].some((request) => request.isNavigationRequest()) ? null : true), PATIENCE);
+
+export async function click(target: Locator, how: { force: boolean; timeout: number }): Promise<void> {
+  const page = target.page();
+  try {
+    await target.click(how);
+  } catch (error) {
+    if (!(error instanceof Error && CLICKED.test(error.message))) throw error;
+    if (!(await opened(page))) throw new CouldNotRun(`A click opened a page that was still loading after ${(TIMEOUT + PATIENCE) / 1000} seconds.`, { cause: error });
+    await page.waitForLoadState('domcontentloaded', { timeout: TIMEOUT });
+  }
 }
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');

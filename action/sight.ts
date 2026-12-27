@@ -9,6 +9,8 @@ type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string 
 
 export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
   const elements = [given].flat().filter((node) => node instanceof Element);
+  if (elements.length === 0) return [];
+  const body = document.querySelector('body') ?? document.documentElement;
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
@@ -21,10 +23,10 @@ export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, w
   };
   const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility() === true && boxesAround(el).every((at) => Number(getComputedStyle(at).opacity) > 0);
   const root = document.scrollingElement ?? document.documentElement;
-  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
+  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(body)];
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
   const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
-  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? document.body : document.documentElement;
+  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? body : document.documentElement;
   const drawnLate = elements.flatMap(boxesAround).filter((at) => at instanceof HTMLElement).filter((at) => getComputedStyle(at).contentVisibility === 'auto').map(({ style }) => ({ style, own: style.cssText }));
   for (const { style } of drawnLate) style.setProperty('content-visibility', 'visible', 'important');
   const placed = elements.map((el) => {

@@ -107,9 +107,9 @@ interface Option {
 const optionsOf = (target: Locator): Promise<Option[] | null> =>
   target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map((option) => ({ index: option.index, label: option.label.trim(), off: option.matches(':disabled'), hidden: option.hidden })) : null), undefined, { timeout: TIMEOUT });
 
-export const BESIDE = ['xpath=..', 'select'] as const;
+export const BESIDE = 'xpath=following-sibling::node()[self::* or self::text()[normalize-space()]][1][self::select][not(@aria-label or @aria-labelledby or @title or @id = //label/@for)]';
 
-export const besideOf = (field: Locator): Locator => field.locator(BESIDE[0]).locator(BESIDE[1]);
+export const besideOf = (field: Locator): Locator => field.locator(BESIDE);
 
 export const isDropDown = async (field: Locator): Promise<boolean> => (await optionsOf(field).catch(() => null)) !== null;
 
