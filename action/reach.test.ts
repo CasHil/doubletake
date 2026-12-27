@@ -80,6 +80,23 @@ await test('"choose" takes a drop-down right after the field, and never one with
   }
 });
 
+await test('a loose label leads to the field right after it, and never to one with its own name', async () => {
+  for (const field of ['<input>', '<br><div><input></div>', '<textarea></textarea>', '<div id="editor" contenteditable></div>']) {
+    await onHtml(`<label for="editor">Name</label>${field}`, ({ play }) => play('type "Ann" into "Name"'));
+  }
+  const others = [
+    '<label>Period</label><select aria-label="Unit">', '<label>Period</label><select title="Unit">', '<label>Period</label><select id="u">', '<label>Period</label><div><label>Unit</label><select>',
+    '<input type="checkbox" id="c"><label for="c">Period</label><select>',
+  ];
+  for (const other of others) {
+    await onHtml(`${other}${UNITS}<p><label for="u">Unit</label></p>`, async ({ page, play }) => {
+      await assert.rejects(play('choose "hours" from "Period"'), /Expected a drop-down/, other);
+      assert.equal(await page.locator('select').inputValue(), 'days', other);
+    });
+  }
+  await onHtml('<label>Name</label><input aria-label="Nickname">', ({ play }) => assert.rejects(play('type "Ann" into "Name"'), /doesn't lead to one/));
+});
+
 const look = (off: string): string => `<label style="position:relative;display:inline-block;width:60px;height:30px"><input type="checkbox" ${off} aria-label="Dark mode" style="opacity:0;margin:0;width:60px;height:30px"><span style="position:absolute;inset:0;background:#ccc"></span></label>`;
 
 await test('a switch that is disabled is not clicked, also when its own look covers it', async () => {

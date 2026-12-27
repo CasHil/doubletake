@@ -16,9 +16,9 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
 - `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. When something covers it, the message says what.
 - `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.
-- `type` finds a field right after a label that isn't tied to it.
+- `type` finds a field right after a label that isn't tied to any field, unless the field has a name of its own.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
-- `choose "hours" from "Period"` finds a drop-down that comes right after the field with that label, unless it has a label of its own.
+- `choose "hours" from "Period"` finds a drop-down that comes right after the field with that label, unless it has a name of its own.
 - `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades or slides in when you scroll to it does count.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - In the review app, checks that were all skipped no longer count as passed.
