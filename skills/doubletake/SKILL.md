@@ -79,7 +79,8 @@ capitals and matches part of a longer text: `see "Copied"` also holds on "Not co
 ## When to use `kept`
 
 Add `kept` when the change could break something that already works, and the person would
-want to see that it still does. Doubletake then skips the base branch. Don't use it to
+want to see that it still does. Doubletake films both branches and shows what looks different at the
+end, so bring what could break into view, such as an open menu. Don't use it to
 rescue a criterion that already holds: that criterion doesn't show your change.
 
 ```md

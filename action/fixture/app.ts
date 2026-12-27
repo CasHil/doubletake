@@ -84,6 +84,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/far': far,
   '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/ticks': () => layout('<h1>Time</h1><p id="clock"></p><script>setInterval(() => { clock.textContent = performance.now(); }, 50)</script>'),
   '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
   '/stumbles': () => layout('<h1>Ready</h1>'),
   '/song': () => layout('<h1>Listen</h1><audio controls preload="metadata" src="/song.wav"></audio>'),

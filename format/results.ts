@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 const WITHOUT_SPOTS = 2;
+const WITHOUT_ENDS = 3;
 
 const take = z.object({
   clip: z.string().nullable(),
@@ -18,16 +19,19 @@ const pageOptions = z.object({
   locale: z.string().optional(),
 });
 
-const pageResult = z.object({
-  spots: z.array(z.object({ before: z.string(), after: z.string() })).default([]),
-  moreSpots: z.number().default(0),
-  words: z.array(z.object({ kind: z.enum(['added', 'removed', 'gap']), text: z.string() })).default([]),
-  path: z.string(),
-  options: pageOptions,
+const comparison = z.object({
   look: z.enum(['same', 'different', 'unchecked']),
   reason: z.string().nullable(),
   before: z.string().nullable(),
   after: z.string().nullable(),
+  spots: z.array(z.object({ before: z.string(), after: z.string() })).default([]),
+  moreSpots: z.number().default(0),
+});
+
+const pageResult = comparison.extend({
+  words: z.array(z.object({ kind: z.enum(['added', 'removed', 'gap']), text: z.string() })).default([]),
+  path: z.string(),
+  options: pageOptions,
 });
 
 const criterionResult = z.object({
@@ -38,12 +42,13 @@ const criterionResult = z.object({
   steps: z.array(z.string()),
   before: take.nullable(),
   after: take.nullable(),
+  end: comparison.nullable().default(null),
   verdict,
   reason: z.string().nullable(),
 });
 
 export const results = z.object({
-  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(FORMAT_VERSION)]),
+  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_ENDS), z.literal(FORMAT_VERSION)]),
   sha: z.string(),
   baseSha: z.string().nullable(),
   preview: z.string().nullable(),
@@ -54,6 +59,7 @@ export const results = z.object({
 });
 
 export type Take = z.infer<typeof take>;
+export type Comparison = z.infer<typeof comparison>;
 export type Verdict = z.infer<typeof verdict>;
 export type Results = z.infer<typeof results>;
 

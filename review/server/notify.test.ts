@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { appOn, memoryStore } from '../demo/app.ts';
 import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
 import { looksTheSame, showsNew } from '../demo/results.ts';
-import { approvalOf } from './approval.ts';
+import { approvalOf, promiseOf } from './approval.ts';
 import { notify } from './notify.ts';
 import { newVapidKeys, VAPID_PRIVATE, VAPID_PUBLIC } from './push.ts';
 
@@ -11,7 +11,7 @@ async function phoneStore(approved: FakePr) {
   const keys = await newVapidKeys();
   return memoryStore(new Map([
     [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
-    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
+    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null, promise: await promiseOf(approved) })], ['sub:a', JSON.stringify({ endpoint: 'https://push.example/1' })],
   ]));
 }
 
@@ -31,7 +31,7 @@ await test('a pull request that does not load does not hold up the others', asyn
   const [lost, approved] = [fakePr({ number: 6, results: showsNew() }), fakePr({ number: 7, results: showsNew() })];
   const store = memoryStore(new Map([
     [VAPID_PUBLIC, keys.publicKey], [VAPID_PRIVATE, JSON.stringify(keys.privateJwk)],
-    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null })],
+    ['approved:acme/site#7', approvalOf({ sha: approved.sha, base: 'main', change: null, promise: await promiseOf(approved) })],
   ]));
   const fake = fakeGitHub({ prs: [lost, approved], failing: (call) => (call.includes(`head_sha=${lost.sha}`) ? 403 : null) });
   const app = { ...appOn(fake), store, contact: 'https://review.example.com', post: async () => 201 };
