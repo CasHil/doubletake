@@ -62,8 +62,8 @@ const isLoading = (page: Page): boolean => waitingOn(page).some(({ since, stream
 
 export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => (waitingOn(page).every(({ streams }) => skipStreams && streams) ? true : null), timeout);
 
-export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): Promise<T | null> {
-  const soon = await until(look);
+export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
+  const soon = await until(look, timeout);
   if (soon !== null || !isLoading(page)) return soon;
   let calmSince = Infinity;
   const late = await until(async () => {
@@ -77,13 +77,12 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): 
 const CLICKED = /click action done/;
 const isTimeout = (error: unknown): error is Error => error instanceof Error && error.name === 'TimeoutError';
 
-export async function patiently(page: Page, act: () => Promise<void>): Promise<void> {
+export async function patiently<T>(page: Page, act: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + PATIENCE;
   for (;;) {
     const loads = isLoading(page) && Date.now() < deadline;
     try {
-      await act();
-      return;
+      return await act();
     } catch (error) {
       const tooSoon = isTimeout(error) && !CLICKED.test(error.message);
       if (!loads || !tooSoon) throw error;
@@ -138,7 +137,7 @@ export async function open(page: Page, origin: string, path: string): Promise<nu
   }
   if (status >= 500) throw new CouldNotRun(`${path} didn't load: the app answered ${status}.`);
   await page.waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT }).catch(() => undefined);
-  const visible = await until(() => page.evaluate(showsSomething).catch(() => null));
+  const visible = await onceLoaded(page, () => page.evaluate(showsSomething).catch(() => null));
   stayInApp(page, origin, path);
   if (!visible) throw new CouldNotRun(`${path} stayed empty.`);
   return status;
