@@ -23,5 +23,5 @@ export async function withOutside(checks: Checks, github: GitHub, { repo, sha }:
   const outcomes = await outcomesOf(github, repo, sha);
   if (outcomes.some((outcome) => FAILED.has(outcome))) return 'failed';
   if (outcomes.includes('pending')) return 'running';
-  return outcomes.includes('success') ? 'passed' : checks;
+  return checks;
 }

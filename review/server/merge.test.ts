@@ -146,6 +146,14 @@ await test('a check that only shows after your review still stops the merge', as
   assert.deepEqual(calls(), ['POST /pulls/7/reviews']);
 });
 
+await test('a merge waits when GitHub still can not tell after your review', async () => {
+  const seven = pr(7, { mergeStates: ['blocked', 'unknown'], reviewers: [TOKEN_OWNER] });
+  const { app, calls } = setup([seven]);
+  const outcome = await merge(app, at(seven));
+  assert.match(outcome.refused?.why ?? '', /can't be read yet/);
+  assert.deepEqual(calls(), ['POST /pulls/7/reviews']);
+});
+
 await test('a waiting approval stays when a check only shows after your review, and merges once it passes', async () => {
   const seven = pr(7, { checks: null, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
   const { app } = setup([seven]);

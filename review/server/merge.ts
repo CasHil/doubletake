@@ -104,8 +104,13 @@ async function mergeRefused(app: App, target: Commit, { answer, attempt, reviewe
   return refused(target, answer, attempt.reading.pr.html_url);
 }
 
+async function greenAfter(app: App, target: Target): Promise<boolean> {
+  const state = await settled(app, target);
+  return state !== 'unstable' && state !== 'unknown';
+}
+
 function notGreen({ number }: Target, url: string): Outcome {
-  const why = "A check outside GitHub Actions didn't pass, or still runs. Your approval is on GitHub.";
+  const why = "A check outside GitHub Actions didn't pass, still runs, or can't be read yet. Your approval is on GitHub.";
   return { ok: false, message: `#${number} isn't merged. ${why}`, refused: { why, url } };
 }
 
@@ -120,7 +125,7 @@ async function mergeRead(app: App, target: Commit, attempt: Attempt): Promise<Ou
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return mergeRefused(app, target, { answer: review, attempt });
-  if (review && (await settled(app, target)) === 'unstable') return notGreen(target, reading.pr.html_url);
+  if (review && !(await greenAfter(app, target))) return notGreen(target, reading.pr.html_url);
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt, reviewed: review !== null });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);

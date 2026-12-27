@@ -41,8 +41,8 @@ await test('checks that were all skipped are not called passed', async () => {
 
 await test('a pull request that waits for your review also waits for the checks outside GitHub Actions', async () => {
   const mine = { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER], results: looksTheSame() };
-  const stateWith = async (outside: FakePr['outside'], failing?: (call: string) => number | null): Promise<unknown> => {
-    const fake = fakeGitHub({ prs: [fakePr({ ...target, ...mine, ...(outside && { outside }) })], ...(failing && { failing }) });
+  const stateWith = async (outside: FakePr['outside'], failing?: (call: string) => number | null, checks?: FakePr['checks']): Promise<unknown> => {
+    const fake = fakeGitHub({ prs: [fakePr({ ...target, ...mine, ...(checks && { checks }), ...(outside && { outside }) })], ...(failing && { failing }) });
     const card = await cardFor(appOn(fake), target);
     return [card?.state, card?.why];
   };
@@ -51,6 +51,7 @@ await test('a pull request that waits for your review also waits for the checks 
   assert.deepEqual(await stateWith({ statuses: ['success', 'error'] }), ['blocked', 'A check failed']);
   assert.deepEqual(await stateWith({ checks: { vercel: null } }), ['waiting', 'Checks are running']);
   assert.deepEqual(await stateWith({ checks: { circleci: 'success', codeql: 'neutral' }, statuses: ['success'] }), ready);
+  assert.deepEqual(await stateWith({ checks: { circleci: 'success' } }, undefined, 'skipped'), await stateWith(undefined, undefined, 'skipped'));
   assert.deepEqual(await stateWith({ checks: { circleci: 'failure' } }, (call) => (call.includes('/commits/') ? 403 : null)), ready);
 });
 
