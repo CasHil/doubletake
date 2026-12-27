@@ -16,7 +16,7 @@ async function lineAt(top: number, colour = 20, height = 6): Promise<End> {
   return { picture: await toPng({ width: WIDTH, height: HEIGHT, pixels }) };
 }
 
-const lookOf = async (before: End | undefined, after: End | undefined): Promise<string | undefined> => (await compareEnds(1, { before, after }, out))?.look;
+const lookOf = async (before: End | undefined, after: End | undefined): Promise<string | undefined> => (await compareEnds(1, { before: { held: true, end: before }, after: { held: true, end: after } }, out))?.look;
 
 await test('an end that moved by a pixel looks the same, and one with another colour or place is different', async () => {
   const line = await lineAt(80);
@@ -38,4 +38,10 @@ await test('an end that could not be photographed is unchecked, and one that was
   assert.equal(await lookOf({ problem: 'It moved.' }, await lineAt(80)), 'unchecked');
   assert.equal(await lookOf(await lineAt(80), { problem: 'It moved.' }), 'unchecked');
   assert.equal(await lookOf(undefined, await lineAt(80)), undefined);
+});
+
+await test('the end of a take that could not run after all is not compared', async () => {
+  const [good, broken] = [{ held: true, end: await lineAt(80) }, { held: null, end: await lineAt(90) }];
+  assert.equal(await compareEnds(1, { before: broken, after: good }, out), null);
+  assert.equal(await compareEnds(1, { before: good, after: broken }, out), null);
 });

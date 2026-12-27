@@ -61,11 +61,7 @@ await test('compares how a criterion ends when it holds on both branches, also a
 
 2. The time runs
    Given /ticks (kept)
-   - Then see "Time"
-
-3. The page is there
-   Given /pricing (kept)
-   - Then see "Prices"`;
+   - Then see "Time"`;
   const { criteria } = await record({ ...defaults, body });
   assert.deepEqual(criteria[0]?.end, {
     look: 'different', reason: null, before: '1-end-before.png', after: '1-end-after.png',
@@ -76,7 +72,6 @@ await test('compares how a criterion ends when it holds on both branches, also a
   assert.deepEqual(criteria.map(({ verdict, before, end }) => [verdict, before?.held, end?.look, end?.reason]), [
     ['pass', true, 'different', null],
     ['pass', true, 'unchecked', 'It kept moving, so the end could not be compared.'],
-    ['pass', false, undefined, undefined],
   ]);
 });
 

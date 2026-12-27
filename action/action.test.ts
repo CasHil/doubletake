@@ -91,7 +91,7 @@ await test('a pull request is played, published and commented on, from its event
   const comment = github.comments[0]?.body ?? '';
   assert.deepEqual(clipsOf(root), [...files, 'results.json'].map((file) => `${folder}/${file}`));
   assert.deepEqual(new Set([...comment.matchAll(/aaaaaaa\/([^?"]+)\?raw=true/g)].map(([, file]) => file)), new Set(files));
-  assert.match(comment, /3 of 3 criteria pass/);
+  assert.match(comment, /✅ 3 of 3 criteria pass/);
   assert.match(comment, /\/me\/app\/blob\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-before\.webp\?raw=true/);
 });
 

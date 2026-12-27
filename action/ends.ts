@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import type { Comparison } from '../format/results.ts';
+import type { Comparison, Take } from '../format/results.ts';
 import { comparePictures } from './closeups.ts';
 import { firstLine } from './errors.ts';
 import { onlyRedrawn } from './nudge.ts';
@@ -11,6 +11,8 @@ const STILL_FOR = 700;
 const MOVES = 'It kept moving, so the end could not be compared.';
 
 export type End = { picture: Buffer } | { problem: string };
+
+export type Ended = { held: Take['held'] | undefined; end: End | undefined };
 
 export async function takeEnd(page: Page): Promise<End> {
   const shoot = (): Promise<Buffer> => takePicture(page, { animations: 'disabled', scale: 'css' });
@@ -28,8 +30,9 @@ async function looksAlike(before: Buffer, after: Buffer): Promise<boolean> {
   return before.equals(after) || onlyRedrawn({ before: await readPicture(before), after: await readPicture(after) });
 }
 
-export async function compareEnds(n: number, { before, after }: Record<'before' | 'after', End | undefined>, out: string): Promise<Comparison | null> {
-  if (!before || !after) return null;
+export async function compareEnds(n: number, sides: Record<'before' | 'after', Ended>, out: string): Promise<Comparison | null> {
+  const [before, after] = [sides.before.end, sides.after.end];
+  if (!sides.before.held || !sides.after.held || !before || !after) return null;
   const nothing = { before: null, after: null, spots: [], moreSpots: 0 };
   if ('problem' in after) return { ...nothing, look: 'unchecked', reason: after.problem };
   if ('problem' in before) return { ...nothing, look: 'unchecked', reason: before.problem };
