@@ -27,7 +27,7 @@ await test('what is ready and what still has checks running are told apart, and 
 });
 
 await test('the counts name each verdict once, and nothing without criteria', () => {
-  const criterion = { n: 1, title: 'x', options: [], phone: false, reason: null, before: null, after: null };
+  const criterion = { n: 1, title: 'x', options: [], phone: false, reason: null, before: null, after: null, end: null };
   const criteria = (['fail', 'pass', 'unchecked', 'pass'] as const).map((verdict) => ({ ...criterion, verdict }));
   assert.equal(countsOf(cardOf(1, { proof: { ...base.proof, criteria } })), '2 proven, 1 failed, 1 unchecked');
   assert.equal(countsOf(cardOf(1, { proof: { ...base.proof, criteria: [] } })), '');

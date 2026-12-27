@@ -48,6 +48,14 @@ await test('a changed page has its close-ups from this app only, and hidden char
   assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
 });
 
+await test('a criterion that ends differently has its pictures from this app only', async () => {
+  const spots = [{ before: '1-end-spot-1-before.png', after: 'https://evil.example/x.png' }];
+  const end = { look: 'different', reason: null, before: '1-end-before.png', after: '../x.png', spots, moreSpots: 1 };
+  const { sha, proof: { criteria } } = await cardOf({ results: passing([{ ...criterion(), end }, criterion()]) });
+  const at = `/clips/acme/site/pr-7/${sha.slice(0, 7)}/1-end`;
+  assert.deepEqual(criteria.map((shown) => shown.end), [{ ...end, before: `${at}-before.png`, after: null, spots: [{ before: `${at}-spot-1-before.png`, after: null }] }, null]);
+});
+
 await test('only a passing proof on a clean PR is ready', async () => {
   assert.equal(await stateOf({}), 'ready: Ready to merge');
   assert.equal(await stateOf({ results: passing() }), 'ready: Ready to merge');

@@ -24,6 +24,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A page that sends the browser to another site, such as a company login, is unchecked: a compared page also when it only leaves after a while, and the `Given` page of a criterion or a `go to` step when it leaves while it opens. `to-playwright` stops there too, with `--app` and with `--old-app`, and writes no test. With `--setup` it opens both apps with the session of that script.
 - Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page, unless both branches share a database that `build` doesn't empty.
 - A `kept` criterion is filmed on the base branch too, so the comment shows it before and after. When it holds on both, the last pictures are compared, so a change in a menu or dialog that a step opened gets a close-up. The verdict stays the same. The base branch now also starts when all criteria are `kept`. `results.json` has version 4: update the review app before the action.
+- The review app shows a `kept` criterion before and after too. When it ends with a different picture, the changed places get close-ups below it. With `nothingToCompare` set to `hide`, such a pull request is shown.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0

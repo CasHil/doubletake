@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { withoutComments } from '../../format/comments.ts';
-import { overall, type Results, type Take } from '../../format/results.ts';
+import { overall, type Comparison as Ending, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
-import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
+import type { Card, Comparison, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
 import { checksOf, passedJobs, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
@@ -74,23 +74,27 @@ function namesOf({ phone, dark, kept, locale }: Results['criteria'][number]['opt
   return [phone && 'phone', dark && 'dark', kept && 'kept', locale].filter((o) => typeof o === 'string');
 }
 
-const pageCard = ({ path, options, look, reason, before, after, spots, moreSpots, words }: Results['pages'][number], commit: Commit): PageCard => ({
-  path,
-  options: namesOf(options),
-  phone: options.phone === true,
+const compared = ({ look, reason, before, after, spots, moreSpots }: Ending, commit: Commit): Comparison => ({
   look,
   reason,
   before: clipAt(before, commit),
   after: clipAt(after, commit),
   spots: spots.map((spot) => ({ before: clipAt(spot.before, commit), after: clipAt(spot.after, commit) })),
   moreSpots,
+});
+
+const pageCard = ({ path, options, words, ...page }: Results['pages'][number], commit: Commit): PageCard => ({
+  ...compared(page, commit),
+  path,
+  options: namesOf(options),
+  phone: options.phone === true,
   words: words.map(({ kind, text }) => ({ kind, text: withHiddenShown(text) })),
 });
 
 function criterionCard(c: Results['criteria'][number], commit: Commit): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>
     played && { held: played.held, clip: clipAt(played.clip, commit) };
-  return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after) };
+  return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after), end: c.end && compared(c.end, commit) };
 }
 
 function noteOf(proof: Proof): string | null {
