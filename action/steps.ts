@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
+import { click, onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { firstInSight, SIGHT } from './sight.ts';
@@ -69,10 +69,13 @@ const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, ex
 
 const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
 
+function known(way: Way | null, text: string): Way {
+  if (!way) throw new Error(`Nothing on the page says "${text}".`);
+  return way;
+}
+
 export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
-  const found = await onceLoaded(page, () => visibleWay(page, text, ways));
-  if (!found) throw new Error(`Nothing on the page says "${text}".`);
-  return found;
+  return known(await onceLoaded(page, () => visibleWay(page, text, ways)), text);
 }
 
 export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
@@ -80,7 +83,7 @@ export async function findOffering(page: Page, option: string, field: string): P
     const way = await visibleWay(page, field, dropDownWays);
     return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
   });
-  return offering ?? findWay(page, field, dropDownWays);
+  return offering ?? known(await visibleWay(page, field, dropDownWays), field);
 }
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
@@ -196,7 +199,7 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).click({ timeout: TIMEOUT }),
+  click: async (page, { first, seen }) => click(await point(page, await findWay(page, first), seen)),
   hover: async (page, { first, seen }) => (await point(page, await findWay(page, first), seen)).hover({ timeout: TIMEOUT }),
   type,
   choose,
