@@ -28,6 +28,13 @@ await test('a step on something that stays covered says what is in the way', asy
   await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
 });
 
+await test('a button that takes no clicks is not clicked, also when a field lies under it', async () => {
+  const over = 'style="pointer-events:none;position:absolute;right:5px;bottom:5px"';
+  for (const button of [`<button ${over}>Send</button>`, `<a href="#" ${over}><b>Send</b></a>`]) {
+    await onHtml(`<div style="position:relative;width:300px"><textarea style="width:100%;height:80px"></textarea>${button}</div>`, ({ play }) => assert.rejects(play('click "Send"'), /a click goes past it, to <textarea>|it is covered by <textarea>/, button));
+  }
+});
+
 await test('"type" never presses a button or a link to get to a field', async () => {
   for (const opener of ['<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>']) {
     await onHtml(`${opener}<dialog id="d"><input autofocus></dialog>`, async ({ page, play }) => {

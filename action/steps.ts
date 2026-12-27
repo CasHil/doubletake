@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { besideOf, chooseFrom, type Field, fieldsNamed, isDropDown, isField, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { click, movedOn, onceLoaded, open, PATIENCE, quiet, TIMEOUT, until } from './page.ts';
+import { click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { passesOn, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
@@ -160,8 +160,16 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-const scrolledTo = (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> =>
-  whileScrolledTo(page.getByText(alike(text)), () => visibleText(page, text, lookIn));
+async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> {
+  for (const frame of loadedFrames(page)) {
+    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text, lookIn)).catch((error: unknown) => {
+      if (frame === page.mainFrame() || movedOn(error)) throw error;
+      return null;
+    });
+    if (found) return found;
+  }
+  return null;
+}
 
 const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> => (await visibleText(page, text, lookIn)) ?? scrolledTo(page, text, lookIn);
 
@@ -195,7 +203,7 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
 
 async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
   const target = await point(page, await findToPoint(page, text, ways), seen);
-  await act(target, { force: (await passesOn(target)) && (await target.isEnabled()), timeout: TIMEOUT }).catch(async (error: unknown) => {
+  await patiently(page, async () => act(target, { force: (await passesOn(target)) && (await target.isEnabled()), timeout: TIMEOUT })).catch(async (error: unknown) => {
     const cover = (await target.evaluateAll(whatCovers, REACH))[0];
     if (typeof cover !== 'string') throw error;
     throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
@@ -301,7 +309,8 @@ async function type(page: Page, { first: text, second: field, seen }: Inputs): P
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
   const { way, dropDown } = await findOffering(page, option, field);
-  await chooseFrom(await point(page, { ...way, locator: dropDown }, seen), option, field);
+  const target = await point(page, { ...way, locator: dropDown }, seen);
+  await patiently(page, () => chooseFrom(target, option, field));
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;

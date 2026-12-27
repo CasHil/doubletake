@@ -40,6 +40,13 @@ await test('text that fades in when a visitor scrolls to it is seen, also in a w
   for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto'), fadesIn('opacity:0', '', LOW_IN_THE_WINDOW), fadesIn(`opacity:0;${FROM_THE_LEFT}`), fadesIn(FROM_THE_LEFT), inside]) await isSeen(html, 'Prices');
 });
 
+await test('text in a frame that fades in when a visitor scrolls to it is seen, also when the frame itself does', async () => {
+  const fading = fadesIn('opacity:0').replaceAll('"', '&quot;');
+  await isSeen(`<h1>Page</h1><p style="height:1500px">Top</p><iframe srcdoc="${fading}"></iframe>`, 'Prices');
+  await isSeen(fadesIn('opacity:0').replace('<p id="late" style="opacity:0">Prices</p>', '<iframe id="late" style="opacity:0" srcdoc="<p>Prices</p>"></iframe>'), 'Prices');
+  await onHtml('<h1>Page</h1><p style="height:1500px">Top</p><iframe srcdoc="<p style=\'opacity:0\'>Prices</p>"></iframe>', ({ play }) => play('not see "Prices"'));
+});
+
 await test('a page that navigates while looking for faded text is looked at again', () =>
   onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><script>setTimeout(() => { location.href = "/pricing" }, 300)</script>', ({ play }) => play('see "Prices"')));
 
