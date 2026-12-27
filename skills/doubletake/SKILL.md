@@ -67,7 +67,7 @@ These are all the steps. Don't invent others.
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
-| `not see "Copied"` | Holds when the text isn't on the page. |
+| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. Unchecked on another site, or when the app doesn't answer. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.
@@ -190,7 +190,7 @@ in dark mode with the menu open. If that text is on the base branch too, the cri
 
 ### It only says what is gone
 
-`not see` also holds on a page that is broken or empty. Put a `see` before it, for text that
+`not see` also holds on a page that shows the wrong thing. Put a `see` before it, for text that
 has to be there.
 
 ### There are four or more
