@@ -2,7 +2,7 @@ import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
-import { besideOf, chooseFrom, type Field, fieldsNamed, isDropDown, isField, offers, typeInto } from './fields.ts';
+import { besideOf, chooseFrom, type Field, fieldsNamed, isDropDown, isField, offers, type Press, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { beforeClick, click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
@@ -201,14 +201,15 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
+async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
   const target = await point(page, await findToPoint(page, text, ways), seen);
-  await patiently(page, async () => act(target, { force: (await passesOn(target)) && (await target.isEnabled()), timeout: TIMEOUT })).catch(async (error: unknown) => {
+  const press: Press = (by) => patiently(page, async () => by({ force: (await passesOn(target)) && (await target.isEnabled()), timeout: TIMEOUT })).catch(async (error: unknown) => {
     if (!beforeClick(error)) throw error;
     const cover = (await target.evaluateAll(whatCovers, REACH))[0];
     if (typeof cover !== 'string') throw error;
     throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
   });
+  await act(target, press);
 }
 
 async function show(locator: Locator, seen: Seen): Promise<void> {
@@ -308,7 +309,7 @@ export async function onlyIntoField(page: Page, field: string): Promise<void> {
 
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
   await onlyIntoField(page, field);
-  await reach(page, field, { ways: fieldWays, seen }, (target, how) => typeInto(target, text, { field, how }));
+  await reach(page, field, { ways: fieldWays, seen }, (target, press) => typeInto(target, text, { field, press }));
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
@@ -321,8 +322,8 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: (page, { first, seen }) => reach(page, first, { seen }, click),
-  hover: (page, { first, seen }) => reach(page, first, { seen }, (target, how) => target.hover(how)),
+  click: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => click(target, how))),
+  hover: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(keysOf(first)),
