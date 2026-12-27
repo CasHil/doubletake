@@ -15,10 +15,10 @@ await test('text that a stylesheet adds counts, when it is in sight', async () =
 });
 
 await test('"not see" also looks at what a field shows', async () => {
-  for (const html of ['<input value="Paris">', '<input placeholder="Such as Paris">', '<select><option>Rome</option><option selected>Paris</option></select>', '<textarea>Rome</textarea><script>document.querySelector("textarea").value = "Paris"</script>']) {
+  for (const html of ['<input value="Paris">', '<input placeholder="Such as Paris">', '<input type="password" placeholder="Not Paris">', '<select><option>Rome</option><option selected>Paris</option></select>', '<textarea>Rome</textarea><script>document.querySelector("textarea").value = "Paris"</script>']) {
     await onHtml(`<h1>Trip</h1>${html}`, ({ play }) => assert.rejects(play('not see "paris"'), /but a field shows it/, html));
   }
-  for (const html of ['<input type="password" value="Paris">', '<input type="hidden" value="Paris">', '<input type="checkbox" value="Paris">', '<select><option>Rome</option><option>Paris</option></select>', '<input value="Rome" placeholder="Paris">', '<div style="opacity:0"><input value="Paris"></div>', '<textarea>Paris</textarea><script>document.querySelector("textarea").value = "Rome"</script>']) {
+  for (const html of ['<input type="password" value="Paris">', '<input type="password" value="Rome" placeholder="Paris">', '<input type="hidden" value="Paris">', '<input type="checkbox" value="Paris">', '<select><option>Rome</option><option>Paris</option></select>', '<input value="Rome" placeholder="Paris">', '<div style="opacity:0"><input value="Paris"></div>', '<textarea>Paris</textarea><script>document.querySelector("textarea").value = "Rome"</script>']) {
     await onHtml(`<h1>Trip</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('not see "Paris"'), html); });
   }
 });

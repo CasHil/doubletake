@@ -2,7 +2,7 @@ import type { Frame, Locator, Page } from 'playwright';
 import { spelled } from './alike.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 
-const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input, select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed' } as const;
+const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password', pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input, select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed' } as const;
 
 const NONE = /^none$/;
 const UNMOVED = /^(auto|0px)$/;
@@ -23,11 +23,12 @@ interface Words {
   where: 'field' | 'stylesheet';
 }
 
-function wordsNotWritten(elements: Element[], { typed, pseudos, strings, drawnBare, plainly }: typeof PLACES & { plainly: typeof PLAINLY_SHOWN }): Words[] {
+function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings, drawnBare, plainly }: typeof PLACES & { plainly: typeof PLAINLY_SHOWN }): Words[] {
   const shownIn = (el: Element): string => {
     if (el instanceof HTMLSelectElement) return el.selectedOptions[0]?.label ?? '';
-    const isTyped = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && Array.from<string>(typed).includes(el.type);
-    return isTyped ? el.value || el.placeholder : '';
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return '';
+    if (el.type === dotted) return el.value === '' ? el.placeholder : '';
+    return Array.from<string>(typed).includes(el.type) ? el.value || el.placeholder : '';
   };
   const styled = (el: Element): string[] => pseudos.map((pseudo) => {
     const style = getComputedStyle(el, pseudo);
