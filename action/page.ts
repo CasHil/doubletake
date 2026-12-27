@@ -17,6 +17,10 @@ export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT)
   }
 }
 
+const MOVES_ON = /context was destroyed|navigat|cannot find context/i;
+
+export const movedOn = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
+
 function pageUrl(origin: string, path: string): string {
   const url = new URL(path, origin);
   if (url.origin !== new URL(origin).origin) throw new Error(`"${path}" is outside the app.`);

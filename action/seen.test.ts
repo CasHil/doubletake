@@ -48,6 +48,12 @@ await test('text that fades in when a visitor scrolls to it is seen, also in a w
 await test('a page that navigates while looking for faded text is looked at again', () =>
   onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><script>setTimeout(() => { location.href = "/pricing" }, 300)</script>', ({ play }) => play('see "Prices"')));
 
+await test('a step looks again when the app opens another page, also while its head still loads', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/leaves"', 'click "Home"', 'see "Welcome back"', 'go to "/leaves"', 'click "Home"');
+    await assert.rejects(play('not see "Welcome back"'), /Expected not to see "Welcome back", but it is on the page/);
+  }));
+
 await test('text that stays hidden is not seen, and looking for it leaves the page where it was', () =>
   onHtml('<h1>Page</h1><p style="height:2000px">Top</p><p style="opacity:0">Prices</p><div style="overflow:hidden;height:20px"><p style="height:900px">Menu</p><p style="opacity:0">Parked</p></div>', async ({ page, play }) => {
     await page.evaluate(() => { scrollTo(0, 300); });
