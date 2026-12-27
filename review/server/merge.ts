@@ -52,11 +52,13 @@ async function clearBranch(app: App, repo: string, pr: Pull): Promise<number[]> 
   return above;
 }
 
-async function settled({ github, pause }: App, target: Target): Promise<void> {
+async function settled({ github, pause }: App, target: Target): Promise<string | undefined> {
   for (let tries = 0; tries < SETTLE_TRIES; tries += 1) {
-    if ((await readPull(github, target))?.mergeable_state !== 'unknown') return;
+    const state = (await readPull(github, target))?.mergeable_state;
+    if (state !== 'unknown') return state;
     await pause(SETTLE_MS);
   }
+  return 'unknown';
 }
 
 async function follow(app: App, target: Target, budget: Budget): Promise<Outcome | null> {
@@ -102,16 +104,34 @@ async function mergeRefused(app: App, target: Commit, { answer, attempt, reviewe
   return refused(target, answer, attempt.reading.pr.html_url);
 }
 
+function notGreen({ number }: Target, url: string): Outcome {
+  const why = "A check outside GitHub Actions didn't pass, or still runs. Your approval is on GitHub.";
+  return { ok: false, message: `#${number} isn't merged. ${why}`, refused: { why, url } };
+}
+
+async function heldAfterReview(app: App, target: Commit, reading: Reading): Promise<Outcome | null> {
+  const state = await settled(app, target);
+  if (state === 'unknown') return approve(app, target, reading);
+  return state === 'unstable' ? notGreen(target, reading.pr.html_url) : null;
+}
+
+async function forget({ store }: App, target: Commit, { returned }: Reading): Promise<void> {
+  const keys = [approvalKey(target), sentBackKey(target), ...(returned === null ? [] : [returnedKey(target)])];
+  await Promise.all(keys.map((key) => store.delete(key))).catch(() => null);
+}
+
 async function mergeRead(app: App, target: Commit, attempt: Attempt): Promise<Outcome> {
   const { reading, budget } = attempt;
   if (reading.state === 'blocked') return { ok: false, message: `#${target.number} can't merge. ${reading.why}.` };
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return mergeRefused(app, target, { answer: review, attempt });
+  const held = review && (await heldAfterReview(app, target, reading));
+  if (held) return held;
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt, reviewed: review !== null });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
-  await Promise.all([approvalKey(target), sentBackKey(target), ...(reading.returned === null ? [] : [returnedKey(target)])].map((key) => app.store.delete(key))).catch(() => null);
+  await forget(app, target, reading);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
 

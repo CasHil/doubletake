@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Answer, GitHub } from './github.ts';
 
-const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
+export const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const runList = z.object({
   workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), status: z.string(), conclusion: z.string().nullable() })),
@@ -39,7 +39,7 @@ export async function judgeRuns(runs: Run[], jobsOf: JobsOf): Promise<Checks> {
   return runs.every(({ conclusion }) => conclusion === 'skipped') ? 'skipped' : 'passed';
 }
 
-function readable({ ok, status, data }: Answer): unknown {
+export function readable({ ok, status, data }: Answer): unknown {
   if (!ok) throw new Error(`GitHub answered ${status} to the question about its checks.`);
   return data;
 }

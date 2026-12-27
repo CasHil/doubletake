@@ -4,9 +4,10 @@ import { overall, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, digestOf, promiseOf, type Standing } from './approval.ts';
-import { checksOf, passedJobs, ran, type Checks } from './checks.ts';
+import { checksOf, finished, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
+import { withOutside } from './outside-checks.ts';
 import { placeOf } from './place.ts';
 import { clipsFolder, readRecording, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
@@ -114,7 +115,7 @@ export async function read({ github, settings, store }: App, target: Target): Pr
   if (!shows(settings, target.repo)) return null;
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
-  const [recording, checks, onto, changes, needsMe, returned] = await Promise.all([
+  const [recording, inActions, onto, changes, needsMe, returned] = await Promise.all([
     readRecording(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
@@ -122,6 +123,7 @@ export async function read({ github, settings, store }: App, target: Target): Pr
     waitsForMyReview(github, pr),
     store.get(returnedKey(target)),
   ]);
+  const checks = needsMe && (finished(inActions) || inActions === 'none') ? await withOutside(inActions, github, { repo: target.repo, sha: pr.head.sha }) : inActions;
   const passed = (): Promise<string[]> => passedJobs(github, { repo: target.repo, sha: pr.head.sha, names: proofChecksOf(settings, target.repo) });
   const proof = await orElse(recording.proof, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);

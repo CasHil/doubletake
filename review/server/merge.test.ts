@@ -138,6 +138,38 @@ await test('an approval stays when your review went through and another rule sti
   assert.equal((await mergeApproved(app, [card]))[0]?.message, 'Merged #7.');
 });
 
+await test('a check that only shows after your review still stops the merge', async () => {
+  const seven = pr(7, { mergeStates: ['blocked', 'unknown', 'unstable'], reviewers: [TOKEN_OWNER] });
+  const { app, calls } = setup([seven]);
+  const outcome = await merge(app, at(seven));
+  assert.match(outcome.refused?.why ?? '', /^A check outside GitHub Actions didn't pass/);
+  assert.deepEqual(calls(), ['POST /pulls/7/reviews']);
+});
+
+await test('a waiting approval stays when a check only shows after your review, and merges once it passes', async () => {
+  const seven = pr(7, { checks: null, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
+  const { app } = setup([seven]);
+  await merge(app, at(seven));
+  Object.assign(seven, { checks: 'success', mergeStates: ['blocked', 'blocked', 'blocked', 'unstable'] });
+  const card = await cardFor(app, seven);
+  assert.ok(card?.approved);
+  assert.match((await mergeApproved(app, [card]))[0]?.message ?? '', /A check outside GitHub Actions/);
+  assert.equal((await cardFor(app, seven))?.approved, true);
+  Object.assign(seven, { mergeStates: ['clean'], reviewers: [] });
+  assert.equal((await mergeApproved(app, [card]))[0]?.message, 'Merged #7.');
+});
+
+await test('nothing merges after your review while GitHub is still working out if it can', async () => {
+  const seven = pr(7, { mergeStates: ['blocked', 'unknown'], reviewers: [TOKEN_OWNER] });
+  const { app, calls } = setup([seven]);
+  assert.match((await merge(app, at(seven))).message, /^Approved #7/);
+  assert.deepEqual(calls(), ['POST /pulls/7/reviews']);
+  Object.assign(seven, { mergeStates: ['clean'], reviewers: [] });
+  const card = await cardFor(app, seven);
+  assert.ok(card);
+  assert.equal((await mergeApproved(app, [card]))[0]?.message, 'Merged #7.');
+});
+
 await test('a merge also gives the review a branch rule asks of you, on the exact commit', async () => {
   const seven = pr(7, { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
   const { app, writes, calls } = setup([seven], { deleteMergedBranch: false });
