@@ -204,13 +204,15 @@ await test('text that its box cuts off is not seen whole, and "not see" still fi
   for (const html of whole) await onHtml(`<h1>Links</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('see "Company Website"'), html); });
 });
 
-const fadesIn = (hidden: string, shell = ''): string => `<h1>Page</h1><div style="${shell}"><p style="height:2000px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:500px">End</p></div>
+const fadesIn = (hidden: string, shell = '', above = 2000): string => `<h1>Page</h1><div style="${shell}"><p style="height:${above}px">Top</p><p id="late" style="${hidden}">Prices</p><p style="height:900px">End</p></div>
   <script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style = 'transition:opacity .4s .2s'; }, { rootMargin: '-10%' }).observe(late)</script>`;
+
+const LOW_IN_THE_WINDOW = 580;
 
 await test('text that fades in when a visitor scrolls to it is seen, also in a web component', async () => {
   const late = '<p id="late" style="opacity:0">Prices</p>';
   const inside = fadesIn('opacity:0').replace(late, '<x-box></x-box>').replace('<script>', `<script>const box = document.querySelector('x-box').attachShadow({ mode: 'open' }); box.innerHTML = '${late}'; const late = box.firstChild;`);
-  for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto'), inside]) await isSeen(html, 'Prices');
+  for (const html of [fadesIn('opacity:0'), fadesIn('visibility:hidden'), fadesIn('opacity:0', 'position:fixed;inset:0;overflow:auto'), fadesIn('opacity:0', '', LOW_IN_THE_WINDOW), inside]) await isSeen(html, 'Prices');
 });
 
 await test('a page that navigates while looking for faded text is looked at again', () =>
