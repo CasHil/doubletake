@@ -77,6 +77,7 @@ function proofFacts(proof: Proof): Fact[] {
 
 const CHECKS: Record<Checks, Fact> = {
   passed: good('Checks passed'),
+  skipped: unknown('Every check was skipped'),
   failed: care('A check failed'),
   running: unknown('Checks are still running'),
   none: unknown('No checks found'),
