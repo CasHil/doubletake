@@ -16,7 +16,7 @@ export function whatCovers(elements: Element[], { button, whole, editable, most,
   const takes = (el: Element, hit: Element): boolean => {
     if (lineage(hit).includes(el.closest(button) ?? el)) return true;
     if (direct) return false;
-    return getComputedStyle(el).pointerEvents === 'none' ? hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
+    return getComputedStyle(el).pointerEvents === 'none' ? !el.closest(button) && hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
   };
   return elements.slice(0, most).map((el) => {
     const before = lineage(el).map((box) => ({ box, left: box.scrollLeft, top: box.scrollTop }));
