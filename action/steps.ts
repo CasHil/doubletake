@@ -11,6 +11,7 @@ import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
+import { unwritten } from './unwritten.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -42,30 +43,40 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-async function textIn(page: Page | Frame, text: string): Promise<Locator | null> {
+interface Place {
+  locator: Locator;
+  where: 'page' | 'field' | 'text area';
+}
+
+type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
+
+const written: Look = async (page, text) => {
   const named = page.getByText(alike(text));
   const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
-  return at === -1 ? null : named.nth(at);
-}
+  return at === -1 ? null : { locator: named.nth(at), where: 'page' };
+};
+
+const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['text area']);
+
+const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'text area']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
   return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
 }
 
-interface Text {
-  locator: Locator;
+interface Text extends Place {
   framed: boolean;
 }
 
 const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
 
-async function visibleText(page: Page, text: string): Promise<Text | null> {
+async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text | null> {
   for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
-    const look = async (): Promise<Locator | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
-    const locator = framed ? await look().catch(() => null) : await textIn(page, text);
-    if (locator) return { locator, framed };
+    const look = async (): Promise<Place | null> => ((await isShown(frame)) ? lookIn(frame, text) : null);
+    const found = framed ? await look().catch(() => null) : await lookIn(page, text);
+    if (found) return { ...found, framed };
   }
   return null;
 }
@@ -107,9 +118,9 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
-async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleText> {
+async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> {
   for (const frame of loadedFrames(page)) {
-    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text)).catch((error: unknown) => {
+    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text, lookIn)).catch((error: unknown) => {
       if (frame === page.mainFrame() || movedOn(error)) throw error;
       return null;
     });
@@ -118,10 +129,10 @@ async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleTe
   return null;
 }
 
-const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
+const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> => (await visibleText(page, text, lookIn)) ?? scrolledTo(page, text, lookIn);
 
 export async function findText(page: Page, text: string): Promise<Text> {
-  const found = await onceLoaded(page, () => textAnywhere(page, text).catch((error: unknown) => {
+  const found = await onceLoaded(page, () => textAnywhere(page, text, forSee).catch((error: unknown) => {
     if (movedOn(error)) return null;
     throw error;
   }));
@@ -198,11 +209,11 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
-type Sight = 'shown' | 'gone' | 'moving';
+type Sight = Place['where'] | 'gone' | 'moving';
 
 async function sightOf(page: Page, text: string, look = visibleText): Promise<Sight> {
   try {
-    return (await look(page, text)) ? 'shown' : 'gone';
+    return (await look(page, text, forNotSee))?.where ?? 'gone';
   } catch (error) {
     if (movedOn(error)) return 'moving';
     throw error;
@@ -212,7 +223,7 @@ async function sightOf(page: Page, text: string, look = visibleText): Promise<Si
 async function onceStill(page: Page, text: string): Promise<Sight> {
   if (!(await quiet(page, PATIENCE, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${PATIENCE / 1000} seconds, so what is missing says nothing.`);
   const gone = await until(async () => ((await sightOf(page, text)) === 'gone' ? true : null));
-  if (!gone) return (await sightOf(page, text)) === 'moving' ? 'moving' : 'shown';
+  if (!gone) return sightOf(page, text).then((late) => (late === 'gone' ? 'page' : late));
   const changed = await until(async () => {
     const now = await sightOf(page, text);
     return now === 'gone' ? null : now;
@@ -227,7 +238,7 @@ async function notSee(page: Page, text: string): Promise<void> {
     return sight === 'moving' ? null : sight;
   });
   if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');
-  if (now === 'shown') throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  if (now !== 'gone') throw new Error(`Expected not to see "${text}", but ${now === 'field' || now === 'text area' ? 'a field shows it' : 'it is on the page'}.`);
 }
 
 interface Inputs {

@@ -1,11 +1,11 @@
 import { ALIKE } from './alike.ts';
 import { REACH } from './words.ts';
 
-export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE } as const;
+export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, measured: 'input, textarea, option, iframe, frame, object' } as const;
 
-type Wanted = typeof SIGHT & { text: string };
+type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string };
 
-export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike }: Wanted): number {
+export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): number {
   const elements = [given].flat().filter((node) => node instanceof Element);
   if (elements.length === 0) return -1;
   const body = document.querySelector('body') ?? document.documentElement;
@@ -40,7 +40,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches('input, textarea, option, iframe, frame, object') ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches(measured) ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {
@@ -55,7 +55,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || spelled(el.innerText).includes(spelled(text));
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText).includes(spelled(text));
   const first = elements.findIndex((el, i) => reachable[i] && says(el));
   for (const { style, own } of drawnLate) style.cssText = own;
   return first;
