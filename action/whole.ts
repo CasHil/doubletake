@@ -1,18 +1,47 @@
 import { ALIKE } from './alike.ts';
 import type { Window } from './sight.ts';
 
-export const LETTERS = { alike: ALIKE } as const;
+export const LETTERS = { alike: ALIKE, writesDots: ['block', 'inline-block', 'list-item', 'flow-root', 'table-cell', 'table-caption'] } as const;
 const SLACK = 2;
 
 type Box = Record<'left' | 'right' | 'top' | 'bottom', number>;
 
-export function placesOf(elements: Element[], { text, alike }: typeof LETTERS & { text: string }): Box[][][] {
+interface Place {
+  boxes: Box[];
+  underDots: boolean;
+}
+
+export function placesOf(elements: Element[], { text, alike, writesDots }: typeof LETTERS & { text: string }): Place[][] {
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const lettersOf = (el: Element): { letter: string; node: Text; at: number }[] => {
     const nodes: Text[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) if (walker.currentNode instanceof Text && walker.currentNode.parentElement?.checkVisibility()) nodes.push(walker.currentNode);
     return nodes.flatMap((node) => node.data.split('').flatMap((one, at) => spelled(one).split('').map((letter) => ({ letter, node, at }))));
+  };
+  const pen = document.createElement('canvas').getContext('2d');
+  const dotsCover = (at: Element, boxes: Box[]): boolean => {
+    const style = getComputedStyle(at);
+    if (style.textOverflow === 'clip' || style.overflowX === 'visible' || !Array.from<string>(writesDots).includes(style.display)) return false;
+    const inside = document.createRange();
+    inside.selectNodeContents(at);
+    if (pen) pen.font = style.font;
+    const dots = pen?.measureText('…').width ?? 0;
+    const from = at.getBoundingClientRect().left + at.clientLeft + parseFloat(style.paddingLeft);
+    const to = at.getBoundingClientRect().left + at.clientLeft + at.clientWidth - parseFloat(style.paddingRight);
+    const isLeftward = style.direction === 'rtl';
+    return boxes.some(({ left, right, top, bottom }) => {
+      const line = [...inside.getClientRects()].filter((one) => one.top < (top + bottom) / 2 && one.bottom > (top + bottom) / 2);
+      return isLeftward ? line.some((one) => one.left < from - 1) && left < from + dots - 1 : line.some((one) => one.right > to + 1) && right > to - dots + 1;
+    });
+  };
+  const underDots = (node: Text, boxes: Box[]): boolean => {
+    for (let at = node.parentElement; at; at = at.parentElement) {
+      if (dotsCover(at, boxes)) return true;
+      const { display } = getComputedStyle(at);
+      if (display !== 'contents' && !display.startsWith('inline')) return false;
+    }
+    return false;
   };
   const wanted = spelled(text);
   return elements.map((el) => {
@@ -24,7 +53,8 @@ export function placesOf(elements: Element[], { text, alike }: typeof LETTERS & 
       const range = document.createRange();
       range.setStart(from.node, from.at);
       range.setEnd(to.node, to.at + 1);
-      return [[...range.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }))];
+      const boxes = [...range.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
+      return [{ boxes, underDots: underDots(to.node, boxes) }];
     });
   });
 }
@@ -35,4 +65,4 @@ function fits({ left, right, top, bottom }: Box, [across, down]: Window): boolea
   return left + SLACK >= across.from && right - SLACK <= across.to && middle >= down.from && middle <= down.to;
 }
 
-export const isWhole = (places: Box[][], window: Window): boolean => places.length === 0 || places.some((boxes) => boxes.every((box) => fits(box, window)));
+export const isWhole = (places: Place[], window: Window): boolean => places.length === 0 || places.some(({ boxes, underDots }) => !underDots && boxes.every((box) => fits(box, window)));

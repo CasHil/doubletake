@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { onHtml } from './fixture/play.ts';
 
+const DOTS = 'font:16px/20px Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+
+await test('text under the three dots is not seen whole, whatever space the box has around it', async () => {
+  const cell = (width: number, inside = 'Company Website', more = ''): string => `<table style="table-layout:fixed;width:${width}px;border-collapse:collapse"><tr><td style="${DOTS};padding:8px 16px;border:1px solid;${more}">${inside}</td></tr></table>`;
+  const cut = [cell(150), cell(140), cell(150, '<b style="font-weight:400">Company <i style="font-style:normal">Website</i></b>'), cell(180, 'Company Website and more'), `<button style="${DOTS};width:120px;padding:8px 6px">Company Website</button>`, `<div style="${DOTS};width:112px;padding:8px 16px">Company Website</div>`, cell(150, 'Company Website', 'direction:rtl')];
+  for (const html of cut) await onHtml(`<h1>Links</h1>${html}`, ({ play }) => assert.rejects(play('see "Company Website"'), /but a part of it is cut off/, html));
+  const whole = [cell(170), cell(190, 'Company Website and more'), cell(150, '<div>Company Website</div>'), `<div style="${DOTS};width:112px;padding:8px 16px;overflow:visible">Company Website</div>`, `<div style="${DOTS};width:112px;padding:8px 16px;white-space:normal">Company Website</div>`];
+  for (const html of whole) await onHtml(`<h1>Links</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('see "Company Website"'), html); });
+});
+
 await test('text that its box cuts off is not seen whole, and "not see" still finds it', async () => {
   const cell = 'width:60px;overflow:hidden;white-space:nowrap';
   const inside = ['<button style="overflow:hidden">Company Website</button>', '<span style="display:inline-block;overflow:hidden">Company Website</span>', '<p style="width:300px;overflow:hidden">Company Website</p>', '<div style="width:300px;overflow:hidden"><b style="display:block;overflow:clip">Company Website</b></div>'];

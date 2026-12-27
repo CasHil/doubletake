@@ -99,6 +99,7 @@ with a colour, a filter or a clip path alone, counts too. Text in a box of 1 pix
 screen readers (such as `sr-only`), doesn't count. Text that only fades or slides in when you scroll to it does,
 as long as it is one of the first five places with that text on the page, or in a frame.
 When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
+In a text of several lines that ends in "…", the last letters just before the dots can still count.
 
 They look at the whole page, so `see` can't say in which row or card the text has to be, and
 `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
