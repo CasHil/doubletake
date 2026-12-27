@@ -20,19 +20,25 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
     return nodes.flatMap((node) => node.data.split('').flatMap((one, at) => spelled(one).split('').map((letter) => ({ letter, node, at }))));
   };
   const pen = document.createElement('canvas').getContext('2d');
+  const hasDots = ({ textOverflow, overflowX, display, writingMode }: CSSStyleDeclaration): boolean =>
+    textOverflow !== 'clip' && overflowX !== 'visible' && writingMode === 'horizontal-tb' && Array.from<string>(writesDots).includes(display);
   const dotsCover = (at: Element, boxes: Box[]): boolean => {
     const style = getComputedStyle(at);
-    if (style.textOverflow === 'clip' || style.overflowX === 'visible' || !Array.from<string>(writesDots).includes(style.display)) return false;
+    if (!(at instanceof HTMLElement) || !hasDots(style)) return false;
     const inside = document.createRange();
     inside.selectNodeContents(at);
     if (pen) pen.font = style.font;
-    const dots = pen?.measureText('…').width ?? 0;
-    const from = at.getBoundingClientRect().left + at.clientLeft + parseFloat(style.paddingLeft);
-    const to = at.getBoundingClientRect().left + at.clientLeft + at.clientWidth - parseFloat(style.paddingRight);
+    const edge = at.getBoundingClientRect();
+    const [across, down] = [edge.width / at.offsetWidth, edge.height / at.offsetHeight];
+    if (Math.abs(across / down - 1) > 0.1) return false;
+    const scale = Math.abs(across - 1) * at.offsetWidth < 1 ? 1 : across;
+    const dots = scale * (pen?.measureText('…').width ?? 0);
+    const from = edge.left + scale * (at.clientLeft + parseFloat(style.paddingLeft));
+    const to = edge.right - scale * (at.offsetWidth - at.clientLeft - at.clientWidth + parseFloat(style.paddingRight));
     const isLeftward = style.direction === 'rtl';
     return boxes.some(({ left, right, top, bottom }) => {
       const line = [...inside.getClientRects()].filter((one) => one.top < (top + bottom) / 2 && one.bottom > (top + bottom) / 2);
-      return isLeftward ? line.some((one) => one.left < from - 1) && left < from + dots + 1 : line.some((one) => one.right > to + 1) && right > to - dots - 2;
+      return isLeftward ? line.some((one) => one.left < from - scale) && left < from + dots + scale : line.some((one) => one.right > to + scale) && right > to - dots - scale;
     });
   };
   const underDots = (node: Text, boxes: Box[]): boolean => {

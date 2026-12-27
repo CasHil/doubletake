@@ -8,7 +8,12 @@ await test('text under the three dots is not seen whole, whatever space the box 
   const cell = (width: number, inside = 'Company Website', more = ''): string => `<table style="table-layout:fixed;width:${width}px;border-collapse:collapse"><tr><td style="${DOTS};padding:8px 16px;border:1px solid;${more}">${inside}</td></tr></table>`;
   const cut = [cell(150), cell(140), cell(150, '<b style="font-weight:400">Company <i style="font-style:normal">Website</i></b>'), cell(180, 'Company Website and more'), `<button style="${DOTS};width:120px;padding:8px 6px">Company Website</button>`, `<div style="${DOTS};width:112px;padding:8px 16px">Company Website</div>`, cell(150, 'Company Website', 'direction:rtl')];
   for (const html of cut) await onHtml(`<h1>Links</h1>${html}`, ({ play }) => assert.rejects(play('see "Company Website"'), /but a part of it is cut off/, html));
-  const whole = [cell(170), cell(190, 'Company Website and more'), cell(150, '<div>Company Website</div>'), `<div style="${DOTS};width:112px;padding:8px 16px;overflow:visible">Company Website</div>`, `<div style="${DOTS};width:112px;padding:8px 16px;white-space:normal">Company Website</div>`];
+  const zoomed = ['zoom:1.1', 'zoom:0.8', 'transform:scale(1.1);transform-origin:0 0', 'transform:scale(3);transform-origin:0 0', 'transform:scale(0.7)'];
+  for (const zoom of zoomed) {
+    await onHtml(`<h1>Links</h1><div style="${zoom}">${cell(150)}</div>`, ({ play }) => assert.rejects(play('see "Company Website"'), /but a part of it is cut off/, zoom));
+    for (const html of [cell(170), `<div style="display:flex;gap:8px"><b>Link:</b><span style="${DOTS};min-width:0;padding:2px 5px">Company Website</span></div>`]) await onHtml(`<h1>Links</h1><div style="${zoom}">${html}</div>`, async ({ play }) => { await assert.doesNotReject(play('see "Company Website"'), `${zoom} ${html}`); });
+  }
+  const whole = [`<div style="display:inline-block;margin:90px;transform:rotate(-90deg)"><div style="${DOTS};padding:2px 30px">Company Website</div></div>`, `<div style="${DOTS};writing-mode:vertical-rl;padding:2px 30px">Company Website</div>`, cell(170), cell(190, 'Company Website and more'), cell(150, '<div>Company Website</div>'), `<div style="${DOTS};width:112px;padding:8px 16px;overflow:visible">Company Website</div>`, `<div style="${DOTS};width:112px;padding:8px 16px;white-space:normal">Company Website</div>`];
   for (const html of whole) await onHtml(`<h1>Links</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('see "Company Website"'), html); });
 });
 
