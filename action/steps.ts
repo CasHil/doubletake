@@ -1,6 +1,6 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { alike } from './alike.ts';
+import { spellings } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
@@ -36,7 +36,7 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-const saying = (page: Page | Frame, text: string): Way[] => [{ how: 'text', locator: page.getByText(alike(text)) }];
+const saying = (page: Page | Frame, text: string): Way[] => [{ how: 'text', locator: page.getByText(spellings(text)?.whole ?? text) }];
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();

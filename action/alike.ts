@@ -8,4 +8,12 @@ const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/]/g, S
 const anySpelling = (text: string): string =>
   text.split(/(\.{3}|[…‘’'“”"])/).map((part) => SPELLINGS[part] ?? escaped(part)).join('').replace(/\s+/g, String.raw`\s+`);
 
-export const alike = (text: string): string | RegExp => (/\.{3}|[…‘’'“”"]/.test(text) ? new RegExp(anySpelling(text), 'iu') : text);
+const UNSEEN = String.raw`[\u00ad\u200b]*`;
+
+const throughUnseen = (text: string): string =>
+  text.split(/(\.{3}|\s+|)/u).filter(Boolean).map((part) => SPELLINGS[part] ?? (/^\s/.test(part) ? String.raw`[\s\u00ad\u200b]+` : escaped(part))).join(UNSEEN);
+
+export function spellings(text: string): { short: RegExp; whole: RegExp } | null {
+  if (!/\.{3}|[…‘’'“”"]/.test(text)) return null;
+  return { short: new RegExp(anySpelling(text), 'iu'), whole: new RegExp(throughUnseen(text), 'iu') };
+}

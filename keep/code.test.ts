@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { withBrowser } from '../action/browser.ts';
+import { watchFrames } from '../action/page.ts';
 import { withApp } from '../action/fixture/app.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
 import { quote, translate, type Typing } from './code.ts';
@@ -45,6 +46,11 @@ await test('a line does what the step does, or the step is refused', async () =>
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu)).toBeVisible();`);
     await assert.rejects(line('see "Deep"'), /it is inside a frame/);
+    assert.match(await line('not see "Gone"'), /\nfor \(const frame of page\.frames\(\)\) await expect\(frame\.getByText\('Gone'\)\.filter\({ visible: true }\)\)\.toHaveCount\(0\);$/);
+    await page.setContent('<p hidden>Loading...</p><p>Loading…</p>');
+    assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu).filter({ visible: true }).first()).toBeVisible();`);
+    await page.setContent('<p>Sa&shy;ving…</p>');
+    assert.match(await line('see "Saving..."'), /u00ad/);
     await page.setContent('<p style="background:url(data:hero);height:9px"></p>');
     await assert.rejects(line('see picture "hero"'), /Can't translate `see picture "hero"`/);
   });
@@ -78,12 +84,28 @@ test('A title', async ({ page }) => {
 `);
 });
 
+const executablePath = process.env['CHROMIUM_PATH'];
+const run = (code: string, baseURL: string): ReturnType<typeof runTest> => runTest(code, { baseURL, setup: null, times: 1, browser: executablePath ? { executablePath } : {} });
+
 await test('the file is a test that Playwright runs', async () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /\n   - Then see "Hello"\n').criteria;
   assert.ok(criterion);
   const code = testFile({ criterion, lines: ["await page.getByRole('button', { name: 'Copy' }).click();", "await expect(page.getByText('Copied')).toBeVisible();"], answersOk: false, directory: '/app/tests', setup: null });
-  const executablePath = process.env['CHROMIUM_PATH'];
-  const run = (baseURL: string): ReturnType<typeof runTest> => runTest(code, { baseURL, setup: null, times: 1, browser: executablePath ? { executablePath } : {} });
-  await withApp(true, async (origin) => assert.equal((await run(origin)).passed, true));
-  await withApp(false, async (origin) => assert.match((await run(origin)).output, /getByText\('Copied'\)/));
+  await withApp(true, async (origin) => assert.equal((await run(code, origin)).passed, true));
+  await withApp(false, async (origin) => assert.match((await run(code, origin)).output, /getByText\('Copied'\)/));
+});
+
+await test('a test for "not see" fails while a frame still shows the text, also when the frame went away while the test was made', async () => {
+  const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /framed\n   - click "Dismiss"\n   - not see "Old banner"\n').criteria;
+  assert.ok(criterion);
+  const lines: string[] = [];
+  await withApp(true, (origin) => withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    watchFrames(page);
+    await page.goto(`${origin}/framed`);
+    for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, typing: 'fill' }));
+  }));
+  const code = testFile({ criterion, lines, answersOk: false, directory: '/app/tests', setup: null });
+  await withApp(true, async (origin) => assert.equal((await run(code, origin)).passed, true));
+  await withApp(false, async (origin) => assert.match((await run(code, origin)).output, /getByText\('Old banner'\)/));
 });
