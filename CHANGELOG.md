@@ -18,7 +18,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `type` never presses a button or a link to get to a field. A criterion about a broken shortcut could pass because the step opened the search box itself.
 - `type` finds a field right after a label that isn't tied to any field, unless the field has a name of its own.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift.
-- `choose "hours" from "Period"` finds a drop-down that comes right after the field with that label, unless it has a name of its own.
+- `choose "hours" from "Period"` finds a drop-down that comes right after the field with that label, unless it has a name of its own or a visitor can't use it.
 - `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades or slides in when you scroll to it does count.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - In the review app, checks that were all skipped no longer count as passed.
