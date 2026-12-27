@@ -3,7 +3,7 @@ import { approvalOf, movedAfter } from './approval.ts';
 import { approvalKey, approvalOn, read, sentBackKey, type App, type Reading } from './feed.ts';
 import { refusal, type Answer, type Outcome, type Target } from './github.ts';
 import type { Commit } from './proof.ts';
-import { openPulls, readPull, type Pull } from './pull.ts';
+import { headOf, openPulls, readPull, type Pull } from './pull.ts';
 
 const SETTLE_TRIES = 4;
 const SETTLE_MS = 2000;
@@ -39,8 +39,9 @@ async function lift(app: App, repo: string, pr: Pull): Promise<{ above: number[]
 async function clearBranch(app: App, repo: string, pr: Pull): Promise<number[]> {
   if (pr.head.repo?.full_name !== repo || pr.head.ref === pr.base.repo.default_branch) return [];
   const { above, moved } = await lift(app, repo, pr);
+  const others = (await openPulls(app.github, repo, { head: headOf(repo, pr.head.ref) })).filter((number) => number !== pr.number);
   const branch = pr.head.ref.split('/').map(encodeURIComponent).join('/');
-  if (moved && app.settings.deleteMergedBranch) await app.github.call(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'DELETE' });
+  if (moved && others.length === 0 && app.settings.deleteMergedBranch) await app.github.call(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'DELETE' });
   return above;
 }
 
@@ -90,7 +91,7 @@ async function mergeRead(app: App, target: Commit, { reading, budget }: { readin
   if (review?.ok === false) return refused(target, review, reading.pr.html_url);
   const merged = await putMerge(app, target);
   if (!merged.ok) return refused(target, merged, reading.pr.html_url);
-  const above = await clearBranch(app, target.repo, reading.pr);
+  const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
   await Promise.all([approvalKey(target), sentBackKey(target)].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };
 }
