@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { besideOf, chooseFrom, type Field, fieldsNamed, isDropDown, isField, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
+import { beforeClick, click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { passesOn, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
@@ -204,6 +204,7 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
 async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, how: { force: boolean; timeout: number }) => Promise<void>): Promise<void> {
   const target = await point(page, await findToPoint(page, text, ways), seen);
   await patiently(page, async () => act(target, { force: (await passesOn(target)) && (await target.isEnabled()), timeout: TIMEOUT })).catch(async (error: unknown) => {
+    if (!beforeClick(error)) throw error;
     const cover = (await target.evaluateAll(whatCovers, REACH))[0];
     if (typeof cover !== 'string') throw error;
     throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
@@ -299,11 +300,14 @@ interface Inputs {
   seen: Seen;
 }
 
+export async function onlyIntoField(page: Page, field: string): Promise<void> {
+  if (await onceLoaded(page, () => visibleWay(page, field, fieldWays))) return;
+  known(await visibleWay(page, field, [waysToSay]), field);
+  throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);
+}
+
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  if (!(await onceLoaded(page, () => visibleWay(page, field, fieldWays)))) {
-    known(await visibleWay(page, field, [waysToSay]), field);
-    throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);
-  }
+  await onlyIntoField(page, field);
   await reach(page, field, { ways: fieldWays, seen }, (target, how) => typeInto(target, text, { field, how }));
 }
 

@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright';
-import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
+import { fieldWays, findOffering, findText, findToPoint, findWay, keysOf, onlyIntoField, runStep, type Way } from '../action/steps.ts';
 import { BESIDE, choiceIn, EDITABLE, FOCUSED, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
@@ -78,6 +78,7 @@ const takesFill = (field: Locator): Promise<boolean> =>
   field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
 async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
+  await onlyIntoField(page, field);
   const way = await findToPoint(page, field, fieldWays);
   const code = await shortest(page, field, way);
   if ((await isPicker(way.locator)) || (typing === 'fill' && (await takesFill(way.locator)))) return `await ${code}.fill(${quote(text)});`;

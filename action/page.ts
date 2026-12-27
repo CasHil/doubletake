@@ -77,6 +77,8 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): 
 const CLICKED = /click action done/;
 const isTimeout = (error: unknown): error is Error => error instanceof Error && error.name === 'TimeoutError';
 
+export const beforeClick = (error: unknown): boolean => isTimeout(error) && !CLICKED.test(error.message);
+
 export async function patiently(page: Page, act: () => Promise<void>): Promise<void> {
   const deadline = Date.now() + PATIENCE;
   for (;;) {
@@ -85,8 +87,7 @@ export async function patiently(page: Page, act: () => Promise<void>): Promise<v
       await act();
       return;
     } catch (error) {
-      const tooSoon = isTimeout(error) && !CLICKED.test(error.message);
-      if (!loads || !tooSoon) throw error;
+      if (!loads || !beforeClick(error)) throw error;
     }
   }
 }
