@@ -49,8 +49,9 @@ be in Dutch too? Someone sent me a screenshot from their phone and it was all En
 - `Given` takes a path in the app that starts with one `/`, never a full URL, and no other words. Put a path that has brackets in backticks: ``Given `/wiki/Tea_(drink)` (phone)``.
 - Options go in brackets after the path, separated by commas: `phone`, `dark`, `kept`, and
   a language such as `nl` or `pt-BR`. The default is a desktop screen in light mode.
-- A step starts with `-`. `When`, `Then` and `And` in front of it are optional.
-- Text goes in double quotes.
+- A step starts with `-`. `When`, `Then`, `And` and `But` in front of it are optional.
+- Text goes in double quotes, and each step says one thing. A line directly below a step is
+  part of that step, so leave an empty line before a note.
 
 ## Steps
 

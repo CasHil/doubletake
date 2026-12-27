@@ -9,7 +9,7 @@ import { withBrowser } from './browser.ts';
 import { CouldNotRun, firstLine, messageOf } from './errors.ts';
 import { open, quiet, stayInApp, until, watchRequests } from './page.ts';
 import { readPicture, toPng, type Picture } from './picture.ts';
-import { takePicture } from './screenshot.ts';
+import { takeWholePage } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
 import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
@@ -75,7 +75,7 @@ async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   await quiet(tab, QUIET_TIMEOUT);
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
-  const picture = await takePicture(tab, { fullPage: true, animations: 'disabled' });
+  const picture = await takeWholePage(tab);
   return { picture, lines: await takeWords(tab) };
 }
 
