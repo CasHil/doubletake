@@ -14,11 +14,16 @@ const built = new Map(
 );
 rmSync(out, { recursive: true });
 const html = (file: string): string => built.get(file) ?? '';
-const files = pages.map((page) => `${page.slug}.html`);
+const files = [...pages.map((page) => `${page.slug}.html`), '404.html'];
+
+function fileAt(address: string): string {
+  if (address === './' || address === '/') return 'index.html';
+  return address.includes('.') ? address : `${address}.html`;
+}
 
 function isBroken(file: string, target: string): boolean {
   const [path = '', id] = target.split('#');
-  const goal = path === '' ? file : path;
+  const goal = path === '' ? file : fileAt(path);
   if (!built.has(goal)) return true;
   return id !== undefined && !html(goal).includes(`id="${id}"`);
 }
@@ -30,7 +35,7 @@ function brokenLinks(file: string): string[] {
 
 await test('every internal link and image goes somewhere', () => {
   for (const file of files) assert.deepEqual(brokenLinks(file), [], file);
-  assert.equal(isBroken('index.html', 'missing.html'), true);
+  assert.equal(isBroken('index.html', 'missing'), true);
   assert.equal(isBroken('index.html', '#missing'), true);
 });
 

@@ -5,6 +5,8 @@ shown like a changed file, with the clip before the change next to the one after
 on your phone and on a wide screen, which also lists what is ready. You host it yourself on Cloudflare. It's optional: the same clips are
 in the comment on the pull request.
 
+<p class="phone"><img src="../images/review-phone.webp" width="780" height="1520" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it."></p>
+
 > A new hostname can show "Connection timed out" for the first few minutes after the first
 > deploy, while Cloudflare activates it.
 
