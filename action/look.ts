@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { parseCriteria } from '../format/criteria.ts';
 import { serve } from './fixture/app.ts';
 import { readPicture, rowAt } from './picture.ts';
+import { compareEnds } from './ends.ts';
 import { recordTake } from './take.ts';
 const s = await serve(false);
 const origin = `http://127.0.0.1:${(s.address() as { port: number }).port}`;
@@ -15,7 +16,7 @@ const one = async (i: number) => {
   const [a, b] = await Promise.all([readPicture(first!), readPicture(end.picture)]);
   let [top, bottom, left, right, most, count] = [1e9, 0, 1e9, 0, 0, 0];
   for (let y = 0; y < a.height; y += 1) { const [r, q] = [rowAt(a, y), rowAt(b, y)]; for (let x = 0; x < r.length; x += 1) { const d = Math.abs(r[x]! - q[x]!); if (d) { count += 1; most = Math.max(most, d); top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x / 3 | 0); right = Math.max(right, x / 3 | 0); } } }
-  console.log(i, crypto.createHash('md5').update(b.pixels).digest('hex').slice(0, 6), count ? { top, bottom, left, right, most, count } : 'same');
+  console.log(i, crypto.createHash('md5').update(b.pixels).digest('hex').slice(0, 6), (await compareEnds(i + 1, { before: { picture: first! }, after: end }, '/tmp'))?.look, count ? { top, bottom, left, right, most, count } : 'same');
 };
-for (let i = 0; i < 12; i += 2) await Promise.all([one(i), one(i + 1)]);
+for (let i = 0; i < 16; i += 2) await Promise.all([one(i), one(i + 1)]);
 process.exit(0);
