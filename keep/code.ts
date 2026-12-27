@@ -94,8 +94,9 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);
-  const { locator: found, framed } = await findText(page, text);
+  const { locator: found, framed, where } = await findText(page, text);
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
+  if (where === 'text area') throw new Error(`Can't translate \`see "${text}"\`: that text was typed in a text area, and Playwright only looks for the text it started with.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
@@ -104,10 +105,11 @@ const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).c
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
   const words = alike(text);
-  const said = `getByText(${typeof words === 'string' ? quote(words) : words.toString()})`;
-  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
+  const old = await Promise.all(page.frames().map((frame) => frame.getByText(words).and(frame.locator('textarea')).count().catch(() => 0)));
+  const from = (root: 'page' | 'frame'): string => `${root}.getByText(${typeof words === 'string' ? quote(words) : words.toString()})${old.some(Boolean) ? `.and(${root}.locator(':not(textarea)'))` : ''}`;
+  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(${from('frame')}${ONLY_VISIBLE}).toHaveCount(0);`;
   const locator = page.getByText(words);
-  const code = `page.${said}`;
+  const code = from('page');
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
 

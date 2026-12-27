@@ -1,13 +1,13 @@
 import { ALIKE } from './alike.ts';
 import { REACH } from './words.ts';
 
-export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE } as const;
+export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, measured: 'input, textarea, option, iframe, frame, object' } as const;
 
 export type Window = { from: number; to: number }[];
 
-type Wanted = typeof SIGHT & { text: string };
+type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string };
 
-export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike }: Wanted): (Window | null)[] {
+export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
   const elements = [given].flat().filter((node) => node instanceof Element);
   const body = document.querySelector('body') ?? document.documentElement;
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
@@ -42,7 +42,7 @@ export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, w
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches('input, textarea, option, iframe, frame, object') ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches(measured) ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {
@@ -56,7 +56,8 @@ export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, w
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || spelled(el.innerText).includes(spelled(text));
+  const wordsIn = (el: HTMLElement): string => spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText);
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || wordsIn(el).includes(spelled(text));
   const windowOf = (around: Element[]): Window => axes.map(({ start, end, overflow }) => {
     const scroller = around.findIndex((at) => ['auto', 'scroll'].includes(hides(at, overflow)));
     const edges = around.slice(0, scroller < 0 ? undefined : scroller).filter((at) => hides(at, overflow) !== 'visible').map((at) => at.getBoundingClientRect());
