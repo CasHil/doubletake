@@ -2,12 +2,13 @@ import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
-import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, isField, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { whileScrolledTo } from './reveal.ts';
+import { saidWays, type Said } from './said.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
 
@@ -21,27 +22,30 @@ type Seen = (spot: Spot) => void;
 export interface Way {
   locator: Locator;
   how: 'button' | 'link' | 'label' | 'text' | Field['how'];
+  said: Said;
 }
 
-const waysToSay = (page: Page, text: string, exact: boolean): Way[] => [
-  { how: 'button', locator: page.getByRole('button', { name: text, exact }) },
-  { how: 'link', locator: page.getByRole('link', { name: text, exact }) },
-  { how: 'label', locator: page.getByLabel(text, { exact }) },
-  { how: 'text', locator: page.getByText(text, { exact }) },
+type Ways = (page: Page, said: Said) => Omit<Way, 'said'>[];
+
+const waysToSay: Ways = (page, { name, exact }) => [
+  { how: 'button', locator: page.getByRole('button', { name, exact }) },
+  { how: 'link', locator: page.getByRole('link', { name, exact }) },
+  { how: 'label', locator: page.getByLabel(name, { exact }) },
+  { how: 'text', locator: page.getByText(name, { exact }) },
 ];
 
 async function firstVisible(ways: Way[]): Promise<Way | null> {
-  for (const { how, locator } of ways) {
+  for (const { locator, ...way } of ways) {
     const visible = locator.filter({ visible: true });
-    if ((await visible.count()) > 0) return { how, locator: visible.first() };
+    if ((await visible.count()) > 0) return { ...way, locator: visible.first() };
   }
   return null;
 }
 
-async function textIn(page: Page | Frame, text: string): Promise<Way | null> {
+async function textIn(page: Page | Frame, text: string): Promise<Locator | null> {
   const named = page.getByText(alike(text));
   const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
-  return at === -1 ? null : { how: 'text', locator: named.nth(at) };
+  return at === -1 ? null : named.nth(at);
 }
 
 async function isShown(frame: Frame): Promise<boolean> {
@@ -49,32 +53,47 @@ async function isShown(frame: Frame): Promise<boolean> {
   return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
 }
 
+interface Text {
+  locator: Locator;
+  framed: boolean;
+}
+
 const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
 
-async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
+async function visibleText(page: Page, text: string): Promise<Text | null> {
   for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
-    const look = async (): Promise<Way | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
-    const found = framed ? await look().catch(() => null) : await textIn(page, text);
-    if (found) return { ...found, framed };
+    const look = async (): Promise<Locator | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
+    const locator = framed ? await look().catch(() => null) : await textIn(page, text);
+    if (locator) return { locator, framed };
   }
   return null;
 }
 
-type Ways = (page: Page, text: string, exact: boolean) => Way[];
+export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...waysToSay(page, said)]];
 
-export const fieldWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...waysToSay(page, text, exact)];
+const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
-const dropDownWays: Ways = (page, text, exact) => [...fieldsNamed(page, text, exact), ...(exact ? [] : [...waysToSay(page, text, true), ...waysToSay(page, text, false)])];
+const AFTER_FIELDS = [['button', 'link'], ['label'], ['text']];
 
-const visibleWay = (page: Page, text: string, ways: Ways): Promise<Way | null> => firstVisible([...ways(page, text, true), ...ways(page, text, false)]);
+function turnOf({ how, said }: Way): number {
+  if (said.exact) return 0;
+  return isField(how) ? 1 : 2 + AFTER_FIELDS.findIndex((kinds) => kinds.includes(how));
+}
+
+function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
+  const words = saidWays(text);
+  return inOrder.flatMap((ways) => words.flatMap((said) => ways(page, said).map((way) => ({ ...way, said }))).toSorted((a, b) => turnOf(a) - turnOf(b)));
+}
+
+const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> => firstVisible(allWays(page, text, inOrder));
 
 function known(way: Way | null, text: string): Way {
   if (!way) throw new Error(`Nothing on the page says "${text}".`);
   return way;
 }
 
-export async function findWay(page: Page, text: string, ways: Ways = waysToSay): Promise<Way> {
+export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
   return known(await onceLoaded(page, () => visibleWay(page, text, ways)), text);
 }
 
@@ -101,7 +120,7 @@ async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleTe
 
 const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
 
-export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
+export async function findText(page: Page, text: string): Promise<Text> {
   const found = await onceLoaded(page, () => textAnywhere(page, text).catch((error: unknown) => {
     if (movedOn(error)) return null;
     throw error;
