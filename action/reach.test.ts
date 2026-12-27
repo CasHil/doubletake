@@ -88,7 +88,7 @@ await test('a switch that is disabled is not clicked, also when its own look cov
 
 await test('"type" never presses a button or a link to get to a field', async () => {
   const openers = [
-    '<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>', '<input type="button" value="Search" onclick="d.showModal()">',
+    '<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>', '<input type="button" value="Search" onclick="d.showModal()">', '<input type="image" aria-label="Search" onclick="d.showModal()">', '<input role="button" aria-label="Search" onclick="d.showModal()">',
     '<label for="b">Search</label><button id="b" onclick="d.showModal()">…</button>', '<label>Search <button onclick="d.showModal()">…</button></label>', '<p style="width:300px">Search <button onclick="d.showModal()" style="width:240px">x</button></p>', '<label><b>Search</b> <button role="combobox" onclick="d.showModal()">…</button></label>',
   ];
   const parts = ['<button onclick="d.showModal()"><slot></slot></button>', '<a href="#" onclick="d.showModal()"><slot></slot></a>', '<label><slot></slot><button onclick="d.showModal()">…</button></label>'];
@@ -97,7 +97,17 @@ await test('"type" never presses a button or a link to get to a field', async ()
     await assert.rejects(play('type "tea" into "Search"'), /"Search" is a button or a link/, opener);
     assert.equal(await page.locator('dialog').getAttribute('open'), null);
   });
+  for (const opener of openers) await onHtml(`${opener}<input placeholder="Search orders"><dialog id="d"><input autofocus></dialog>`, async ({ page, play }) => {
+    await play('type "tea" into "Search"');
+    assert.deepEqual([await page.getByPlaceholder('Search orders').inputValue(), await page.locator('dialog').getAttribute('open')], ['tea', null], opener);
+  });
 });
+
+await test('"type" takes a field inside a box that is a button', () =>
+  onHtml('<div role="button">Find <input aria-label="Search"></div>', async ({ page, play }) => {
+    await play('type "tea" into "Search"');
+    assert.equal(await page.locator('input').inputValue(), 'tea');
+  }));
 
 await test('"type" takes a field in a label that also has a button', () =>
   onHtml('<label>Search <button>x</button> <input aria-label="Search"></label>', async ({ page, play }) => {

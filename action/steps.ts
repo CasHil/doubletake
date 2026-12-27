@@ -90,11 +90,14 @@ async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text
   return null;
 }
 
-const leadsToField: Ways = (page, said) => waysToSay(page, said)
-  .filter(({ how }) => how === 'label' || how === 'text')
-  .map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${PRESSED}, ${PRESSED} *)`)) }));
+const without = (left: string, ways: Ways): Ways => (page, said) => ways(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${left})`)) }));
 
-const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...leadsToField(page, said)]];
+const fieldsToType = without(PRESSED, fieldsNamed);
+const leadsToField = without(`${PRESSED}, ${PRESSED} *`, (page, said) => waysToSay(page, said).filter(({ how }) => how === 'label' || how === 'text'));
+
+const fieldWays: Ways[] = [(page, said) => [...fieldsToType(page, said), ...leadsToField(page, said)]];
+
+const onlyFields: Ways[] = [fieldsToType];
 
 const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
@@ -305,8 +308,9 @@ interface Inputs {
 }
 
 export async function findToType(page: Page, field: string): Promise<Way> {
-  if (await onceLoaded(page, () => visibleWay(page, field, fieldWays))) {
-    const way = await findToPoint(page, field, fieldWays);
+  for (const ways of [fieldWays, onlyFields]) {
+    if (!(await onceLoaded(page, () => visibleWay(page, field, ways)))) break;
+    const way = await findToPoint(page, field, ways);
     if (isField(way.how) || !(await pressesButton(way.locator))) return way;
   }
   known(await visibleWay(page, field, [waysToSay]), field);
