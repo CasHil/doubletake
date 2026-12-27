@@ -76,6 +76,20 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>): 
 
 const CLICKED = /click action done/;
 
+export async function patiently(page: Page, act: () => Promise<void>): Promise<void> {
+  const deadline = Date.now() + PATIENCE;
+  for (;;) {
+    const loads = isLoading(page) && Date.now() < deadline;
+    try {
+      await act();
+      return;
+    } catch (error) {
+      const tooSoon = error instanceof Error && error.name === 'TimeoutError' && !CLICKED.test(error.message);
+      if (!loads || !tooSoon) throw error;
+    }
+  }
+}
+
 const opened = (page: Page): Promise<true | null> =>
   until(async () => ([...(pending.get(page)?.keys() ?? [])].some((request) => request.isNavigationRequest()) ? null : true), PATIENCE);
 

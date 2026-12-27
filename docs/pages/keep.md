@@ -65,7 +65,7 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
   `not see` looks inside frames when the page had one while the test was made. It then also
   counts text in a hidden frame. It misses a frame that only shows when something is broken.
-- **Text beside the screen or at `opacity: 0`.** Playwright counts it as visible, so a test for
-  `not see` fails there.
+- **Text that is there but not in sight.** Playwright counts text beside the screen, at `opacity: 0`, in a
+  closed panel with `overflow: hidden` or in a box of 1 pixel as visible, so a test for `not see` fails there.
 - **A background picture.** `see picture` only becomes a test for an `<img>`. For another
   picture you get a message, and no test.
