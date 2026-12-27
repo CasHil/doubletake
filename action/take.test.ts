@@ -77,6 +77,30 @@ await test('an app that errors, freezes or stops answering could not run', async
   assert.equal(down.held, null);
 });
 
+await test('a page that is gone, elsewhere or loses its app could not run', async () => {
+  await withApp(true, async (origin) => {
+    const played = async (given: string, ...steps: string[]): Promise<string | null> => {
+      const { held, error } = await recordTake(criterion(given, ...steps), { origin, storageState: null, clip: clipAt('gone.webp') });
+      return held === null ? error : `held: ${held}`;
+    };
+    assert.equal(await played('/sale', 'not see "Old banner"'), '/sale answered 404, and no step sees anything on that page.');
+    assert.equal(await played('/sale', 'see "Not found"', 'not see "Old banner"'), 'held: true');
+    assert.equal(await played('/sale', 'not see "Old banner"', 'go to "/"', 'see "Share this page"'), '/sale answered 404, and no step sees anything on that page.');
+    await withApp(true, async (other) => {
+      assert.equal(await played(`/away?to=${other}/`, 'see "Share"'), `/away?to=${other}/ went to ${new URL(other).host}, which isn't the app.`);
+      assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'not see "Orders"'), `The page went to ${new URL(other).host}, which isn't the app, so what is missing there says nothing.`);
+      assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'see "Share this page"'), 'held: true');
+    });
+    assert.equal(await played('/deletes', 'click "Delete"', 'not see "Error"'), 'The app stopped answering at /drop.');
+    assert.equal(await played('/waiting?/slowly', 'not see "Slow news"'), 'held: false');
+    assert.equal(await played('/waiting?/hang', 'not see "Missing"'), 'A request was still waiting for an answer after 5 seconds, so what is missing says nothing.');
+    assert.equal(await played('/waiting?/stream', 'not see "Missing"'), 'held: true');
+    assert.equal(await played('/waiting?/hang', 'go to "/pricing"', 'not see "Missing"'), 'held: true');
+    assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');
+    assert.equal(await played('/deletes', 'click "Delete"', 'see "Welcome"'), 'The app stopped answering at /drop.');
+  });
+});
+
 await test('a browser that crashes or is missing could not run', async () => {
   await withApp(true, async (origin) => {
     const playing = recordTake(criterion('/', 'wait 5s'), { origin, storageState: null, clip: clipAt('crash.webp') });

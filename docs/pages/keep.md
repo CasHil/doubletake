@@ -29,6 +29,8 @@ test('Searching shows only the teas that match', async ({ page }) => {
   await page.getByLabel('Search teas').fill('green');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Sencha')).toBeVisible();
+  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
+  await page.waitForTimeout(1000);
   await expect(page.getByText('Assam')).toBeHidden();
 });
 ```

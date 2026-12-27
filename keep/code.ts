@@ -86,9 +86,11 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
 
+const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
+
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = candidate(page, 'text', text, false);
-  return (await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`;
+  return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
 
 async function seesPicture(page: Page, { first: name }: Asked): Promise<string> {
