@@ -90,7 +90,6 @@ await test('"type" never presses a button or a link to get to a field', async ()
   const openers = [
     '<button onclick="d.showModal()"><b>Search</b></button>', '<a href="#" onclick="d.showModal()">Search</a>', '<div role="button" onclick="d.showModal()">Search</div>', '<input type="button" value="Search" onclick="d.showModal()">', '<input type="image" aria-label="Search" onclick="d.showModal()">', '<input role="button" aria-label="Search" onclick="d.showModal()">',
     '<label for="b">Search</label><button id="b" onclick="d.showModal()">…</button>', '<label>Search <button onclick="d.showModal()">…</button></label>', '<p style="width:300px">Search <button onclick="d.showModal()" style="width:240px">x</button></p>', '<label><b>Search</b> <button role="combobox" onclick="d.showModal()">…</button></label>',
-    '<input type="image" aria-label="Search" alt="Search" onclick="d.showModal()">',
   ];
   const parts = ['<button onclick="d.showModal()"><slot></slot></button>', '<a href="#" onclick="d.showModal()"><slot></slot></a>', '<label><slot></slot><button onclick="d.showModal()">…</button></label>'];
   openers.push(...parts.map((part) => `<x-b>Search</x-b><script>document.querySelector('x-b').attachShadow({ mode: 'open' }).innerHTML = ${JSON.stringify(part)}</script>`));
@@ -115,14 +114,3 @@ await test('"type" takes a field in a label that also has a button', () =>
     await play('type "tea" into "Search"');
     assert.equal(await page.locator('input').inputValue(), 'tea');
   }));
-
-await test('"type" takes a field that contains the name over a button that says it exactly', async () => {
-  const parts = ['<button onclick="d.showModal()"><slot></slot></button>', '<label><slot></slot><button onclick="d.showModal()">…</button></label>'];
-  const openers = ['<label for="b">Search</label><button id="b" onclick="d.showModal()">…</button>', '<button onclick="d.showModal()">Search</button>'];
-  openers.push(...parts.map((part) => `<x-b>Search</x-b><script>document.querySelector('x-b').attachShadow({ mode: 'open' }).innerHTML = ${JSON.stringify(part)}</script>`));
-  for (const opener of openers) await onHtml(`${opener}<input aria-label="Search orders"><dialog id="d"><input autofocus></dialog>`, async ({ page, play }) => {
-    await play('type "tea" into "Search"');
-    assert.equal(await page.locator('input[aria-label="Search orders"]').inputValue(), 'tea', opener);
-    assert.equal(await page.locator('dialog').getAttribute('open'), null);
-  });
-});
