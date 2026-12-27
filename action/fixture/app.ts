@@ -105,6 +105,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/items/add': addItem,
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/empty': () => layout(''),
+  '/deletes': () => layout('<h1>Orders</h1><button onclick="fetch(\'/drop\')">Delete</button><a id="members">Members</a><script>members.href = "/away" + location.search</script>'),
+  '/waiting': () => layout('<h1>Inbox</h1><p id="news"></p><script>fetch(location.search.slice(1)).then((answer) => answer.text()).then((text) => { news.textContent = text; })</script>'),
   '/cut-off': () => layout('<h1>Loading</h1><script>fetch("/drop")</script>'),
   '/freeze': () => layout('<button onclick="for (;;);">Freeze</button>'),
 }));
@@ -115,6 +117,8 @@ type Answer = (request: IncomingMessage, response: ServerResponse) => void;
 
 const BARE = new Map<string, Answer>(Object.entries<Answer>({
   '/away': (request, response) => { response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end(); },
+  '/hang': () => undefined,
+  '/stream': (_request, response) => { response.writeHead(200, { 'content-type': 'text/event-stream' }).write('data: 1\n\n'); },
   '/company': (request, response) => {
     if (request.headers.cookie?.includes('session=1')) response.writeHead(200, { 'content-type': 'text/html' }).end(layout('<h1>Your account</h1>'));
     else response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end();

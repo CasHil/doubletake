@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, BrowserContext } from 'playwright';
-import { open, sayOk } from '../action/page.ts';
+import { open, sayOk, watchRequests } from '../action/page.ts';
 import { firstLine } from '../action/errors.ts';
 import { setupStates } from '../action/setup.ts';
 import { contextOptions } from '../action/take.ts';
@@ -48,6 +48,7 @@ async function linesFor(browser: Browser, criterion: Criterion, { url: origin, s
     const page = await context.newPage();
     const questions: string[] = [];
     sayOk(page, (question) => { questions.push(question); });
+    watchRequests(page);
     await open(page, origin, criterion.path ?? '/');
     const lines: string[] = [];
     for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, typing }));
