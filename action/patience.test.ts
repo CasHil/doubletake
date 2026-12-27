@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { CouldNotRun } from './errors.ts';
 import { onPage } from './fixture/play.ts';
 
 await test('a step waits for as long as the page is still loading, and not longer', () =>
@@ -13,6 +14,22 @@ await test('a step waits for as long as the page is still loading, and not longe
 await test('a click on a link or a form waits for the slow page it opens', async () => {
   for (const name of ['Open report', 'Make report']) await onPage(true, ({ play }) => play('go to "/reports"', `click "${name}"`, 'not see "Open report"', 'see "Your report"'));
 });
+
+await test('a click waits for a page that is slow to answer and slow to show, and is done only once', () =>
+  onPage(true, async ({ page, play }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => { if (request.isNavigationRequest()) asked.push(new URL(request.url()).pathname); });
+    await play('go to "/busy-reports"', 'click "Open report"', 'see "Your report"');
+    assert.deepEqual(asked, ['/busy-reports', '/slow-twice']);
+  }));
+
+await test('a click on a page that never finishes loading could not run, after 30 seconds in all', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/busy-reports"');
+    const start = Date.now();
+    await assert.rejects(play('click "Open archive"'), (error) => error instanceof CouldNotRun && error.message.includes('still loading after 30 seconds'));
+    assert.ok(Date.now() - start < 35_000);
+  }));
 
 await test('a button or field that is off while the page loads is used once it is on', async () => {
   await onPage(true, ({ play }) => play('go to "/off-at-first"', 'click "Save"', 'see "Saved"'));
