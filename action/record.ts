@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
-import { compareEnds, type End } from './ends.ts';
+import { compareEnds, type End, type Ended } from './ends.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { newLook, type Look } from './focus.ts';
 import { comparePages, shootPages, type Shot } from './pages.ts';
@@ -105,6 +105,8 @@ function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Resul
   };
 }
 
+const endedOf = ({ takes, ends }: Played, n: number): Ended => ({ held: takes.get(n)?.held, end: ends.get(n) });
+
 export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
   await fs.mkdir(out, { recursive: true });
   const { criteria, problems, none } = parseCriteria(body);
@@ -122,7 +124,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
     none,
     criteria: await Promise.all(numbered.map(async (one) => {
       const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
-      const end = await compareEnds(one.n, { before: befores.ends.get(one.n), after: afters.ends.get(one.n) }, out);
+      const end = await compareEnds(one.n, { before: endedOf(befores, one.n), after: endedOf(afters, one.n) }, out);
       return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, end });
     })),
     pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),

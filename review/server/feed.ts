@@ -4,7 +4,7 @@ import { overall, type Comparison as Ending, type Results, type Take } from '../
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, Comparison, CriterionCard, PageCard } from '../shared/card.ts';
 import { approvalStands, changeOf, type Standing } from './approval.ts';
-import { checksOf, passedJobs, type Checks } from './checks.ts';
+import { checksOf, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { placeOf } from './place.ts';
@@ -145,7 +145,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
     onto,
     state,
     proof: proofCard(proof, { ...target, sha }),
-    approved: approval === 'exact' || (approval === 'carried' && checks !== 'none'),
+    approved: approval === 'exact' || (approval === 'carried' && ran(checks)),
     sentBack: sentBack === sha,
   };
   return {

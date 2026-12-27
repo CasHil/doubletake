@@ -13,7 +13,7 @@ export interface FakePr {
   reviewers: string[];
   teams: string[];
   dismissed: boolean;
-  checks: 'success' | 'failure' | null;
+  checks: 'success' | 'failure' | 'skipped' | null;
   jobs: Record<string, string>;
   results: object | null;
   state: 'open' | 'closed';

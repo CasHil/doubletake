@@ -26,7 +26,7 @@ await test('a review from someone else is not a check that still runs, also with
 const blockedBy = (checks: Evidence['checks']): string => standing({ mergeState: 'blocked', waitsForMyReview: false, checks, proof: proven, mergeWithoutProof: false }).why;
 
 await test('a merge that GitHub blocks after green checks is not blamed on the checks', () => {
-  assert.match(blockedBy('passed'), /^Checks are green, but a branch rule/);
+  assert.match(blockedBy('passed'), /^Checks are done, but a branch rule/);
   assert.equal(blockedBy('running'), 'Checks are running');
 });
 

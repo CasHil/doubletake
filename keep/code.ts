@@ -2,6 +2,8 @@ import type { Locator, Page } from 'playwright';
 import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '../action/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
+import { hadFrames } from '../action/page.ts';
+import { spellings } from '../action/alike.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
 const isQuoted = (found: string): found is keyof typeof QUOTED => found in QUOTED;
@@ -79,9 +81,19 @@ async function chooses(page: Page, { first: option, second: field }: Asked): Pro
   return `await ${await shortest(page, field, way)}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 
+async function textCandidate(page: Page, text: string): Promise<Candidate> {
+  const plain = candidate(page, 'text', text, false);
+  const words = spellings(text);
+  if (!words) return plain;
+  const all = [plain, ...[words.short, words.whole].map((said) => ({ code: `page.getByText(${said.toString()})`, locator: page.getByText(said) }))];
+  for (const one of all) if ((await one.locator.filter({ visible: true }).count()) > 0) return one;
+  return plain;
+}
+
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = candidate(page, 'text', text, false);
-  const { locator: found } = await findText(page, text);
+  const { code, locator } = await textCandidate(page, text);
+  const { locator: found, framed } = await findText(page, text);
+  if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
@@ -89,7 +101,11 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
 const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = candidate(page, 'text', text, false);
+  const words = spellings(text)?.whole;
+  const said = `getByText(${words?.toString() ?? quote(text)})`;
+  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
+  const locator = page.getByText(words ?? text);
+  const code = `page.${said}`;
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
 
