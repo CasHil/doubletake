@@ -47,6 +47,12 @@ export function columnsWhere(row: Buffer, other: (at: number) => number | undefi
 
 export const backgroundOf = (row: Buffer) => (at: number): number | undefined => row[at % BYTES];
 
+export function rowDifference(row: Buffer, other: (at: number) => number | undefined, [left, right]: [number, number]): number {
+  let sum = 0;
+  for (let at = left * BYTES; at < right * BYTES; at += 1) sum += Math.abs((row[at] ?? 0) - (other(at) ?? 0));
+  return sum;
+}
+
 export const isInk = (row: Buffer, x: number): boolean => row.compare(row, 0, BYTES, x * BYTES, (x + 1) * BYTES) !== 0;
 
 export function crop(picture: Picture, { left, top, right, bottom }: Box): Picture {

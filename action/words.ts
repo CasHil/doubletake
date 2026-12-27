@@ -50,8 +50,13 @@ function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least
   const texts: Text[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) if (walker.currentNode instanceof Text && walker.currentNode.data.trim()) texts.push(walker.currentNode);
-  for (const text of texts.filter(cutOff)) text.data = '';
-  return document.body.innerText;
+  const hidden = texts.filter(cutOff);
+  const fill = (words: string[]): void => { for (const [i, text] of hidden.entries()) text.data = words[i] ?? ''; };
+  const words = hidden.map(({ data }) => data);
+  fill([]);
+  const inSight = document.body.innerText;
+  fill(words);
+  return inSight;
 }
 
 const EVERY_VISIT_ANOTHER = '…';
@@ -71,7 +76,8 @@ const steadyLine = (one: string, other: string): string => sharedBy(one.split(' 
 export const steadyLines = (one: string[], other: string[]): string[] =>
   sharedBy(one, other, (a, b) => (a.length === b.length ? a.map((line, i) => steadyLine(line, b[i] ?? '')) : [EVERY_VISIT_ANOTHER]));
 
-export async function takeWords(page: Page): Promise<string[]> {
-  const text = await page.evaluate(textInSight, REACH);
-  return text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-}
+const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+export const takeWords = async (page: Page): Promise<string[]> => linesOf(await page.evaluate(textInSight, REACH));
+
+export const readAllWords = async (page: Page): Promise<string[]> => linesOf(await page.evaluate(() => document.body.innerText));
