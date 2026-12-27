@@ -43,8 +43,10 @@ async function isShown(frame: Frame): Promise<boolean> {
   return !parent || ((await (await frame.frameElement()).isVisible()) && isShown(parent));
 }
 
+const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
+
 async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
-  for (const frame of page.frames()) {
+  for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
     const look = async (): Promise<Way | null> => ((await isShown(frame)) ? firstVisible(saying(frame, text)) : null);
     const found = framed ? await look().catch(() => null) : await firstVisible(saying(page, text));
