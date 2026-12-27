@@ -32,6 +32,11 @@ export function sayOk(page: Page, heard: (question: string) => Promise<void> | v
 const LISTENS = new Set(['eventsource', 'websocket', 'media', 'ping']);
 const pending = new WeakMap<Page, { busy: Set<Request>; streams: Set<Request> }>();
 
+const framed = new WeakSet<Page>();
+
+export const watchFrames = (page: Page): void => { page.on('frameattached', () => { framed.add(page); }); };
+export const hadFrames = (page: Page): boolean => framed.has(page) || page.frames().length > 1;
+
 export function watchRequests(page: Page): void {
   const busy = new Set<Request>();
   const streams = new Set<Request>();
