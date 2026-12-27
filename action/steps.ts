@@ -7,7 +7,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { beforeClick, click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { passesOn, REACH, whatCovers } from './reach.ts';
+import { LARGE_ENOUGH, passesOn, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
@@ -43,7 +43,8 @@ const waysToSay: Ways = (page, { name, exact }) => [
 async function firstVisible(ways: Way[]): Promise<Way | null> {
   for (const { locator, ...way } of ways) {
     const visible = locator.filter({ visible: true });
-    if ((await visible.count()) > 0) return { ...way, locator: visible.first() };
+    const at = way.how === 'beside' ? (await visible.evaluateAll(whatCovers, LARGE_ENOUGH)).indexOf(null) : Math.min(await visible.count(), 1) - 1;
+    if (at >= 0) return { ...way, locator: visible.nth(at) };
   }
   return null;
 }
@@ -124,7 +125,7 @@ function known(way: Way | null, text: string): Way {
 async function firstFree(ways: Way[], onlyFirst: boolean): Promise<Way | null> {
   const looked = await Promise.all(ways.map(async ({ locator, ...way }) => {
     const visible = locator.filter({ visible: true });
-    return { way, visible, covers: await visible.evaluateAll(whatCovers, REACH) };
+    return { way, visible, covers: await visible.evaluateAll(whatCovers, way.how === 'beside' ? LARGE_ENOUGH : REACH) };
   }));
   const [first, ...others] = looked.filter(({ covers }) => covers.length > 0);
   if (!first) return null;
@@ -151,7 +152,8 @@ export interface Offering {
 
 async function offeringOf(way: Way, option: string): Promise<Offering | null> {
   const besides = besideOf(way.locator);
-  if ((await isDropDown(way.locator)) || (await besides.count()) !== 1) return (await offers(way.locator, option)) ? { way, dropDown: way.locator, beside: false } : null;
+  const [covered = 'nothing there'] = await besides.evaluateAll(whatCovers, LARGE_ENOUGH);
+  if (!isField(way.how) || (await isDropDown(way.locator)) || covered !== null) return (await offers(way.locator, option)) ? { way, dropDown: way.locator, beside: false } : null;
   return (await offers(besides, option)) ? { way, dropDown: besides, beside: true } : null;
 }
 

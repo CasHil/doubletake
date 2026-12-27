@@ -17,8 +17,8 @@ export interface Field {
 
 export const LOOSE_LABEL = 'label:not(:has(input, select, textarea))';
 const TAKES_A_LABEL = '(self::input or self::select or self::textarea or self::button)';
-const NO_NAME_OF_ITS_OWN = `not(@aria-label or @aria-labelledby or @title or ${TAKES_A_LABEL} and @id = //label/@for)`;
-export const RIGHT_AFTER = `xpath=self::*[not(@for = //*[${TAKES_A_LABEL}]/@id)]/following-sibling::*[not(self::br)][1][not(descendant-or-self::label)]/descendant-or-self::*[${NO_NAME_OF_ITS_OWN}]`;
+const SHOWN_WITHOUT_A_NAME = `not(ancestor-or-self::*[@aria-hidden="true"]) and not(@aria-label or @aria-labelledby or @title or ${TAKES_A_LABEL} and @id = //label/@for)`;
+export const RIGHT_AFTER = `xpath=self::*[not(@for = //*[${TAKES_A_LABEL}]/@id)]/following-sibling::*[not(self::br)][1][not(descendant-or-self::label)]/descendant-or-self::*[${SHOWN_WITHOUT_A_NAME}]`;
 
 const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
   ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
@@ -111,7 +111,7 @@ interface Option {
 const optionsOf = (target: Locator): Promise<Option[] | null> =>
   target.evaluate((el) => (el instanceof HTMLSelectElement ? [...el.options].map((option) => ({ index: option.index, label: option.label.trim(), off: option.matches(':disabled'), hidden: option.hidden })) : null), undefined, { timeout: TIMEOUT });
 
-export const BESIDE = `xpath=following-sibling::node()[self::* or self::text()[normalize-space()]][1][self::select][${NO_NAME_OF_ITS_OWN}]`;
+export const BESIDE = `xpath=following-sibling::node()[self::* or self::text()[normalize-space()]][1][self::select][${SHOWN_WITHOUT_A_NAME}]`;
 
 export const besideOf = (field: Locator): Locator => field.locator(BESIDE);
 

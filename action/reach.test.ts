@@ -89,6 +89,20 @@ await test('"choose" takes a drop-down right after the field, and never one with
   }
 });
 
+const custom = (hidden: string, id = ''): string => `<button ${id} role="combobox">days</button><select ${hidden}>${UNITS}`;
+
+await test('"choose" never changes a drop-down that a visitor cannot use, or one after a button', async () => {
+  const small = 'style="position:absolute;width:1px;height:1px;overflow:hidden"';
+  for (const html of [
+    `<label for="s">Period</label>${custom(`aria-hidden="true" tabindex="-1" ${small}`, 'id="s"')}`, `<label>Period</label><div>${custom(`aria-hidden="true" ${small}`)}</div>`,
+    `<label>Period</label><div>${custom(small)}</div>`, `<label>Period</label><div>${custom('style="position:absolute;left:-900px"')}</div>`, `<label>Period</label><div aria-hidden="true"><select>${UNITS}</div>`,
+    `${FIELD}<select ${small}>${UNITS}`, `${FIELD}<select hidden>${UNITS}`, `<button>Period</button><select>${UNITS}`, `<p>Period</p><select>${UNITS}`,
+  ]) await onHtml(html, async ({ page, play }) => {
+    await assert.rejects(play('choose "hours" from "Period"'), /Expected a drop-down/, html);
+    assert.equal(await page.locator('select').inputValue(), 'days', html);
+  });
+});
+
 await test('a loose label leads to the field right after it, and never to one with its own name', async () => {
   for (const field of ['<input>', '<br><div><input></div>', '<textarea></textarea>', '<div id="editor" contenteditable></div>']) {
     await onHtml(`<label for="editor">Name</label>${field}`, ({ play }) => play('type "Ann" into "Name"'));
