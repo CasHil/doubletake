@@ -1,14 +1,13 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
 import { compareNode } from './compare.ts';
-import { loadInTurn } from './preload.ts';
+import { isAnimated, isVideo, loadInTurn } from './preload.ts';
 
 type Side = 'before' | 'after';
 type Played = { clip: string | null; held?: boolean | null } | null;
 type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played> & { close?: boolean };
 type Pictures = Record<Side, string | null>;
 
-const VIDEO = /\.(webm|mp4)$/;
 const LABEL = { before: 'Before', after: 'After' };
 const SIGN = { before: '−', after: '+' };
 const zoom = find(document, '#zoom', HTMLDialogElement);
@@ -24,7 +23,7 @@ function outcomeOf(take: Played): string {
 }
 
 function media(src: string, alt: string, still: boolean): HTMLImageElement | HTMLVideoElement {
-  if (VIDEO.test(src)) return el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
+  if (isVideo(src)) return el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
   const image = el('img', { alt, draggable: false, decoding: 'async' });
   if (still) image.addEventListener('load', () => image.replaceWith(firstFrame(image, alt)), { once: true });
   return image;
@@ -109,12 +108,11 @@ export const enlarge = (title: string, pictures: Pictures): void => open(pairOf(
 export const picturesNode = ({ title, close, phone, before, after }: Pictures & Required<Pick<Pair, 'title' | 'close' | 'phone'>>, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
   takesNode({ ...pairOf(title, { before, after }), phone: phone && !close, close }, branches);
 
-const ANIMATED = /\.webp(\?|$)/;
 const onPhone = matchMedia('(max-width: 759px)');
 
 function comparable({ title, close, phone, before, after }: Pair): HTMLElement | null {
   if (!onPhone.matches || calm() || close || !before?.clip || !after?.clip) return null;
-  if (!ANIMATED.test(before.clip) || !ANIMATED.test(after.clip)) return null;
+  if (!isAnimated(before.clip) || !isAnimated(after.clip)) return null;
   const sides = { before: { clip: before.clip, outcome: outcomeOf(before) }, after: { clip: after.clip, outcome: outcomeOf(after) } };
   return compareNode({ title, phone, ...sides }, (side, from) => open({ title, options: [], phone, before, after }, side, from));
 }

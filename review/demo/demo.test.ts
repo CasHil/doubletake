@@ -35,7 +35,7 @@ await test('every clip in the demo is served', async () => {
 await test('merging the bottom of a stack brings up the next one', async () => {
   const low = (await feed()).ready.find(({ number }) => number === 131);
   assert.ok(low);
-  const { message } = await postJson(fetcher, '/api/prs/131', { action: 'merge', repo: low.repo, sha: low.sha, base: low.base });
+  const { message } = await postJson(fetcher, '/api/prs/131', { action: 'merge', repo: low.repo, sha: low.sha, base: low.base, seen: low.seen });
   assert.equal(message, 'Merged #131.');
   assert.deepEqual((await feed()).ready.map(({ number }) => number), [128, 132, 135, 136]);
 });

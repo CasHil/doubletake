@@ -55,6 +55,12 @@ await test('each ready commit is announced once, and phones that unsubscribed ar
   assert.equal((await announce({ cards: [{ ...ready, sha: 'new' }] }, store, oneGone)).sent, 1);
 });
 
+await test('a pull request that came back after your approval is announced again, once', async () => {
+  const store = memoryStore(phones());
+  const back: Card = { ...ready, cameBack: true };
+  for (const [one, fresh] of [[ready, 1], [back, 1], [back, 0], [{ ...back, seen: 'refused again' }, 1]] as const) assert.equal((await announce({ cards: [one] }, store, async () => 201)).fresh, fresh);
+});
+
 await test('a pull request that did not load is not announced a second time', async () => {
   const store = memoryStore(phones());
   const other: Card = { ...ready, number: 8 };
