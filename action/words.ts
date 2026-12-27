@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { changesIn } from './align.ts';
 
-const SIGHT = {
+export const REACH = {
   axes: [
     { start: 'left', end: 'right', overflow: 'overflowX', scrolled: 'scrollLeft', page: 'scrollWidth', screen: 'clientWidth' },
     { start: 'top', end: 'bottom', overflow: 'overflowY', scrolled: 'scrollTop', page: 'scrollHeight', screen: 'clientHeight' },
@@ -13,7 +13,7 @@ const SIGHT = {
   least: 1,
 } as const;
 
-function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least }: typeof SIGHT): string {
+function textInSight({ axes, holdsFixed, willHoldFixed, contains, boxless, least }: typeof REACH): string {
   const root = document.scrollingElement ?? document.documentElement;
   const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(document.body)];
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
@@ -78,6 +78,6 @@ export const steadyLines = (one: string[], other: string[]): string[] =>
 
 const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
-export const takeWords = async (page: Page): Promise<string[]> => linesOf(await page.evaluate(textInSight, SIGHT));
+export const takeWords = async (page: Page): Promise<string[]> => linesOf(await page.evaluate(textInSight, REACH));
 
 export const readAllWords = async (page: Page): Promise<string[]> => linesOf(await page.evaluate(() => document.body.innerText));

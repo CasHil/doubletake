@@ -1,3 +1,5 @@
+export const ALIKE = [['…', '...'], ['‘', "'"], ['’', "'"], ['“', '"'], ['”', '"']] as const;
+
 const DOTS = String.raw`(?:\u2026|\.{3})`;
 const SINGLE = String.raw`[\u0027\u2018\u2019]`;
 const DOUBLE = String.raw`[\u0022\u201c\u201d]`;
@@ -17,3 +19,5 @@ export function spellings(text: string): { short: RegExp; whole: RegExp } | null
   if (!/\.{3}|[…‘’'“”"]/.test(text)) return null;
   return { short: new RegExp(anySpelling(text), 'iu'), whole: new RegExp(throughUnseen(text), 'iu') };
 }
+
+export const alike = (text: string): string | RegExp => spellings(text)?.whole ?? text;

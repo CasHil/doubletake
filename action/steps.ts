@@ -1,12 +1,14 @@
 import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
-import { spellings } from './alike.ts';
+import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { open, quiet, TIMEOUT, until } from './page.ts';
+import { movedOn, open, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
+import { whileScrolledTo } from './reveal.ts';
+import { firstInSight, SIGHT } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
 
 const SCROLL_PAUSE = 600;
@@ -36,11 +38,15 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
   return null;
 }
 
-const saying = (page: Page | Frame, text: string): Way[] => [{ how: 'text', locator: page.getByText(spellings(text)?.whole ?? text) }];
+async function textIn(page: Page | Frame, text: string): Promise<Way | null> {
+  const named = page.getByText(alike(text));
+  const at = await named.evaluateAll(firstInSight, { ...SIGHT, text });
+  return at === -1 ? null : { how: 'text', locator: named.nth(at) };
+}
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
-  return !parent || ((await (await frame.frameElement()).isVisible()) && isShown(parent));
+  return !parent || ((await (await frame.frameElement()).evaluate(firstInSight, { ...SIGHT, text: '' })) === 0 && isShown(parent));
 }
 
 const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
@@ -48,8 +54,8 @@ const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => fr
 async function visibleText(page: Page, text: string): Promise<Way & { framed: boolean } | null> {
   for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
-    const look = async (): Promise<Way | null> => ((await isShown(frame)) ? firstVisible(saying(frame, text)) : null);
-    const found = framed ? await look().catch(() => null) : await firstVisible(saying(page, text));
+    const look = async (): Promise<Way | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
+    const found = framed ? await look().catch(() => null) : await textIn(page, text);
     if (found) return { ...found, framed };
   }
   return null;
@@ -79,14 +85,30 @@ export async function findOffering(page: Page, option: string, field: string): P
 
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
+async function scrolledTo(page: Page, text: string): ReturnType<typeof visibleText> {
+  for (const frame of loadedFrames(page)) {
+    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text)).catch((error: unknown) => {
+      if (frame === page.mainFrame() || movedOn(error)) throw error;
+      return null;
+    });
+    if (found) return found;
+  }
+  return null;
+}
+
+const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
+
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
-  const found = await until(() => visibleText(page, text));
+  const found = await until(() => textAnywhere(page, text).catch((error: unknown) => {
+    if (movedOn(error)) return null;
+    throw error;
+  }));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
 
 async function glide(locator: Locator): Promise<void> {
-  await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
+  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
   await standStill(locator, TIMEOUT);
 }
@@ -154,13 +176,36 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
+type Sight = 'shown' | 'gone' | 'moving';
+
+async function sightOf(page: Page, text: string, look = visibleText): Promise<Sight> {
+  try {
+    return (await look(page, text)) ? 'shown' : 'gone';
+  } catch (error) {
+    if (movedOn(error)) return 'moving';
+    throw error;
+  }
+}
+
+async function onceStill(page: Page, text: string): Promise<Sight> {
+  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  const gone = await until(async () => ((await sightOf(page, text)) === 'gone' ? true : null));
+  if (!gone) return (await sightOf(page, text)) === 'moving' ? 'moving' : 'shown';
+  const changed = await until(async () => {
+    const now = await sightOf(page, text);
+    return now === 'gone' ? null : now;
+  }, STAYS_AWAY);
+  return changed ?? sightOf(page, text, textAnywhere);
+}
+
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
-  const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
-  const gone = await until(isGone);
-  const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
-  if (!gone || back) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  const now = await until(async () => {
+    const sight = await onceStill(page, text);
+    return sight === 'moving' ? null : sight;
+  });
+  if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');
+  if (now === 'shown') throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
 interface Inputs {

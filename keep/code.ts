@@ -3,7 +3,7 @@ import { fieldWays, findOffering, findText, findWay, runStep, type Way } from '.
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
 import type { Step } from '../format/criteria.ts';
 import { hadFrames } from '../action/page.ts';
-import { spellings } from '../action/alike.ts';
+import { alike, spellings } from '../action/alike.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
 const isQuoted = (found: string): found is keyof typeof QUOTED => found in QUOTED;
@@ -101,10 +101,10 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
 const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
-  const words = spellings(text)?.whole;
-  const said = `getByText(${words?.toString() ?? quote(text)})`;
+  const words = alike(text);
+  const said = `getByText(${typeof words === 'string' ? quote(words) : words.toString()})`;
   if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
-  const locator = page.getByText(words ?? text);
+  const locator = page.getByText(words);
   const code = `page.${said}`;
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
