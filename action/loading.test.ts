@@ -18,5 +18,5 @@ await test('a page that is between two pages for a moment is read again', () =>
       setTimeout(() => { body.textContent = 'Tea'; document.documentElement.append(body); }, 1000);
     });
     await untilLoaded(page, () => Promise.resolve());
-    assert.equal(await page.innerText('body'), 'Tea');
+    assert.equal(await page.evaluate(() => document.querySelector('body')?.innerText), 'Tea');
   }));

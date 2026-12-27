@@ -115,8 +115,9 @@ list the pages that matter most:
       /pricing (phone, dark)
 ```
 
-Doubletake opens each page on both branches, scrolls through it once, and compares the whole
-page and its words, without the words that differ between two visits right after each other.
+Doubletake opens each page on both branches, scrolls through it (again and again while it says
+that it is loading), and compares the whole page and its words, without the words that differ
+between two visits right after each other.
 For a page that looks different, you see:
 
 - the words that changed
