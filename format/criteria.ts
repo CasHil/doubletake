@@ -6,7 +6,8 @@ const FLAGS = ['phone', 'dark', 'kept'] as const;
 type Flag = (typeof FLAGS)[number];
 const isFlag = (option: string): option is Flag => FLAGS.some((known) => known === option);
 const LOCALE = /^[a-z]{2}(?:-[a-z]{2})?$/i;
-const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
+const GIVEN = /^(?:Page:|Given\b(?:\s+page\b)?)\s*(.*)$/i;
+const PATH_AND_OPTIONS = /^(?:`([^`\s]+)`|([^`\s]*[^`\s)]))(?:\s+\(([^)]*)\))?$/;
 const NONE = /^None[:.]\s*([^\n]+)/i;
 const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
 const PLACEHOLDER = /^<.*>$/;
@@ -41,9 +42,16 @@ function readOption(current: AppPage, option: string): void {
   else current.error ??= `Unknown page option "${option}" (known: ${FLAGS.join(', ')}, or a language like nl or pt-BR).`;
 }
 
-function readPage(current: AppPage, page: RegExpMatchArray): void {
-  current.path = (page[1] ?? '').replace(/^`|`$/g, '');
-  const options = (page[2] ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+function readPage(current: AppPage, written: string): void {
+  const page = written.match(PATH_AND_OPTIONS);
+  if (!page) {
+    current.error ??= `"${written}" isn't a page Doubletake can open. Write the path, a space and then any options in brackets: /pricing (phone, dark). Put a path that has brackets of its own in backticks.`;
+    return;
+  }
+  const path = page[1] ?? page[2] ?? '';
+  if (current.path !== null) current.error ??= `A second page, "${path}". Give each criterion its own number, or open the next page with ${STEPS['go to'].example}.`;
+  current.path = path;
+  const options = (page[3] ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   for (const option of options) readOption(current, option);
 }
 
@@ -63,7 +71,7 @@ function readLine(criteria: Criterion[], line: string): void {
   if (!current) return;
   const page = line.match(GIVEN);
   const step = line.match(/^[-*]\s+(.*)$/);
-  if (page) readPage(current, page);
+  if (page) readPage(current, page[1] ?? '');
   else if (step) readStep(current, step[1] ?? '');
 }
 
@@ -74,10 +82,8 @@ function checkPath(c: AppPage): void {
 
 export function parsePage(line: string): AppPage {
   const page: AppPage = { path: null, options: {}, error: null };
-  const match = `Given ${line}`.match(GIVEN);
-  if (match) readPage(page, match);
-  else page.error = `"${line}" isn't a page. Write a path, with options in brackets if you need them.`;
-  if (match) checkPath(page);
+  readPage(page, line.trim());
+  checkPath(page);
   return page;
 }
 
