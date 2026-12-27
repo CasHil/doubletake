@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseStep } from './criteria.ts';
 
 export const FORMAT_VERSION = 4;
 const WITHOUT_SPOTS = 2;
@@ -93,8 +94,14 @@ export interface AlsoDifferent {
   criteria: Results['criteria'];
 }
 
+function opens(source: string): string[] {
+  const step = parseStep(source);
+  return 'error' in step || step.verb !== 'go to' ? [] : step.args;
+}
+
 export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'pages'>): AlsoDifferent {
-  const meant = new Set(criteria.filter(({ options }) => options.kept !== true).map(({ path }) => path));
+  const fresh = criteria.filter(({ options }) => options.kept !== true);
+  const meant = new Set([...fresh.map(({ path }) => path), ...fresh.flatMap(({ steps }) => steps.flatMap(opens))]);
   return {
     pages: pages.filter(({ look, path }) => look === 'different' && !meant.has(path)),
     criteria: criteria.filter(({ end, path }) => end?.look === 'different' && !meant.has(path)),

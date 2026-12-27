@@ -63,6 +63,14 @@ await test('a change counts as also different unless a new criterion is about th
   assert.deepEqual(found([fresh, { ...kept, end }], []), [[], 0]);
 });
 
+await test('a page opened by a go to step of a new criterion is covered, but not one opened by a kept criterion', () => {
+  const pricing = { ...page('different'), path: '/pricing' };
+  const go = (...steps: string[]) => ({ ...criterion('pass'), steps });
+  assert.deepEqual(found([go('go to "/pricing"', 'see "New price"')], [pricing]), [[], 0]);
+  assert.deepEqual(found([go('go to the page "/pricing"')], [pricing]), [[], 0]);
+  assert.deepEqual(found([{ ...go('go to "/pricing"'), options: { kept: true } }], [pricing]), [['/pricing'], 0]);
+});
+
 await test('results from another format version are refused', () => {
   const valid = { version: FORMAT_VERSION, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [criterion('pass')], pages: [] };
   assert.equal(results.safeParse(valid).success, true);
