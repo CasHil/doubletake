@@ -41,6 +41,7 @@ async function loaded(image: HTMLImageElement, src: string): Promise<Loaded | nu
   return image.naturalWidth > 0 ? clip : null;
 }
 
+const shapeOf = ({ image }: Loaded): number => image.naturalWidth / image.naturalHeight;
 const lengthTogether = (before: Loaded, after: Loaded): number => lengthOf(before.bytes) + SWEEP_MS + lengthOf(after.bytes) + REST_MS;
 
 function player(node: HTMLElement, line: HTMLInputElement, clips: Record<Side, Promise<Loaded | null>>): (from: Side) => Promise<void> {
@@ -97,7 +98,10 @@ export function compareNode({ title, phone, before, after }: Compared, enlarge: 
   node.append(el('div', { className: 'sides' }, [name('before', before), larger, name('after', after)]), stage);
   const both = Promise.all([clips.before, clips.after]);
   lasts(stage, both.then(([first, second]) => (first && second ? lengthTogether(first, second) : 0)));
-  void both.then(([first, second]) => { if (!first || !second) stage.replaceWith(el('p', { className: 'frame empty-frame', textContent: "The clips didn't load" })); });
+  void both.then(([first, second]) => {
+    if (first && second) stage.style.setProperty('--shape', String(Math.min(shapeOf(first), shapeOf(second))));
+    else stage.replaceWith(el('p', { className: 'frame empty-frame', textContent: "The clips didn't load" }));
+  });
   new IntersectionObserver(([entry]) => { if (entry?.isIntersecting) void play('before'); }).observe(stage);
   return node;
 }
