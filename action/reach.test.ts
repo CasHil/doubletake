@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { CouldNotRun } from './errors.ts';
+import { onHtml } from './fixture/play.ts';
+import { findToPoint } from './steps.ts';
+
+const COVERED: [name: string, html: string, step: string][] = [
+  ['behind an open dialog', '<button>Save</button><dialog id="box"><button onclick="document.title = \'done\'">Save</button></dialog><script>box.showModal()</script>', 'click "Save"'],
+  ['in a menu that waits outside the screen', '<nav style="position:fixed;left:-300px;width:200px"><button>Save</button></nav><button onclick="document.title = \'done\'">Save</button>', 'click "Save"'],
+  ['under its own look', '<label style="position:relative" onclick="document.title = \'done\'"><input type="checkbox" style="position:absolute;inset:0;opacity:0.1"><span style="position:relative;background:red">Save</span></label>', 'click "Save"'],
+  ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
+  ['under a screen that goes away', '<div id="busy" style="position:fixed;inset:0;background:red"></div><button onclick="document.title = \'done\'">Save</button><script>setTimeout(() => busy.remove(), 2500)</script>', 'click "Save"'],
+  ['in a web component', '<x-a></x-a><script>document.querySelector("x-a").attachShadow({ mode: "open" }).innerHTML = "<button onclick=\\"document.title = \'done\'\\"><b>Save</b></button>"</script>', 'click "Save"'],
+  ['as a hidden label under an icon', '<details><summary onclick="document.title = \'done\'" style="width:40px"><img alt="" width="20" height="20" style="position:relative;z-index:2"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Save</span></summary><p>Edit</p></details>', 'click "Save"'],
+  ['a field behind an open dialog', '<input aria-label="Name"><dialog id="box"><input aria-label="Name" oninput="document.title = \'done\'"></dialog><script>box.showModal()</script>', 'type "Ann" into "Name"'],
+];
+
+await test('a step takes what a visitor can click, not what is covered', async () => {
+  for (const [name, html, step] of COVERED) {
+    await onHtml(html, async ({ page, play }) => {
+      await play(step);
+      assert.equal(await page.title(), 'done', name);
+    });
+  }
+});
+
+await test('a step on something that stays covered says what is in the way', async () => {
+  await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
+  await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
+});
+
+await test('a control that takes no clicks is not clicked, also when a field lies under it', async () => {
+  const over = 'style="pointer-events:none;position:absolute;right:5px;bottom:5px"';
+  const controls = [
+    `<button ${over}>Send</button>`, `<a href="#" ${over}><b>Send</b></a>`, `<input type="submit" value="Send" ${over}>`, `<input type="button" value="Send" ${over}>`,
+    `<input type="checkbox" aria-label="Send" ${over}>`, `<div role="menuitem" ${over}>Send</div>`, `<div role="tab" ${over}><b>Send</b></div>`, `<div tabindex="0" ${over}>Send</div>`,
+  ];
+  for (const button of controls) {
+    await onHtml(`<div style="position:relative;width:300px"><textarea style="width:100%;height:80px"></textarea>${button}</div>`, ({ play }) => assert.rejects(play('click "Send"'), /a click goes past it, to <textarea>|it is covered by <textarea>/, button));
+  }
+});
+
+await test('a hint that lets clicks through to its own field is clicked', () => {
+  const hint = 'style="pointer-events:none;position:absolute;left:5px;top:5px"';
+  return onHtml(`<div role="dialog" style="position:relative;width:300px"><div contenteditable role="textbox" style="height:80px"></div><p ${hint}>Write here</p></div>`, ({ play }) => play('click "Write here"'));
+});
+
+await test('a click that was done is not called covered by what it opened', async () => {
+  const cover = '<div style="position:fixed;inset:0;background:#fff">Loading</div>';
+  await onHtml(`<button onclick="document.body.insertAdjacentHTML('beforeend', '${cover.replaceAll('"', '&quot;')}'); location.href = '/hang'">Save</button>`, ({ play }) =>
+    assert.rejects(play('click "Save"'), (error) => error instanceof CouldNotRun && error.message.includes('still loading after 30 seconds')));
+  await onHtml(`<p onclick="document.body.insertAdjacentHTML('beforeend', '${cover.replaceAll('"', '&quot;')}')">Name</p>`, ({ play }) =>
+    assert.rejects(play('type "Ann" into "Name"'), /a click on "Name" doesn't lead to one/));
+});
+
+await test('looking for what can be clicked does not move the page', () =>
+  onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
+    await page.evaluate(() => { scrollTo(0, 100); document.title = '0'; addEventListener('scroll', () => { if (scrollY !== 100) document.title = 'moved'; }); });
+    await findToPoint(page, 'Save');
+    assert.deepEqual([await page.title(), await page.evaluate(() => scrollY)], ['0', 100]);
+  }));
+
+const look = (off: string): string => `<label style="position:relative;display:inline-block;width:60px;height:30px"><input type="checkbox" ${off} aria-label="Dark mode" style="opacity:0;margin:0;width:60px;height:30px"><span style="position:absolute;inset:0;background:#ccc"></span></label>`;
+
+await test('a switch that is disabled is not clicked, also when its own look covers it', async () => {
+  await onHtml(look(''), async ({ page, play }) => {
+    await play('click "Dark mode"');
+    assert.equal(await page.locator('input').isChecked(), true);
+  });
+  for (const html of [look('disabled'), `<fieldset disabled>${look('')}</fieldset>`]) await onHtml(html, ({ play }) => assert.rejects(play('click "Dark mode"'), /not enabled/));
+});

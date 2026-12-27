@@ -2,11 +2,12 @@ import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
-import { chooseFrom, type Field, fieldsNamed, isField, offers, typeInto } from './fields.ts';
+import { chooseFrom, type Field, fieldsNamed, isField, offers, type Press, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { click, movedOn, onceLoaded, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
+import { beforeClick, click, movedOn, onceLoaded, onOnePage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
+import { passesOn, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
@@ -17,6 +18,7 @@ import { isWhole, LETTERS, placesOf } from './whole.ts';
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const STAYS_AWAY = 1000;
+const FIRST_COMES_FREE = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
 type Seen = (spot: Spot) => void;
@@ -111,6 +113,24 @@ function known(way: Way | null, text: string): Way {
   return way;
 }
 
+async function firstFree(ways: Way[], onlyFirst: boolean): Promise<Way | null> {
+  const looked = await Promise.all(ways.map(async ({ locator, ...way }) => {
+    const visible = locator.filter({ visible: true });
+    return { way, visible, covers: await visible.evaluateAll(whatCovers, REACH) };
+  }));
+  const [first, ...others] = looked.filter(({ covers }) => covers.length > 0);
+  if (!first) return null;
+  const options = onlyFirst ? [{ ...first, covers: first.covers.slice(0, 1) }] : [first, ...others.filter(({ way }) => way.said === first.way.said)];
+  const free = options.find(({ covers }) => covers.includes(null));
+  return free ? { ...free.way, locator: free.visible.nth(free.covers.indexOf(null)) } : null;
+}
+
+export async function findToPoint(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
+  const start = Date.now();
+  const free = await onceLoaded(page, () => firstFree(allWays(page, text, ways), Date.now() - start < FIRST_COMES_FREE));
+  return free ?? known(await visibleWay(page, text, ways), text);
+}
+
 export async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
   return known(await onceLoaded(page, () => visibleWay(page, text, ways)), text);
 }
@@ -139,10 +159,7 @@ async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<ty
 const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> => (await visibleText(page, text, lookIn)) ?? scrolledTo(page, text, lookIn);
 
 export async function findText(page: Page, text: string): Promise<Text> {
-  const found = await onceLoaded(page, () => textAnywhere(page, text, forSee).catch((error: unknown) => {
-    if (movedOn(error)) return null;
-    throw error;
-  }));
+  const found = await onceLoaded(page, () => textAnywhere(page, text, forSee));
   if (!found) throw new Error(`Expected to see "${text}", but ${(await visibleText(page, text, partly).catch(() => null)) ? 'a part of it is cut off' : "it isn't on the page"}.`);
   return found;
 }
@@ -164,6 +181,24 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   if (box) await notice(target, box, seen);
   if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
   return target;
+}
+
+async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
+  await onOnePage(async (acts) => {
+    const target = await point(page, await findToPoint(page, text, ways), seen);
+    const press: Press = (by) => patiently(page, async () => {
+      acts(false);
+      const force = (await passesOn(target)) && (await target.isEnabled());
+      acts(true);
+      await by({ force, timeout: TIMEOUT });
+    }).catch(async (error: unknown) => {
+      if (!beforeClick(error)) throw error;
+      const [cover] = await target.evaluateAll(whatCovers, REACH).catch(() => []);
+      if (typeof cover !== 'string') throw error;
+      throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
+    });
+    await act(target, press);
+  });
 }
 
 async function show(locator: Locator, seen: Seen): Promise<void> {
@@ -255,27 +290,24 @@ interface Inputs {
   seen: Seen;
 }
 
-async function onPoint(page: Page, text: string, seen: Seen, act: (target: Locator) => Promise<void>): Promise<void> {
-  const target = await point(page, await findWay(page, text), seen);
-  await patiently(page, () => act(target));
-}
-
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  const target = await point(page, await findWay(page, field, fieldWays), seen);
-  await typeInto(target, text, field);
+  await reach(page, field, { ways: fieldWays, seen }, (target, press) => typeInto(target, text, { field, press }));
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
-  const target = await point(page, await findOffering(page, option, field), seen);
-  await patiently(page, () => chooseFrom(target, option, field));
+  await onOnePage(async (acts) => {
+    const target = await point(page, await findOffering(page, option, field), seen);
+    acts(true);
+    await patiently(page, () => chooseFrom(target, option, field));
+  });
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: (page, { first, seen }) => onPoint(page, first, seen, click),
-  hover: (page, { first, seen }) => onPoint(page, first, seen, (target) => target.hover({ timeout: TIMEOUT })),
+  click: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => click(target, how))),
+  hover: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(first),
