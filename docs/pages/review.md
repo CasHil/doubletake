@@ -176,7 +176,7 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
   them. One of them has to pass, and nothing else may fail. Only name checks that would fail
   when the behaviour changes by mistake.
 - `nothingToCompare`: whether to show a pull request that is ready but has nothing to compare: no
-  new clip, no page that looks different and no changed text. By default `show`. Only choose `hide`
+  new clip, no page or end of a `kept` criterion that looks different, and no changed text. By default `show`. Only choose `hide`
   when something else merges those, because then you don't see them in the app. One from a fork
   is still shown.
 - `textProof`: which changed text you want to see, per repository. For example

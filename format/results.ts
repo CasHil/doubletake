@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseStep } from './criteria.ts';
 
 export const FORMAT_VERSION = 4;
 const WITHOUT_SPOTS = 2;
@@ -87,6 +88,28 @@ export function judge(before: Take | null, after: Take | null, kept: boolean): J
 }
 
 export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): boolean => none !== null && pages.some(({ look }) => look === 'different');
+
+export interface AlsoDifferent {
+  pages: Results['pages'];
+  criteria: Results['criteria'];
+}
+
+function withoutAnchor(path: string): string {
+  return path.replace(/#(?![/!]).*$/, '');
+}
+
+function opened({ path, steps }: Results['criteria'][number]): string[] {
+  const gone = steps.map((source) => parseStep(source)).flatMap((step) => ('error' in step || step.verb !== 'go to' ? [] : step.args));
+  return [...(path === null ? [] : [path]), ...gone].map(withoutAnchor);
+}
+
+export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'pages'>): AlsoDifferent {
+  const covered = new Set(criteria.filter(({ options }) => options.kept !== true).flatMap(opened));
+  return {
+    pages: pages.filter(({ look, path }) => look === 'different' && !covered.has(withoutAnchor(path))),
+    criteria: criteria.filter((criterion) => criterion.end?.look === 'different' && !covered.has(opened(criterion).at(-1) ?? '')),
+  };
+}
 
 export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Results } from '../../format/results.ts';
+import { alsoDifferent, type Results } from '../../format/results.ts';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { GitHub } from './github.ts';
@@ -91,15 +91,24 @@ function behindFacts(behind: number | null, base: string, proof: Proof): Fact[] 
   return [care(`${base} has moved on`, `The ${missing} don't include ${counted(behind, 'newer commit')}`)];
 }
 
+function differentPages(all: string[], uncovered: string[]): string {
+  if (uncovered.length === 0) return all.join(', ');
+  return uncovered.length === all.length ? `No new criterion covers ${all.join(', ')}` : `${all.join(', ')}. No new criterion covers ${uncovered.join(', ')}`;
+}
+
 function pageFacts(proof: Proof): Fact[] {
   if (proof.kind !== 'results') return [];
   const { pages, criteria } = proof.results;
-  if (pages.length === 0) return criteria.length > 0 ? [unknown('Other pages not compared', 'Only the pages in the criteria were opened')] : [];
-  const paths = (wanted: (typeof pages)[number]['look']): string[] => [...new Set(pages.filter(({ look }) => look === wanted).map(({ path }) => path))];
+  const also = alsoDifferent(proof.results);
+  const ends = also.criteria.map(({ title }) => care('A criterion ends with a different picture', title));
+  if (pages.length === 0) return criteria.length > 0 ? [...ends, unknown('Other pages not compared', 'Only the pages in the criteria were opened')] : [];
+  const pathsOf = (found: typeof pages): string[] => [...new Set(found.map(({ path }) => path))];
+  const paths = (wanted: (typeof pages)[number]['look']): string[] => pathsOf(pages.filter(({ look }) => look === wanted));
   const [different, unchecked, same] = [paths('different'), paths('unchecked'), paths('same')];
   const listed = (found: string[], fact: typeof good, label: string): Fact[] => (found.length > 0 ? [fact(`${counted(found.length, 'page')} ${label}`, found.join(', '))] : []);
   return [
-    ...listed(different, care, different.length === 1 ? 'looks different' : 'look different'),
+    ...ends,
+    ...(different.length > 0 ? [care(`${counted(different.length, 'page')} ${different.length === 1 ? 'looks' : 'look'} different`, differentPages(different, criteria.length > 0 ? pathsOf(also.pages) : []))] : []),
     ...listed(unchecked, unknown, 'not compared'),
     ...listed(same, good, same.length === 1 ? 'looks the same' : 'look the same'),
   ];

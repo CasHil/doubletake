@@ -51,4 +51,6 @@ await test('with nothing to compare, the settings decide, and a fork is always s
   const stays = { n: 1, title: 'x', path: '/', options: { kept: true }, steps: [], verdict: 'pass', reason: null, before: null, after: null };
   assert.equal(await placeOf({ results: passing([stays], { pages: [look({}, 'same')] }) }), 'hidden');
   assert.equal(await placeOf({ results: passing([stays], { pages: [look({}, 'same'), look({ phone: true }, 'different')] }) }), 'ready');
+  assert.equal(await placeOf({ results: passing([{ ...stays, end: look({}, 'different') }]) }), 'ready');
+  assert.equal(await placeOf({ results: passing([{ ...stays, end: look({}, 'same') }]) }), 'hidden');
 });
