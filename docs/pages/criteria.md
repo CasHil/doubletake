@@ -102,9 +102,9 @@ They look at the whole page, so `see` can't say in which row or card the text ha
 the text, such as a list filtered to one item.
 
 Some text is there for a visitor, but not for a step. Examples are what is filled in in a form field or its
-grey hint, the choices of a drop-down, text on a canvas or in a picture, and text that
-a stylesheet adds with `content`. So `not see` holds while it is there. Watch the clip, or list the
-page under [`pages`](recorder.md#see-what-else-changed).
+grey hint, the choices of a drop-down, text on a canvas or in a picture, text that
+a stylesheet adds with `content`, and text in a frame that only loads when you scroll to it.
+So `not see` holds while it is there. Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed).
 
 ## What no step can do
 
