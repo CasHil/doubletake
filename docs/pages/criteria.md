@@ -65,8 +65,9 @@ Name what is new. If a page already says "Most are ready in 3 minutes" and you a
 brewing time to every tea, `see "3 minutes"` proves nothing, and
 `see "Brew for 3 minutes"` does.
 
-Use `kept` for behaviour that the change could break. Doubletake then skips the base
-branch:
+Use `kept` for behaviour that the change could break. It only has to hold on this branch, and
+Doubletake still films both. When it holds on both, the [last pictures are
+compared](recorder.md#see-what-else-changed), so a menu that looks different after a click shows up:
 
 ```md
 ## Criteria

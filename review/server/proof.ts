@@ -1,6 +1,7 @@
+import { z } from 'zod';
 import { results, type Results } from '../../format/results.ts';
 import type { TextFile } from '../shared/card.ts';
-import type { Checks } from './checks.ts';
+import { finished, type Checks } from './checks.ts';
 import type { GitHub, Target } from './github.ts';
 
 export type Proof =
@@ -38,8 +39,23 @@ export async function readProof(github: GitHub, { repo, number, sha }: Commit, b
   return broken(`The proof can't be read: GitHub answered ${response.status}.`);
 }
 
+const listing = z.array(z.object({ name: z.string(), sha: z.string() }));
+
+export interface Recording {
+  proof: Proof;
+  files: z.infer<typeof listing>;
+}
+
+export async function readRecording(github: GitHub, commit: Commit, branch: string): Promise<Recording> {
+  const { repo, number, sha } = commit;
+  const { ok, status, data } = await github.call(`/repos/${repo}/contents/${clipsFolder(number, sha)}?ref=${encodeURIComponent(branch)}`);
+  if (status === 404) return { files: [], proof: await missing(github, repo, branch) };
+  if (!ok) return { files: [], proof: broken(`The proof can't be read: GitHub answered ${status}.`) };
+  return { files: listing.parse(data), proof: await readProof(github, commit, branch) };
+}
+
 export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {
-  const nothing = proof.kind === 'none' || (proof.kind === 'pending' && checks === 'passed');
+  const nothing = proof.kind === 'none' || (proof.kind === 'pending' && finished(checks));
   if (!nothing) return proof;
   if (files) return { kind: 'text', files };
   const names = checks === 'passed' ? await passed() : [];

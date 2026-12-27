@@ -4,9 +4,12 @@
 #
 # It needs two repository secrets:
 #   ANTHROPIC_API_KEY  runs Claude
-#   SEND_BACK_TOKEN    a fine-grained token for this repository only, with Contents set to
-#                      read and write. A push with the built-in token would not start the
-#                      checks on the fix.
+#   SEND_BACK_TOKEN    a fine-grained token for the repositories whose pull requests it may
+#                      fix, with Contents set to read and write. A push with the built-in
+#                      token would not start the checks on the fix.
+#
+# It also fixes pull requests in your other public repositories, when SEND_BACK_TOKEN may
+# write there. One in another private repository gets a comment instead.
 #
 # What keeps it contained:
 #   - The reason is untrusted text. It reaches the shell only as an environment variable,
@@ -15,7 +18,7 @@
 #     So it can change and add files, but not delete or rename them.
 #   - Another job pushes the fix. It never runs the changed code, and it refuses a fix
 #     that touches .github/.
-#   - Pull requests from forks are refused.
+#   - Pull requests from forks are refused, and so are repositories of another owner.
 #
 # In a public repository anyone can read the reason in the log of this workflow.
 #
@@ -31,11 +34,11 @@ on:
 permissions: {}
 
 concurrency:
-  group: send-back-${{ github.event.client_payload.number }}
+  group: send-back-${{ github.event.client_payload.repo }}-${{ github.event.client_payload.number }}
 
 jobs:
   fix:
-    if: github.event.client_payload.repo == github.repository
+    if: startsWith(github.event.client_payload.repo, format('{0}/', github.repository_owner))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -43,6 +46,7 @@ jobs:
       pull-requests: read
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
+      repo: ${{ steps.pull.outputs.repo }}
       ref: ${{ steps.pull.outputs.ref }}
       sha: ${{ steps.pull.outputs.sha }}
     steps:
@@ -50,19 +54,22 @@ jobs:
         id: pull
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.event.client_payload.repo }}
           NUMBER: ${{ github.event.client_payload.number }}
           REVIEWED: ${{ github.event.client_payload.sha }}
         run: |
           [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number."; exit 1; }
-          pull=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")
+          [[ "$REPO" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::Not a repository."; exit 1; }
+          pull=$(gh api "repos/$REPO/pulls/$NUMBER")
           jq -e '.state == "open" and .head.repo.full_name == .base.repo.full_name' <<< "$pull" > /dev/null \
             || { echo "::error::The pull request is closed or comes from a fork."; exit 1; }
           [ "$(jq -r .head.sha <<< "$pull")" = "$REVIEWED" ] \
             || { echo "::error::The pull request got new commits after this review."; exit 1; }
-          jq -r '"ref=\(.head.ref)", "sha=\(.head.sha)"' <<< "$pull" >> "$GITHUB_OUTPUT"
+          jq -r '"repo=\(.base.repo.full_name)", "ref=\(.head.ref)", "sha=\(.head.sha)"' <<< "$pull" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: ${{ steps.pull.outputs.repo }}
           ref: ${{ steps.pull.outputs.sha }}
           persist-credentials: false
 
@@ -116,6 +123,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: ${{ needs.fix.outputs.repo }}
           ref: ${{ needs.fix.outputs.sha }}
           persist-credentials: false
 
@@ -126,6 +134,7 @@ jobs:
 
       - name: Commit and push the fix
         env:
+          REPO: ${{ needs.fix.outputs.repo }}
           REF: ${{ needs.fix.outputs.ref }}
           PUSH_TOKEN: ${{ secrets.SEND_BACK_TOKEN }}
         run: |
@@ -137,4 +146,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet --message "Address the review feedback"
-          git push "https://x-access-token:$PUSH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$REF"
+          git push "https://x-access-token:$PUSH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$REF"

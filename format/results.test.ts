@@ -5,7 +5,7 @@ import { FORMAT_VERSION, judge, overall, results, type Results, type Take, type 
 const played = (held: boolean | null, error: string | null = null): Take => ({ clip: null, held, error });
 
 function criterion(verdict: Verdict): Results['criteria'][number] {
-  return { n: 1, title: 'A', path: '/', options: {}, steps: [], before: null, after: null, verdict, reason: null };
+  return { n: 1, title: 'A', path: '/', options: {}, steps: [], before: null, after: null, end: null, verdict, reason: null };
 }
 
 const run = (verdicts: Verdict[], problems: string[] = [], none: string | null = null): Verdict => overall({ problems, none, criteria: verdicts.map(criterion), pages: [] });
@@ -58,4 +58,10 @@ await test('results from version 2 can still be read, without the changed places
   const { spots: _spots, moreSpots: _moreSpots, words: _words, ...old } = page('different');
   const read = results.parse({ version: 2, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [], pages: [old] });
   assert.deepEqual(read.pages, [page('different')]);
+});
+
+await test('results from version 3 can still be read, without how the criteria end', () => {
+  const { end: _end, ...old } = criterion('pass');
+  const read = results.parse({ version: 3, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [old], pages: [] });
+  assert.deepEqual(read.criteria, [criterion('pass')]);
 });

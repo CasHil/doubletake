@@ -22,7 +22,12 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - `see` no longer holds for text that its box cuts off, such as "Company Webs…" for "Company Website". `not see` does find it.
 - `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades or slides in when you scroll to it does count.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
+- In the review app, checks that were all skipped no longer count as passed.
 - Merging in the review app keeps the branch when another open pull request needs it.
+- The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
+- An approved pull request comes back when GitHub refuses to merge it, unless your review went through and another rule blocks the merge: then the approval stays. It used to disappear.
+- The `send-back.yml` example also fixes pull requests in your other public repositories.
+- A pull request that waits for your review also waits for checks outside GitHub Actions, such as CircleCI or Vercel. When GitHub only shows them after your review, a failing one stops the merge, and the app merges later when GitHub can't tell yet.
 - When GitHub fails to answer for a pull request, the review app says so. The pull request used to disappear from the list without a word, and a merge said that it wasn't open any more.
 - A comment with many changed pages leaves out the last pages, no longer the criteria, and counts them one by one. The line that says how many pages look different or are unchecked always stays.
 - Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
@@ -36,6 +41,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A page that sends the browser to another site, such as a company login, is unchecked: a compared page also when it only leaves after a while, and the `Given` page of a criterion or a `go to` step when it leaves while it opens. `to-playwright` stops there too, with `--app` and with `--old-app`, and writes no test. With `--setup` it opens both apps with the session of that script.
 - Doubletake takes the pictures of the pages before it plays the criteria, so what a criterion adds no longer shows up as a changed page, unless both branches share a database that `build` doesn't empty.
 - On a page with many changed places, the largest changes are shown first. It used to be the first ones from the top, so text that became unreadable further down could be missing from the close-ups.
+- A `kept` criterion is filmed on the base branch too, so the comment shows it before and after. When it holds on both, the last pictures are compared, so a change in a menu or dialog that a step opened gets a close-up in the comment, not yet in the review app. The verdict stays the same. The base branch now also starts when all criteria are `kept`. `results.json` has version 4: update the review app before the action.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
