@@ -52,13 +52,13 @@ const found = (criteria: Results['criteria'], pages: Results['pages']): [string[
   return [also.pages.map(({ path }) => path), also.criteria.length];
 };
 
-await test('a change counts as also different unless a new criterion that passes is about that page', () => {
+await test('a change counts as also different unless a new criterion is about that page', () => {
   const end = { ...page('different'), look: 'different' as const };
   const [fresh, kept] = [criterion('pass'), { ...criterion('pass'), options: { kept: true } }];
   const other = { ...page('different'), path: '/other' };
   assert.deepEqual(found([fresh], [page('different'), other, page('same'), page('unchecked')]), [['/other'], 0]);
   assert.deepEqual(found([kept], [page('different')]), [['/'], 0]);
-  assert.deepEqual(found([{ ...fresh, verdict: 'fail' }], [page('different')]), [['/'], 0]);
+  assert.deepEqual(found([{ ...fresh, verdict: 'fail' }], [page('different')]), [[], 0]);
   assert.deepEqual(found([{ ...kept, end }, { ...kept, end: { ...end, look: 'same' } }], []), [[], 1]);
   assert.deepEqual(found([fresh, { ...kept, end }], []), [[], 0]);
 });

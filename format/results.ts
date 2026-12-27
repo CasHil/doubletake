@@ -94,7 +94,7 @@ export interface AlsoDifferent {
 }
 
 export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'pages'>): AlsoDifferent {
-  const meant = new Set(criteria.filter((one) => one.options.kept !== true && one.verdict === 'pass').map(({ path }) => path));
+  const meant = new Set(criteria.filter(({ options }) => options.kept !== true).map(({ path }) => path));
   return {
     pages: pages.filter(({ look, path }) => look === 'different' && !meant.has(path)),
     criteria: criteria.filter(({ end, path }) => end?.look === 'different' && !meant.has(path)),
