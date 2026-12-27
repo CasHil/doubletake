@@ -3,7 +3,7 @@ import type { Card, CriterionCard, Place } from '../shared/card.ts';
 
 type Placed = Pick<Card, 'repo' | 'proof' | 'state' | 'onto' | 'approved' | 'sentBack'>;
 
-const showsNew = ({ options }: CriterionCard): boolean => !options.includes('kept');
+const showsNew = ({ options, end }: CriterionCard): boolean => !options.includes('kept') || end?.look === 'different';
 
 function somethingToCompare({ kind, criteria, pages }: Card['proof']): boolean {
   if (kind === 'results') return criteria.some(showsNew) || pages.some(({ look }) => look === 'different');
