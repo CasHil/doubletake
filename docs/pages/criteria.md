@@ -26,8 +26,10 @@ optional and only help you read it.
 
 ## Page options
 
-Options go in brackets after the page, separated by commas. Without them the page opens on
-a desktop screen, in light mode.
+Options go in brackets after the page and a space, separated by commas. Without them it opens on
+a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks:
+``Given `/wiki/Tea_(drink)` (phone)``. Anything else on the line stops the criterion, and so does a
+second `Given`.
 
 - `phone` opens it on a phone screen.
 - `dark` opens it in dark mode.
@@ -47,7 +49,7 @@ a desktop screen, in light mode.
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when the text is on the page. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
-| `not see "Copied"` | Holds when the text isn't on the page. |
+| `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
