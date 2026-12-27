@@ -61,11 +61,6 @@ async function waitForField(page: Page, field: string): Promise<void> {
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
 }
 
-export const PRESSED = ':is(button, a[href], [role=button], [role=link], input[type=button], input[type=submit], input[type=reset], input[type=image])';
-
-export const pressesButton = (target: Locator): Promise<boolean> =>
-  target.evaluate((el, pressed) => el.closest('label')?.control?.matches(pressed) === true, PRESSED, { timeout: TIMEOUT });
-
 export type Press = (by: (how: { force: boolean; timeout: number }) => Promise<void>) => Promise<void>;
 
 interface Entry {
