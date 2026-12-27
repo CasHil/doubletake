@@ -42,6 +42,7 @@ const MARKUP = `<style>
   .line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px 3px }
   .line p { margin: 0; text-align: center; text-wrap: balance; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
   .line.step p, .line.aside p { color: #9da7b3 }
+  .line.long p { font-size: 13px; line-height: 1.3; -webkit-line-clamp: 3 }
   .line b { color: #fff; font-weight: 650 }
   .line.holds p, .line.fails p { font-weight: 600 }
   .now { animation: enter ${ENTER}ms var(--ease) both }
@@ -78,6 +79,14 @@ function barHtml({ lines, steps }: Script, line: Line): string {
   return `<div class="wash ${line.tone}"></div>${past.join('')}${lineHtml(line, 'now')}<div class="parts">${parts.join('')}</div>`;
 }
 
+function draw(html: string): void {
+  document.body.innerHTML = html;
+  for (const line of document.querySelectorAll('.line')) {
+    const words = line.querySelector('p');
+    line.classList.toggle('long', words !== null && words.scrollHeight > words.clientHeight + 1);
+  }
+}
+
 function moveTo(ms: number): void {
   for (const moving of document.getAnimations()) {
     moving.pause();
@@ -93,7 +102,7 @@ async function drawLines(browser: Browser, script: Script, { width, scale }: Bar
   }, await fs.readFile(FONT, 'base64'));
   const shots: Shot[] = [];
   for (const [i, line] of script.lines.entries()) {
-    await page.evaluate((html) => { document.body.innerHTML = html; }, barHtml(script, line));
+    await page.evaluate(draw, barHtml(script, line));
     const steps = Math.ceil((ENTER * FPS) / 1000);
     for (let step = i === 0 ? steps : 0; step <= steps; step++) {
       await page.evaluate(moveTo, (step * 1000) / FPS);
