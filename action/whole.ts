@@ -32,7 +32,7 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
     const isLeftward = style.direction === 'rtl';
     return boxes.some(({ left, right, top, bottom }) => {
       const line = [...inside.getClientRects()].filter((one) => one.top < (top + bottom) / 2 && one.bottom > (top + bottom) / 2);
-      return isLeftward ? line.some((one) => one.left < from - 1) && left < from + dots - 1 : line.some((one) => one.right > to + 1) && right > to - dots + 1;
+      return isLeftward ? line.some((one) => one.left < from - 1) && left < from + dots + 1 : line.some((one) => one.right > to + 1) && right > to - dots - 2;
     });
   };
   const underDots = (node: Text, boxes: Box[]): boolean => {
