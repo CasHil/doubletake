@@ -17,6 +17,17 @@ await test('a name is found whole before a longer name that contains it', async 
 const CLICKED = '<p id="said"></p><script>onclick = ({ target }) => { if (target.matches("button, a")) said.textContent = "Clicked " + target.textContent; }</script>';
 const TYPED = '<p id="said"></p><script>oninput = ({ target }) => { said.textContent = "Typed " + target.value; }</script>';
 
+await test('of longer names, one that has it as whole words goes first, and then the first on the page', async () => {
+  for (const [html, step, said] of [
+    ['<button>Place order</button><a href="#all">Order history</a>', 'click "Order"', 'Place order'],
+    ['<button>Select all</button><button>All products</button>', 'click "All"', 'Select all'],
+    ['<button>Reorder</button><a href="#all">Order history</a>', 'click "Order"', 'Order history'],
+    ['<button>Reorder</button><button>Preorder</button>', 'click "Order"', 'Reorder'],
+    ['<button>Run `make` now</button>', 'click "`make`"', 'Run `make` now'],
+    ['<button>Type ` here</button>', 'click "` here"', 'Type ` here'],
+  ] as const) await onHtml(`${html}${CLICKED}`, async ({ play }) => { await assert.doesNotReject(play(step, `see "Clicked ${said}"`), html); });
+});
+
 const BESIDE_PLAIN_TEXT = [
   ['<h2>Delete?</h2><button>Delete account</button>', 'click "Delete"', 'Clicked Delete account'],
   ['<p>Subscribe!</p><button>Subscribe now</button>', 'click "Subscribe"', 'Clicked Subscribe now'],
