@@ -187,5 +187,6 @@ These make a criterion [unchecked](verdicts.md): the build fails, the app isn't 
 time, a page answers with a server error, stays empty or sends the browser to another site, the
 setup script fails, or a take runs over two minutes. A criterion is also unchecked when its page
 answers with an error such as 404 and no step sees anything there, and when the app stops answering during the steps. So is
-a `not see` when a request is still open after 25 seconds, and a `click` whose page still loads after 30. The comment says which, and the log of the
-job has the details.
+a `not see` when a request is still open after 25 seconds, a `click` whose page still loads after 30,
+and a step that never gets to act because the app keeps opening other pages. The comment says which,
+and the log of the job has the details.

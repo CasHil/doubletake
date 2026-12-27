@@ -17,7 +17,7 @@ export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT)
   }
 }
 
-const MOVES_ON = /context was destroyed|navigat|cannot find context/i;
+const MOVES_ON = /^(?:[\w.]+: |Protocol error \([\w.]+\): )*(?:Execution context was destroyed|Cannot find context with specified id|Unable to retrieve content because the page is navigating)/;
 
 export const movedOn = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
 
