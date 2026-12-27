@@ -28,11 +28,20 @@ await test('a step on something that stays covered says what is in the way', asy
   await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
 });
 
-await test('a button that takes no clicks is not clicked, also when a field lies under it', async () => {
+await test('a control that takes no clicks is not clicked, also when a field lies under it', async () => {
   const over = 'style="pointer-events:none;position:absolute;right:5px;bottom:5px"';
-  for (const button of [`<button ${over}>Send</button>`, `<a href="#" ${over}><b>Send</b></a>`]) {
+  const controls = [
+    `<button ${over}>Send</button>`, `<a href="#" ${over}><b>Send</b></a>`, `<input type="submit" value="Send" ${over}>`, `<input type="button" value="Send" ${over}>`,
+    `<input type="checkbox" aria-label="Send" ${over}>`, `<div role="menuitem" ${over}>Send</div>`, `<div role="tab" ${over}><b>Send</b></div>`, `<div tabindex="0" ${over}>Send</div>`,
+  ];
+  for (const button of controls) {
     await onHtml(`<div style="position:relative;width:300px"><textarea style="width:100%;height:80px"></textarea>${button}</div>`, ({ play }) => assert.rejects(play('click "Send"'), /a click goes past it, to <textarea>|it is covered by <textarea>/, button));
   }
+});
+
+await test('a hint that lets clicks through to its own field is clicked', () => {
+  const hint = 'style="pointer-events:none;position:absolute;left:5px;top:5px"';
+  return onHtml(`<div role="dialog" style="position:relative;width:300px"><div contenteditable role="textbox" style="height:80px"></div><p ${hint}>Write here</p></div>`, ({ play }) => play('click "Write here"'));
 });
 
 await test('"type" never presses a button or a link to get to a field', async () => {

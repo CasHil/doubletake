@@ -1,9 +1,9 @@
 import type { Locator } from 'playwright';
 import { EDITABLE } from './fields.ts';
 
-export const REACH = { button: 'button, [role=button], a, [role=link]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false };
+export const REACH = { button: 'button, [role=button], a, [role=link]', control: 'button, a, input, select, textarea, summary, option, [role], [tabindex]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false };
 
-export function whatCovers(elements: Element[], { button, whole, editable, most, direct }: typeof REACH): (string | null)[] {
+export function whatCovers(elements: Element[], { button, control, whole, editable, most, direct }: typeof REACH): (string | null)[] {
   const lineage = (el: Element | null): Element[] => {
     if (!el) return [];
     const root = el.getRootNode();
@@ -16,7 +16,8 @@ export function whatCovers(elements: Element[], { button, whole, editable, most,
   const takes = (el: Element, hit: Element): boolean => {
     if (lineage(hit).includes(el.closest(button) ?? el)) return true;
     if (direct) return false;
-    return getComputedStyle(el).pointerEvents === 'none' ? !el.closest(button) && hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
+    const part = el.closest(control);
+    return getComputedStyle(el).pointerEvents === 'none' ? (!part || lineage(hit).includes(part)) && hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
   };
   return elements.slice(0, most).map((el) => {
     const before = lineage(el).map((box) => ({ box, left: box.scrollLeft, top: box.scrollTop }));
