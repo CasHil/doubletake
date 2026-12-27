@@ -3,6 +3,7 @@ import path from 'node:path';
 import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './apps.ts';
+import { compareEnds, type End, type Ended } from './ends.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { newLook, type Look } from './focus.ts';
 import { comparePages, shootPages, type Shot } from './pages.ts';
@@ -37,38 +38,42 @@ interface Side {
 
 interface Played {
   takes: Map<number, Take>;
+  ends: Map<number, End>;
   shots: Shot[];
 }
 
 const reasonOf = (error: unknown): string => (error instanceof CouldNotRun ? error.message : `Couldn't run: ${firstLine(error)}`);
 
-async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor }: { origin: string; stateFor: StateFor }): Promise<Take> {
+type Stage = Pick<Played, 'takes' | 'ends'> & { origin: string; stateFor: StateFor };
+
+async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor, ends }: Stage): Promise<Take> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newLook() });
+    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newLook(), atEnd: (end) => ends.set(n, end) });
   } catch (error) {
     return notPlayed(reasonOf(error));
   }
 }
 
-async function playAll(list: Numbered[], side: Side, { origin, stateFor, takes }: { origin: string; stateFor: StateFor; takes: Map<number, Take> }): Promise<void> {
+async function playAll(list: Numbered[], side: Side, stage: Stage): Promise<void> {
   for (const numbered of list) {
-    const take = await playOn(numbered, side, { origin, stateFor });
-    takes.set(numbered.n, take);
+    const take = await playOn(numbered, side, stage);
+    stage.takes.set(numbered.n, take);
     console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
   }
 }
 
 async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   const takes = new Map<number, Take>();
+  const ends = new Map<number, End>();
   let shots: Shot[] = [];
-  if (list.length + side.pages.length === 0) return { takes, shots };
+  if (list.length + side.pages.length === 0) return { takes, ends, shots };
   try {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
     try {
       shots = await shootPages(side.pages, { origin, stateFor });
-      await playAll(list, side, { origin, stateFor, takes });
+      await playAll(list, side, { origin, stateFor, takes, ends });
     } finally {
       await stop();
     }
@@ -78,14 +83,14 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
     for (const { n } of list) if (!takes.has(n)) takes.set(n, notPlayed(reason));
     shots = side.pages.map(() => ({ problem: reason }));
   }
-  return { takes, shots };
+  return { takes, ends, shots };
 }
 
 function chosenOptions({ phone, dark, kept, locale }: PageOptions): Results['criteria'][number]['options'] {
   return { ...(phone ? { phone } : {}), ...(dark ? { dark } : {}), ...(kept ? { kept } : {}), ...(locale ? { locale } : {}) };
 }
 
-function resultOf({ n, criterion }: Numbered, before: Take | null, after: Take | null): Results['criteria'][number] {
+function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Results['criteria'][number], 'before' | 'after' | 'end'>): Results['criteria'][number] {
   const { title, path: page, options, steps } = criterion;
   return {
     n,
@@ -95,9 +100,12 @@ function resultOf({ n, criterion }: Numbered, before: Take | null, after: Take |
     steps: steps.map((step) => step.source),
     before,
     after,
+    end,
     ...judge(before, after, options.kept === true),
   };
 }
+
+const endedOf = ({ takes, ends }: Played, n: number): Ended => ({ held: takes.get(n)?.held, end: ends.get(n) });
 
 export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
   await fs.mkdir(out, { recursive: true });
@@ -106,7 +114,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
   const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newLook()])) };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
-  const befores = await playSide({ name: 'before', start: base, ...shared }, playable.filter(({ criterion }) => !criterion.options.kept));
+  const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
   const recorded = results.parse({
     version: FORMAT_VERSION,
     sha,
@@ -114,10 +122,11 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
     preview,
     problems,
     none,
-    criteria: numbered.map((one) => {
+    criteria: await Promise.all(numbered.map(async (one) => {
       const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
-      return resultOf(one, befores.takes.get(one.n) ?? null, after);
-    }),
+      const end = await compareEnds(one.n, { before: endedOf(befores, one.n), after: endedOf(afters, one.n) }, out);
+      return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, end });
+    })),
     pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
   } satisfies Results);
   await fs.writeFile(path.join(out, 'results.json'), `${JSON.stringify(recorded, null, 2)}\n`);
