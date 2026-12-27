@@ -8,11 +8,16 @@ const LOADING = /^(?:(?:still )?loading|please wait|laden|bezig met laden|even g
 
 export const saysLoading = (lines: string[]): string | null => lines.find((line) => LOADING.test(line)) ?? null;
 
+async function loadingLine(page: Page): Promise<string | null> {
+  return saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
+}
+
 export async function untilLoaded(page: Page): Promise<void> {
-  let said: string | null = null;
+  let why = 'It could not be read';
   const loaded = await until(async () => {
-    said = saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
+    const said = await loadingLine(page).catch(() => undefined);
+    if (said) why = `It still said "${said}"`;
     return said === null ? true : null;
   }, PATIENCE);
-  if (!loaded) throw new CouldNotRun(`It still said "${said}" after ${PATIENCE / 1000} seconds, so it could not be compared.`);
+  if (!loaded) throw new CouldNotRun(`${why} after ${PATIENCE / 1000} seconds, so it could not be compared.`);
 }
