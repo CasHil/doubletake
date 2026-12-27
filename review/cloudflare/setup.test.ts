@@ -61,6 +61,24 @@ await test('adding a hostname later updates the same login', async () => {
   fake.server.close();
 });
 
+await test('another hostname moves the login along, and takes it and the subscribed phones off the old one', async () => {
+  const fake = await fakeCloudflare();
+  const { aud } = await runOn(fake).done();
+  fake.values.set('sub:phone', '{}');
+  await runOn(fake).done();
+  assert.ok(fake.values.has('sub:phone'));
+  fake.calls.length = 0;
+  assert.equal((await runOn(fake, { hostname: 'app.example.com' }).done()).aud, aud);
+  assert.deepEqual(writesIn(fake.calls).filter((call) => call.includes('/access/')), ['PUT /accounts/acc/access/apps/id-1', 'PUT /accounts/acc/access/apps/id-2']);
+  const [login, icons] = fake.bodies.slice(-2);
+  assert.deepEqual(login?.['self_hosted_domains'], ['app.example.com', `${PROJECT}.pages.dev`, `*.${PROJECT}.pages.dev`]);
+  assert.deepEqual(icons?.['self_hosted_domains'], ['app.example.com/icons', `${PROJECT}.pages.dev/icons`]);
+  assert.ok(!fake.values.has('sub:phone'));
+  assert.ok(fake.calls.includes(`DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`));
+  assert.deepEqual(fake.records.map(({ name }) => name), ['app.example.com']);
+  fake.server.close();
+});
+
 await test('a hostname outside Cloudflare, or with another record, is left to you', async () => {
   const outside = await fakeCloudflare({ zone: 'other.example' });
   const { done, lines } = runOn(outside);

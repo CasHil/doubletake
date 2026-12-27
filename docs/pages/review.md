@@ -166,7 +166,9 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
   `.cloudflareaccess.com`.
 - `hostname`: your own address for the app, such as `"review.example.com"`, on a domain in your
   Cloudflare account. By default `null`, for the
-  one from Cloudflare Pages.
+  one from Cloudflare Pages. With another hostname, the app and its
+  login move at the next deploy. The old address stops working, and you turn on notifications again
+  at the new one.
 - `title`: the name of the app.
 - `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
 - `mergeMethod`: `merge`, `squash` or `rebase`. By default `merge`.
