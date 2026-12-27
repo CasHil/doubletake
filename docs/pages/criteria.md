@@ -105,11 +105,12 @@ They look at the whole page, so `see` can't say in which row or card the text ha
 the text, such as a list filtered to one item.
 
 Some text is there for a visitor, but not for a step. Examples are the choices of a closed drop-down,
-text on a canvas or in a picture, text in a frame that only loads when you scroll to it, and text that a
-stylesheet adds and also moves or clips, such as a badge in a corner. So
+text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
+text in a frame that only loads when you scroll to it, and text that a
+stylesheet adds and also moves or clips, such as a badge in a corner, or numbers with `counter()`. So
 `not see` holds while it is there. Watch the clip, or list the
 page under [`pages`](recorder.md#see-what-else-changed). `not see` does look at what a form field
-shows, such as what is typed in it or its grey hint, but `see` doesn't.
+shows, such as what is typed in it (not a password) or its grey hint, but `see` doesn't.
 
 ## What no step can do
 
@@ -117,9 +118,10 @@ shows, such as what is typed in it or its grey hint, but `see` doesn't.
 - **Click or type inside a frame.** `see` and `not see` do look there.
 - **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
 - **Choose between two things with the same name.** `click` takes the first one that a
-  visitor can click, and `click "All"` also finds "Select all" when nothing is called exactly "All".
-  Give them different names for screen readers, which helps your visitors too, or open a page with only
-  one of them.
+  visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
+  with "All" as a whole word, such as "Select all", before one with it inside a word, such as
+  "Installed". Give them different names for screen readers, which helps your visitors too, or open
+  a page with only one of them.
 
 ## At most three
 

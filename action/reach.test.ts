@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { CouldNotRun } from './errors.ts';
 import { onHtml } from './fixture/play.ts';
 import { findToPoint } from './steps.ts';
 
@@ -42,6 +43,14 @@ await test('a control that takes no clicks is not clicked, also when a field lie
 await test('a hint that lets clicks through to its own field is clicked', () => {
   const hint = 'style="pointer-events:none;position:absolute;left:5px;top:5px"';
   return onHtml(`<div role="dialog" style="position:relative;width:300px"><div contenteditable role="textbox" style="height:80px"></div><p ${hint}>Write here</p></div>`, ({ play }) => play('click "Write here"'));
+});
+
+await test('a click that was done is not called covered by what it opened', async () => {
+  const cover = '<div style="position:fixed;inset:0;background:#fff">Loading</div>';
+  await onHtml(`<button onclick="document.body.insertAdjacentHTML('beforeend', '${cover.replaceAll('"', '&quot;')}'); location.href = '/hang'">Save</button>`, ({ play }) =>
+    assert.rejects(play('click "Save"'), (error) => error instanceof CouldNotRun && error.message.includes('still loading after 30 seconds')));
+  await onHtml(`<p onclick="document.body.insertAdjacentHTML('beforeend', '${cover.replaceAll('"', '&quot;')}')">Name</p>`, ({ play }) =>
+    assert.rejects(play('type "Ann" into "Name"'), /a click on "Name" doesn't lead to one/));
 });
 
 await test('"type" never presses a button or a link to get to a field', async () => {
