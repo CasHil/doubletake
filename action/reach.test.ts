@@ -6,6 +6,7 @@ import { findToPoint } from './steps.ts';
 
 const COVERED: [name: string, html: string, step: string][] = [
   ['behind an open dialog', '<button>Save</button><dialog id="box"><button onclick="document.title = \'done\'">Save</button></dialog><script>box.showModal()</script>', 'click "Save"'],
+  ['as a tab behind an open dialog', '<div role="tab">Save</div><dialog id="box"><div role="tab" onclick="document.title = \'done\'"><b>Save</b></div></dialog><script>box.showModal()</script>', 'click "Save"'],
   ['in a menu that waits outside the screen', '<nav style="position:fixed;left:-300px;width:200px"><button>Save</button></nav><button onclick="document.title = \'done\'">Save</button>', 'click "Save"'],
   ['under its own look', '<label style="position:relative" onclick="document.title = \'done\'"><input type="checkbox" style="position:absolute;inset:0;opacity:0.1"><span style="position:relative;background:red">Save</span></label>', 'click "Save"'],
   ['under a bar that stays, until it is scrolled to', '<div style="position:fixed;bottom:0;height:100px;width:100%;background:red">Bar</div><button style="margin-top:640px" onclick="document.title = \'done\'">Save</button><p style="height:3000px"></p><button>Save</button>', 'click "Save"'],
@@ -27,6 +28,21 @@ await test('a step takes what a visitor can click, not what is covered', async (
 await test('a step on something that stays covered says what is in the way', async () => {
   await onHtml('<button>Save</button><button style="position:relative;z-index:2">Save all</button><div style="position:fixed;inset:0;z-index:1"></div>', ({ play }) => assert.rejects(play('click "Save"'), /"Save" is on the page, but it is covered by <div>, so a visitor can't click it/));
   await onHtml('<button style="position:fixed;left:-300px">Save</button>', ({ play }) => assert.rejects(play('click "Save"'), /it is outside the screen/));
+});
+
+await test('a covered control never gives way to a text that says the same', async () => {
+  const mark = 'onclick="document.title += this.localName"';
+  for (const [control, tag] of [[`<button ${mark}>Save</button>`, 'label'], [`<div role="tab" ${mark}>Save</div>`, 'h1']] as const) {
+    const html = `<div style="height:60px"></div>${control}<${tag} ${mark} style="position:absolute;margin:0;top:0">Save</${tag}><div id="busy" style="position:fixed;inset:60px 0 0;background:red">Loading…</div>`;
+    await onHtml(html, async ({ page, play }) => {
+      await assert.rejects(play('click "Save"'), /it is covered by <div>/, control);
+      assert.equal(await page.title(), '', control);
+    });
+    await onHtml(`${html}<script>setTimeout(() => busy.remove(), 2500)</script>`, async ({ page, play }) => {
+      await play('click "Save"');
+      assert.equal(await page.title(), control.includes('tab') ? 'div' : 'button', control);
+    });
+  }
 });
 
 await test('a control that takes no clicks is not clicked, also when a field lies under it', async () => {

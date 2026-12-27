@@ -3,6 +3,8 @@ import { EDITABLE } from './fields.ts';
 
 export const REACH = { button: 'button, [role=button], a, [role=link]', control: 'button, a, input, select, textarea, summary, option, [role], [tabindex]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false };
 
+export const CONTROLS = `button, a, input, summary, option, label, ${['button', 'link', 'tab', 'option', 'switch', 'checkbox', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem'].map((role) => `[role=${role}]`).join(', ')}`;
+
 export function whatCovers(elements: Element[], { button, control, whole, editable, most, direct }: typeof REACH): (string | null)[] {
   const lineage = (el: Element | null): Element[] => {
     if (!el) return [];

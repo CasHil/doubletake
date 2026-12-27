@@ -7,7 +7,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { beforeClick, click, movedOn, onceLoaded, onOnePage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { passesOn, REACH, whatCovers } from './reach.ts';
+import { CONTROLS, passesOn, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
@@ -96,9 +96,11 @@ const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
 const AFTER_FIELDS = [['button', 'link'], ['label'], ['text']];
 
+const kindOf = (how: string): number => (isField(how) ? 0 : 1 + AFTER_FIELDS.findIndex((kinds) => kinds.includes(how)));
+
 function turnOf({ how, said }: Way): number {
   if (said.exact) return 0;
-  return isField(how) ? 1 : 2 + AFTER_FIELDS.findIndex((kinds) => kinds.includes(how));
+  return 1 + kindOf(how);
 }
 
 function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
@@ -113,21 +115,29 @@ function known(way: Way | null, text: string): Way {
   return way;
 }
 
-async function firstFree(ways: Way[], onlyFirst: boolean): Promise<Way | null> {
-  const looked = await Promise.all(ways.map(async ({ locator, ...way }) => {
-    const visible = locator.filter({ visible: true });
-    return { way, visible, covers: await visible.evaluateAll(whatCovers, REACH) };
-  }));
-  const [first, ...others] = looked.filter(({ covers }) => covers.length > 0);
+const inControl = (page: Page): Locator => page.locator(`:is(${CONTROLS}), :is(${CONTROLS}) *`);
+
+async function freeOf({ locator, ...way }: Way): Promise<Way | null> {
+  const visible = locator.filter({ visible: true });
+  const at = (await visible.evaluateAll(whatCovers, REACH)).indexOf(null);
+  return at === -1 ? null : { ...way, locator: visible.nth(at) };
+}
+
+async function firstFree(page: Page, ways: Way[], onlyFirst: boolean): Promise<Way | null> {
+  const first = await firstVisible(ways);
   if (!first) return null;
-  const options = onlyFirst ? [{ ...first, covers: first.covers.slice(0, 1) }] : [first, ...others.filter(({ way }) => way.said === first.way.said)];
-  const free = options.find(({ covers }) => covers.includes(null));
-  return free ? { ...free.way, locator: free.visible.nth(free.covers.indexOf(null)) } : null;
+  const free = await freeOf(first);
+  if (free || onlyFirst) return free && first;
+  for (const way of ways.filter(({ said, how }) => said === first.said && kindOf(how) === kindOf(first.how))) {
+    const other = await freeOf(way.how === 'text' ? { ...way, locator: way.locator.and(inControl(page)) } : way);
+    if (other) return other;
+  }
+  return null;
 }
 
 export async function findToPoint(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
   const start = Date.now();
-  const free = await onceLoaded(page, () => firstFree(allWays(page, text, ways), Date.now() - start < FIRST_COMES_FREE));
+  const free = await onceLoaded(page, () => firstFree(page, allWays(page, text, ways), Date.now() - start < FIRST_COMES_FREE));
   return free ?? known(await visibleWay(page, text, ways), text);
 }
 
