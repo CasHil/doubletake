@@ -96,6 +96,7 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);
   const { locator: found, framed, where } = await findText(page, text);
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
+  if (where === 'stylesheet') throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (where === 'text area') throw new Error(`Can't translate \`see "${text}"\`: that text was typed in a text area, and Playwright only looks for the text it started with.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;

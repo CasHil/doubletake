@@ -54,6 +54,8 @@ await test('a line does what the step does, or the step is refused', async () =>
     await page.getByRole('textbox').fill('Rome');
     await assert.rejects(line('see "Rome"'), /typed in a text area/);
     assert.match(await line('not see "Paris"'), /getByText\('Paris'\)\.and\(\w+\.locator\(':not\(textarea\)'\)\)/);
+    await page.setContent('<style>p::before { content: "Sold out" }</style><p>Tea</p>');
+    await assert.rejects(line('see "Sold out"'), /a stylesheet adds that text/);
     await page.setContent('<p hidden>Loading...</p><p>Loading…</p>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu).filter({ visible: true }).first()).toBeVisible();`);
     await page.setContent('<p>Sa&shy;ving…</p>');

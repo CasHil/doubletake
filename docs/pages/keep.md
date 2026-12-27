@@ -60,9 +60,9 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
   Without a Playwright config you get a small one.
 - **Test data.** The test finds what was there when you made it.
 - **A `wait`.** It becomes `waitForTimeout`. Look for something to wait for instead.
-- **Text in a field.** The test for a `not see` doesn't look there. The one exception is the text that
-  a text area started with, as long as it is still there. A `see` for text that was typed in a text
-  area gives a message, and no test.
+- **Text in a field, or from a stylesheet.** The test for a `not see` doesn't look there. The one
+  exception is the text that a text area started with, as long as it is still there. A `see` for text
+  that a stylesheet adds, or that was typed in a text area, gives a message, and no test.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
   `not see` looks inside frames when the page had one while the test was made. It then also
   counts text in a hidden frame. It misses a frame that only shows when something is broken.

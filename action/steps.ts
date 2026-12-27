@@ -45,7 +45,7 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
 
 interface Place {
   locator: Locator;
-  where: 'page' | 'field' | 'text area';
+  where: 'page' | 'field' | 'text area' | 'stylesheet';
 }
 
 type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
@@ -56,9 +56,9 @@ const written: Look = async (page, text) => {
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
 };
 
-const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['text area']);
+const forSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['text area', 'stylesheet']);
 
-const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'text area']);
+const forNotSee: Look = async (page, text) => (await written(page, text)) ?? unwritten(page, text, ['field', 'text area', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
