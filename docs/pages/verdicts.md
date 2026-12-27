@@ -11,7 +11,7 @@ take runs on the pull request. Together they decide the verdict:
 | Couldn't run | Holds | Unchecked |
 | Any | Couldn't run | Unchecked |
 
-A `kept` criterion has no before take. It passes when it holds on the pull request.
+A `kept` criterion passes when it holds on the pull request. Its before take is there to compare.
 
 A take fails when a step can't be done, for example because the button to click isn't there.
 That is what usually happens on the base branch, and also when you add a new page: its

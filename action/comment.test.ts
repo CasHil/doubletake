@@ -15,6 +15,7 @@ const criterion = (changes: Partial<Criterion> = {}): Criterion => ({
   steps: ['click "Copy"'],
   before: { clip: '1-before.gif', held: false, error: 'x' },
   after: { clip: '1-after.gif', held: true, error: null },
+  end: null,
   verdict: 'pass',
   reason: null,
   ...changes,
@@ -35,6 +36,19 @@ await test('shows the clip from before next to the one from after', () => {
   assert.match(markdown, /<a href="https:\/\/pr-7\.example\.com\/\?a=1&b=%222%22#top">Preview<\/a>/);
   assert.match(markdown, /Before: doesn't hold<\/th>.*After: holds<\/th>/);
   assert.match(markdown, /blob\/c0\/pr-7\/aaaaaaa\/1-before\.gif\?raw=true".*<td><img src="https:.*1-after\.gif\?raw=true"/);
+});
+
+const shown = (changes: Partial<Criterion>): string => decoded(commentFor(recorded([criterion(changes)]), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
+
+await test('a criterion that holds on both sides shows where it ends differently', () => {
+  const spots = Array.from({ length: 4 }, (_, i) => ({ before: `1-end-spot-${i}-before.png`, after: `1-end-spot-${i}-after.png` }));
+  const end = { look: 'different' as const, reason: null, before: '1-end-before.png', after: '1-end-after.png', spots, moreSpots: 0 };
+  const markdown = shown({ end });
+  assert.match(markdown, /holds before and after, but it ends with a different picture:\n\n<table>.*1-end-spot-0-before\.png/);
+  assert.equal(markdown.match(/1-end-spot-\d-after/g)?.length, 3);
+  assert.match(markdown, /1 more place changed\.\n\nWhole picture: .*1-end-before\.png/);
+  assert.match(shown({ end: { ...end, look: 'unchecked', reason: 'It kept moving.' } }), /\nIt kept moving\.\n/);
+  assert.doesNotMatch(shown({ end: { ...end, look: 'same' } }), /1-end/);
 });
 
 await test('unchecked never looks like a pass', () => {

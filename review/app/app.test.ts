@@ -5,6 +5,7 @@ import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
 import { passing } from '../demo/results.ts';
 import type { Card } from '../shared/card.ts';
 import { cardFor } from '../server/feed.ts';
+import { merge, mergeApproved } from '../server/merge.ts';
 import { handle } from '../server/routes.ts';
 import { arrange, countsOf, loadCards, type Fetch } from './cards.ts';
 import { decider, UNDO_MS, type Decision, type Outcome } from './decide.ts';
@@ -105,8 +106,8 @@ function screen(fetcher: Fetch) {
     reload: () => log.push('reload'),
   });
   const decision: Decision = {
-    pr: { repo: 'acme/site', number: 1 },
-    body: { action: 'merge', sha: pr(1).sha, base: 'main' },
+    pr: { repo: 'acme/site', number: 1, sha: pr(1).sha, seen: base?.seen ?? '' },
+    body: { action: 'merge', sha: pr(1).sha, base: 'main', seen: base?.seen ?? '' },
     doing: 'Merging',
     setAside: () => { log.push('away'); return () => log.push('back'); },
   };
@@ -153,4 +154,36 @@ await test('a refused or failed decision brings the card back, and a stale one r
   const stale = screen(serverFor([]));
   await stale.decide.now(stale.decision);
   assert.deepEqual(stale.log.slice(2), ["#1 isn't open here any more.", 'back', 'reload']);
+});
+
+async function approveWaiting(refusing = false) {
+  const waiting = pr(1, { checks: null });
+  const fake = fakeGitHub({ prs: [waiting], ...(refusing && { failing: (call: string) => (call.startsWith('PUT') ? 405 : null) }) });
+  const app = appOn(fake);
+  const server: Fetch = async (url, init) => (await handle(new Request(`https://review.example.com${url}`, init), app, 'b1')) ?? new Response(null, { status: 404 });
+  const view = screen(server);
+  const card = async (): Promise<Card> => (await cardFor(app, waiting)) ?? assert.fail('no card');
+  const seen = await card();
+  await view.decide.now({ ...view.decision, pr: seen, body: { action: 'merge', sha: seen.sha, base: seen.base, seen: seen.seen } });
+  const back = async (): Promise<boolean> => { const now = await card(); return now.place === 'ready' && !view.decide.isDecided(now); };
+  return { waiting, app, card, back, view, seen };
+}
+
+await test('an approved pull request comes back in an app that stays open when its description changes', async () => {
+  const { waiting, back, view, seen } = await approveWaiting();
+  waiting.checks = 'success';
+  assert.equal(await back(), false);
+  assert.ok(view.decide.isDecided(seen));
+  waiting.body = 'Another promise.';
+  assert.equal(await back(), true);
+});
+
+await test('an approved pull request comes back in an app that stays open when GitHub refuses it, and can be tried again', async () => {
+  const { waiting, app, card, back } = await approveWaiting(true);
+  waiting.checks = 'success';
+  assert.equal((await mergeApproved(app, [await card()]))[0]?.ok, false);
+  assert.equal(await back(), true);
+  const first = await card();
+  assert.equal((await merge(app, first)).refused?.why, 'Refused.');
+  assert.equal((await card()).seen, first.seen);
 });

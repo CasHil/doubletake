@@ -1,4 +1,4 @@
-import { contradicted, overall, type Results, type Take, type Verdict } from '../format/results.ts';
+import { contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 
@@ -34,7 +34,7 @@ function given({ path, options, steps }: Criterion): string {
 }
 
 function cell(take: Take | null, name: string, { clipsAt, criterion }: { clipsAt: string | null; criterion: Criterion }): string {
-  if (!take) return criterion.options.kept ? 'Not played: this must hold before and after.' : 'Not played.';
+  if (!take) return 'Not played.';
   if (take.clip === null) return `${ICONS.unchecked} Couldn't run.`;
   if (clipsAt === null) return "The clip couldn't be published.";
   const width = criterion.options.phone ? 260 : 420;
@@ -46,6 +46,31 @@ const OUTCOMES = new Map([[true, 'holds'], [false, "doesn't hold"]]);
 const header = (name: string, take: Take | null): string =>
   `<th width="50%">${name}${take ? `: ${take.held === null ? "couldn't run" : OUTCOMES.get(take.held)}` : ''}</th>`;
 
+const picture = (file: string | null, name: string, clipsAt: string | null): string =>
+  file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${fileAt(clipsAt, file)}" alt="${name}">`;
+
+const wholePage = (file: string | null, name: string, clipsAt: string | null): string[] => (file === null || clipsAt === null ? [] : [`<a href="${fileAt(clipsAt, file)}">${name}</a>`]);
+
+const pictures = (pair: Pick<Comparison, 'before' | 'after'>, clipsAt: string | null): string =>
+  `<table><tr><th width="50%">Before</th><th width="50%">After</th></tr><tr><td>${picture(pair.before, 'Before', clipsAt)}</td><td>${picture(pair.after, 'After', clipsAt)}</td></tr></table>`;
+
+function closeUps(compared: Comparison, clipsAt: string | null, name: string): string[] {
+  const { before, after, spots, moreSpots } = compared;
+  const left = spots.length - MOST_SPOTS + moreSpots;
+  const whole = [...wholePage(before, 'before', clipsAt), ...wholePage(after, 'after', clipsAt)];
+  return [
+    ...(spots.length > 0 ? spots.slice(0, MOST_SPOTS) : [compared]).flatMap((spot) => ['', pictures(spot, clipsAt)]),
+    ...(left > 0 ? ['', `${left} more ${left === 1 ? 'place' : 'places'} changed.`] : []),
+    ...(whole.length > 0 ? ['', `${name}: ${whole.join(' · ')}`] : []),
+  ];
+}
+
+function endLines({ end }: Criterion, clipsAt: string | null): string[] {
+  if (end?.look === 'unchecked') return ['', plain(end.reason ?? 'The end could not be compared.')];
+  if (end?.look !== 'different') return [];
+  return ['', '👀 It holds before and after, but it ends with a different picture:', ...closeUps(end, clipsAt, 'Whole picture')];
+}
+
 function criterionLines(criterion: Criterion, clipsAt: string | null): string[] {
   const { n, title, verdict, reason, before, after } = criterion;
   const lines = ['', `#### ${ICONS[verdict]} ${n}\\. ${plain(title)}: ${verdict}`, `<sub>${given(criterion)}</sub>`];
@@ -56,6 +81,7 @@ function criterionLines(criterion: Criterion, clipsAt: string | null): string[] 
     '',
     `<table><tr>${header('Before', before)}${header('After', after)}</tr>`,
     `<tr><td>${cell(before, 'Before', { clipsAt, criterion })}</td><td>${cell(after, 'After', { clipsAt, criterion })}</td></tr></table>`,
+    ...endLines(criterion, clipsAt),
   ];
 }
 
@@ -88,14 +114,6 @@ type PageResult = Results['pages'][number];
 
 const SIGNS = { added: '+', removed: '-', gap: '' };
 
-const picture = (file: string | null, name: string, clipsAt: string | null): string =>
-  file === null || clipsAt === null ? "The picture couldn't be published." : `<img src="${fileAt(clipsAt, file)}" alt="${name}">`;
-
-const wholePage = (file: string | null, name: string, clipsAt: string | null): string[] => (file === null || clipsAt === null ? [] : [`<a href="${fileAt(clipsAt, file)}">${name}</a>`]);
-
-const pictures = (pair: Pick<PageResult, 'before' | 'after'>, clipsAt: string | null): string =>
-  `<table><tr><th width="50%">Before</th><th width="50%">After</th></tr><tr><td>${picture(pair.before, 'Before', clipsAt)}</td><td>${picture(pair.after, 'After', clipsAt)}</td></tr></table>`;
-
 function wordLines(words: PageResult['words']): string[] {
   if (words.length === 0) return [];
   const lines = words.slice(0, MOST_WORDS).map(({ kind, text }) => `${SIGNS[kind]} ${plain(text)}`);
@@ -105,16 +123,12 @@ function wordLines(words: PageResult['words']): string[] {
 function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null): string[] {
   const [page] = alike;
   if (!page) return [];
-  const { path, before, after, spots, moreSpots, words } = page;
-  const left = spots.length - MOST_SPOTS + moreSpots;
-  const whole = [...wholePage(before, 'before', clipsAt), ...wholePage(after, 'after', clipsAt)];
+  const { path, words } = page;
   const seen = alike.map(({ options }) => optionsOf(options).trim() || '(desktop)').join(' ');
   return [
     '', `<details${open ? ' open' : ''}><summary><code>${plain(path)}</code> ${plain(seen)}</summary>`,
     ...wordLines(words),
-    ...(spots.length > 0 ? spots.slice(0, MOST_SPOTS) : [page]).flatMap((spot) => ['', pictures(spot, clipsAt)]),
-    ...(left > 0 ? ['', `${left} more ${left === 1 ? 'place' : 'places'} changed.`] : []),
-    ...(whole.length > 0 ? ['', `Whole page: ${whole.join(' · ')}`] : []),
+    ...closeUps(page, clipsAt, 'Whole page'),
     '', '</details>',
   ];
 }

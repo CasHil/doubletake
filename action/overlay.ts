@@ -4,6 +4,7 @@ import type { Spot } from './focus.ts';
 interface Overlay {
   root: ShadowRoot;
   raise: () => void;
+  remove: () => void;
   pass: (className: string, frames: Keyframe[], options: KeyframeAnimationOptions) => HTMLElement;
 }
 
@@ -44,6 +45,7 @@ function install(style: string): boolean {
       host.hidePopover();
       host.showPopover();
     },
+    remove: () => { host.remove(); },
     pass: (className, frames, options) => {
       const node = Object.assign(document.createElement('div'), { className });
       root.append(node);
@@ -102,3 +104,5 @@ export function ringAround(node: Element): Spot {
 export async function showCursor(page: Page): Promise<void> {
   if (await page.evaluate(install, STYLE).catch(() => false)) await page.evaluate(showHand, ARROW).catch(() => undefined);
 }
+
+export const hideCursor = (page: Page): Promise<void> => page.evaluate(() => window.doubletakeOverlay?.remove());
