@@ -6,6 +6,7 @@ import type { Take } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
 import { barOf, isEmpty, makeClip } from './clip.ts';
+import { takeEnd, type End } from './ends.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';
@@ -28,6 +29,7 @@ export interface Scene {
   clip: string;
   timeout?: number;
   look?: Look;
+  atEnd?: (end: End) => void;
 }
 
 type Outcome = Pick<Take, 'held' | 'error'>;
@@ -210,6 +212,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered }, captions);
   if (outcome.held === null) return { ...outcome, clip: null };
   await stop();
+  if (outcome.held) scene.atEnd?.(await takeEnd(page));
   await context.close();
   const view = await viewOf(shots.at(-1), outcome, look, viewport);
   await makeClip({ shots, captions: await captions.draw(browser, barOf(view), folder), view, whole: viewport }, scene.clip);

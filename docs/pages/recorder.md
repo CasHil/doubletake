@@ -143,6 +143,13 @@ there are.
   fixed line like "Please wait for our next sale..." can't be compared.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
+To see what changed after a click, such as in an open menu, write a [`kept`
+criterion](criteria.md#it-has-to-fail-on-the-base-branch) that opens it. When a criterion holds on
+both branches, Doubletake also compares the window at its end, and shows each place that changed in
+the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and
+the comment says so. A picture that only moved by a pixel doesn't count,
+because the browser doesn't draw every letter the same way each time.
+
 ## All inputs
 
 | Input | What it is |
