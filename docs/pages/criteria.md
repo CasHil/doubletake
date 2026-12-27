@@ -106,7 +106,7 @@ the text, such as a list filtered to one item.
 Some text is there for a visitor, but not for a step. Examples are the choices of a closed drop-down,
 text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
 text in a frame that only loads when you scroll to it, and text that a
-stylesheet adds and also moves or clips, such as a badge in a corner, or numbers with `counter()`. So
+stylesheet adds and also moves or clips, such as a badge in a corner, or numbers with `counter()`. In a box that cuts off its text, the text added at the end is not counted; the text added at the start is, when the line reads from the left. So
 `not see` holds while it is there. Watch the clip, or list the
 page under [`pages`](recorder.md#see-what-else-changed). `not see` does look at what a form field
 shows, such as what is typed in it (not a password) or its grey hint. `see` only looks at what a text
