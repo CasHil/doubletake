@@ -62,7 +62,9 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **A `wait`.** It becomes `waitForTimeout`. Look for something to wait for instead.
 - **Text in a field, or from a stylesheet.** The test for a `not see` doesn't look there. A `see` for text
   that a stylesheet adds gives a message, and no test.
-- **Text in a frame.** `see` for text inside a frame gives a message, and no test.
+- **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
+  `not see` looks inside frames when the page had one while the test was made. It then also
+  counts text in a hidden frame. It misses a frame that only shows when something is broken.
 - **Text beside the screen or at `opacity: 0`.** Playwright counts it as visible, so a test for
   `not see` fails there.
 - **A background picture.** `see picture` only becomes a test for an `<img>`. For another
