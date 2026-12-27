@@ -225,7 +225,7 @@ async function onPoint(page: Page, text: string, seen: Seen, act: (target: Locat
 
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
   const target = await point(page, await findWay(page, field, fieldWays), seen);
-  await patiently(page, () => typeInto(target, text, field));
+  await typeInto(target, text, field);
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
