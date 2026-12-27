@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { overall, results, type Results } from '../format/results.ts';
+import { overall, results, type Comparison, type Results } from '../format/results.ts';
 import { clipsFolder, publishClips } from './clips-branch.ts';
 import { annotate, runCommand } from './command.ts';
 import { commentFor } from './comment.ts';
@@ -11,9 +11,12 @@ import { readPublishSettings, readPullRequest } from './settings.ts';
 const settings = readPublishSettings();
 const { GITHUB_REPOSITORY: repo, GITHUB_SERVER_URL: server, DOUBLETAKE_TOKEN: token, DOUBLETAKE_OUT: out } = settings;
 
-const filesOf = ({ criteria, pages }: Results): string[] =>
-  ['results.json', ...[...criteria.flatMap(({ before, after }) => [before?.clip, after?.clip]), ...pages.flatMap(({ before, after, spots }) => [before, after, ...spots.flatMap((spot) => [spot.before, spot.after])])].filter((file) => typeof file === 'string')]
-    .map((name) => path.join(out, path.basename(name)));
+const picturesOf = ({ before, after, spots }: Comparison): (string | null)[] => [before, after, ...spots.flatMap((spot) => [spot.before, spot.after])];
+
+function filesOf({ criteria, pages }: Results): string[] {
+  const clips = criteria.flatMap(({ before, after, end }) => [before?.clip, after?.clip, ...(end ? picturesOf(end) : [])]);
+  return ['results.json', ...clips, ...pages.flatMap(picturesOf)].filter((file) => typeof file === 'string').map((name) => path.join(out, path.basename(name)));
+}
 
 async function publish(recorded: Results, pr: number): Promise<string | null> {
   const folder = clipsFolder(pr, recorded.sha);

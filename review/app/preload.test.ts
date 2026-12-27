@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lengthOf, playedOnce } from './preload.ts';
+import { isAnimated, isVideo, lengthOf, playedOnce } from './preload.ts';
 
 const chunk = (name: string, body: Buffer): Buffer => {
   const size = Buffer.alloc(4);
@@ -27,4 +27,9 @@ await test('an animated WebP plays once, and the loaded one stays as it was', ()
   assert.equal(loops(playedOnce(forever)), 1);
   assert.equal(loops(forever), 0);
   assert.equal(playedOnce(forever).byteLength, forever.byteLength);
+});
+
+await test('a clip is told apart from a picture, also with the version of its recording behind it', () => {
+  for (const clip of ['/clips/1-after.webm', '/clips/1-after.mp4?0123abcd']) assert.deepEqual([isVideo(clip), isAnimated(clip)], [true, false]);
+  for (const clip of ['/clips/1-after.webp', '/clips/1-after.webp?0123abcd']) assert.deepEqual([isVideo(clip), isAnimated(clip)], [false, true]);
 });
