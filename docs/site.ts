@@ -32,6 +32,7 @@ const groups: Group[] = [
     title: 'Good to know',
     pages: [
       { slug: 'security', nav: 'Security and limits', about: 'What a pass protects you from, what it does not, and where your data goes.' },
+      { slug: 'new', nav: "What's new", about: 'The changes you notice in each version of Doubletake.' },
     ],
   },
 ];

@@ -1,0 +1,43 @@
+# What's new
+
+The changes you notice, per version. The
+[changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) has all of them.
+
+## 0.4.0
+
+**A green tick means more.**
+
+- Doubletake only counts text that a visitor can really see.
+- When a page changed in a way that none of your criteria cover, the comment says so.
+- A step that Doubletake can't fully read stops with a reason. It used to play a shorter one,
+  which could pass without checking what you wrote.
+- Checks marked `kept` are filmed before and after the change too.
+
+To update:
+
+- Change the version you use from 0.3.0 to 0.4.0. If you use the review app, update it before the action.
+- The command `doubletake keep` is now [`doubletake to-playwright`](keep.md).
+- Approvals in the review app that still wait to merge have to be given again.
+
+## 0.3.0
+
+**Clips you can read, and a review app that works like a story.**
+
+- Clips are twice as sharp, and close in on the part of the page that matters.
+- A real pointer shows what is clicked, and a ring marks what a step finds.
+- When a page looks different, you see the words that changed and a close-up of each change.
+- On a phone, the review app shows one proof at a time. Tap for the next one.
+
+## 0.2.0
+
+- `doubletake keep` turns a criterion into a Playwright test that stays in your repository.
+
+## 0.1.1
+
+- A clip always ends on its green or red caption, also on a busy machine.
+- The red dot fades after a click, so it no longer covers the text that changed.
+
+## 0.1.0
+
+The first release, with the recorder, page comparison, the review app, and a skill that teaches a
+coding agent to write criteria.

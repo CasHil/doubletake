@@ -49,6 +49,12 @@ await test('the README shows a command that the version on npm has', () => {
   assert.match(read('../README.md'), new RegExp(`^npx @cashil/doubletake ${command}$`, 'm'));
 });
 
+const versions = (file: string): string[] => [...read(file).matchAll(/^## (\d+\.\d+\.\d+)$/gm)].map((heading) => heading[1] ?? '');
+
+await test("the page with what's new has every version in the changelog", () => {
+  assert.deepEqual(versions('../CHANGELOG.md').filter((version) => !versions('pages/new.md').includes(version)), []);
+});
+
 function workflow(file: string): string | undefined {
   const [block, indent = ''] = /^( *)```yaml\n\1name: Doubletake\n[\s\S]*?```/m.exec(read(file)) ?? [];
   return block?.split('\n').map((line) => line.slice(indent.length)).join('\n');
