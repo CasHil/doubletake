@@ -5,7 +5,7 @@ import type { Said } from './said.ts';
 
 const FOCUS_COMES = 1500;
 
-export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=file], [type=image]), textarea, select, [contenteditable]';
+export const EDITABLE = 'input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=file]), textarea, select, [contenteditable]';
 const PICKERS: Record<string, string> = { date: '2026-12-31', time: '14:30', 'datetime-local': '2026-12-31T14:30', month: '2026-12', week: '2026-W53', color: '#ff8800', range: '5' };
 
 const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
