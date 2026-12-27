@@ -16,20 +16,20 @@ async function scrollToFadedOut(elements: Element[], { most, wait, seen }: typeo
     }
     return around;
   };
-  const isInView = (el: Element, scrollers: Element[]): boolean => {
-    const box = el.getBoundingClientRect();
-    return scrollers.map(windowOf).every(({ top, height }) => box.top >= top && box.bottom <= top + height);
-  };
   const scrollTo = (el: Element, scroller: Element): void => {
     const [box, { top, height }] = [el.getBoundingClientRect(), windowOf(scroller)];
     scroller.scrollBy({ top: box.top + box.height / 2 - top - height / 2, behavior: 'instant' });
   };
+  const moves = (el: Element, scrollers: Element[]): boolean => {
+    const { top } = el.getBoundingClientRect();
+    for (const scroller of scrollers) scrollTo(el, scroller);
+    return el.getBoundingClientRect().top !== top;
+  };
   const showsUp = async (el: Element): Promise<boolean> => {
     const scrollers = scrollersAround(el);
-    if (isInView(el, scrollers)) return false;
     const before = scrollers.map((scroller) => ({ scroller, top: scroller.scrollTop }));
-    for (const scroller of scrollers) scrollTo(el, scroller);
-    for (const start = performance.now(); performance.now() - start < wait;) {
+    const patience = moves(el, scrollers) ? wait : 0;
+    for (const start = performance.now(); performance.now() - start < patience;) {
       if (isShown(el)) return true;
       await new Promise((resolve) => { setTimeout(resolve, 50); });
     }

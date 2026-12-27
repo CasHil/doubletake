@@ -38,7 +38,9 @@ await test('the words of a page are those that a visitor can see or scroll to', 
       await page.setViewportSize(viewport);
       for (const [name, [html, words]] of Object.entries(LAYOUTS)) {
         await page.setContent(`<!doctype html><body>${html}`);
+        const before = await page.content();
         assert.equal((await takeWords(page)).join(' '), words, name);
+        assert.equal(await page.content(), before, `${name}: reading changed the page`);
       }
     }
   }));
