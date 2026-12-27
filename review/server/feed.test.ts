@@ -125,3 +125,9 @@ await test('a preview link is only kept when it is https', async () => {
   assert.equal((await cardOf({ results: passing([], { preview: 'https://pr-7.example.com' }) })).preview, 'https://pr-7.example.com');
   assert.equal((await cardOf({ results: passing([], { preview: 'javascript:alert(1)' }) })).preview, null);
 });
+
+await test('a PR that GitHub fails to answer for is missing, not closed', async () => {
+  const app = appOn(fakeGitHub({ prs: [fakePr({ number: 8 })], failing: (call) => (call.endsWith('/pulls/8') ? 502 : null) }));
+  await assert.rejects(cardFor(app, { repo: 'acme/site', number: 8 }), /GitHub answered 502 to #8/);
+  assert.equal(await cardFor(app, { repo: 'acme/site', number: 999 }), null);
+});
