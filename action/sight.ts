@@ -9,7 +9,6 @@ type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string 
 
 export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
   const elements = [given].flat().filter((node) => node instanceof Element);
-  if (elements.length === 0) return [];
   const body = document.querySelector('body') ?? document.documentElement;
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
