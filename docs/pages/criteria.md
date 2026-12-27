@@ -111,7 +111,8 @@ text in a frame that only loads when you scroll to it, and text that a
 stylesheet adds and also moves or clips, such as a badge in a corner, or numbers with `counter()`. So
 `not see` holds while it is there. Watch the clip, or list the
 page under [`pages`](recorder.md#see-what-else-changed). `not see` does look at what a form field
-shows, such as what is typed in it (not a password) or its grey hint, but `see` doesn't.
+shows, such as what is typed in it (not a password) or its grey hint. `see` only looks at what a text
+area holds now, and in no other field.
 
 ## What no step can do
 

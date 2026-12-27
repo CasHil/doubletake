@@ -20,7 +20,7 @@ interface Words {
   at: number;
   words: string;
   written: string;
-  where: 'field' | 'stylesheet';
+  where: 'field' | 'text area' | 'stylesheet';
 }
 
 function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings, drawnBare, plainly }: typeof PLACES & { plainly: typeof PLAINLY_SHOWN }): Words[] {
@@ -38,7 +38,7 @@ function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings,
   });
   return elements.flatMap((el, at): Words[] => {
     const inField = shownIn(el);
-    if (inField !== '') return [{ at, words: inField, written: '', where: 'field' }];
+    if (inField !== '') return [{ at, words: inField, written: '', where: el instanceof HTMLTextAreaElement && el.value !== '' ? 'text area' : 'field' }];
     const [before = '', after = ''] = styled(el);
     if (`${before}${after}`.trim() === '' || !(el instanceof HTMLElement)) return [];
     return [{ at, words: before + el.innerText + after, written: el.innerText, where: 'stylesheet' }];
