@@ -113,6 +113,9 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
   '/report': () => layout(`<button onclick="fetch('/slower').then((r) => r.text()).then((text) => { news.textContent = text; })">Load</button><p id="news">Old news</p>`),
+  '/reports': () => layout(`<a href="/slow-report">Open report</a><form action="/slow-report"><button>Make report</button></form>`),
+  '/busy': () => layout('<h1>Busy</h1><script>setInterval(() => fetch("/slowly"), 700)</script>'),
+  '/leaves': () => layout('<a href="/slow-head">Home</a>'),
   '/lazy-frame': () => layout('<h1>Home</h1><div style="height:9000px"></div><iframe loading="lazy" src="/items"></iframe>'),
   '/framed': (changed) => layout(`<button onclick="${changed ? 'banner.remove()' : ''}">Dismiss</button><iframe id="banner" srcdoc="<p>Old banner</p>"></iframe>`),
   '/empty': () => layout(''),
@@ -136,6 +139,8 @@ const BARE = new Map<string, Answer>(Object.entries<Answer>({
   },
   '/drop': (request) => { request.socket.destroy(); },
   '/slower': (_request, response) => { setTimeout(() => response.end('Slower news'), 7000); },
+  '/slow-report': (_request, response) => { setTimeout(() => response.setHeader('content-type', 'text/html').end('<h1>Your report</h1>'), 7000); },
+  '/slow-head': (_request, response) => { response.setHeader('content-type', 'text/html').end('<head><script src="/slowly"></script></head><body><p>Welcome back</p></body>'); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 
