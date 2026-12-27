@@ -11,13 +11,20 @@ function drawn(height: number, ink: { x: number; y: number; w: number; h: number
   return { width, height, pixels };
 }
 
+function shade(picture: Picture, { y, height, value }: { y: number; height: number; value: number }): Picture {
+  for (let row = y; row < y + height; row += 1) picture.pixels.fill(value, (row * 1000 + 100) * 3, (row * 1000 + 160) * 3);
+  return picture;
+}
+
+const withText = (tint: number, text: number): Picture => [{ y: 100, height: 60, value: tint }, { y: 600, height: 60, value: tint }, { y: 1100, height: 20, value: text }].reduce(shade, drawn(1500, []));
+
 const has = ({ pixels }: Picture, colour: number[]): boolean => pixels.includes(Buffer.from(colour));
 
 const sizes = (before: Picture, after: Picture): number[][] => spotsIn({ before, after }).map((spot) => [spot.before.width, spot.before.height, spot.after.width, spot.after.height]);
 
 await test('cuts a readable strip around each change, and joins the ones that touch', () => {
   const after = drawn(3000, [{ x: 600, y: 1000, w: 30, h: 12 }, { x: 640, y: 1030, w: 30, h: 12 }, { x: 0, y: 2500, w: 700, h: 12 }]);
-  assert.deepEqual(sizes(drawn(3000, []), after), [[440, 138, 440, 138], [796, 108, 796, 108]]);
+  assert.deepEqual(sizes(drawn(3000, []), after), [[796, 108, 796, 108], [440, 138, 440, 138]]);
   assert.deepEqual(sizes(after, after), []);
 });
 
@@ -40,4 +47,16 @@ await test('changes that touch get one outline, not two on top of each other', (
   const middle = Array.from({ length: height }, (_, y) => pixels.subarray((y * width + Math.round(width / 2)) * 3, (y * width + Math.round(width / 2)) * 3 + 3));
   const lines = middle.filter((pixel, y) => pixel.equals(Buffer.from([31, 136, 61])) && !middle[y - 1]?.equals(pixel));
   assert.equal(lines.length, 2);
+});
+
+await test('the largest change comes first, then the one at the top, where an inserted item starts to push the rest', () => {
+  const marks = [100, 700, 1300, 1900].map((y, i) => ({ x: 500, y, w: 10 + i, h: 10 }));
+  const heights = [40, 41, 42, 44];
+  const after = drawn(3000, marks.map((mark, i) => ({ ...mark, h: heights[i] ?? 0 })));
+  assert.deepEqual(sizes(drawn(3000, []), after).map(([, height]) => (height ?? 0) - 96), [44, 40, 42, 41]);
+});
+
+await test('text that loses its contrast comes before larger shapes that change a shade', () => {
+  const heights = sizes(withText(100, 20), withText(110, 250)).map(([, height]) => (height ?? 0) - 96);
+  assert.deepEqual(heights, [20, 60, 60]);
 });
