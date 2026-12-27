@@ -13,7 +13,7 @@ export interface FakePr {
   reviewers: string[];
   teams: string[];
   dismissed: boolean;
-  checks: 'success' | 'failure' | 'skipped' | null;
+  checks: 'success' | 'failure' | 'skipped' | 'none' | null;
   jobs: Record<string, string>;
   outside?: { checks?: Record<string, string | null>; statuses?: string[] };
   results: object | null;
@@ -133,13 +133,15 @@ function pageOf(prs: FakePr[], query: URLSearchParams): FakePr[] {
 }
 
 function runsOf(pr: FakePr | undefined): object {
-  return { workflow_runs: pr ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
+  return { workflow_runs: pr && pr.checks !== 'none' ? [{ id: pr.number, workflow_id: 1, status: pr.checks ? 'completed' : 'in_progress', conclusion: pr.checks }] : [] };
 }
 
 const jobsOf = (pr: FakePr | undefined): object => ({ jobs: Object.entries(pr?.jobs ?? {}).map(([name, conclusion]) => ({ name, conclusion })) });
 
+const inActions = ({ checks }: FakePr): object[] => (checks === 'none' ? [] : [{ status: 'completed', conclusion: checks, app: { slug: 'github-actions' } }]);
+
 const outsideOf = (pr: FakePr | undefined): object => ({
-  check_runs: [{ status: 'completed', conclusion: pr?.checks ?? null, app: { slug: 'github-actions' } }, ...Object.entries(pr?.outside?.checks ?? {}).map(([slug, conclusion]) => ({ status: conclusion ? 'completed' : 'in_progress', conclusion, app: { slug } }))],
+  check_runs: [...(pr ? inActions(pr) : []), ...Object.entries(pr?.outside?.checks ?? {}).map(([slug, conclusion]) => ({ status: conclusion ? 'completed' : 'in_progress', conclusion, app: { slug } }))],
   statuses: (pr?.outside?.statuses ?? []).map((state) => ({ state })),
 });
 
