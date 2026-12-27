@@ -1,6 +1,6 @@
 import { changesIn, type Change } from './align.ts';
 import { onlyNudged } from './nudge.ts';
-import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowsOf, type Box, type Picture } from './picture.ts';
+import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './picture.ts';
 
 const JOIN_WITHIN = 40;
 const CONTEXT = 48;
@@ -20,22 +20,32 @@ interface Place extends Change {
   blank: boolean;
 }
 
-function columnsOf({ before, after }: Pictures, change: Change): Place {
-  const [old, now] = [change.before, change.after];
-  let [left, right] = [Infinity, 0];
-  const include = (columns: [number, number] | null): void => {
-    if (columns) [left, right] = [Math.min(left, columns[0]), Math.max(right, columns[1] + 1)];
-  };
+type Row = [row: Buffer, other: (at: number) => number | undefined];
+
+function changedRows({ before, after }: Pictures, { before: old, after: now }: Change): Row[] {
   const pairs = Math.min(old.to - old.from, now.to - now.from);
-  for (let i = 0; i < pairs; i += 1) {
+  const alone = (picture: Picture, { from, to }: Change[Side]): Row[] => Array.from({ length: to - from - pairs }, (_, i) => {
+    const row = rowAt(picture, from + pairs + i);
+    return [row, backgroundOf(row)];
+  });
+  const paired = Array.from({ length: pairs }, (_, i): Row => {
     const other = rowAt(after, now.from + i);
-    include(columnsWhere(rowAt(before, old.from + i), (at) => other[at]));
-  }
-  for (const [picture, { from, to }] of [[before, old], [after, now]] as const) {
-    for (let y = from + pairs; y < to; y += 1) include(columnsWhere(rowAt(picture, y), backgroundOf(rowAt(picture, y))));
-  }
-  return right === 0 ? { ...change, left: 0, right: after.width, blank: true } : { ...change, left, right, blank: false };
+    return [rowAt(before, old.from + i), (at) => other[at]];
+  });
+  return [...paired, ...alone(before, old), ...alone(after, now)];
 }
+
+function columnsOf(pictures: Pictures, change: Change): Place {
+  let [left, right] = [Infinity, 0];
+  for (const [row, other] of changedRows(pictures, change)) {
+    const columns = columnsWhere(row, other);
+    if (columns) [left, right] = [Math.min(left, columns[0]), Math.max(right, columns[1] + 1)];
+  }
+  return right === 0 ? { ...change, left: 0, right: pictures.after.width, blank: true } : { ...change, left, right, blank: false };
+}
+
+const sizeOf = (pictures: Pictures, places: Place[]): number =>
+  places.reduce((sum, place) => changedRows(pictures, place).reduce((all, [row, other]) => all + rowDifference(row, other, [place.left, place.right]), sum), 0);
 
 function edgeOfWord(picture: Picture, { from, to }: Change[Side], start: number, step: 1 | -1): number {
   const inked = (x: number): boolean => {
@@ -129,9 +139,15 @@ function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
 
 const shorterPage = ({ before, after }: Pictures, place: Place): boolean => place.blank && place.before.to === before.height && place.after.to === after.height;
 
+function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
+  const sized = groups.map((places) => ({ places, size: sizeOf(pictures, places) })).toSorted((a, b) => b.size - a.size).map(({ places }) => places);
+  const [largest, top] = [sized[0], groups[0]];
+  return [...new Set([largest, top, ...sized])].filter((places) => places !== undefined);
+}
+
 export function spotsIn(pictures: Pictures): Pictures[] {
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
   const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyNudged(pictures, place));
-  return nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place)))
+  return mostTelling(nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place))), pictures)
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
 }
