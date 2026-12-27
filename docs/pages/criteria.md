@@ -116,12 +116,13 @@ and in no other field.
 ## What no step can do
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
-- **Click or type inside a frame.**
+- **Click or type inside a frame.** `see` and `not see` do look there.
 - **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
-- **Choose between two things with the same name.** `click` takes the first one. When nothing
-  is called exactly "All", `click "All"` takes a longer name: one with "All" as a whole word, such
-  as "Select all", before one with it inside a word, such as "Installed". Give them different names
-  for screen readers, which helps your visitors too, or open a page with only one of them.
+- **Choose between two things with the same name.** `click` takes the first one that a
+  visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
+  with "All" as a whole word, such as "Select all", before one with it inside a word, such as
+  "Installed". Give them different names for screen readers, which helps your visitors too, or open
+  a page with only one of them.
 
 ## At most three
 
