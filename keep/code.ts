@@ -3,7 +3,8 @@ import { fieldWays, findOffering, findText, findToPoint, findToScrollTo, keysOf,
 import { BESIDE, choiceIn, EDITABLE, FOCUSED, isField, isPicker, LOOSE_LABEL, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
-import { alike } from '../action/alike.ts';
+import { hadFrames } from '../action/page.ts';
+import { alike, spellings } from '../action/alike.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
 const isQuoted = (found: string): found is keyof typeof QUOTED => found in QUOTED;
@@ -101,9 +102,11 @@ async function chooses(page: Page, { first: option, second: field }: Asked): Pro
 
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
   const plain = candidate(page, 'text', { name: text, exact: false });
-  const words = alike(text);
-  if (typeof words === 'string' || (await plain.locator.count()) > 0) return plain;
-  return { code: `page.getByText(${words.toString()})`, locator: page.getByText(words) };
+  const words = spellings(text);
+  if (!words) return plain;
+  const all = [plain, ...[words.short, words.whole].map((name) => candidate(page, 'text', { name, exact: false }))];
+  for (const one of all) if ((await one.locator.filter({ visible: true }).count()) > 0) return one;
+  return plain;
 }
 
 async function seesText(page: Page, { first: text }: Asked): Promise<string> {
@@ -118,7 +121,11 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
 const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
 
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = await textCandidate(page, text);
+  const words = alike(text);
+  const said = `getByText(${typeof words === 'string' ? quote(words) : words.toString()})`;
+  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames()) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
+  const locator = page.getByText(words);
+  const code = `page.${said}`;
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;
 }
 
