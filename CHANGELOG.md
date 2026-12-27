@@ -29,7 +29,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - On a page with many changed places, the largest changes are shown first. It used to be the first ones from the top, so text that became unreadable further down could be missing from the close-ups.
 - A `kept` criterion is filmed on the base branch too, so the comment shows it before and after. When it holds on both, the last pictures are compared, so a change in a menu or dialog that a step opened gets a close-up. The verdict stays the same. The base branch now also starts when all criteria are `kept`. `results.json` has version 4: update the review app before the action.
 - When a `kept` criterion ends with a different picture, the review app shows close-ups of the changed places in a step of their own, and it says so when the end couldn't be compared. With `nothingToCompare` set to `hide`, such a pull request is no longer hidden.
-- On a small phone, a clip in the review app shrinks to the room that is left. It used to cover part of its own Before and After buttons, and its caption was cut off.
+- On a phone, a clip in the review app shrinks to the room that is left. A tall one used to cover its own Before and After buttons, and its caption was cut off.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 
 ## 0.3.0
