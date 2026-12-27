@@ -100,11 +100,12 @@ Put the files in a pull request, and quote a text from your home page in the des
    - Then see "Welcome"
 ```
 
-Doubletake answers with a comment, a clip and a green check. `kept` means that this already
-worked, so it plays only on the pull request. If your app doesn't start, the comment says so.
+Doubletake answers with a comment, two clips and a green check. `kept` means that this already
+worked. It is filmed before and after, but it only has to hold on the pull request. If your app
+doesn't start, the comment says so.
 
-From the next pull request on, write [criteria](criteria.md) for what changes. The comment then
-has two clips for each one, before and after. Expect one to two minutes for a small app.
+From the next pull request on, write [criteria](criteria.md) for what changes. Those have to fail
+on the base branch. Expect one to two minutes for a small app.
 
 ## After that
 
