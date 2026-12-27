@@ -1,43 +1,47 @@
-import type { Page } from 'playwright';
-import { alike } from './alike.ts';
+import type { ElementHandle, Locator } from 'playwright';
+import { until } from './page.ts';
 
-const FADE_IN = { most: 5, wait: 1000, seen: { opacityProperty: true, visibilityProperty: true } } as const;
+const MOST = 5;
+const WAIT = 1000;
 
-async function scrollToFadedOut(elements: Element[], { most, wait, seen }: typeof FADE_IN): Promise<boolean> {
+function scrollToMiddle(el: Node): { back: () => void } | null {
+  if (!(el instanceof Element)) return null;
   const root = document.scrollingElement ?? document.documentElement;
-  const isShown = (el: Element): boolean => el.checkVisibility(seen);
   const windowOf = (scroller: Element): { top: number; height: number } => (scroller === root ? { top: 0, height: root.clientHeight } : scroller.getBoundingClientRect());
-  const scrollersAround = (el: Element): Element[] => {
-    const around: Element[] = [];
-    for (let at: Element | null = el; at;) {
-      const top = at.getRootNode();
-      at = at.assignedSlot ?? at.parentElement ?? (top instanceof ShadowRoot ? top.host : null);
-      if (at && (at === root || ['auto', 'scroll'].includes(getComputedStyle(at).overflowY))) around.push(at);
-    }
-    return around;
-  };
-  const scrollTo = (el: Element, scroller: Element): void => {
+  const scrolls = (at: Element): boolean => at === root || ['auto', 'scroll'].includes(getComputedStyle(at).overflowY);
+  const around: Element[] = [];
+  for (let at: Element | null = el; at;) {
+    const top = at.getRootNode();
+    at = at.assignedSlot ?? at.parentElement ?? (top instanceof ShadowRoot ? top.host : null);
+    if (at) around.push(at);
+  }
+  const scrollers = around.filter(scrolls);
+  const before = scrollers.map((scroller) => ({ scroller, top: scroller.scrollTop }));
+  const { top: start } = el.getBoundingClientRect();
+  for (const scroller of scrollers) {
     const [box, { top, height }] = [el.getBoundingClientRect(), windowOf(scroller)];
     scroller.scrollBy({ top: box.top + box.height / 2 - top - height / 2, behavior: 'instant' });
-  };
-  const moves = (el: Element, scrollers: Element[]): boolean => {
-    const { top } = el.getBoundingClientRect();
-    for (const scroller of scrollers) scrollTo(el, scroller);
-    return el.getBoundingClientRect().top !== top;
-  };
-  const showsUp = async (el: Element): Promise<boolean> => {
-    const scrollers = scrollersAround(el);
-    const before = scrollers.map((scroller) => ({ scroller, top: scroller.scrollTop }));
-    const patience = moves(el, scrollers) ? wait : 0;
-    for (const start = performance.now(); performance.now() - start < patience;) {
-      if (isShown(el)) return true;
-      await new Promise((resolve) => { setTimeout(resolve, 50); });
-    }
-    for (const { scroller, top } of before) scroller.scrollTo({ top, behavior: 'instant' });
-    return false;
-  };
-  for (const el of elements.filter((one) => one.checkVisibility() && !isShown(one)).slice(0, most)) if (await showsUp(el)) return true;
-  return false;
+  }
+  if (el.getBoundingClientRect().top === start) return null;
+  return { back: () => { for (const { scroller, top } of before) scroller.scrollTo({ top, behavior: 'instant' }); } };
 }
 
-export const showsOnScroll = (page: Page, text: string): Promise<boolean> => page.getByText(alike(text)).evaluateAll(scrollToFadedOut, FADE_IN);
+async function lookAt<T>(el: ElementHandle, look: () => Promise<T | null>): Promise<T | null> {
+  const scrolled = await el.evaluateHandle(scrollToMiddle);
+  const moved = await scrolled.evaluate((position) => position !== null);
+  const found = moved ? await until(look, WAIT) : null;
+  if (found === null) await scrolled.evaluate((position) => position?.back());
+  return found;
+}
+
+export async function whileScrolledTo<T>(places: Locator, look: () => Promise<T | null>): Promise<T | null> {
+  let tried = 0;
+  for (const el of await places.elementHandles()) {
+    if (tried === MOST) return null;
+    if (!(await el.evaluate((place) => place instanceof Element && place.checkVisibility()))) continue;
+    tried += 1;
+    const found = await lookAt(el, look);
+    if (found !== null) return found;
+  }
+  return null;
+}
