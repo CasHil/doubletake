@@ -96,8 +96,8 @@ async function endApproval({ store }: App, target: Commit, { waited }: Attempt):
   else if (await store.get(approvalKey(target))) await store.put(approvalKey(target), ENDED);
 }
 
-async function mergeRefused(app: App, target: Commit, { answer, attempt }: { answer: Answer; attempt: Attempt }): Promise<Outcome> {
-  const forNow = answer.status >= 500 || answer.status === 429;
+async function mergeRefused(app: App, target: Commit, { answer, attempt, reviewed = false }: { answer: Answer; attempt: Attempt; reviewed?: boolean }): Promise<Outcome> {
+  const forNow = answer.status >= 500 || answer.status === 429 || reviewed;
   if (!forNow) await endApproval(app, target, attempt);
   return refused(target, answer, attempt.reading.pr.html_url);
 }
@@ -109,7 +109,7 @@ async function mergeRead(app: App, target: Commit, attempt: Attempt): Promise<Ou
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return mergeRefused(app, target, { answer: review, attempt });
   const merged = await putMerge(app, target);
-  if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt });
+  if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt, reviewed: review !== null });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
   await Promise.all([approvalKey(target), sentBackKey(target), ...(reading.returned === null ? [] : [returnedKey(target)])].map((key) => app.store.delete(key))).catch(() => null);
   return { ok: true, message: `Merged #${target.number}${await followAll(app, target.repo, above, budget)}.` };

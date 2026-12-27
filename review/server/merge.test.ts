@@ -122,6 +122,18 @@ await test('an approved PR whose review GitHub refuses comes back too, unless Gi
   }
 });
 
+await test('an approval stays when your review went through and another rule still blocks the merge', async () => {
+  const seven = pr(7, { checks: null, mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
+  const { app, kept } = setup([seven], {}, (call) => (call.startsWith('PUT') ? 405 : null));
+  assert.match((await merge(app, at(seven))).message, /^Approved #7/);
+  seven.checks = 'success';
+  const card = await cardFor(app, seven);
+  assert.ok(card?.approved);
+  assert.equal((await mergeApproved(app, [card]))[0]?.ok, false);
+  assert.equal(kept.has('approved:acme/site#7'), true);
+  assert.equal((await cardFor(app, seven))?.place, 'hidden');
+});
+
 await test('a merge also gives the review a branch rule asks of you, on the exact commit', async () => {
   const seven = pr(7, { mergeStates: ['blocked'], reviewers: [TOKEN_OWNER] });
   const { app, writes, calls } = setup([seven], { deleteMergedBranch: false });

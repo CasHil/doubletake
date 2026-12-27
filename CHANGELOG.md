@@ -15,7 +15,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - In the review app, checks that were all skipped no longer count as passed.
 - Merging in the review app keeps the branch when another open pull request needs it.
 - The review app merges only what you saw. When the description or the proof changed since then, it shows the pull request again. An approved pull request that still waits to merge comes back when its title or description changes, not for a new recording of the same change. Approvals that wait during this update have to be given again. It no longer shows an old clip after a new recording of the same commit.
-- An approved pull request comes back when GitHub refuses to merge it. It used to disappear.
+- An approved pull request comes back when GitHub refuses to merge it, unless your review went through and another rule blocks the merge: then the approval stays. It used to disappear.
 - When GitHub fails to answer for a pull request, the review app says so. The pull request used to disappear from the list without a word, and a merge said that it wasn't open any more.
 - A comment with many changed pages leaves out the last pages, no longer the criteria, and counts them one by one. The line that says how many pages look different or are unchecked always stays.
 - Doubletake reads past an example of a `## Criteria` section in a comment or a code block. It used to read the example, and not your criteria. So criteria that are themselves in a code block no longer play.
