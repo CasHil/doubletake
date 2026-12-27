@@ -106,7 +106,7 @@ const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).c
 async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
   const words = alike(text);
   const said = `getByText(${typeof words === 'string' ? quote(words) : words.toString()})`;
-  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames()) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
+  if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(frame.${said}${ONLY_VISIBLE}).toHaveCount(0);`;
   const locator = page.getByText(words);
   const code = `page.${said}`;
   return `${SETTLED}\n${(await locator.count()) > 1 ? `await expect(${code}${ONLY_VISIBLE}).toHaveCount(0);` : `await expect(${code}).toBeHidden();`}`;

@@ -69,8 +69,10 @@ interface Text extends Place {
   framed: boolean;
 }
 
+const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
+
 async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text | null> {
-  for (const frame of page.frames()) {
+  for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
     const look = async (): Promise<Place | null> => ((await isShown(frame)) ? lookIn(frame, text) : null);
     const found = framed ? await look().catch(() => null) : await lookIn(page, text);

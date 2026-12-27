@@ -245,6 +245,14 @@ await test('"not see" also looks at what a field shows', async () => {
   }
 });
 
+await test('a frame that has not loaded yet does not hold a step up', () =>
+  onPage(false, async ({ page, play }) => {
+    await play('go to "/lazy-frame"', 'see "Home"', 'not see "Old banner"');
+    await assert.rejects(play('see "Welcome"'), /isn't on the page/);
+    await page.locator('iframe').scrollIntoViewIfNeeded();
+    await play('see "Items"');
+  }));
+
 await test('dots and quotes match however they are typed', async () => {
   for (const [shown, named] of [['Loading…', 'Loading...'], ['Loading...', 'Loading…'], ['It’s “done”', 'It\'s “done”'], ['Read more… &gt;&gt;', 'Read more... >>'], ['It’s sa&shy;ved to&#8203;day', "It's saved today"], ['Load&shy;ing now...', 'Loading now...']]) await isSeen(`<p>${shown}</p>`, named);
 });
