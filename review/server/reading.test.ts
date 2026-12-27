@@ -4,7 +4,7 @@ import { FORMAT_VERSION } from '../../format/results.ts';
 import type { Fetcher } from './access.ts';
 import { checksOf, judgeRuns } from './checks.ts';
 import { github, refusal } from './github.ts';
-import { readProof } from './proof.ts';
+import { readProof, readRecording } from './proof.ts';
 
 const SHA = 'abcdef1234';
 const commit = { repo: 'acme/site', number: 7, sha: SHA };
@@ -40,6 +40,22 @@ await test('no proof yet, no Doubletake in the repo, and a GitHub error are told
   assert.equal((await proofFrom({})).kind, 'none');
   assert.equal((await proofFrom({ '/contents/': () => new Response('', { status: 502 }) })).kind, 'broken');
   assert.equal((await proofFrom({ '/branches/': () => new Response('', { status: 403 }) })).kind, 'broken');
+});
+
+await test('a recording that lands while it is read keeps the older list of files, so it never counts as seen', async () => {
+  let files = [{ name: '1-after.webp', sha: 'first' }];
+  const routes = {
+    '/contents/pr-7/abcdef1/results.json': () => { files = [{ name: '1-after.webp', sha: 'second' }]; return Response.json(valid); },
+    '/contents/pr-7/abcdef1?': () => Response.json(files),
+  };
+  const read = () => readRecording(github('t0ken', serving(routes).fetcher), commit, 'doubletake-clips');
+  assert.equal((await read()).files[0]?.sha, 'first');
+  assert.equal((await read()).files[0]?.sha, 'second');
+});
+
+await test('a recording that GitHub fails to list is broken, not missing', async () => {
+  const recording = await readRecording(github('t0ken', serving({ '/contents/': () => new Response('', { status: 502 }) }).fetcher), commit, 'doubletake-clips');
+  assert.deepEqual(recording, { files: [], proof: { kind: 'broken', why: "The proof can't be read: GitHub answered 502." } });
 });
 
 const CI = 1;
