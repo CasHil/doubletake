@@ -22,6 +22,5 @@ async function outcomesOf(github: GitHub, repo: string, sha: string): Promise<st
 export async function withOutside(checks: Checks, github: GitHub, { repo, sha }: { repo: string; sha: string }): Promise<Checks> {
   const outcomes = await outcomesOf(github, repo, sha);
   if (outcomes.some((outcome) => FAILED.has(outcome))) return 'failed';
-  if (outcomes.includes('pending')) return 'running';
-  return outcomes.includes('success') ? 'passed' : checks;
+  return outcomes.includes('pending') ? 'running' : checks;
 }

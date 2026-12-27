@@ -109,6 +109,12 @@ function notGreen({ number }: Target, url: string): Outcome {
   return { ok: false, message: `#${number} isn't merged. ${why}`, refused: { why, url } };
 }
 
+async function heldAfterReview(app: App, target: Commit, reading: Reading): Promise<Outcome | null> {
+  const state = await settled(app, target);
+  if (state === 'unknown') return approve(app, target, reading);
+  return state === 'unstable' ? notGreen(target, reading.pr.html_url) : null;
+}
+
 async function forget({ store }: App, target: Commit, { returned }: Reading): Promise<void> {
   const keys = [approvalKey(target), sentBackKey(target), ...(returned === null ? [] : [returnedKey(target)])];
   await Promise.all(keys.map((key) => store.delete(key))).catch(() => null);
@@ -120,7 +126,8 @@ async function mergeRead(app: App, target: Commit, attempt: Attempt): Promise<Ou
   if (reading.onto || reading.state === 'waiting') return approve(app, target, reading);
   const review = reading.needsMe ? await approveOnGitHub(app, target) : null;
   if (review?.ok === false) return mergeRefused(app, target, { answer: review, attempt });
-  if (review && (await settled(app, target)) === 'unstable') return notGreen(target, reading.pr.html_url);
+  const held = review && (await heldAfterReview(app, target, reading));
+  if (held) return held;
   const merged = await putMerge(app, target);
   if (!merged.ok) return mergeRefused(app, target, { answer: merged, attempt, reviewed: review !== null });
   const above = await clearBranch(app, target.repo, reading.pr).catch((): number[] => []);
