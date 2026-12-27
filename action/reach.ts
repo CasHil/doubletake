@@ -5,6 +5,8 @@ export const REACH = { button: 'button, [role=button], a, [role=link]', control:
 export const PRESSED = ':is(button, a[href], [role=button], [role=link], input[type=button], input[type=submit], input[type=reset], input[type=image])';
 const PRESSES = 'a click presses a button or a link';
 
+export const CONTROLS = `button, a, input, summary, option, label, ${['button', 'link', 'tab', 'option', 'switch', 'checkbox', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem'].map((role) => `[role=${role}]`).join(', ')}`;
+
 export function whatCovers(elements: Element[], { button, control, whole, editable, most, direct, avoid, presses }: typeof REACH & { presses?: string }): (string | null)[] {
   const lineage = (el: Element | null): Element[] => {
     if (!el) return [];
