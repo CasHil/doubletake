@@ -5,7 +5,7 @@ import { CouldNotRun } from './errors.ts';
 import { chooseFrom, type Field, fieldsNamed, offers, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
-import { open, quiet, TIMEOUT, until } from './page.ts';
+import { movedOn, open, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { firstInSight, SIGHT } from './sight.ts';
@@ -86,15 +86,15 @@ export async function findOffering(page: Page, option: string, field: string): P
 const find = async (page: Page, text: string): Promise<Locator> => (await findWay(page, text)).locator;
 
 const scrolledTo = (page: Page, text: string): ReturnType<typeof visibleText> =>
-  whileScrolledTo(page.getByText(alike(text)), () => visibleText(page, text)).catch((error: unknown) => {
-    if (error instanceof Error && /context was destroyed|navigat/i.test(error.message)) return null;
-    throw error;
-  });
+  whileScrolledTo(page.getByText(alike(text)), () => visibleText(page, text));
 
 const textAnywhere = async (page: Page, text: string): ReturnType<typeof visibleText> => (await visibleText(page, text)) ?? scrolledTo(page, text);
 
 export async function findText(page: Page, text: string): Promise<Way & { framed: boolean }> {
-  const found = await until(() => textAnywhere(page, text));
+  const found = await until(() => textAnywhere(page, text).catch((error: unknown) => {
+    if (movedOn(error)) return null;
+    throw error;
+  }));
   if (!found) throw new Error(`Expected to see "${text}", but it isn't on the page.`);
   return found;
 }
@@ -168,13 +168,36 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
+type Sight = 'shown' | 'gone' | 'moving';
+
+async function sightOf(page: Page, text: string, look = visibleText): Promise<Sight> {
+  try {
+    return (await look(page, text)) ? 'shown' : 'gone';
+  } catch (error) {
+    if (movedOn(error)) return 'moving';
+    throw error;
+  }
+}
+
+async function onceStill(page: Page, text: string): Promise<Sight> {
+  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
+  const gone = await until(async () => ((await sightOf(page, text)) === 'gone' ? true : null));
+  if (!gone) return (await sightOf(page, text)) === 'moving' ? 'moving' : 'shown';
+  const changed = await until(async () => {
+    const now = await sightOf(page, text);
+    return now === 'gone' ? null : now;
+  }, STAYS_AWAY);
+  return changed ?? sightOf(page, text, textAnywhere);
+}
+
 async function notSee(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
-  if (!(await quiet(page, TIMEOUT, true))) throw new CouldNotRun(`A request was still waiting for an answer after ${TIMEOUT / 1000} seconds, so what is missing says nothing.`);
-  const isGone = async (): Promise<true | null> => ((await visibleText(page, text)) ? null : true);
-  const gone = await until(isGone);
-  const back = gone && await until(async () => ((await isGone()) ? null : true), STAYS_AWAY);
-  if (!gone || back || (await textAnywhere(page, text))) throw new Error(`Expected not to see "${text}", but it is on the page.`);
+  const now = await until(async () => {
+    const sight = await onceStill(page, text);
+    return sight === 'moving' ? null : sight;
+  });
+  if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');
+  if (now === 'shown') throw new Error(`Expected not to see "${text}", but it is on the page.`);
 }
 
 interface Inputs {

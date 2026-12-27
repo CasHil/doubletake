@@ -112,6 +112,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   }, 1000)</script>`),
   '/never-ready': () => layout('<h1>Tea</h1><p>Loading...</p>'),
   '/session': () => layout('<h1>Checking your session</h1><script>fetch("/slowly").then(() => { location.href = "/away" + location.search; })</script>'),
+  '/leaves': () => layout('<a href="/slow-head">Home</a>'),
   '/lazy-frame': () => layout('<h1>Home</h1><div style="height:9000px"></div><iframe loading="lazy" src="/items"></iframe>'),
   '/framed': (changed) => layout(`<button onclick="${changed ? 'banner.remove()' : ''}">Dismiss</button><iframe id="banner" srcdoc="<p>Old banner</p>"></iframe>`),
   '/empty': () => layout(''),
@@ -134,6 +135,7 @@ const BARE = new Map<string, Answer>(Object.entries<Answer>({
     else response.writeHead(302, { location: request.url?.split('?to=')[1] ?? '/' }).end();
   },
   '/drop': (request) => { request.socket.destroy(); },
+  '/slow-head': (_request, response) => { response.setHeader('content-type', 'text/html').end('<head><script src="/slowly"></script></head><body><p>Welcome back</p></body>'); },
   '/slowly': (_request, response) => { setTimeout(() => response.end('Slow news'), 4500); },
 }));
 
