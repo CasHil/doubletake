@@ -11,8 +11,14 @@ export const saysLoading = (lines: string[]): string | null => lines.find((line)
 export async function untilLoaded(page: Page): Promise<void> {
   let said: string | null = null;
   const loaded = await until(async () => {
-    said = saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
+    try {
+      said = saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
+    } catch {
+      said = null;
+      return null;
+    }
     return said === null ? true : null;
   }, PATIENCE);
-  if (!loaded) throw new CouldNotRun(`It still said "${said}" after ${PATIENCE / 1000} seconds, so it could not be compared.`);
+  if (loaded) return;
+  throw new CouldNotRun(said === null ? `Its text could not be read after ${PATIENCE / 1000} seconds, so it could not be compared.` : `It still said "${said}" after ${PATIENCE / 1000} seconds, so it could not be compared.`);
 }
