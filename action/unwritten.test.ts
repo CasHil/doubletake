@@ -18,5 +18,11 @@ await test('"not see" also looks at what a field shows', async () => {
   for (const html of ['<input type="password" value="Paris">', '<input type="password" value="Rome" placeholder="Paris">', '<input type="checkbox" value="Paris">', '<select><option>Rome</option><option>Paris</option></select>', '<input value="Rome" placeholder="Paris">', '<div style="opacity:0"><input value="Paris"></div>', '<textarea>Paris</textarea><script>document.querySelector("textarea").value = "Rome"</script>']) {
     await onHtml(`<h1>Trip</h1>${html}`, async ({ play }) => { await assert.doesNotReject(play('not see "Paris"'), html); });
   }
+  await onHtml('<h1>Trip</h1><input value="do need a résumé"><textarea></textarea><script>document.querySelector("textarea").value = "not especially"</script>', async ({ play }) => {
+    await play('not see "done"', 'not see "resume"');
+    await assert.rejects(play('see "notes"'), /it isn't on the page/);
+    for (const said of ['not see "DO NEED"', 'not see "need  a"']) await assert.rejects(play(said), /but a field shows it/, said);
+  });
+  await onHtml('<input value="Don’t stop…">', ({ play }) => assert.rejects(play('not see "don\'t stop..."'), /but a field shows it/));
   await onHtml('<input type="date" value="2026-12-31">', ({ play }) => play('not see "2026-12-31"'));
 });

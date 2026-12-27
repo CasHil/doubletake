@@ -1,5 +1,5 @@
 import type { Frame, Locator, Page } from 'playwright';
-import { spelled } from './alike.ts';
+import { anySpelling } from './alike.ts';
 import { firstInSight, SIGHT } from './sight.ts';
 
 const FIELDS = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password' } as const;
@@ -22,8 +22,9 @@ function wordsInFields(elements: Element[], { typed, dotted }: typeof FIELDS): W
 
 export async function unwritten(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
   const all = page.locator('input, textarea, select');
+  const wanted = new RegExp(anySpelling(text.trim()), 'iu');
   for (const { at, words, where } of await all.evaluateAll(wordsInFields, FIELDS)) {
-    if (!places.includes(where) || !spelled(words).includes(spelled(text))) continue;
+    if (!places.includes(where) || !wanted.test(words)) continue;
     const locator = all.nth(at);
     if ((await locator.evaluateAll(firstInSight, { ...SIGHT, text: '', measured: '*' })) === 0) return { locator, where };
   }
