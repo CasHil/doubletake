@@ -103,7 +103,7 @@ await test('clips that cannot be published still get a comment, and fail the che
   const take = { clip: null, held: true, error: null };
   const passing: Results = {
     version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: null, preview: null, problems: [], none: null,
-    criteria: [{ n: 1, title: 'A', path: '/', options: {}, steps: [], before: { ...take, held: false }, after: { ...take, clip: '1-after.webp' }, verdict: 'pass', reason: null }],
+    criteria: [{ n: 1, title: 'A', path: '/', options: {}, steps: [], before: { ...take, held: false }, after: { ...take, clip: '1-after.webp' }, end: null, verdict: 'pass', reason: null }],
     pages: [],
   };
   fs.mkdirSync(path.join(root, 'out'));

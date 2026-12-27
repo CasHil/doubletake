@@ -42,13 +42,42 @@ ${COPIES}
   const recorded = await record({ ...defaults, body });
   assert.deepEqual(recorded.criteria.map((c) => [c.before?.held, c.after?.held, c.verdict]), [
     [false, true, 'pass'],
-    [undefined, true, 'pass'],
+    [true, true, 'pass'],
     [true, true, 'fail'],
     [undefined, null, 'unchecked'],
   ]);
+  assert.deepEqual(recorded.criteria.map(({ end }) => end?.look), [undefined, 'same', 'same', undefined]);
   assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
-  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '3-after.webp', '3-before.webp', 'results.json']);
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '2-before.webp', '3-after.webp', '3-before.webp', 'results.json']);
   assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
+});
+
+await test('compares how a criterion ends when it holds on both branches, also after a click', async () => {
+  const body = `## Criteria
+1. The export opens
+   Given /far (kept)
+   - When click "Export"
+   - Then see "Export image"
+
+2. The time runs
+   Given /ticks (kept)
+   - Then see "Time"
+
+3. The page is there
+   Given /pricing (kept)
+   - Then see "Prices"`;
+  const { criteria } = await record({ ...defaults, body });
+  assert.deepEqual(criteria[0]?.end, {
+    look: 'different', reason: null, before: '1-end-before.png', after: '1-end-after.png',
+    spots: [{ before: '1-end-spot-1-before.png', after: '1-end-spot-1-after.png' }], moreSpots: 0,
+  });
+  const png = fs.readFileSync(path.join(out, '1-end-after.png'));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 800]);
+  assert.deepEqual(criteria.map(({ verdict, before, end }) => [verdict, before?.held, end?.look, end?.reason]), [
+    ['pass', true, 'different', null],
+    ['pass', true, 'unchecked', 'It kept moving, so the end could not be compared.'],
+    ['pass', false, undefined, undefined],
+  ]);
 });
 
 await test('a base branch that cannot start leaves the criterion unchecked, with its after take', async () => {

@@ -1,17 +1,14 @@
-import fs from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import path from 'node:path';
 import type { Browser, Page } from 'playwright';
 import { parsePage, type AppPage } from '../format/criteria.ts';
 import type { Results } from '../format/results.ts';
 import { changesIn } from './align.ts';
 import { withBrowser } from './browser.ts';
-import { CouldNotRun, firstLine, messageOf } from './errors.ts';
+import { comparePictures } from './closeups.ts';
+import { CouldNotRun, firstLine } from './errors.ts';
 import { open, quiet, stayInApp, until, watchRequests } from './page.ts';
-import { readPicture, toPng, type Picture } from './picture.ts';
 import { takeWholePage } from './screenshot.ts';
 import type { StateFor } from './setup.ts';
-import { spotsIn } from './spots.ts';
 import { contextOptions, within } from './take.ts';
 import { steadyLines, takeWords } from './words.ts';
 
@@ -21,7 +18,6 @@ const LEAVE_TIMEOUT = 2000;
 const MOST_STOPS = 60;
 const STOP_PAUSE = 50;
 const MOST = 20;
-const MOST_SPOTS = 12;
 const MOST_LINES = 200;
 const LONGEST_LINE = 1000;
 
@@ -146,20 +142,6 @@ function changedWords(before: string[], after: string[]): PageResult['words'] {
   return words.length > MOST_LINES ? [] : words;
 }
 
-async function saveSpots(n: number, pictures: Record<'before' | 'after', Buffer>, out: string): Promise<Pick<PageResult, 'spots' | 'moreSpots'>> {
-  const [before, after] = await Promise.all([readPicture(pictures.before), readPicture(pictures.after)]);
-  const found = spotsIn({ before, after });
-  const save = async (name: string, picture: Picture): Promise<string> => {
-    await fs.writeFile(path.join(out, name), await toPng(picture));
-    return name;
-  };
-  const spots = await Promise.all(found.slice(0, MOST_SPOTS).map(async (spot, i) => ({
-    before: await save(`page-${n}-spot-${i + 1}-before.png`, spot.before),
-    after: await save(`page-${n}-spot-${i + 1}-after.png`, spot.after),
-  })));
-  return { spots, moreSpots: found.length - spots.length };
-}
-
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
@@ -167,14 +149,8 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
   if (before.picture.equals(after.picture) && sameLines(before, after)) return { ...result, look: 'same', reason: null };
-  const names = { before: `page-${n}-before.png`, after: `page-${n}-after.png` };
-  await fs.writeFile(path.join(out, names.before), before.picture);
-  await fs.writeFile(path.join(out, names.after), after.picture);
-  const spots = await saveSpots(n, { before: before.picture, after: after.picture }, out).catch((error: unknown) => {
-    console.error(`The changed places of ${page.path} couldn't be cut out: ${messageOf(error)}`);
-    return {};
-  });
-  return { ...result, ...names, ...spots, words: changedWords(before.lines, after.lines), look: 'different', reason: null };
+  const cut = await comparePictures(`page-${n}`, { before: before.picture, after: after.picture }, out);
+  return { ...result, ...cut, words: changedWords(before.lines, after.lines) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
