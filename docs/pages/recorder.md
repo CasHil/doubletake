@@ -115,8 +115,9 @@ list the pages that matter most:
       /pricing (phone, dark)
 ```
 
-Doubletake opens each page on both branches, scrolls through it once, and compares the whole
-page and its words, without the words that differ between two visits right after each other.
+Doubletake opens each page on both branches, scrolls through it (again and again while it says
+that it is loading), and compares the whole page and its words, without the words that differ
+between two visits right after each other.
 For a page that looks different, you see:
 
 - the words that changed
@@ -134,6 +135,10 @@ close-up. The comment shows the first 3 and says how many more there are.
   advertisement, is unchecked. So is a page that fails to open, that sends the browser to another
   site, such as a company login, or that answers with an error on both branches. A clock that
   shows minutes can look like a change.
+- A page that still says it is loading after 15 seconds is unchecked too. It says so with a line that
+  is only "Loading", or one of up to 40 characters that starts with "Loading" or "Please wait" and
+  ends in dots, such as "Loading, please wait...", also in a few other languages. So a page with a
+  fixed line like "Please wait for our next sale..." can't be compared.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 To see what changed after a click, such as in an open menu, write a [`kept`
