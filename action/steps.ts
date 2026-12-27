@@ -58,8 +58,10 @@ interface Text {
   framed: boolean;
 }
 
+const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
+
 async function visibleText(page: Page, text: string): Promise<Text | null> {
-  for (const frame of page.frames()) {
+  for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
     const look = async (): Promise<Locator | null> => ((await isShown(frame)) ? textIn(frame, text) : null);
     const locator = framed ? await look().catch(() => null) : await textIn(page, text);
