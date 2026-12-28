@@ -21,6 +21,8 @@ const STAYS_AWAY = 1000;
 const FIRST_COMES_FREE = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
 
+export const keysOf = (keys: string): string => (/shift/i.test(keys) ? keys : keys.replace(/(?<=\+)[A-Z]$/, (letter) => letter.toLowerCase()));
+
 type Seen = (spot: Spot) => void;
 
 export interface Way {
@@ -337,7 +339,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   hover: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
-  press: (page, { first }) => page.keyboard.press(first),
+  press: (page, { first }) => page.keyboard.press(keysOf(first)),
   'scroll to': async (page, { first }) => glide(await find(page, first)),
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),

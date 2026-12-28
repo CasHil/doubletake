@@ -45,7 +45,7 @@ second `Given`.
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, unless a plain text on the page says exactly "Search". It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
-| `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
+| `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"` or `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |

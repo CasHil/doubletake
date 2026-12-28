@@ -47,6 +47,7 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "Ann" into "Name"'), String.raw`await page.getByLabel(/^[^\p{L}\p{N}]*Name[^\p{L}\p{N}]*$/iu).fill('Ann');`);
     await page.setContent('<button>Save</button><dialog><button>Save</button></dialog><script>document.querySelector("dialog").showModal()</script>');
     assert.equal(await line('click "Save"'), "await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).nth(1).click();");
+    assert.equal(await line('press "Control+K"'), "await page.keyboard.press('Control+k');");
     await page.setContent('<label for="b">Search</label><button id="b">…</button>');
     await assert.rejects(line('type "tea" into "Search"'), /"Search" is a button or a link/);
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
