@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright';
-import { findOffering, findText, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Way } from '../action/steps.ts';
+import { findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Way } from '../action/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
@@ -46,6 +46,7 @@ function byName(page: Page, how: Exclude<Way['how'], 'after field' | 'after labe
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label' || how === 'field') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };
+  if (how === 'title') return { code: `page.getByTitle(${name}${options})`, locator: page.getByTitle(text, { exact }) };
   if (how === 'text') return { code: `page.getByText(${name}${options})`, locator: page.getByText(text, { exact }) };
   return { code: `page.getByRole('${how}', { name: ${name}${exact ? ', exact: true' : ''} })`, locator: page.getByRole(how, { name: text, exact }) };
 }
@@ -79,7 +80,7 @@ async function shortest(page: Page, text: string, { how, locator, said }: Way): 
 const force = async (target: Locator): Promise<string> => ((await passesOn(target)) ? '{ force: true }' : '');
 
 async function pointed(page: Page, text: string, act: 'click' | 'hover'): Promise<string> {
-  const way = await findToPoint(page, text);
+  const way = await (act === 'hover' ? findToHover : findToPoint)(page, text);
   return `await ${await shortest(page, text, way)}.${act}(${await force(way.locator)});`;
 }
 

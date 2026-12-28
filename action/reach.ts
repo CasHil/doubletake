@@ -21,7 +21,8 @@ export function whatCovers(elements: Element[], { button, control, whole, editab
     if (lineage(hit).includes(el.closest(button) ?? el)) return true;
     if (direct) return false;
     const part = el.closest(control);
-    return getComputedStyle(el).pointerEvents === 'none' ? (!part || lineage(hit).includes(part)) && hit.closest(editable) !== null : el.closest(whole)?.contains(hit) === true;
+    const goesThrough = getComputedStyle(el).pointerEvents === 'none' && (!part || lineage(hit).includes(part)) && hit.closest(editable) !== null;
+    return goesThrough || el.closest(whole)?.contains(hit) === true;
   };
   const slotsOf = (hit: Element): Element[] => [...hit.childNodes].flatMap((node) => (node instanceof Text ? lineage(node.assignedSlot) : []));
   const activates = (hit: Element): boolean => [...lineage(hit), ...slotsOf(hit)].some((at) => at.matches(avoid) || (at instanceof HTMLLabelElement && at.control?.matches(avoid) === true));
@@ -36,6 +37,10 @@ export function whatCovers(elements: Element[], { button, control, whole, editab
     return takes(el, hit) ? null : `${lineage(el).includes(hit) ? 'a click goes past it, to' : 'it is covered by'} <${hit.localName}>`;
   });
 }
+
+const OFF = ':is(button, input, select, textarea):disabled, [aria-disabled=true]';
+
+export const isOff = (target: Locator): Promise<boolean> => target.evaluateAll(([el], off) => !!el?.closest(off), OFF);
 
 export async function passesOn(target: Locator): Promise<boolean> {
   const [direct = null] = await target.evaluateAll(whatCovers, { ...REACH, direct: true });

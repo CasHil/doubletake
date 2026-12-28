@@ -34,6 +34,8 @@ const FORMS: [name: string, html: string, step: string, holds: string][] = [
   ['a text that moves to a colour', '<p onclick="box.focus()">A</p><input id="box" type="color">', 'type "#ff8800" into "A"', '#ff8800'],
   ['a colour', '<label>A <input type="color"></label>', 'type "#ff8800" into "A"', '#ff8800'],
   ['a field after a loose label', '<label>A</label><div><input value="4"></div>', 'type "8" into "A"', '8'],
+  ['the button that is not disabled', '<input value="4"><button disabled>A</button><button onclick="document.querySelector(`input`).value = 8">A</button>', 'click "A"', '8'],
+  ['a button with a title', '<style>button::before { content: "x" }</style><input value="4"><button title="A" onclick="document.querySelector(`input`).value = 8"></button>', 'click "A"', '8'],
   ['a drop-down after a loose label', '<label>A</label><select><option>S</option><option>L</option></select>', 'choose "L" from "A"', 'L'],
   ['a drop-down after the field with that name', '<label for="n">A</label><input id="n" value="4"><select><option>S</option><option>L</option></select>', 'choose "L" from "A"', '4,L'],
   ['a drop-down', '<label>A <select><option>S</option><option>L</option></select></label>', 'choose "L" from "A"', 'L'],

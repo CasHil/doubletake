@@ -41,7 +41,7 @@ second `Given`.
 | Step | What it does |
 | --- | --- |
 | `go to "/pricing"` | Opens another page. |
-| `click "Copy"` | Clicks what says it. |
+| `click "Copy"` | Clicks what says it, or a button or link with that `title` when nothing does. Passes over a disabled button when another has the same name. |
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, unless a plain text on the page says exactly "Search". It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from the drop-down with that label, or from one right after a field with that label, when the drop-down has no name of its own, such as "days" behind a number. A drop-down whose whole label it is goes first. If it isn't a `<select>`, use `click` twice. |

@@ -10,6 +10,8 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - In the review app, Undo stays for its full four seconds when an earlier merge or send-back reports back in between. That message now shows above it.
 - `see` leaves the page where it is when the text is already in view, and scrolls only when it isn't. It used to move the text to the middle, which could change what the page shows. It also holds for a message that goes while the clip points at it, but not for one that goes when the page scrolls to it.
 - `scroll to` goes to a heading before a link or button with the same name, such as one in a table of contents that stays in view.
+- `click` and `type` pass over a disabled button or field when another has the same name, and say that it is disabled when there is no other. `hover` still takes a disabled one.
+- `click` and `hover` also find a button, link or other control by its `title` when nothing else says the name, such as a button with only an icon. A word in a label is clicked although another part of that label lies over it.
 
 ## 0.4.0
 
