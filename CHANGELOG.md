@@ -5,7 +5,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
-- Another `hostname` in the settings of the review app moves the app at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
+- When you change or remove the `hostname` in the settings of the review app, the app moves at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
 
 ## 0.4.0
 
