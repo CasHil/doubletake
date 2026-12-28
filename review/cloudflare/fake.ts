@@ -41,6 +41,7 @@ export async function fakeCloudflare({ zone = 'example.com', token = 'cf-token' 
   };
   const read = (path: string, query: URLSearchParams): Reply => {
     if (path === '/zones') return ok(query.get('name') === zone ? [{ id: 'z1' }] : []);
+    if (path.endsWith('/dns_records')) return ok(state.records.filter((record) => (record['name'] ?? query.get('name')) === query.get('name')));
     if (path.endsWith('/keys')) return ok([...state.values.keys()].filter((key) => key.startsWith(query.get('prefix') ?? '')).map((name) => ({ name })));
     const project = /^(.*\/pages\/projects)\/([^/]+)$/.exec(path);
     if (!project) return ok(listAt(path));
@@ -52,11 +53,19 @@ export async function fakeCloudflare({ zone = 'example.com', token = 'cf-token' 
     const found = listAt(list).find((one) => one['id'] === id);
     return found ? ok(Object.assign(found, sent)) : missing;
   };
+  const remove = (path: string): Reply => {
+    const [, list = '', id = ''] = /^(.*)\/([^/]+)$/.exec(path) ?? [];
+    const at = listAt(list).findIndex((one) => one['id'] === id || one['name'] === id);
+    if (at < 0) return missing;
+    listAt(list).splice(at, 1);
+    return ok(null);
+  };
   const answer = (method: string, url: URL, sent: string): Reply | string => {
     const path = decodeURIComponent(url.pathname);
     const key = path.split('/values/')[1];
     if (key !== undefined) return value(method, key, sent);
     if (method === 'GET') return read(path, url.searchParams);
+    if (method === 'DELETE') return remove(path);
     const body = bodies.parse(JSON.parse(sent));
     state.bodies.push(body);
     return method === 'POST' ? save(path, body) : update(path, body);

@@ -6,7 +6,7 @@ import type { Store } from './feed.ts';
 const HALF_DAY_S = 12 * 60 * 60;
 const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' };
 const GONE = new Set([404, 410]);
-const SUBSCRIPTION = 'sub:';
+export const SUBSCRIPTION = 'sub:';
 const ANNOUNCED = 'announced';
 export const VAPID_PUBLIC = 'vapid:public';
 export const VAPID_PRIVATE = 'vapid:private';
