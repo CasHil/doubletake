@@ -90,8 +90,8 @@ same moment on both sides, and so does its click, its key or the ring around a t
 done first waits for the other. A side that can't do a step says so when the other side does it, and
 keeps its last picture until the end. While both sides do the same, they share one caption.
 
-What a click does to the page also shows at the same moment, even when one side took longer to do it
-or showed a loading picture first.
+What a click changes on the page also shows at the same moment, even when one side took longer or showed
+a loading picture first. A change on a small button itself, such as Add to Added, isn't lined up.
 Each caption stays for at least 1.2 seconds before its step, and what the step did stays for at least
 two seconds. The clip ends on the result for 3.5 seconds.
 
