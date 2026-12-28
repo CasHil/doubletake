@@ -75,3 +75,15 @@ await test('"scroll to" goes to a heading before a link with the same name, and 
     assert.equal(await scrolled(page) > 2000, moves, title);
   });
 });
+
+await test('the pointer and the ring that the clip draws do not count as something over the text', async () => {
+  await onHtml('<b style="display:block;margin-top:500px;width:200px">Returns</b><p style="height:3000px"></p>', async ({ page, play }) => {
+    await play('see "Returns"', 'see "Returns"');
+    assert.equal(await scrolled(page), 0, 'the ring');
+    await page.waitForTimeout(1600);
+    const { x, y } = await page.getByText('Returns').boundingBox() ?? assert.fail();
+    await page.mouse.move(x + 20, y + 5);
+    await play('see "Returns"');
+    assert.equal(await scrolled(page), 0, 'the pointer');
+  });
+});

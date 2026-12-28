@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import { parseStep } from '../../format/criteria.ts';
 import { withBrowser } from '../browser.ts';
+import { showCursor } from '../overlay.ts';
 import { open, watchRequests } from '../page.ts';
 import { runStep } from '../steps.ts';
 import { withApp } from './app.ts';
@@ -20,6 +21,7 @@ export const onPage = (changed: boolean, use: (player: Player) => Promise<void>)
       for (const source of sources) {
         const step = parseStep(source);
         assert.ok(!('error' in step));
+        await showCursor(page);
         await runStep(page, step, origin);
       }
     };
