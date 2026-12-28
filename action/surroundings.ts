@@ -5,38 +5,15 @@ const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
 
-const ACROSS = [0.1, 0.3, 0.5, 0.7, 0.9];
-
 export const isInView = (locator: Locator, timeout: number): Promise<boolean> =>
-  locator.evaluate(async (el, across) => {
-    const lineage = (node: Element | null): Element[] => {
-      if (!node) return [];
-      const root = node.getRootNode();
-      return [node, ...lineage(node.assignedSlot ?? node.parentElement ?? (root instanceof ShadowRoot ? root.host : null))];
-    };
-    const deepest = (x: number, y: number, root: Document | ShadowRoot): Element | null => {
-      const hit = root.elementFromPoint(x, y);
-      return hit?.shadowRoot && hit.shadowRoot !== root ? deepest(x, y, hit.shadowRoot) ?? hit : hit;
-    };
-    const isOnTop = (at: Element, points: { x: number; y: number }[]): boolean => {
-      const uncovered = points.every(({ x, y }) => {
-        const hit = deepest(x, y, at.ownerDocument);
-        return hit !== null && (lineage(hit).includes(at) || lineage(at).includes(hit));
-      });
-      const view = at.ownerDocument.defaultView;
-      if (!uncovered || !view || view === view.parent) return uncovered && view !== null;
-      const frame = view.frameElement;
-      if (!frame) return false;
-      const { x: left, y: top } = frame.getBoundingClientRect();
-      return isOnTop(frame, points.map(({ x, y }) => ({ x: x + left + frame.clientLeft, y: y + top + frame.clientTop })));
-    };
-    const box = el.getBoundingClientRect();
-    if (!isOnTop(el, across.flatMap((x) => across.map((y) => ({ x: box.x + box.width * x, y: box.y + box.height * y }))))) return false;
-    return new Promise<boolean>((resolve) => {
-      const observer = new IntersectionObserver(([seen]) => { observer.disconnect(); resolve((seen?.intersectionRatio ?? 0) > 0.99); });
-      observer.observe(el);
-    });
-  }, ACROSS, { timeout });
+  locator.evaluate((el) => new Promise<boolean>((resolve) => {
+    const uncovered: IntersectionObserverInit & { trackVisibility: boolean; delay: number } = { trackVisibility: true, delay: 100 };
+    const observer = new IntersectionObserver(([seen]) => {
+      observer.disconnect();
+      resolve(seen !== undefined && seen.intersectionRatio > 0.99 && 'isVisible' in seen && seen.isVisible === true);
+    }, uncovered);
+    observer.observe(el);
+  }), undefined, { timeout });
 
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
