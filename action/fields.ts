@@ -61,6 +61,13 @@ async function waitForField(page: Page, field: string): Promise<void> {
   throw new Error(`Expected a field to type in, but a click on "${field}" doesn't lead to one.`);
 }
 
+export type Press = (by: (how: { force: boolean; timeout: number }) => Promise<void>) => Promise<void>;
+
+interface Entry {
+  field: string;
+  press: Press;
+}
+
 async function refuseWords(target: Locator, text: string, field: string): Promise<void> {
   const onlyNumbers = await target.evaluate((el) => el instanceof HTMLInputElement && el.type === 'number', undefined, { timeout: TIMEOUT });
   if (onlyNumbers && text !== '' && !/\d/.test(text)) throw new Error(`Expected a number for "${field}", not "${text}".`);
@@ -75,11 +82,11 @@ async function pickInstead(target: Locator, text: string, field: string): Promis
   return true;
 }
 
-export async function typeInto(target: Locator, text: string, field: string): Promise<void> {
+export async function typeInto(target: Locator, text: string, { field, press }: Entry): Promise<void> {
   const page = target.page();
   const { keyboard } = page;
   if (await patiently(page, () => pickInstead(target, text, field))) return;
-  await patiently(page, () => click(target));
+  await press((how) => click(target, how));
   await waitForField(page, field);
   const reached = page.locator(FOCUSED);
   if ((await reached.count()) === 1 && (await patiently(page, () => pickInstead(reached, text, field)))) return;

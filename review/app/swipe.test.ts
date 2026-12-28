@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startDemo } from '../demo/main.ts';
+import { DOUBLE_TAP_MS } from './decide.ts';
 
 const PORT = 4619;
 const NEXT = 0.8;
@@ -86,6 +87,34 @@ await test('tapping on quickly never presses Merge', async (t) => {
   }
   assert.equal(await page.locator('.card').count(), 4);
   assert.equal(await page.locator('#toast').isVisible(), false);
+});
+
+await test('a double tap on Merge leaves the next pull request alone, and a later tap merges it', async (t) => {
+  const browser = await demo(t);
+  for (const gap of [80, 450, 700]) {
+    const page = await openDemo(browser, 390);
+    const { x, y, width, height } = (await page.locator('.card .primary').first().boundingBox()) ?? assert.fail('no button');
+    const tap = (): Promise<void> => page.touchscreen.tap(x + width / 2, y + height / 2);
+    await tap();
+    await page.waitForTimeout(gap);
+    await tap();
+    await page.waitForTimeout(DOUBLE_TAP_MS);
+    assert.equal(await page.locator('.card').count(), 3, `${gap} ms`);
+    await tap();
+    await page.waitForTimeout(DOUBLE_TAP_MS);
+    assert.equal(await page.locator('.card').count(), 2, `${gap} ms`);
+    await page.close();
+  }
+});
+
+await test('sending back a pull request that is just being merged is not possible', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  const back = await page.locator('.card .action').first().boundingBox();
+  const merge = await page.locator('.card .primary').first().boundingBox();
+  assert.ok(back && merge);
+  await page.touchscreen.tap(merge.x + merge.width / 2, merge.y + merge.height / 2);
+  await page.touchscreen.tap(back.x + back.width / 2, back.y + back.height / 2);
+  assert.equal(await page.locator('#send-back[open]').count(), 0);
 });
 
 async function finish(page: Page): Promise<number> {
@@ -265,6 +294,7 @@ await test('the next pull request waits under the one you swipe, and the last pa
     if (await end.isVisible()) break;
     await merge.tap();
     await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
+    await page.waitForTimeout(DOUBLE_TAP_MS);
   }
   assert.match(await end.innerText(), /That's everything\s+5 approved\./);
   await end.locator('.shelf .result > *').nth(2).waitFor();
