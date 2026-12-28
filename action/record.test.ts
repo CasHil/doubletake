@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { overall, results } from '../format/results.ts';
+import { overall, results, type Both } from '../format/results.ts';
 import { appFrom, type StartApp } from './app/start.ts';
 import { withApp } from './fixture/app.ts';
 import { watchClips } from './fixture/clip.ts';
@@ -24,6 +24,16 @@ const notStarted: StartApp = () => assert.fail('This app should not start.');
 const COPIES = '1. Copying is confirmed\n   Given /\n   - When click "Copy"\n   - Then see "Copied"\n';
 
 const defaults = { sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, base: app('base'), pr: app('pr'), setup: null, pages: [], out };
+
+async function filmedTogether({ both }: { both: Both | null }): Promise<void> {
+  assert.deepEqual(both, { sideBySide: '1-side-by-side.webp', stacked: '1-stacked.webp' });
+  const [sideBySide, stacked] = await watchClips(['1-side-by-side.webp', '1-stacked.webp'].map((file) => path.join(out, file)));
+  assert.ok(sideBySide && stacked);
+  assert.equal(sideBySide.seconds, stacked.seconds);
+  assert.ok(sideBySide.width > sideBySide.height && stacked.height > stacked.width);
+  const [red = 0, green = 0] = stacked.last.corner;
+  assert.ok(green > red, 'the lower half ends on the verdict of after');
+}
 
 await test('films both branches from their checkouts and judges each criterion', async () => {
   const body = `## Criteria
@@ -49,11 +59,9 @@ ${COPIES}
   ]);
   assert.deepEqual(recorded.criteria.map(({ end }) => end?.look), [undefined, 'same', 'same', undefined]);
   assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
-  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '2-before.webp', '3-after.webp', '3-before.webp', 'results.json']);
+  assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-side-by-side.webp', '1-stacked.webp', '2-side-by-side.webp', '2-stacked.webp', '3-side-by-side.webp', '3-stacked.webp', 'results.json']);
   assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
-  const [before, after] = await watchClips(['1-before.webp', '1-after.webp'].map((file) => path.join(out, file)));
-  assert.ok(before && after);
-  assert.deepEqual([before.seconds, before.width, before.height], [after.seconds, after.width, after.height]);
+  await Promise.all(recorded.criteria.slice(0, 1).map(filmedTogether));
 });
 
 await test('compares how a criterion ends when it holds on both branches, also after a click', async () => {
@@ -82,9 +90,9 @@ await test('compares how a criterion ends when it holds on both branches, also a
 await test('a base branch that cannot start leaves the criterion unchecked, with its after take', async () => {
   const recorded = await record({ ...defaults, base: app('base', 'exit 1'), body: `## Criteria\n${COPIES}` });
   const [criterion] = recorded.criteria;
-  assert.equal(criterion?.after?.clip, '1-after.webp');
-  assert.equal(criterion.verdict, 'unchecked');
-  assert.match(criterion.reason ?? '', /The base branch couldn't run: The start command exited with code 1/);
+  assert.deepEqual([criterion?.after?.clip, criterion?.both], ['1-after.webp', null]);
+  assert.equal(criterion?.verdict, 'unchecked');
+  assert.match(criterion?.reason ?? '', /The base branch couldn't run: The start command exited with code 1/);
   assert.equal(overall(recorded), 'unchecked');
 });
 

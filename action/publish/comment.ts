@@ -34,12 +34,24 @@ function given({ path, options, steps }: Criterion): string {
   return [page, ...steps].map((line) => `<code>${plain(line)}</code>`).join(' · ');
 }
 
-function cell(take: Take | null, name: string, { clipsAt, criterion }: { clipsAt: string | null; criterion: Criterion }): string {
+interface Shown {
+  clipsAt: string | null;
+  criterion: Criterion;
+}
+
+const clip = (file: string, name: string, { clipsAt, criterion, width }: Shown & { width: number }): string =>
+  clipsAt === null ? "The clip couldn't be published." : `<img src="${fileAt(clipsAt, file)}" width="${width}" alt="${name}: ${plain(criterion.title)}">`;
+
+function cell(take: Take | null, name: string, shown: Shown): string {
   if (!take) return 'Not played.';
   if (take.clip === null) return `${ICONS.unchecked} Couldn't run.`;
-  if (clipsAt === null) return "The clip couldn't be published.";
-  const width = criterion.options.phone ? 260 : 420;
-  return `<img src="${fileAt(clipsAt, take.clip)}" width="${width}" alt="${name}: ${plain(criterion.title)}">`;
+  return clip(take.clip, name, { ...shown, width: shown.criterion.options.phone ? 260 : 420 });
+}
+
+function cells(shown: Shown): string {
+  const { before, after, both, options } = shown.criterion;
+  if (both) return `<td colspan="2">${clip(both.sideBySide, 'Before and after', { ...shown, width: options.phone ? 520 : 840 })}</td>`;
+  return `<td>${cell(before, 'Before', shown)}</td><td>${cell(after, 'After', shown)}</td>`;
 }
 
 const OUTCOMES = new Map([[true, 'holds'], [false, "doesn't hold"]]);
@@ -81,7 +93,7 @@ function criterionLines(criterion: Criterion, clipsAt: string | null): string[] 
     ...lines,
     '',
     `<table><tr>${header('Before', before)}${header('After', after)}</tr>`,
-    `<tr><td>${cell(before, 'Before', { clipsAt, criterion })}</td><td>${cell(after, 'After', { clipsAt, criterion })}</td></tr></table>`,
+    `<tr>${cells({ clipsAt, criterion })}</tr></table>`,
     ...endLines(criterion, clipsAt),
   ];
 }

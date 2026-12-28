@@ -41,6 +41,15 @@ await test('shows the clip from before next to the one from after', () => {
 
 const shown = (changes: Partial<Criterion>): string => decoded(commentFor(recorded([criterion(changes)]), 'https://github.com/me/app/blob/c0/pr-7/aaaaaaa'));
 
+await test('a clip with both takes in it stands under both headers', () => {
+  const both = { sideBySide: '1-side-by-side.webp', stacked: '1-stacked.webp' };
+  const take = { clip: null, held: true, error: null };
+  const markdown = shown({ both, before: { ...take, held: false }, after: take });
+  assert.match(markdown, /Before: doesn't hold<\/th>.*After: holds<\/th><\/tr>\n<tr><td colspan="2"><img src="[^"]*1-side-by-side\.webp\?raw=true" width="840" alt="Before and after: Copying is confirmed"><\/td><\/tr>/);
+  assert.doesNotMatch(markdown, /stacked|Couldn't run/);
+  assert.match(shown({ both, options: { phone: true } }), /side-by-side\.webp\?raw=true" width="520"/);
+});
+
 await test('a criterion that holds on both sides shows where it ends differently', () => {
   const spots = Array.from({ length: 4 }, (_, i) => ({ before: `1-end-spot-${i}-before.png`, after: `1-end-spot-${i}-after.png` }));
   const end = { look: 'different' as const, reason: null, before: '1-end-before.png', after: '1-end-after.png', spots, moreSpots: 0 };

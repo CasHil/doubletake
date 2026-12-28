@@ -1,16 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
-import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
+import { FORMAT_VERSION, judge, results, type Both, type Results, type Take } from '../format/results.ts';
 import type { StartApp } from './app/start.ts';
 import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { newFraming, type Framing } from './film/close-up.ts';
-import { editTogether, type Reel } from './film/edit.ts';
+import { editAlone, editTogether, type Reel } from './film/edit.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
 import { filmTake, notPlayed, type Filmed } from './film/take.ts';
 import { removeFolder } from './remove.ts';
+
+const EDITED_AT_ONCE = 2;
 
 interface Recording {
   body: string;
@@ -95,7 +97,7 @@ function chosenOptions({ phone, dark, kept, locale }: PageOptions): Results['cri
   return { ...(phone ? { phone } : {}), ...(dark ? { dark } : {}), ...(kept ? { kept } : {}), ...(locale ? { locale } : {}) };
 }
 
-function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Results['criteria'][number], 'before' | 'after' | 'end'>): Results['criteria'][number] {
+function resultOf({ n, criterion }: Numbered, { before, after, both, end }: Pick<Results['criteria'][number], 'before' | 'after' | 'both' | 'end'>): Results['criteria'][number] {
   const { title, path: page, options, steps } = criterion;
   return {
     n,
@@ -105,23 +107,42 @@ function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Resul
     steps: steps.map((step) => step.source),
     before,
     after,
-    both: null,
+    both,
     end,
     ...judge(before, after, options.kept === true),
   };
 }
 
-async function editClips(n: number, look: Framing, { sides, out }: { sides: Record<Side['name'], Played>; out: string }): Promise<void> {
-  const filmed = [{ name: 'before', ...sides.before }, { name: 'after', ...sides.after }].flatMap(({ name, takes, reels }) => {
+async function editClips(n: number, look: Framing, { before, after, out }: Record<Side['name'], Played> & { out: string }): Promise<Both | null> {
+  const filmed = [{ name: 'before', ...before }, { name: 'after', ...after }].flatMap(({ name, takes, reels }) => {
     const [take, reel] = [takes.get(n), reels.get(n)];
-    return take && reel ? [{ take, takes, reel, file: path.join(out, `${n}-${name}.webp`) }] : [];
+    return take && reel ? [{ take, takes, reel, clip: `${n}-${name}.webp` }] : [];
   });
+  const [one, other] = filmed;
   try {
-    await editTogether(filmed, look);
-    for (const { take, takes, file } of filmed) takes.set(n, { ...take, clip: path.basename(file) });
+    if (one && other) {
+      const both = { sideBySide: `${n}-side-by-side.webp`, stacked: `${n}-stacked.webp` };
+      await editTogether([one.reel, other.reel], look, { sideBySide: path.join(out, both.sideBySide), stacked: path.join(out, both.stacked) });
+      return both;
+    }
+    if (one) {
+      await editAlone(one.reel, look, path.join(out, one.clip));
+      one.takes.set(n, { ...one.take, clip: one.clip });
+    }
   } catch (error) {
     for (const { takes } of filmed) takes.set(n, notPlayed(reasonOf(error)));
   }
+  return null;
+}
+
+async function editAll(looks: Side['looks'], played: Record<Side['name'], Played> & { out: string }): Promise<Map<number, Both | null>> {
+  const clips = new Map<number, Both | null>();
+  const left = looks.entries();
+  const editNext = async (): Promise<void> => {
+    for (const [n, look] of left) clips.set(n, await editClips(n, look, played));
+  };
+  await Promise.all(Array.from({ length: EDITED_AT_ONCE }, editNext));
+  return clips;
 }
 
 const endedOf = ({ takes, ends }: Played, n: number): Ended => ({ held: takes.get(n)?.held, end: ends.get(n) });
@@ -136,7 +157,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const shared = { setup, pages, films, looks };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
-  for (const [n, look] of looks) await editClips(n, look, { sides: { before: befores, after: afters }, out });
+  const clips = await editAll(looks, { before: befores, after: afters, out });
   await removeFolder(films);
   const recorded = results.parse({
     version: FORMAT_VERSION,
@@ -148,7 +169,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
     criteria: await Promise.all(numbered.map(async (one) => {
       const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
       const end = await compareEnds(one.n, { before: endedOf(befores, one.n), after: endedOf(afters, one.n) }, out);
-      return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, end });
+      return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, both: clips.get(one.n) ?? null, end });
     })),
     pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
   } satisfies Results);

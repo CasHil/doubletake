@@ -1,7 +1,7 @@
 # See the before and after of every pull request
 
 Doubletake is a GitHub Action. It plays the steps in your pull request in a real browser, before
-the change and after it, and puts both clips in a comment.
+the change and after it, and puts one clip with before next to after in a comment.
 
 <p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
 

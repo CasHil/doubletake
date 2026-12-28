@@ -25,7 +25,7 @@ const groups: Group[] = [
   {
     title: 'Start here',
     pages: [
-      { slug: 'index', nav: 'Home', about: 'A GitHub Action that films your web app before and after a pull request, and puts both clips in a comment.' },
+      { slug: 'index', nav: 'Home', about: 'A GitHub Action that films your web app before and after a pull request, and puts one clip with before next to after in a comment.' },
       { slug: 'start', nav: 'Get started', about: 'Add Doubletake to your repository and see the first clip of your own app.' },
       { slug: 'demos', nav: 'Demos', about: 'Doubletake on six open-source apps: the criterion, the clip before the change and the clip after it.' },
     ],

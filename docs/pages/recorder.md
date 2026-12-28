@@ -83,6 +83,17 @@ behind. The login itself isn't filmed.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
+## Before and after in one clip
+
+Before and after play in one clip, so they start together and stay together. Each step starts at the
+same moment on both sides, and so does its click, its key or the ring around a text. The side that is
+done first waits for the other. A side that can't do a step says so when the other side does it, and
+keeps its last picture until the end. While both sides do the same, they share one caption.
+
+This only moves the pictures in time, after filming. What a step finds doesn't change. A wait in which
+nothing moves is cut to a second, or to what the other side needs, so a clip doesn't show how long your app takes.
+When one side can't run, the other has a clip of its own.
+
 ## Clips of a desktop page
 
 On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on
@@ -175,8 +186,9 @@ because the browser doesn't draw every letter the same way each time.
 
 ## The files it leaves behind
 
-- **The clips.** They are animated WebP pictures of at most 1280 pixels wide, without
-  sound, in your own repository. They aren't on a branch but on a ref for each pull request, such as
+- **The clips.** They are animated WebP pictures without sound, in your own repository. Each
+  criterion has two: before next to after for the comment, at most 1760 pixels wide, and before above
+  after for the review app, at most 1280 pixels wide. They aren't on a branch but on a ref for each pull request, such as
   `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
   such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. A new recording
   replaces the one before. When a pull request has been closed for 90 days, or for your `keep-days`,

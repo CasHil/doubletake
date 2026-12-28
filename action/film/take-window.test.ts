@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newFraming, type Spot } from './close-up.ts';
-import { editTogether, type Cut } from './edit.ts';
+import { editTogether, type Reel } from './edit.ts';
 import { filmTake } from './take.ts';
 import { withApp } from '../fixture/app.ts';
 import { watchClips } from '../fixture/clip.ts';
@@ -40,16 +40,18 @@ await test('the whole window shows when the change fails, or when its place was 
 
 await test('both sides show the whole window when a step fails after the change and holds before it', async () => {
   const look = newFraming();
-  const cuts: Cut[] = [];
+  const reels: Reel[] = [];
   for (const [name, holds] of [['after', false], ['before', true]] as const) {
     await withApp(holds, async (origin) => {
       const { reel } = await filmTake(criterion('/', 'click "Copy"', 'see "Copied"'), { origin, storageState: null, folder: clipAt(`kept-${name}`), look });
       assert.equal(reel?.held, holds);
-      cuts.push({ reel, file: clipAt(`kept-${name}.webp`) });
+      reels.push(reel);
     });
   }
-  await editTogether(cuts, look);
-  assert.deepEqual(await widthsOf('kept-before.webp', 'kept-after.webp'), [1280, 1280]);
+  const [after, before] = reels;
+  assert.ok(after && before);
+  await editTogether([before, after], look, { sideBySide: clipAt('kept-side-by-side.webp'), stacked: clipAt('kept-stacked.webp') });
+  assert.deepEqual(await widthsOf('kept-stacked.webp'), [1280]);
 });
 
 async function holderOf(text: string): Promise<Spot | undefined> {

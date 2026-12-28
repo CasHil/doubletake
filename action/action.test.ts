@@ -87,12 +87,12 @@ await test('a pull request is played, published and commented on, from its event
   const published = await run('publish-pull-request.ts', publish);
   assert.equal(published.code, 0, published.output);
   const folder = 'pr-7/aaaaaaa';
-  const files = ['1-after.webp', '1-before.webp', '2-after.webp', '2-before.webp', '3-after.webp', '3-before.webp', '3-end-after.png', '3-end-before.png', '3-end-spot-1-after.png', '3-end-spot-1-before.png'];
+  const files = ['1-side-by-side.webp', '1-stacked.webp', '2-side-by-side.webp', '2-stacked.webp', '3-end-after.png', '3-end-before.png', '3-end-spot-1-after.png', '3-end-spot-1-before.png', '3-side-by-side.webp', '3-stacked.webp'];
   const comment = github.comments[0]?.body ?? '';
   assert.deepEqual(clipsOf(root), [...files, 'results.json'].map((file) => `${folder}/${file}`));
-  assert.deepEqual(new Set([...comment.matchAll(/aaaaaaa\/([^?"]+)\?raw=true/g)].map(([, file]) => file)), new Set(files));
+  assert.deepEqual(new Set([...comment.matchAll(/aaaaaaa\/([^?"]+)\?raw=true/g)].map(([, file]) => file)), new Set(files.filter((file) => !file.endsWith('stacked.webp'))));
   assert.match(comment, /👀 3 of 3 criteria pass, but more looks different/);
-  assert.match(comment, /\/me\/app\/blob\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-before\.webp\?raw=true/);
+  assert.match(comment, /\/me\/app\/blob\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-side-by-side\.webp\?raw=true/);
 });
 
 await test('without an app the check fails after an unchecked comment', async (t) => {
