@@ -1,13 +1,14 @@
 import { ALIKE } from './alike.ts';
 import { REACH } from './words.ts';
 
-export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE } as const;
+export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, measured: 'input, textarea, option, iframe, frame, object' } as const;
 
-type Wanted = typeof SIGHT & { text: string };
+export type Window = { from: number; to: number }[];
 
-export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike }: Wanted): number {
+type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string };
+
+export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
   const elements = [given].flat().filter((node) => node instanceof Element);
-  if (elements.length === 0) return -1;
   const body = document.querySelector('body') ?? document.documentElement;
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
@@ -20,6 +21,7 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     return boxes;
   };
   const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility() === true && boxesAround(el).every((at) => Number(getComputedStyle(at).opacity) > 0);
+  const hides = (at: Element, overflow: Wanted['axes'][number]['overflow']): string => (Array.from<string>(boxless).includes(getComputedStyle(at).display) ? 'visible' : getComputedStyle(at)[overflow]);
   const root = document.scrollingElement ?? document.documentElement;
   const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(body)];
   const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
@@ -40,12 +42,11 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     }
     const inside = document.createRange();
     inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches('input, textarea, option, iframe, frame, object') ? el : inside).getBoundingClientRect() };
+    return { el, around, position, box: (el.matches(measured) ? el : inside).getBoundingClientRect() };
   });
   const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
     const left = around.reduce(({ from, to }, at) => {
-      const [edge, style] = [at.getBoundingClientRect(), getComputedStyle(at)];
-      const how = Array.from<string>(boxless).includes(style.display) ? 'visible' : style[overflow];
+      const [edge, how] = [at.getBoundingClientRect(), hides(at, overflow)];
       if (how === 'visible' || to - from <= least) return { from, to };
       if (how === 'auto' || how === 'scroll') return { from: edge[start], to: edge[end] };
       return { from: Math.max(from, edge[start]), to: Math.min(to, edge[end]) };
@@ -55,8 +56,14 @@ export function firstInSight(given: Node | Node[], { text, axes, holdsFixed, wil
     const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
     return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
   }));
-  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || spelled(el.innerText).includes(spelled(text));
-  const first = elements.findIndex((el, i) => reachable[i] && says(el));
+  const wordsIn = (el: HTMLElement): string => spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText);
+  const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || wordsIn(el).includes(spelled(text));
+  const windowOf = (around: Element[]): Window => axes.map(({ start, end, overflow }) => {
+    const scroller = around.findIndex((at) => ['auto', 'scroll'].includes(hides(at, overflow)));
+    const edges = around.slice(0, scroller < 0 ? undefined : scroller).filter((at) => hides(at, overflow) !== 'visible').map((at) => at.getBoundingClientRect());
+    return { from: Math.max(...edges.map((edge) => edge[start])), to: Math.min(...edges.map((edge) => edge[end])) };
+  });
+  const windows = placed.map(({ el, around }, i) => (reachable[i] && says(el) ? windowOf(around) : null));
   for (const { style, own } of drawnLate) style.cssText = own;
-  return first;
+  return windows;
 }

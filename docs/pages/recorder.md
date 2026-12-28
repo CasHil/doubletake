@@ -9,7 +9,7 @@ Doubletake checks out both branches. In each one it runs `build`, then `start`, 
 the criteria once the app answers:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.3.0
+- uses: CasHil/doubletake/action@v0.4.0
   with:
     working-directory: apps/web
     build: npm ci && npm run build
@@ -25,7 +25,7 @@ If your hosting makes a preview of every pull request, give both addresses. Noth
 built then:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.3.0
+- uses: CasHil/doubletake/action@v0.4.0
   with:
     base-url: https://example.com
     pr-url: https://pr-${{ github.event.pull_request.number }}.example.com
@@ -105,7 +105,7 @@ Criteria show what the pull request was meant to do. To see what it changed besi
 list the pages that matter most:
 
 ```yaml
-- uses: CasHil/doubletake/action@v0.3.0
+- uses: CasHil/doubletake/action@v0.4.0
   with:
     build: npm ci && npm run build
     start: npm run preview -- --port "$PORT"
@@ -187,5 +187,6 @@ These make a criterion [unchecked](verdicts.md): the build fails, the app isn't 
 time, a page answers with a server error, stays empty or sends the browser to another site, the
 setup script fails, or a take runs over two minutes. A criterion is also unchecked when its page
 answers with an error such as 404 and no step sees anything there, and when the app stops answering during the steps. So is
-a `not see` when a request is still open after 25 seconds, and a `click` whose page still loads after 30. The comment says which, and the log of the
-job has the details.
+a `not see` when a request is still open after 25 seconds, a `click` whose page still loads after 30,
+and a step that never gets to act because the app keeps opening other pages. The comment says which,
+and the log of the job has the details.
