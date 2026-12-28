@@ -25,7 +25,7 @@ function film(t: TestContext, ...pictures: [number, string][]): Filmed {
   return { folder, shots, window: { width: 640, height: 400 } };
 }
 
-const played = (moment: Partial<Moment> = {}, found = 3): Played => ({ moment: { ...click, ...moment }, own: moment.looks ? null : HAND, found, isSeen: !moment.stopped });
+const played = (moment: Partial<Moment> = {}, found = 3): Played => ({ moment: { ...click, ...moment }, isClick: !moment.looks, own: moment.looks ? null : HAND, found, isSeen: !moment.stopped });
 
 await test('the click is where its wave shows, and the answer is where the page changes most', async (t) => {
   const filmed = film(t, [0, 'null'], [1.05, CARET], [1.1, WAVE], [1.4, `${WAVE},${STATUS}`], [1.8, RESULTS], [2.6, `${RESULTS},${STATUS}`]);
@@ -39,8 +39,16 @@ await test('a click that changes nothing but the pointer has no answer', async (
   assert.deepEqual([seen?.answer, looking?.cue, looking?.answer, stopped?.cue], [null, 1.1, null, 1]);
 });
 
+await test('a click that changes only its own button has an answer, also while its wave still shows', async (t) => {
+  const button = 'drawbox=30:30:60:40:green:fill';
+  const early = film(t, [0, 'null'], [1.1, WAVE], [1.3, `drawbox=20:20:20:80:blue:fill,${button}`], [1.7, button]);
+  const late = film(t, [0, 'null'], [1.1, WAVE], [1.6, 'null'], [3.4, button], [4.2, RESULTS]);
+  const [[quick], [slow]] = await Promise.all([answersIn(early, [played()]), answersIn(late, [played(), played({ start: 3, cue: 4.1, end: 5, looks: true }, 3.6)])]);
+  assert.deepEqual([quick?.answer, slow?.answer], [1.3, 3.4]);
+});
+
 await test('a key without a pointer on the page has an answer too', async (t) => {
-  const [seen] = await answersIn(film(t, [0, 'null'], [1.6, RESULTS]), [{ ...played(), own: null }]);
+  const [seen] = await answersIn(film(t, [0, 'null'], [1.6, RESULTS]), [{ ...played(), own: null, isClick: false }]);
   assert.equal(seen?.answer, 1.6);
 });
 

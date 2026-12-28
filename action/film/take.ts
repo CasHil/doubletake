@@ -141,7 +141,7 @@ function startMoment(page: Page, { verb }: Step): (stopped: boolean) => Reel['mo
     const end = now();
     const cue = stopped ? end : heard.acts ?? end;
     const [aim, arrival] = [Math.min(heard.aims ?? cue, cue), Math.min(heard.arrives ?? cue, cue)];
-    return { moment: { start, aim, arrival: Math.max(aim, arrival), cue, answer: null, end, stopped, looks: verb.startsWith('see') }, own: POINTS[verb] ? pointedAt(page, POINTS[verb]) : null, found: stopped ? end : heard.finds ?? cue, isSeen: !stopped && verb !== 'wait' };
+    return { moment: { start, aim, arrival: Math.max(aim, arrival), cue, answer: null, end, stopped, looks: verb.startsWith('see') }, isClick: verb === 'click', own: POINTS[verb] ? pointedAt(page, POINTS[verb]) : null, found: stopped ? end : heard.finds ?? cue, isSeen: !stopped && verb !== 'wait' };
   };
 }
 
