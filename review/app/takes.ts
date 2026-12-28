@@ -1,11 +1,10 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
-import { compareNode } from './compare.ts';
-import { isAnimated, isVideo, loadInTurn } from './preload.ts';
+import { halvesInTurn, halvesOf, type Halves, type Side } from './halves.ts';
+import { isVideo, loadInTurn } from './preload.ts';
 
-type Side = 'before' | 'after';
 type Played = { clip: string | null; held?: boolean | null } | null;
-type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played> & { close?: boolean };
+type Pair = Pick<CriterionCard, 'title' | 'options' | 'phone'> & Record<Side, Played> & { close?: boolean; both?: string | null };
 type Pictures = Record<Side, string | null>;
 
 const LABEL = { before: 'Before', after: 'After' };
@@ -25,27 +24,35 @@ function outcomeOf(take: Played): string {
 function media(src: string, alt: string, still: boolean): HTMLImageElement | HTMLVideoElement {
   if (isVideo(src)) return el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
   const image = el('img', { alt, draggable: false, decoding: 'async' });
-  if (still) image.addEventListener('load', () => image.replaceWith(firstFrame(image, alt)), { once: true });
+  if (still) stopAtFirstFrame(image);
   return image;
 }
 
+const stopAtFirstFrame = (image: HTMLImageElement): void => image.addEventListener('load', () => image.replaceWith(firstFrame(image, image.alt)), { once: true });
+
 function firstFrame(image: HTMLImageElement, alt: string): HTMLCanvasElement {
-  const canvas = el('canvas', { width: image.naturalWidth, height: image.naturalHeight, role: 'img', ariaLabel: alt });
-  canvas.getContext('2d')?.drawImage(image, 0, 0);
+  const isHalf = image.classList.contains('half');
+  const canvas = el('canvas', { className: image.className, width: image.naturalWidth, height: image.naturalHeight / (isHalf ? 2 : 1), role: 'img', ariaLabel: alt });
+  canvas.getContext('2d')?.drawImage(image, 0, isHalf && image.classList.contains('after') ? -canvas.height : 0);
+  canvas.style.setProperty('--shape', String(canvas.width / canvas.height));
   return canvas;
 }
 
 const layerOn = (): HTMLElement | undefined => [...zoomView.children].filter((node) => node instanceof HTMLElement).find((node) => zoomView.childElementCount < 2 || node.dataset['side'] === zoom.dataset['side']);
 
-function open({ title, before, after }: Pair, side: Side, from?: HTMLElement): void {
-  const layers = SIDES.flatMap((name) => {
-    const take = name === 'before' ? before : after;
-    if (!take?.clip) return [];
-    const layer = media(take.clip, `${LABEL[name]}: ${title}`, false);
-    layer.src = take.clip;
-    layer.dataset['side'] = name;
+function layersOf({ title, both, ...takes }: Pair): (HTMLImageElement | HTMLVideoElement)[] {
+  if (both) return Object.values(halvesOf(both, title));
+  return SIDES.flatMap((side) => {
+    const src = takes[side]?.clip;
+    if (!src) return [];
+    const layer = Object.assign(media(src, `${LABEL[side]}: ${title}`, false), { src });
+    layer.dataset['side'] = side;
     return [layer];
   });
+}
+
+function open(pair: Pair, side: Side, from?: HTMLElement): void {
+  const layers = layersOf(pair);
   opened = from;
   void morph(from, () => {
     zoomView.replaceChildren(...layers);
@@ -69,11 +76,18 @@ zoom.addEventListener('cancel', (event) => { event.preventDefault(); shut(); });
 zoomView.addEventListener('click', () => { if (zoomView.childElementCount > 1) flip.pick(zoom.dataset['side'] === 'before' ? 1 : 0); });
 zoom.addEventListener('close', () => zoomView.replaceChildren());
 
-function frame(criterion: Pair, side: Side, take: Played): HTMLElement {
-  if (!take?.clip) return el('div', { className: 'frame empty-frame' }, [el('p', { textContent: 'No clip' })]);
+function pictureOf({ title, ...takes }: Pair, side: Side, halves: Halves | null): HTMLImageElement | HTMLVideoElement | null {
+  if (halves) return halves[side];
+  const src = takes[side]?.clip;
+  if (!src) return null;
+  const picture = media(src, `${LABEL[side]}: ${title}`, calm());
+  loadInTurn(picture, src);
+  return picture;
+}
+
+function frame(criterion: Pair, side: Side, shown: HTMLImageElement | HTMLVideoElement | null): HTMLElement {
+  if (!shown) return el('div', { className: 'frame empty-frame' }, [el('p', { textContent: 'No clip' })]);
   const still = calm();
-  const shown = media(take.clip, `${LABEL[side]}: ${criterion.title}`, still);
-  loadInTurn(shown, take.clip);
   const tile = button('frame', [shown, still ? el('span', { className: 'play', textContent: 'Tap to play' }) : null], () => open(criterion, side, tile));
   tile.ariaLabel = `Enlarge the ${side} clip`;
   shown.addEventListener('error', () => tile.replaceWith(el('div', { className: 'frame empty-frame' }, [el('p', { textContent: "This clip didn't load" })])));
@@ -86,16 +100,16 @@ function enlargeButton(criterion: Pair, side: Side, shown: HTMLElement): HTMLEle
   return node;
 }
 
-function takeNode(criterion: Pair, side: Side, branch: string): HTMLElement {
-  const take = criterion[side];
-  const shown = frame(criterion, side, take);
+function takeNode(criterion: Pair, side: Side, { branch, halves }: { branch: string; halves: Halves | null }): HTMLElement {
+  const picture = pictureOf(criterion, side, halves);
+  const shown = frame(criterion, side, picture);
   return el('figure', { className: `take ${side}` }, [
     el('figcaption', {}, [
       el('span', { className: 'sign', ariaHidden: 'true', textContent: SIGN[side] }),
       el('b', { textContent: LABEL[side] }),
       el('code', { textContent: branch }),
-      el('span', { className: 'outcome', textContent: outcomeOf(take) }),
-      take?.clip ? enlargeButton(criterion, side, shown) : null,
+      el('span', { className: 'outcome', textContent: outcomeOf(criterion[side]) }),
+      picture ? enlargeButton(criterion, side, shown) : null,
     ]),
     shown,
   ]);
@@ -108,19 +122,16 @@ export const enlarge = (title: string, pictures: Pictures): void => open(pairOf(
 export const picturesNode = ({ title, close, phone, before, after }: Pictures & Required<Pick<Pair, 'title' | 'close' | 'phone'>>, branches: Pick<Card, 'base' | 'head'>): HTMLElement =>
   takesNode({ ...pairOf(title, { before, after }), phone: phone && !close, close }, branches);
 
-const onPhone = matchMedia('(max-width: 759px)');
-
-function comparable({ title, close, phone, before, after }: Pair): HTMLElement | null {
-  if (!onPhone.matches || calm() || close || !before?.clip || !after?.clip) return null;
-  if (!isAnimated(before.clip) || !isAnimated(after.clip)) return null;
-  const sides = { before: { clip: before.clip, outcome: outcomeOf(before) }, after: { clip: after.clip, outcome: outcomeOf(after) } };
-  return compareNode({ title, phone, ...sides }, (side, from) => open({ title, options: [], phone, before, after }, side, from));
+function halvesFor({ both, title }: Pair): Halves | null {
+  if (!both) return null;
+  const halves = halvesInTurn(both, title, calm());
+  if (calm()) for (const half of Object.values(halves)) stopAtFirstFrame(half);
+  return halves;
 }
 
 export function takesNode(criterion: Pair, { base, head }: Pick<Card, 'base' | 'head'>): HTMLElement {
-  const compared = comparable(criterion);
-  if (compared) return compared;
+  const halves = halvesFor(criterion);
   const onlyAfter = criterion.before === null && criterion.options.includes('kept');
   const sides: Side[] = onlyAfter ? ['after'] : SIDES;
-  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}${criterion.close ? ' close-up' : ''}` }, sides.map((side) => takeNode(criterion, side, side === 'before' ? base : head)));
+  return el('div', { className: `takes${criterion.phone ? ' phone' : ''}${criterion.close ? ' close-up' : ''}${halves ? ' both' : ''}` }, sides.map((side) => takeNode(criterion, side, { halves, branch: side === 'before' ? base : head })));
 }

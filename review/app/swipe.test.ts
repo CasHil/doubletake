@@ -55,7 +55,7 @@ async function tapped(page: Page, where: number, wanted: string): Promise<void> 
 
 await test('on a phone, a tap shows the next or the last proof, one at a time', async (t) => {
   const browser = await demo(t);
-  for (const width of [360, 430]) {
+  for (const width of [320, 360, 430]) {
     const page = await openDemo(browser, width);
     assert.equal(await page.evaluate(onScreen), COPY);
     for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone', FILTER, 'Choosing Green leaves only green chairs', 'Page /']) await tapped(page, NEXT, wanted);
@@ -232,28 +232,30 @@ await test('a page with close-ups keeps the text that changed one tap away', asy
   assert.equal(await proof.getByText('All colours').count(), 1);
 });
 
-await test('a line drags between before and after, without swiping the card or moving on', async (t) => {
+function halvesIn(place: string): { src: string | null; at: string; stretch: number; left: number; top: number }[] {
+  return [...document.querySelectorAll<HTMLImageElement>(`${place} .half`)].filter((image) => image.checkVisibility()).map((image) => {
+    const { width, height, left, top } = image.getBoundingClientRect();
+    return { src: image.getAttribute('src'), at: getComputedStyle(image).objectPosition, stretch: Math.abs(width / height - (2 * image.naturalWidth) / image.naturalHeight), left, top };
+  });
+}
+
+await test('before and after are the two halves of one clip, both in view, and one at a time on the whole screen', async (t) => {
   const page = await openDemo(await demo(t), 390);
+  const apart = async (place: string): Promise<number[]> => {
+    await page.waitForTimeout(SHRINK);
+    const [first, second, ...more] = await page.evaluate(halvesIn, place);
+    assert.ok(first && second && more.length === 0);
+    assert.deepEqual([first.at, second.at, second.src], ['50% 0%', '50% 100%', first.src]);
+    assert.ok(Math.max(first.stretch, second.stretch) < 0.02);
+    return [second.left - first.left, second.top - first.top].map(Math.sign);
+  };
   await tapped(page, NEXT, 'Copying a link confirms the copy');
-  await running(page);
-  const stage = page.locator('.compare:visible');
-  assert.equal(await stage.getAttribute('data-side'), 'before');
-  await page.locator('.compare[data-side="after"]:visible').waitFor({ timeout: 10_000 });
-  const line = stage.getByRole('slider');
-  await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('.compare input')].some((one) => one.checkVisibility() && one.value === '0'));
-  const { x, y, width, height } = (await line.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-  const touch = await page.context().newCDPSession(page);
-  const at = (part: number): { x: number; y: number }[] => [{ x: x + 22 + (width - 44) * part, y: y + height / 2 }];
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
-  for (const part of [0.2, 0.4, 0.6]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(part) });
-  assert.equal(await page.locator('.card.dragging').count(), 0);
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(Math.round(Number(await line.inputValue())), 60);
-  assert.equal(await stage.getAttribute('data-side'), 'before');
-  assert.equal(await finish(page), 0);
-  await stage.getByRole('button', { name: 'After' }).tap();
-  await page.locator('.compare[data-side="after"]:visible').waitFor();
-  await shows(page, 'Copying a link confirms the copy');
+  assert.deepEqual(await apart('.clips'), [0, 1]);
+  await tapped(page, NEXT, 'The confirmation fits on a phone');
+  assert.deepEqual(await apart('.clips'), [1, 0]);
+  await page.locator('.clips:visible .enlarge').first().tap();
+  await page.locator('#zoom[open]').waitFor();
+  assert.deepEqual(await apart('.zoom-view'), [0, 0]);
 });
 
 await test('clips shrink to the room that is left without losing their shape, so they never cover their own buttons', async (t) => {
@@ -261,12 +263,11 @@ await test('clips shrink to the room that is left without losing their shape, so
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   for (const height of [700, 560, 480]) {
     await page.setViewportSize({ width: 640, height });
-    const [sides, stage, step] = await Promise.all(['.sides', '.stage', '.clips'].map((part) => page.locator(`${part}:visible`).first().boundingBox()));
-    assert.ok(sides && stage && step);
-    assert.ok(stage.y >= sides.y + sides.height - 1, `covers the buttons at ${height} pixels`);
-    assert.ok(stage.y + stage.height <= step.y + step.height + 1, `cut off at ${height} pixels`);
-    const stretched = await page.locator('.stage:visible img').evaluateAll((images) => images.filter((image) => image instanceof HTMLImageElement && Math.abs(image.width / image.height - image.naturalWidth / image.naturalHeight) > 0.02).length);
-    assert.equal(stretched, 0, `another shape at ${height} pixels`);
+    const [first, second, step] = await Promise.all(['.take.before', '.take.after', ''].map((part) => page.locator(`.clips:visible ${part}`.trim()).first().boundingBox()));
+    assert.ok(first && second && step);
+    assert.ok(second.y >= first.y + first.height - 1, `after covers before at ${height} pixels`);
+    assert.ok(second.y + second.height <= step.y + step.height + 1, `cut off at ${height} pixels`);
+    for (const { stretch } of await page.evaluate(halvesIn, '.clips')) assert.ok(stretch < 0.02, `another shape at ${height} pixels`);
   }
 });
 

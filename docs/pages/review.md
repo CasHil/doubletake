@@ -85,9 +85,9 @@ it also looks inside the file, because tests often live next to the code there.
 
 On a phone, a picture of the result fills the rest of that page, when there is room for it.
 
-The proof comes after that. On a phone, each criterion fills the screen: before plays first,
-then a line moves across and after plays. Drag the line to compare the two. A tap on the right
-shows the next one, a tap on the left goes back, and the button above the picture shows it on
+The proof comes after that. On a phone, each criterion fills the screen: before and after
+play at the same time, above each other, or next to each other for a phone page. A tap on the right
+shows the next one, a tap on the left goes back, and the button above a clip shows it on
 the whole screen. Each proof moves on by itself after
 its clips have played, and stops at the last one. Hold it to stay, or turn this off with
 pause, next to the progress bars. Each page that looks different comes after
