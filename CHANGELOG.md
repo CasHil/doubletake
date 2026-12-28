@@ -5,6 +5,13 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- Another `hostname` in the settings of the review app moves the app at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
+
+## 0.4.0
+
+Update the review app first, then the action. An older app can't read the results of this
+action.
+
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
 - `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - A long failure message in the caption under a clip of a phone gets three lines in smaller letters. It used to be cut off after two, often just before the cause.
@@ -12,7 +19,12 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - A criterion is unchecked, no longer passed, when its page answers with an error such as 404 and no step sees anything there, also when a `not see` was on it and the page was left before any `see`, and when a step fails because the app stopped answering. `not see` is also unchecked on another site and after a request that the app never answered, or that was still open after 25 seconds. A stream of events doesn't count. `to-playwright` waits for open requests too before it writes a test. Such a test waits at most 3 seconds for the network and then 1 second before each `not see`.
 - A step waits up to 30 seconds while the page still loads something, a click that opens a slow page included, or a field or button that is off or missing until then. It used to give up after 5, so a slow page on the base branch counted as proof that the change was new.
 - A field, button or link is found by its whole name first: `type "Ann" into "Name"` takes "Name *" before "Username". Then come longer names that have it as whole words, such as "Full name", and then the rest. Plain text is found in the same order, and a longer name still goes before it, such as the button "Delete account" before the heading "Delete?", unless that text is exactly the name. Its dots and quotes may be typed either way, such as `...` for `…`.
+- `not see` also looks at what a field shows, except a date or a time. It held while that text was there. For `see` and `not see`, a text area counts by what it holds now, no longer by what it started with.
+- `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. A covered button only gives way to another button or a link, never to a label or a text that says the same. When something covers it, the message says what. A test that `to-playwright` writes clicks the same one: with `.nth(1)` for the second, and with `force: true` where a click goes through a hint or a switch to its own field.
+- A step starts over when the app opens another page while the step still looks for its button or field. It used to fail then.
+- `type` never presses a button or a link to get to a field, nor a label that belongs to one. A field with the name in its label or placeholder, also as part of longer words, goes before such a button. Plain text that is exactly the name still goes before a field with a longer name. It can't tell for a closed web component or a box without a role. A criterion about a broken shortcut could pass because the step opened the search box itself.
 - `see picture` no longer holds for a picture that didn't load, and it finds one that only loads when you scroll to it, also when its name is only in `srcset` or a `<source>`. With several pictures matching, one that loaded is enough. For a background picture it doesn't check whether it loaded.
+- `see` no longer holds for text that its box cuts off, such as "Company Webs…" for "Company Website". `not see` does find it.
 - `see` no longer holds for text that stays at `opacity: 0`, sits in a closed panel or waits beside the screen, nor for text in a box of 1 pixel, which is only there for screen readers. `not see` holds then. Text behind something else, or hidden with a colour, a filter or a clip path alone, still counts. Text that fades or slides in when you scroll to it does count.
 - When `--check` or `--app` is missing or wrong, the message lists the checks of the pull request with their numbers, and shows a whole command.
 - In the review app, checks that were all skipped no longer count as passed.
@@ -39,7 +51,10 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 - On a phone, a clip in the review app shrinks to the room that is left. A tall one used to cover its own Before and After buttons, and its caption was cut off.
 - When every criterion passes but a page also looks different, and no new criterion has that page in its `Given` or a `go to` step, the headline says "but more looks different" and names the page. The same goes for a `kept` criterion that ends with a different picture. The review app names them with the facts of the pull request. The verdict and the check stay the same.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
-- Another `hostname` in the settings of the review app moves the app at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
+- `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
+- When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
+- In the review app, a double tap on Merge no longer merges the next pull request too, and Undo after it stops the merge. For a second after a decision, the Merge button does nothing; a swipe still works. A pull request that is just being merged can no longer be sent back.
+- `see` and `not see` also read text that a stylesheet adds in a `::before` or `::after`, such as a label in front of a price. `not see` held while that text was there. It has to be in its usual place and not cut off by a box: the documentation lists [when it counts](docs/pages/criteria.md#text-from-a-stylesheet).
 
 ## 0.3.0
 
