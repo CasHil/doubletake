@@ -41,9 +41,9 @@ jobs:
           - { name: action 2, part: 2/4, files: "/action/ /format/ !/format/*.test.ts" }
           - { name: action 3, part: 3/4, files: "/action/ /format/ !/format/*.test.ts" }
           - { name: action 4, part: 4/4, files: "/action/ /format/ !/format/*.test.ts" }
-          - { name: keep, part: 1/1, files: "/keep/ /action/ /format/ !/action/*.test.ts !/format/*.test.ts" }
+          - { name: keep, part: 1/1, files: "/keep/ /action/ /format/ !/action/**/*.test.ts !/format/*.test.ts" }
           - { name: review, part: 1/1, files: "/review/ /format/ /examples/ !/format/*.test.ts !/examples/*.test.ts" }
-          - { name: everything else, part: 1/1, files: "/* !/action/*.test.ts !/keep/*.test.ts !/review/**/*.test.ts" }
+          - { name: everything else, part: 1/1, files: "/* !/action/**/*.test.ts !/keep/*.test.ts !/review/**/*.test.ts" }
     steps:
       - id: list
         env:
