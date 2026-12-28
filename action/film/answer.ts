@@ -26,29 +26,56 @@ async function smallPictures({ folder }: Pick<Filmed, 'folder'>, across: number,
   return Array.from({ length: stdout.length / size }, (_, i) => stdout.subarray(i * size, (i + 1) * size));
 }
 
-function changedCells(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null): number {
-  let changed = 0;
+function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null): Pick<Change, 'inside' | 'outside'> {
+  const cells = { inside: 0, outside: 0 };
   for (let i = 0; i < after.length; i++) {
     if (Math.abs((after[i] ?? 0) - (before[i] ?? 0)) <= VISIBLE) continue;
     const [x, y] = [((i % across) + 0.5) * CELL, (Math.floor(i / across) + 0.5) * CELL];
-    if (!own || x < own.x || y < own.y || x > own.x + own.width || y > own.y + own.height) changed++;
+    const isInside = !own || (x >= own.x && y >= own.y && x <= own.x + own.width && y <= own.y + own.height);
+    cells[isInside ? 'inside' : 'outside']++;
   }
-  return changed;
+  return cells;
 }
 
-export async function answersIn(filmed: Filmed, moments: { moment: Moment; own: Spot | null }[]): Promise<Moment[]> {
+export interface Played {
+  moment: Moment;
+  own: Spot | null;
+  found: number;
+}
+
+interface Change {
+  at: number;
+  inside: number;
+  outside: number;
+}
+
+function answerOf({ end }: Moment, changes: Change[]): number | null {
+  const most = Math.max(...changes.map(({ outside }) => outside));
+  if (most < FEWEST) return null;
+  const large = changes.filter(({ outside }) => outside >= most * LARGE);
+  return (large.findLast(({ at }) => at <= end) ?? large[0])?.at ?? null;
+}
+
+function answered(moment: Moment, changes: Change[], found: number): Moment {
+  const cue = changes.find(({ at, inside }) => inside >= FEWEST && at < Math.min(moment.end, moment.cue + SOON))?.at ?? moment.cue;
+  if (moment.looks) return { ...moment, cue };
+  const answer = answerOf(moment, changes);
+  return { ...moment, cue, answer, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };
+}
+
+const startingAt = (start: number, moment: Moment): Moment => ({ ...moment, start, aim: Math.max(start, moment.aim), arrival: Math.max(start, moment.arrival) });
+
+export async function answersIn(filmed: Filmed, played: Played[]): Promise<Moment[]> {
   const [across, down] = [Math.ceil(filmed.window.width / CELL), Math.ceil(filmed.window.height / CELL)];
   const small = await smallPictures(filmed, across, down);
-  return moments.map(({ moment, own }) => {
+  const moments = played.map(({ moment, own }, n) => {
     if (moment.stopped) return moment;
+    const found = Math.max(moment.end, moment.looks ? 0 : played[n + 1]?.found ?? 0);
     const changes = filmed.shots.flatMap(({ at }, i) => {
       const [before, after] = [small[i - 1], small[i]];
-      return before && after && at > moment.cue && at <= moment.end ? [{ at, all: changedCells(before, after, across, null), cells: changedCells(before, after, across, own) }] : [];
+      return before && after && at > moment.cue && (at <= moment.end || at < found) ? [{ at, ...changed(before, after, across, own) }] : [];
     });
-    const seen = changes.find(({ at, all }) => all >= FEWEST && at < moment.cue + SOON)?.at ?? moment.cue;
-    if (moment.looks) return { ...moment, cue: seen };
-    const most = Math.max(0, ...changes.map(({ cells }) => cells));
-    const answer = most < FEWEST ? undefined : changes.findLast(({ cells }) => cells >= most * LARGE);
-    return { ...moment, cue: seen, answer: answer?.at ?? null };
+    return answered(moment, changes, found);
   });
+  return moments.map((moment, n) => startingAt(Math.max(moment.start, moments[n - 1]?.end ?? 0), moment));
 }

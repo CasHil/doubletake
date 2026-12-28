@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { answersIn, type Filmed } from './answer.ts';
+import { answersIn, type Filmed, type Played } from './answer.ts';
 import type { Moment } from './line-up.ts';
 
 const HAND = { x: 0, y: 0, width: 72, height: 72 };
@@ -24,14 +24,23 @@ function film(t: TestContext, ...pictures: [number, string][]): Filmed {
   return { folder, shots, window: { width: 640, height: 400 } };
 }
 
+const played = (moment: Partial<Moment> = {}, found = 3): Played => ({ moment: { ...click, ...moment }, own: moment.looks ? null : HAND, found });
+
 await test('the click is where its wave shows, and the answer is where the page changes most', async (t) => {
-  const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.4, `${WAVE},${STATUS}`], [1.8, RESULTS], [2.6, `${RESULTS},${STATUS}`]);
-  const [seen] = await answersIn(filmed, [{ moment: click, own: HAND }]);
-  assert.deepEqual([seen?.cue, seen?.answer], [1.1, 1.8]);
+  const filmed = film(t, [0, 'null'], [1.05, STATUS], [1.1, `${WAVE},${STATUS}`], [1.4, WAVE], [1.8, RESULTS], [2.6, `${RESULTS},${STATUS}`]);
+  const [seen] = await answersIn(filmed, [played()]);
+  assert.deepEqual([seen?.cue, seen?.answer, seen?.end], [1.1, 1.8, 3]);
 });
 
 await test('a click that changes nothing but the pointer has no answer', async (t) => {
   const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.6, 'null']);
-  const [seen, looking, stopped] = await answersIn(filmed, [{ moment: click, own: HAND }, { moment: { ...click, looks: true }, own: null }, { moment: { ...click, stopped: true }, own: null }]);
+  const [seen, looking, stopped] = await answersIn(filmed, [played(), played({ looks: true }), played({ stopped: true })]);
   assert.deepEqual([seen?.answer, looking?.cue, looking?.answer, stopped?.cue], [null, 1.1, null, 1]);
+});
+
+await test('an answer that comes while the next step looks for it still belongs to the click', async (t) => {
+  const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.4, STATUS], [3.8, RESULTS], [4.4, 'null']);
+  const next = { start: 3, aim: 4.5, arrival: 4.5, cue: 4.5, end: 5, looks: true };
+  const [seen, looking] = await answersIn(filmed, [played(), played(next, 4)]);
+  assert.deepEqual([seen?.answer, seen?.end, looking?.start], [3.8, 3.9, 3.9]);
 });

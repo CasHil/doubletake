@@ -133,13 +133,13 @@ type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched; mome
 
 function startMoment(page: Page, { verb }: Step): (stopped: boolean) => Reel['moments'][number] {
   const start = now();
-  const heard: { aims?: number; arrives?: number; acts?: number } = {};
+  const heard: { finds?: number; aims?: number; arrives?: number; acts?: number } = {};
   onCue(page, (cue) => { heard[cue] = now(); });
   return (stopped) => {
     const end = now();
     const cue = stopped ? end : heard.acts ?? end;
     const [aim, arrival] = [Math.min(heard.aims ?? cue, cue), Math.min(heard.arrives ?? cue, cue)];
-    return { moment: { start, aim, arrival: Math.max(aim, arrival), cue, answer: null, end, stopped, looks: verb.startsWith('see') }, own: pointedAt(page, verb === 'type' || verb === 'choose' ? 'field' : 'hand') };
+    return { moment: { start, aim, arrival: Math.max(aim, arrival), cue, answer: null, end, stopped, looks: verb.startsWith('see') }, own: pointedAt(page, verb === 'type' || verb === 'choose' ? 'field' : 'hand'), found: stopped ? end : heard.finds ?? cue };
   };
 }
 
@@ -156,9 +156,9 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look, watch
       moments.push(finish(true));
       return failed(step, error, watched);
     }
-    const { moment, own } = finish(false);
+    const { moment, ...rest } = finish(false);
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
-    moments.push({ moment: { ...moment, end: now() }, own });
+    moments.push({ moment: { ...moment, end: now() }, ...rest });
   }
   const lost = watched.lost() ?? watched.unseen();
   return lost === null ? { held: true, error: null } : { held: null, error: lost };

@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 
-type Cue = 'aims' | 'arrives' | 'acts';
+type Cue = 'finds' | 'aims' | 'arrives' | 'acts';
 
 const heardOn = new WeakMap<Page, (cue: Cue) => void>();
 
