@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseCriteria, type Criterion } from '../../format/criteria.ts';
 import type { Take } from '../../format/results.ts';
 import { newFraming } from '../film/close-up.ts';
-import { editTogether } from '../film/edit.ts';
+import { editAlone } from '../film/edit.ts';
 import { filmTake, type Scene } from '../film/take.ts';
 import { removeFolder } from '../remove.ts';
 import { watchClips } from './clip.ts';
@@ -28,7 +28,7 @@ export async function recordTake(played: Criterion, { clip, look = newFraming(),
   try {
     const { take, reel } = await filmTake(played, { ...scene, look, folder });
     if (!reel) return take;
-    await editTogether([{ reel, file: clip }], look);
+    await editAlone(reel, look, clip);
     return { ...take, clip: path.basename(clip) };
   } finally {
     await removeFolder(folder);

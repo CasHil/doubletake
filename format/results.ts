@@ -63,6 +63,7 @@ export const results = z.object({
   pages: z.array(pageResult),
 });
 
+export type Both = z.infer<typeof both>;
 export type Take = z.infer<typeof take>;
 export type Comparison = z.infer<typeof comparison>;
 export type Verdict = z.infer<typeof verdict>;

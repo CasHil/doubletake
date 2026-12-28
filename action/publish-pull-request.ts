@@ -17,7 +17,7 @@ const api = settings.GITHUB_API_URL;
 const picturesOf = ({ before, after, spots }: Comparison): (string | null)[] => [before, after, ...spots.flatMap((spot) => [spot.before, spot.after])];
 
 function filesOf({ criteria, pages }: Results): string[] {
-  const clips = criteria.flatMap(({ before, after, end }) => [before?.clip, after?.clip, ...(end ? picturesOf(end) : [])]);
+  const clips = criteria.flatMap(({ before, after, both, end }) => [before?.clip, after?.clip, both?.sideBySide, both?.stacked, ...(end ? picturesOf(end) : [])]);
   return ['results.json', ...clips, ...pages.flatMap(picturesOf)].filter((file) => typeof file === 'string').map((name) => path.join(out, path.basename(name)));
 }
 

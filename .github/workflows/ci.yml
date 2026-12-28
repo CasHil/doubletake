@@ -108,8 +108,8 @@ jobs:
           looks='["same", "different"]'
           diff -r .doubletake/base/demo/app .doubletake/pr/demo/app && looks='["same"]'
           jq -e --argjson looks "$looks" '[.pages[].look | IN($looks[])] == [true]' "$RUNNER_TEMP/doubletake/results.json"
-          test -s "$RUNNER_TEMP/doubletake/1-before.webp"
-          test -s "$RUNNER_TEMP/doubletake/1-after.webp"
+          test -s "$RUNNER_TEMP/doubletake/1-side-by-side.webp"
+          test -s "$RUNNER_TEMP/doubletake/1-stacked.webp"
 
   check:
     needs: [code, tests, action]
