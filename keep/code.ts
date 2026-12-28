@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright';
-import { findOffering, findText, findToPoint, findToType, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
+import { findOffering, findText, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Way } from '../action/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
@@ -159,7 +159,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   type: types,
   choose: chooses,
   press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
-  'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findWay(page, text))}.scrollIntoViewIfNeeded();`,
+  'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findToScrollTo(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
 
