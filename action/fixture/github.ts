@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { TestContext } from 'node:test';
 
@@ -23,7 +24,7 @@ async function bodyOf(request: IncomingMessage): Promise<string> {
   return typeof parsed === 'object' && parsed !== null && 'body' in parsed ? String(parsed.body) : '';
 }
 
-export async function fakeGitHub(t: TestContext, port: number, comments: FakeComment[] = []): Promise<FakeGitHub> {
+export async function fakeGitHub(t: TestContext, comments: FakeComment[] = []): Promise<FakeGitHub> {
   const pull: FakeGitHub['pull'] = { body: null };
   const closed: FakeGitHub['closed'] = new Map();
   const tokens = new Set<string | undefined>();
@@ -52,7 +53,9 @@ export async function fakeGitHub(t: TestContext, port: number, comments: FakeCom
   const server = createServer((request, response) => {
     void answer(request).then(([status, body]) => response.writeHead(status).end(JSON.stringify(body)));
   });
-  await new Promise<void>((resolve) => { server.listen(port, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   t.after(() => { server.closeAllConnections(); server.close(); });
-  return { api: `http://127.0.0.1:${port}`, comments, pull, closed, tokens, outage };
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  return { api: `http://127.0.0.1:${address.port}`, comments, pull, closed, tokens, outage };
 }

@@ -155,7 +155,7 @@ await test('a very long list still fits in a comment', () => {
 
 await test('one comment is updated in place, wherever it is in the thread', async (t) => {
   const talk = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, body: `quoting ${MARKER}` }));
-  const github = await fakeGitHub(t, 4394, talk);
+  const github = await fakeGitHub(t, talk);
   const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
   await postComment(target, `${MARKER}\nfirst`);
   await postComment(target, `${MARKER}\nsecond`);
@@ -164,7 +164,7 @@ await test('one comment is updated in place, wherever it is in the thread', asyn
 });
 
 await test('a comment that belongs to someone else is left alone, and a refusal is an error', async (t) => {
-  const github = await fakeGitHub(t, 4395, [{ id: 1, body: `${MARKER} not ours`, locked: true }]);
+  const github = await fakeGitHub(t, [{ id: 1, body: `${MARKER} not ours`, locked: true }]);
   const target = { api: github.api, token: 'secret', repo: 'me/app', pr: 7 };
   await postComment(target, `${MARKER}\nours`);
   assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER} not ours`, `${MARKER}\nours`]);
@@ -172,7 +172,7 @@ await test('a comment that belongs to someone else is left alone, and a refusal 
 });
 
 await test('a moment without GitHub does not lose the comment', async (t) => {
-  const github = await fakeGitHub(t, 4390);
+  const github = await fakeGitHub(t);
   github.outage.answers = 1;
   await postComment({ api: github.api, token: 'secret', repo: 'me/app', pr: 7 }, `${MARKER}\nposted`);
   assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER}\nposted`]);

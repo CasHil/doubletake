@@ -65,7 +65,7 @@ const clipsOf = (root: string): string[] =>
   execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'ls-tree', '-r', '--name-only', 'refs/doubletake/pr-7'], { encoding: 'utf8' }).trim().split('\n');
 
 await test('a pull request is played, published and commented on, from its event to its verdict', async (t) => {
-  const github = await fakeGitHub(t, 4397);
+  const github = await fakeGitHub(t);
   const body = `## Criteria
 1. The account page is open
    Given /account (kept)
@@ -96,7 +96,7 @@ await test('a pull request is played, published and commented on, from its event
 });
 
 await test('without an app the check fails after an unchecked comment', async (t) => {
-  const github = await fakeGitHub(t, 4398);
+  const github = await fakeGitHub(t);
   const { record, publish } = job(t, { body: '## Criteria\n1. A\n   Given /\n   - see "x"', api: github.api });
   assert.equal((await run('record-pull-request.ts', { ...record, DOUBLETAKE_START: '' })).code, 0);
   const published = await run('publish-pull-request.ts', publish);
@@ -125,7 +125,7 @@ const oldClips = (root: string, pr: number): void => {
 const refsOf = (root: string): string[] => execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'for-each-ref', '--format=%(refname)'], { encoding: 'utf8' }).trim().split('\n');
 
 await test('a run deletes the clips of a pull request that closed long ago, and passes when GitHub refuses that', async (t) => {
-  const github = await fakeGitHub(t, 4389);
+  const github = await fakeGitHub(t);
   const { root, publish } = job(t, { api: github.api });
   passingResults(root);
   fs.writeFileSync(path.join(root, 'out/1-after.webp'), 'clip');
@@ -142,15 +142,20 @@ await test('a run deletes the clips of a pull request that closed long ago, and 
 });
 
 await test('a keep-days that is not a whole number is refused before anything is deleted', async (t) => {
-  const { root, publish } = job(t, {});
+  const github = await fakeGitHub(t);
+  const { root, publish } = job(t, { api: github.api });
   passingResults(root);
+  fs.writeFileSync(path.join(root, 'out/1-after.webp'), 'clip');
   oldClips(root, 3);
-  for (const days of ['', 'never', '-1']) assert.match((await run('publish-pull-request.ts', { ...publish, DOUBLETAKE_KEEP_DAYS: days })).output, /keep-days takes a whole number/);
+  github.closed.set('3', '2020-09-14T00:00:00Z');
+  const outputs: string[] = [];
+  for (const days of ['', 'never', '-1']) outputs.push((await run('publish-pull-request.ts', { ...publish, DOUBLETAKE_KEEP_DAYS: days })).output);
   assert.deepEqual(refsOf(root), ['refs/doubletake/pr-3']);
+  for (const output of outputs) assert.match(output, /keep-days takes a whole number/);
 });
 
 await test('clips that cannot be published still get a comment, and fail the check', async (t) => {
-  const github = await fakeGitHub(t, 4399);
+  const github = await fakeGitHub(t);
   const { root, publish } = job(t, { api: github.api });
   passingResults(root);
   const published = await run('publish-pull-request.ts', publish);
@@ -170,7 +175,7 @@ await test('a fork, or another event, stops with a notice before anything runs',
 });
 
 await test('it plays the description as it is now, and the one from the event when GitHub has no answer', async (t) => {
-  const github = await fakeGitHub(t, 4395);
+  const github = await fakeGitHub(t);
   github.pull.body = '## Criteria\nNone: written after the push.';
   const noneOf = async (api: string): Promise<{ none: string | null; output: string }> => {
     const { root, check, record } = job(t, { body: '## Criteria\nNone: written before the push.', api });
