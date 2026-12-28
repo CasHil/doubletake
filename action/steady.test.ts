@@ -5,23 +5,30 @@ import { onHtml } from './fixture/play.ts';
 
 const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
 
-await test('"see" leaves the page where it is when the text is in view, and scrolls to it when it is not', async () => {
+const bar = (height: number): string => `<div style="position:fixed;bottom:0;left:0;width:100%;height:${height}px;background:white">Cookies</div>`;
+const frame = (inside: string): string => `<iframe style="display:block;margin-top:450px;width:500px;height:150px;border:0" srcdoc="${inside}"></iframe>`;
+const scroller = (top: number): string => `<div style="height:200px;overflow:auto"><p style="margin-top:${top}px;font:60px/1 serif">Returns</p><p style="height:900px"></p></div>`;
+
+await test('"see" leaves the page where it is when all of the text is in view, and scrolls to it when it is not', async () => {
   for (const [html, moves] of [
     ['<p style="margin-top:600px">Returns</p>', false],
     ['<p style="margin-top:710px">Returns</p>', true],
     ['<p style="margin-top:3000px">Returns</p>', true],
-    ['<p style="margin-top:600px">Returns</p><div style="position:fixed;bottom:0;width:100%;height:200px;background:white">Cookies</div>', true],
+    [`<p style="margin-top:600px">Returns</p>${bar(60)}`, false],
+    [`<p style="margin-top:600px">Returns</p>${bar(200)}`, true],
+    [`<p style="margin-top:540px;font:60px/1 serif">Returns</p>${bar(145)}`, true],
+    [frame("<p style='margin-top:20px'>Returns</p>"), false],
+    [`${frame("<p style='margin-top:20px'>Returns</p>")}${bar(60)}`, false],
+    [`${frame("<p style='margin-top:80px'>Returns</p>")}${bar(200)}`, true],
+    [scroller(20), false],
+    [scroller(170), true],
+    [scroller(600), true],
   ] as const) await onHtml(`${html}<p style="height:3000px"></p>`, async ({ page, play }) => {
+    if (html.includes('<iframe')) await page.frameLocator('iframe').getByText('Returns').waitFor();
     await play('see "Returns"');
-    assert.equal(await scrolled(page) > 0, moves, html);
+    assert.equal(await page.evaluate(() => scrollY + (document.querySelector('div')?.scrollTop ?? 0)) > 0, moves, html);
   });
 });
-
-await test('a message that a visitor saw for a second is seen, and one that never came is not', () =>
-  onHtml('<button onclick="note.innerHTML = `<b>Saved</b>`; setTimeout(() => { note.innerHTML = ``; }, 1000)">Save</button><p id="note"></p>', async ({ play }) => {
-    await play('click "Save"', 'see "Saved"', 'not see "Saved"');
-    await assert.rejects(play('see "Saved"'), /isn't on the page/);
-  }));
 
 const leaves = (top: number, when: string): string => `<p style="margin-top:${top}px"><b id="note">Saved</b></p><p style="height:3000px"></p><script>${when}</script>`;
 

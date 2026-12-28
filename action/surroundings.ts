@@ -5,16 +5,29 @@ const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
 
+const ACROSS = [0.02, 0.25, 0.5, 0.75, 0.98];
+
 export const isInView = (locator: Locator, timeout: number): Promise<boolean> =>
-  locator.evaluate(async (el) => {
+  locator.evaluate(async (el, across) => {
+    const isOnTop = (at: Element, points: { x: number; y: number }[]): boolean => {
+      const uncovered = points.every(({ x, y }) => {
+        const hit = at.ownerDocument.elementFromPoint(x, y);
+        return hit !== null && (at.contains(hit) || hit.contains(at));
+      });
+      const view = at.ownerDocument.defaultView;
+      if (!uncovered || !view || view === view.parent) return uncovered && view !== null;
+      const frame = view.frameElement;
+      if (!frame) return false;
+      const { x: left, y: top } = frame.getBoundingClientRect();
+      return isOnTop(frame, points.map(({ x, y }) => ({ x: x + left + frame.clientLeft, y: y + top + frame.clientTop })));
+    };
     const box = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-    if (!hit || !(el.contains(hit) || hit.contains(el))) return false;
+    if (!isOnTop(el, across.flatMap((x) => across.map((y) => ({ x: box.x + box.width * x, y: box.y + box.height * y }))))) return false;
     return new Promise<boolean>((resolve) => {
       const observer = new IntersectionObserver(([seen]) => { observer.disconnect(); resolve((seen?.intersectionRatio ?? 0) > 0.99); });
       observer.observe(el);
     });
-  }, undefined, { timeout });
+  }, ACROSS, { timeout });
 
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
