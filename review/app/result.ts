@@ -29,22 +29,18 @@ async function lastPicture(data: ArrayBuffer, half: boolean): Promise<HTMLCanvas
   return canvas;
 }
 
-async function playedOut(data: ArrayBuffer, half: boolean): Promise<HTMLImageElement> {
-  const image = el('img', { src: URL.createObjectURL(new Blob([playedOnce(data)], { type: 'image/webp' })), draggable: false });
-  await image.decode();
-  if (half) {
-    image.className = 'half after';
-    image.style.setProperty('--shape', String((2 * image.naturalWidth) / image.naturalHeight));
-  }
-  return image;
+function lowerHalf(image: HTMLImageElement): HTMLElement {
+  const node = el('div', { className: 'lower-half', role: 'img' }, [image]);
+  node.style.setProperty('--shape', String((2 * image.naturalWidth) / image.naturalHeight));
+  return node;
 }
 
 async function pictureAt({ src, half }: Result, place: HTMLElement): Promise<HTMLElement> {
   const animated = await clipInTurn(place, src);
-  if (animated) return 'ImageDecoder' in window ? lastPicture(animated, half) : playedOut(animated, half);
-  const image = el('img', { src, draggable: false });
+  if (animated && 'ImageDecoder' in window) return lastPicture(animated, half);
+  const image = el('img', { src: animated ? URL.createObjectURL(new Blob([playedOnce(animated)], { type: 'image/webp' })) : src, draggable: false });
   await image.decode();
-  return image;
+  return half ? lowerHalf(image) : image;
 }
 
 export function resultNode({ proof }: Card): HTMLElement | null {
