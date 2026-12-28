@@ -1,6 +1,6 @@
-import { changesIn, type Change } from './align.ts';
-import { onlyNudged } from './nudge.ts';
-import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './picture.ts';
+import { changesIn, type Change } from './line-diff.ts';
+import { onlyNudged } from './harmless-differences.ts';
+import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
 const CONTEXT = 48;

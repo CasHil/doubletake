@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { CLIPS_REFS, clipsFolder, clipsRef } from '../format/clips.ts';
-import { firstLine } from './errors.ts';
+import { CLIPS_REFS, clipsFolder, clipsRef } from '../../format/clips.ts';
+import { firstLine } from '../errors.ts';
 
 const ATTEMPTS = 5;
 const DAY_MS = 86_400_000;

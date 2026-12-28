@@ -5,9 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { overall, results } from '../format/results.ts';
-import { appFrom, type StartApp } from './apps.ts';
+import { appFrom, type StartApp } from './app/start.ts';
 import { withApp } from './fixture/app.ts';
-import { pagesFrom } from './pages.ts';
+import { pagesFrom } from './compare/pages.ts';
 import { record } from './record.ts';
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-record-'));

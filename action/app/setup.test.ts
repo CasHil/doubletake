@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { withBrowser } from './browser.ts';
-import { withApp } from './fixture/app.ts';
+import { withBrowser } from '../browser.ts';
+import { withApp } from '../fixture/app.ts';
 import { setupStates, type StateFor } from './setup.ts';
 
-const fixture = (name: string): string => fileURLToPath(new URL(`fixture/${name}`, import.meta.url));
+const fixture = (name: string): string => fileURLToPath(new URL(`../fixture/${name}`, import.meta.url));
 
 async function textOf(url: string, state: Awaited<ReturnType<StateFor>>): Promise<string> {
   assert.ok(state);

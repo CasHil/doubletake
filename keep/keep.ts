@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Browser, BrowserContext } from 'playwright';
 import { open, sayOk, watchFrames, watchRequests } from '../action/page.ts';
 import { firstLine } from '../action/errors.ts';
-import { setupStates } from '../action/setup.ts';
+import { setupStates } from '../action/app/setup.ts';
 import { contextOptions } from '../action/take.ts';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
 import { withInstalledBrowser } from './browser.ts';

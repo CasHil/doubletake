@@ -2,12 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Results, type Take } from '../format/results.ts';
-import type { StartApp } from './apps.ts';
-import { compareEnds, type End, type Ended } from './ends.ts';
+import type { StartApp } from './app/start.ts';
+import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { newLook, type Look } from './focus.ts';
-import { comparePages, shootPages, type Shot } from './pages.ts';
-import { setupStates, type StateFor } from './setup.ts';
+import { comparePages, shootPages, type Shot } from './compare/pages.ts';
+import { setupStates, type StateFor } from './app/setup.ts';
 import { notPlayed, recordTake } from './take.ts';
 
 interface Recording {

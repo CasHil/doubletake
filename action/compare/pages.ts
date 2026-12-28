@@ -1,17 +1,17 @@
 import { availableParallelism } from 'node:os';
 import type { Browser, Page } from 'playwright';
-import { parsePage, type AppPage } from '../format/criteria.ts';
-import type { Results } from '../format/results.ts';
-import { changesIn } from './align.ts';
-import { withBrowser } from './browser.ts';
-import { comparePictures } from './closeups.ts';
-import { CouldNotRun, firstLine } from './errors.ts';
+import { parsePage, type AppPage } from '../../format/criteria.ts';
+import type { Results } from '../../format/results.ts';
+import { changesIn } from './line-diff.ts';
+import { withBrowser } from '../browser.ts';
+import { comparePictures } from './save-differences.ts';
+import { CouldNotRun, firstLine } from '../errors.ts';
 import { untilLoaded } from './loading.ts';
-import { open, quiet, stayInApp, until, watchRequests } from './page.ts';
-import { takeWholePage } from './screenshot.ts';
-import type { StateFor } from './setup.ts';
-import { contextOptions, within } from './take.ts';
-import { steadyLines, takeWords } from './words.ts';
+import { open, quiet, stayInApp, until, watchRequests } from '../page.ts';
+import { takeWholePage } from '../screenshot.ts';
+import type { StateFor } from '../app/setup.ts';
+import { contextOptions, within } from '../take.ts';
+import { steadyLines, takeWords } from '../words.ts';
 
 const SHOT_TIMEOUT = 60_000;
 const QUIET_TIMEOUT = 8000;

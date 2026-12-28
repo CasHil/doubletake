@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onlyNudged } from './nudge.ts';
-import type { Picture } from './picture.ts';
+import { onlyNudged } from './harmless-differences.ts';
+import type { Picture } from './pixels.ts';
 
 const [WIDTH, HEIGHT] = [60, 40];
 

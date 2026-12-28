@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Comparison } from '../format/results.ts';
-import { messageOf } from './errors.ts';
-import { readPicture, toPng, type Picture } from './picture.ts';
-import { spotsIn } from './spots.ts';
+import type { Comparison } from '../../format/results.ts';
+import { messageOf } from '../errors.ts';
+import { readPicture, toPng, type Picture } from './pixels.ts';
+import { spotsIn } from './changed-areas.ts';
 
 const MOST_SPOTS = 12;
 

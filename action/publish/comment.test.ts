@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAT_VERSION, type Results } from '../format/results.ts';
+import { FORMAT_VERSION, type Results } from '../../format/results.ts';
 import { commentFor, MARKER } from './comment.ts';
-import { fakeGitHub } from './fixture/github.ts';
+import { fakeGitHub } from '../fixture/github.ts';
 import { postComment } from './github.ts';
 
 type Criterion = Results['criteria'][number];

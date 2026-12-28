@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Picture } from './picture.ts';
-import { spotsIn } from './spots.ts';
+import type { Picture } from './pixels.ts';
+import { spotsIn } from './changed-areas.ts';
 
 function drawn(height: number, ink: { x: number; y: number; w: number; h: number }[]): Picture {
   const [width, paper] = [1000, 250];

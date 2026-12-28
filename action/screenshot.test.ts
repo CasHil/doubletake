@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withBrowser } from './browser.ts';
-import { readPicture, rowAt } from './picture.ts';
+import { readPicture, rowAt } from './compare/pixels.ts';
 import { takePicture, takeWholePage } from './screenshot.ts';
 
 const REFUSED = 'page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot';

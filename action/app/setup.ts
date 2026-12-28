@@ -1,10 +1,10 @@
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page } from 'playwright';
 import { z } from 'zod';
-import type { PageOptions } from '../format/criteria.ts';
-import { withBrowser } from './browser.ts';
-import { CouldNotRun, messageOf } from './errors.ts';
-import { contextOptions, within, type StorageState } from './take.ts';
+import type { PageOptions } from '../../format/criteria.ts';
+import { withBrowser } from '../browser.ts';
+import { CouldNotRun, messageOf } from '../errors.ts';
+import { contextOptions, within, type StorageState } from '../take.ts';
 
 const SETUP_TIMEOUT = 60_000;
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { appAt, appFrom, type StartApp } from './apps.ts';
+import { appAt, appFrom, type StartApp } from './app/start.ts';
 import { CouldNotRun } from './errors.ts';
 
 const optional = z.string().optional().transform((value) => value?.trim() || null);
