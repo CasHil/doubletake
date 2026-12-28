@@ -46,8 +46,7 @@ await test('a caption stays long enough to read, and so does what a step looks a
 });
 
 await test('a step that fails at once still leaves its caption long enough to read', () => {
-  assert.deepEqual(inClip([side([stop(0, 0.3)])]), [[0, 1.2, 1.2]]);
-  assert.deepEqual(inClip([side([stop(0, 0.3)]), side([stop(0, 0.2)])]), [[0, 1.2, 1.2], [0, 1.2, 1.2]]);
+  assert.deepEqual([...inClip([side([stop(0, 0.3)])]), ...inClip([side([stop(0, 0.3)]), side([stop(0, 0.2)])])], [[0, 1.2, 1.2], [0, 1.2, 1.2], [0, 1.2, 1.2]]);
 });
 
 await test('nothing moves for at most a second, and what moves keeps its speed', () => {
