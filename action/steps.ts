@@ -148,12 +148,15 @@ async function firstFree(page: Page, ways: Way[], { onlyFirst, mayBeOff }: { onl
     const other = await freeOf(way.how === 'text' ? { ...way, locator: way.locator.and(inControl(page)) } : way, mayBeOff);
     if (other) return other;
   }
-  return !mayBeOff && (await isOff(first.locator)) ? first : null;
+  return null;
 }
 
 export async function findToPoint(page: Page, text: string, { ways = pointWays, mayBeOff = false } = {}): Promise<Way> {
   const start = Date.now();
-  const free = await onceLoaded(page, () => firstFree(page, allWays(page, text, ways), { onlyFirst: Date.now() - start < FIRST_COMES_FREE, mayBeOff }));
+  const free = await onceLoaded(page, () => {
+    const onlyFirst = Date.now() - start < FIRST_COMES_FREE;
+    return firstFree(page, allWays(page, text, ways).filter(({ how }) => !onlyFirst || how !== 'title'), { onlyFirst, mayBeOff });
+  });
   return free ?? known(await visibleWay(page, text, ways), text);
 }
 

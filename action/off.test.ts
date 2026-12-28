@@ -42,6 +42,27 @@ await test('a hover on a covered button says what covers it, also when the butto
   }
 });
 
+await test('a click or a type waits for a free button when the first one is disabled and covered', async () => {
+  const cover = '<div style="position:fixed;inset:0"></div>';
+  const late = (tag: string): string => `${tag}<script>setTimeout(() => { document.querySelector('#late').hidden = false; }, 2500)</script>`;
+  await onHtml(`<button disabled>Save</button>${cover}${late(`<button id="late" hidden style="position:relative;z-index:1" ${says('Booked')}>Save</button>`)}${NOTE}`, async ({ page, play }) => {
+    await assert.doesNotReject(play('click "Save"'));
+    assert.equal(await page.locator('#note').innerText(), 'Booked');
+  });
+  await onHtml(`<label>Name <input disabled></label>${cover}${late(`<label id="late" hidden style="position:relative;z-index:1">Name <input oninput="note.textContent = 'Booked'"></label>`)}${NOTE}`, async ({ page, play }) => {
+    await assert.doesNotReject(play('type "Ann" into "Name"'));
+    assert.equal(await page.locator('#note').innerText(), 'Booked');
+  });
+});
+
+await test('a title is not taken while a button that says the name may still appear', async () => {
+  const icon = '<style>button[title]::before { content: "\\2699" }</style>';
+  await onHtml(`${icon}<button title="Save draft" ${says('Wrong')}></button><button id="late" hidden ${says('Booked')}>Save</button><script>setTimeout(() => { late.hidden = false; }, 500)</script>${NOTE}`, async ({ page, play }) => {
+    await assert.doesNotReject(play('click "Save"'));
+    assert.equal(await page.locator('#note').innerText(), 'Booked');
+  });
+});
+
 await test('a control is found by its title when nothing says the name', async () => {
   const icon = '<style>button[title]::before { content: "\\2699" }</style>';
   for (const html of [`${icon}<button title="Settings" ${says('Open')}></button>`, `${icon}<button title="Settings" ${says('Wrong')}></button><button ${says('Open')}>All settings</button>`]) {
