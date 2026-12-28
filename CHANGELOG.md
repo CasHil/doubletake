@@ -6,6 +6,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
+- When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
 
 ## 0.4.0
 
