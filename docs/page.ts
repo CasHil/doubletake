@@ -42,3 +42,10 @@ addEventListener('scroll', markPlace, { passive: true });
 addEventListener('hashchange', () => { markJump(); });
 addEventListener('load', () => { markJump(); });
 for (const [id, link] of places) link.addEventListener('click', () => { setTimeout(() => { markJump(id); }); });
+
+function fetchOtherPages(): void {
+  const others = document.querySelectorAll<HTMLAnchorElement>('nav li a:not([aria-current])');
+  for (const { href } of others) void fetch(href, { priority: 'low' }).catch(() => undefined);
+}
+
+addEventListener('load', fetchOtherPages);

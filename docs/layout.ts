@@ -14,7 +14,14 @@ export interface Heading {
   text: string;
 }
 
+export interface Assets {
+  fonts: string[];
+  style: string;
+  script: string;
+}
+
 interface Layout {
+  assets: Assets;
   page: Page;
   groups: Group[];
   title: string;
@@ -59,7 +66,7 @@ function contents(headings: Heading[]): string {
 <aside aria-label="On this page">\n<h2>On this page</h2>\n<ul>\n${links}\n</ul>\n</aside>`;
 }
 
-function head(page: Page, title: string): string {
+function head(page: Page, title: string, { fonts, style, script }: Assets): string {
   const full = page.slug === 'index' ? `Doubletake: ${title.toLowerCase()}` : `${title} · Doubletake`;
   const address = `${SITE}/${page.slug === 'index' ? '' : page.slug}`;
   return `<meta charset="utf-8">
@@ -76,16 +83,15 @@ function head(page: Page, title: string): string {
 <meta property="og:image" content="${SITE}/images/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="parkinsans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css">
-<script type="module" src="page.js"></script>`;
+${fonts.map((font) => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`).join('\n')}
+<link rel="stylesheet" href="${style}">
+<script type="module" src="${script}"></script>`;
 }
 
-export const layout = ({ page, groups, title, opening, content, headings }: Layout): string => `<!doctype html>
+export const layout = ({ assets, page, groups, title, opening, content, headings }: Layout): string => `<!doctype html>
 <html lang="en">
 <head>
-${head(page, title)}
+${head(page, title, assets)}
 </head>
 <body class="${page.slug === 'index' ? 'home' : 'guide'}">
 <a class="skip" href="#content">Skip to content</a>
