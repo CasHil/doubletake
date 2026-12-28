@@ -10,6 +10,16 @@ const frame = (inside: string): string => `<iframe style="display:block;margin-t
 const inShadow = (html: string, light = 'Returns'): string => `<x-box style="display:block;margin-top:600px">${light}</x-box><script>document.querySelector('x-box').attachShadow({ mode: 'open' }).innerHTML = '${html}'</script>`;
 const scroller = (top: number): string => `<section style="height:400px"><div style="height:200px;overflow:auto"><p style="margin-top:${top}px;font:60px/1 serif">Returns</p><p style="height:900px"></p></div></section>`;
 
+const withNeighbours = [
+  '<div>Returns</div><div>Terms</div>',
+  '<ul><li>Returns</li><li>Terms</li></ul>',
+  '<table><tr><td>Returns</td><td>Terms</td></tr><tr><td>Costs</td><td>Time</td></tr></table>',
+  '<button style="display:block">Returns</button><button style="display:block">Terms</button>',
+  '<p style="margin:0;font-size:9px"><b>Returns</b><i>Terms</i></p><p style="margin:0">Costs</p>',
+  '<h1 style="margin:0;font:60px/1 serif">Returns</h1><h1 style="margin:0;font:60px/1 serif">Terms</h1>',
+  '<nav><a href="#">Costs</a><a href="#">Returns</a><a href="#">Terms</a></nav>',
+].flatMap((html) => [500, 500.6].map((top) => `<section style="padding-top:${top}px">${html}</section>`));
+
 await test('"see" leaves the page where it is when all of the text is in view, and scrolls to it when it is not', async () => {
   for (const [html, moves] of [
     ['<p style="margin-top:600px">Returns</p>', false],
@@ -27,6 +37,7 @@ await test('"see" leaves the page where it is when all of the text is in view, a
     [inShadow(`<p>Returns</p>${bar(200)}`), true],
     [`${inShadow('<p>Returns</p>')}${bar(200)}`, true],
     [`<p style="margin-top:600px">Returns</p>${inShadow('<b style="position:fixed;bottom:0;left:0;width:100%;height:200px;background:white">Cookies</b>', '')}`, true],
+    ...withNeighbours.map((html) => [html, false] as const),
     [scroller(20), false],
     [scroller(170), true],
     [scroller(600), true],
