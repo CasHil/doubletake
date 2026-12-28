@@ -79,6 +79,36 @@ await test('another hostname moves the login along, and takes it and the subscri
   fake.server.close();
 });
 
+await test('without a hostname the old address is free again before the login leaves it', async () => {
+  const fake = await fakeCloudflare();
+  const { aud } = await runOn(fake).done();
+  fake.values.set('sub:phone', '{}');
+  fake.calls.length = 0;
+  assert.equal((await runOn(fake, { hostname: null }).done()).aud, aud);
+  assert.deepEqual(writesIn(fake.calls).slice(0, 4), [
+    `DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`,
+    'DELETE /zones/z1/dns_records/id-1',
+    'PUT /accounts/acc/access/apps/id-1',
+    'PUT /accounts/acc/access/apps/id-2',
+  ]);
+  assert.deepEqual(fake.bodies.at(-2)?.['self_hosted_domains'], [`${PROJECT}.pages.dev`, `*.${PROJECT}.pages.dev`]);
+  assert.ok(!fake.values.has('sub:phone'));
+  fake.server.close();
+});
+
+await test('an address that you added to the project by hand stays', async () => {
+  const fake = await fakeCloudflare();
+  await runOn(fake).done();
+  const own = { name: 'alias.example.com' };
+  const headers = { authorization: 'Bearer cf-token' };
+  await fetch(`${fake.base}/accounts/acc/pages/projects/${PROJECT}/domains`, { method: 'POST', headers, body: JSON.stringify(own) });
+  fake.calls.length = 0;
+  await runOn(fake, { hostname: 'app.example.com' }).done();
+  assert.deepEqual(fake.calls.filter((call) => call.startsWith('DELETE') && call.includes('alias')), []);
+  assert.ok(fake.calls.includes(`DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`));
+  fake.server.close();
+});
+
 await test('a hostname outside Cloudflare, or with another record, is left to you', async () => {
   const outside = await fakeCloudflare({ zone: 'other.example' });
   const { done, lines } = runOn(outside);

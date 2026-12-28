@@ -4,7 +4,7 @@ import { newVapidKeys, SUBSCRIPTION, type ListingStore, VAPID_PRIVATE, VAPID_PUB
 import type { Settings } from '../settings.ts';
 import type { Cloudflare } from './api.ts';
 import { findStore, makeStore, remoteStore } from './kv.ts';
-import { ensureHostname, ensureProject } from './pages.ts';
+import { ensureHostname, ensureProject, freeHostname } from './pages.ts';
 
 const LOGIN_LASTS = '720h';
 const PENDING_AUD = 'NEW-ACCESS-AUDIENCE';
@@ -25,21 +25,32 @@ export interface Deployed {
   host: string;
 }
 
-interface Saved {
-  aud: string;
-  leftHost: boolean;
+interface App {
+  id: string;
+  covers: string[];
 }
 
-async function saveApp({ api }: Setup, hosts: string[], app: Record<string, unknown> & { self_hosted_domains: string[]; shown: object }): Promise<Saved> {
+async function findApp(api: Cloudflare, hosts: string[]): Promise<App | undefined> {
+  const all = apps.parse((await api.read(`/accounts/${api.account}/access/apps?per_page=100`)) ?? []);
+  return all.map((app) => ({ id: app.id, covers: [app.domain ?? '', ...app.self_hosted_domains] })).find(({ covers }) => covers.some((host) => hosts.includes(host)));
+}
+
+async function saveApp({ api }: Setup, hosts: string[], app: Record<string, unknown> & { shown: object }): Promise<string> {
   const base = `/accounts/${api.account}/access/apps`;
-  const existing = apps.parse((await api.read(`${base}?per_page=100`)) ?? []).find((one) => [one.domain ?? '', ...one.self_hosted_domains].some((host) => hosts.includes(host)));
+  const existing = await findApp(api, hosts);
   const { shown, ...body } = app;
   const saved = await api.write({ method: existing ? 'PUT' : 'POST', path: existing ? `${base}/${existing.id}` : base, body, shown });
-  const leftHost = existing?.self_hosted_domains.some((host) => !app.self_hosted_domains.includes(host)) ?? false;
-  return { aud: savedApp.safeParse(saved).data?.aud ?? PENDING_AUD, leftHost };
+  return savedApp.safeParse(saved).data?.aud ?? PENDING_AUD;
 }
 
-async function ensureAccess(setup: Setup, hosts: string[], subdomain: string): Promise<Saved> {
+async function leaveOldHosts({ api, settings }: Setup, hosts: string[], subdomain: string): Promise<boolean> {
+  const covered = new Set((await findApp(api, hosts))?.covers);
+  const old = [...covered].filter((host) => host !== '' && !host.startsWith('*.') && !hosts.includes(host));
+  for (const hostname of old) await freeHostname(api, { project: settings.cloudflareProject, hostname, subdomain });
+  return old.length > 0;
+}
+
+async function ensureAccess(setup: Setup, hosts: string[], subdomain: string): Promise<string> {
   const reviewers = emailList(setup.emails);
   const title = setup.settings.title;
   const login = {
@@ -47,7 +58,7 @@ async function ensureAccess(setup: Setup, hosts: string[], subdomain: string): P
     session_duration: LOGIN_LASTS, app_launcher_visible: false,
   };
   const policy = { name: 'Reviewers', decision: 'allow' };
-  const saved = await saveApp(setup, hosts, {
+  const aud = await saveApp(setup, hosts, {
     ...login,
     policies: [{ ...policy, include: reviewers.map((email) => ({ email: { email } })) }],
     shown: { ...login, policies: [{ ...policy, include: `<${reviewers.length} addresses from REVIEWER_EMAILS>` }] },
@@ -58,7 +69,7 @@ async function ensureAccess(setup: Setup, hosts: string[], subdomain: string): P
     policies: [{ name: 'Anyone', decision: 'bypass', include: [{ everyone: {} }] }],
   };
   await saveApp(setup, paths, { ...icons, shown: icons });
-  return saved;
+  return aud;
 }
 
 async function forgetPhones(store: ListingStore): Promise<void> {
@@ -83,6 +94,7 @@ export async function setUp(setup: Setup): Promise<Deployed> {
   const subdomain = await ensureProject(setup.api, settings.cloudflareProject);
   if (settings.hostname) await ensureHostname(setup, { project: settings.cloudflareProject, hostname: settings.hostname, subdomain });
   const hosts = settings.hostname ? [settings.hostname, subdomain] : [subdomain];
-  const { aud, leftHost } = await ensureAccess(setup, hosts, subdomain);
+  const leftHost = await leaveOldHosts(setup, hosts, subdomain);
+  const aud = await ensureAccess(setup, hosts, subdomain);
   return { aud, storeId: await ensureStore(setup, leftHost), host: hosts[0] ?? subdomain };
 }

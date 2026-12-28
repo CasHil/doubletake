@@ -48,17 +48,18 @@ async function ensureRecord({ api, print }: Tools, { hostname, subdomain }: Site
   else if (record.content !== subdomain) print(`Left alone: ${hostname} already has a ${record.type} record. It should be a CNAME to ${subdomain}.`);
 }
 
-async function leaveHostname({ api }: Tools, { project, hostname, subdomain }: Site): Promise<void> {
-  await api.write({ method: 'DELETE', path: `${projectsOf(api)}/${project}/domains/${hostname}`, body: null });
+const domainsOf = async (api: Cloudflare, project: string): Promise<string[]> =>
+  domains.parse((await api.read(`${projectsOf(api)}/${project}/domains`)) ?? []).map(({ name }) => name);
+
+export async function freeHostname(api: Cloudflare, { project, hostname, subdomain }: Site): Promise<void> {
+  if ((await domainsOf(api, project)).includes(hostname)) await api.write({ method: 'DELETE', path: `${projectsOf(api)}/${project}/domains/${hostname}`, body: null });
   const zone = await zoneOf(api, hostname);
   const [record] = zone ? await recordsOf(api, zone, hostname) : [];
   if (record?.id && record.content === subdomain) await api.write({ method: 'DELETE', path: `/zones/${zone}/dns_records/${record.id}`, body: null });
 }
 
 export async function ensureHostname(tools: Tools, site: Site): Promise<void> {
-  const path = `${projectsOf(tools.api)}/${site.project}/domains`;
-  const attached = domains.parse((await tools.api.read(path)) ?? []).map(({ name }) => name);
-  if (!attached.includes(site.hostname)) await tools.api.write({ method: 'POST', path, body: { name: site.hostname } });
+  const attached = await domainsOf(tools.api, site.project);
+  if (!attached.includes(site.hostname)) await tools.api.write({ method: 'POST', path: `${projectsOf(tools.api)}/${site.project}/domains`, body: { name: site.hostname } });
   await ensureRecord(tools, site);
-  for (const old of attached.filter((name) => name !== site.hostname)) await leaveHostname(tools, { ...site, hostname: old });
 }
