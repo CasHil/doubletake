@@ -15,3 +15,13 @@ function copyButton(block: HTMLPreElement): HTMLButtonElement {
 }
 
 for (const block of document.querySelectorAll('pre')) block.after(copyButton(block));
+
+const places = new Map([...document.querySelectorAll<HTMLAnchorElement>('aside a')].map((link) => [link.hash.slice(1), link]));
+
+function markPlace(): void {
+  const passed = [...places.keys()].filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight / 3);
+  for (const [id, link] of places) link.toggleAttribute('data-here', id === passed.at(-1));
+}
+
+addEventListener('scroll', markPlace, { passive: true });
+markPlace();
