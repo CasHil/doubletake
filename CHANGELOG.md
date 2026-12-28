@@ -50,6 +50,7 @@ action.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
 - When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
 - In the review app, a double tap on Merge no longer merges the next pull request too, and Undo after it stops the merge. For a second after a decision, the Merge button does nothing; a swipe still works. A pull request that is just being merged can no longer be sent back.
+- `see` and `not see` also read text that a stylesheet adds in a `::before` or `::after`, such as a label in front of a price. `not see` held while that text was there. It has to be in its usual place and not cut off by a box: the documentation lists [when it counts](docs/pages/criteria.md#text-from-a-stylesheet).
 
 ## 0.3.0
 
