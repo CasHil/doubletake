@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CouldNotRun } from './errors.ts';
-import { onPage } from './fixture/play.ts';
+import { onHtml, onPage } from './fixture/play.ts';
 import { showCursor } from './overlay.ts';
 import { open } from './page.ts';
 
@@ -142,3 +142,9 @@ await test('a picture is seen when a later match loaded, or its name is only in 
     await assert.rejects(play('see picture "unused"'), /no visible picture/);
   });
 });
+
+await test('a letter pressed with Control is small, unless Shift is held', () =>
+  onHtml('<p></p><script>addEventListener("keydown", ({ key }) => { document.querySelector("p").append(`[${key}]`); })</script>', async ({ page, play }) => {
+    await play('press "Control+K"', 'press "Control+Shift+K"', 'press "Meta+k"', 'press "K"', 'press "Escape"');
+    assert.equal(await page.locator('p').textContent(), '[Control][k][Control][Shift][K][Meta][k][K][Escape]');
+  }));

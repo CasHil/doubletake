@@ -12,7 +12,7 @@ import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
-import { unwritten } from './unwritten.ts';
+import { styledWith, unwritten } from './unwritten.ts';
 import { isWhole, LETTERS, placesOf } from './whole.ts';
 
 const SCROLL_PAUSE = 600;
@@ -20,6 +20,8 @@ const SETTLE_PAUSE = 300;
 const STAYS_AWAY = 1000;
 const FIRST_COMES_FREE = 1000;
 const PICTURE_MARK = 'data-doubletake-picture';
+
+export const keysOf = (keys: string): string => (/shift/i.test(keys) ? keys : keys.replace(/(?<=\+)[A-Z]$/, (letter) => letter.toLowerCase()));
 
 type Seen = (spot: Spot) => void;
 
@@ -48,7 +50,7 @@ async function firstVisible(ways: Way[]): Promise<Way | null> {
 
 interface Place {
   locator: Locator;
-  where: 'page' | 'field' | 'text area';
+  where: 'page' | 'field' | 'text area' | 'stylesheet' | 'cut off';
 }
 
 type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
@@ -61,11 +63,11 @@ async function writtenIn(page: Page | Frame, text: string, whole: boolean): Prom
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
 }
 
-const partly: Look = (page, text) => writtenIn(page, text, false);
+const partly: Look = async (page, text) => (await writtenIn(page, text, false)) ?? unwritten(page, text, ['cut off']);
 
-const forSee: Look = async (page, text) => (await writtenIn(page, text, true)) ?? unwritten(page, text, ['text area']);
+const forSee: Look = async (page, text) => (await writtenIn(page, text, true)) ?? unwritten(page, text, ['text area', 'stylesheet']);
 
-const forNotSee: Look = async (page, text) => (await partly(page, text)) ?? unwritten(page, text, ['field', 'text area']);
+const forNotSee: Look = async (page, text) => (await partly(page, text)) ?? unwritten(page, text, ['field', 'text area', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
@@ -164,7 +166,7 @@ const find = async (page: Page, text: string): Promise<Locator> => (await findWa
 
 async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> {
   for (const frame of loadedFrames(page)) {
-    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text, lookIn)).catch((error: unknown) => {
+    const found = await styledWith(frame, text).then((styled) => whileScrolledTo([frame.getByText(alike(text)), ...styled], () => visibleText(page, text, lookIn))).catch((error: unknown) => {
       if (frame === page.mainFrame() || movedOn(error)) throw error;
       return null;
     });
@@ -337,7 +339,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   hover: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
-  press: (page, { first }) => page.keyboard.press(first),
+  press: (page, { first }) => page.keyboard.press(keysOf(first)),
   'scroll to': async (page, { first }) => glide(await find(page, first)),
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),

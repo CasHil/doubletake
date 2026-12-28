@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { onHtml, onPage } from './fixture/play.ts';
-
-const isSeen = async (html: string, text = 'Saved'): Promise<void> => {
-  await onHtml(html, ({ play }) => assert.doesNotReject(play(`see "${text}"`), html));
-  await onHtml(html, ({ play }) => assert.rejects(play(`not see "${text}"`), /but it is on the page/, html));
-};
+import { isSeen, onHtml, onPage } from './fixture/play.ts';
 
 const onTop = (html: string, how: string): string => `<h1>Cart</h1><div style="opacity:0;transform:translateZ(0);overflow:hidden;width:120px;height:40px">Card${html}</div><script>document.querySelector('#top').${how}()</script>`;
 
