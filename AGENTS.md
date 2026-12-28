@@ -1,6 +1,8 @@
 # Agent guidelines
 
-`pnpm run check` runs everything CI runs: types, lint, unused code and tests.
+`pnpm run check` runs what CI runs: types, lint, unused code and tests. Only CI also plays the
+action itself, `action.yml` included, on the demo app. It does that for pull requests from this
+repository, not from forks.
 
 - **The parts only meet in `format/`.** `action/` writes `results.json` and `review/`
   reads it, both through the schema in `format/results.ts`. Neither imports the other.
