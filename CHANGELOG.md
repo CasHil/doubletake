@@ -3,6 +3,10 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
+## Next
+
+- `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
+
 ## 0.4.0
 
 Update the review app first, then the action. An older app can't read the results of this
