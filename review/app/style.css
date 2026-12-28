@@ -299,17 +299,16 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .clips .takes.both { container-type: size; }
   .takes.both .half { --tall: calc(50cqh - var(--control)); }
   .takes.both.phone .half { --tall: calc(100cqh - var(--control)); }
-  .takes.both > .take { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .takes.both .outcome { overflow: hidden; text-overflow: ellipsis; }
-  .takes.both figcaption { flex-wrap: nowrap; gap: 0 6px; white-space: nowrap; }
-  .takes.both.phone figcaption { padding-inline: 10px; }
-  .takes.both figcaption code { display: none; }
+  .takes:is(.both, .phone) > .take { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .takes:is(.both, .phone) figcaption { flex-wrap: nowrap; gap: 0 6px; white-space: nowrap; }
+  .takes:is(.both, .phone) figcaption code { display: none; }
+  .takes:is(.both, .phone) .outcome { overflow: hidden; text-overflow: ellipsis; }
+  .takes.phone figcaption { padding-inline: 10px; font-size: 0.75rem; }
+  .takes.phone .enlarge { margin-left: -12px; }
   .page > header { gap: 4px; }
   .page .switch { width: 100%; grid-auto-columns: minmax(0, 1fr); }
   .page .switch button { padding: 0; font-size: 0.75rem; }
-  .takes.phone figcaption { flex-wrap: nowrap; }
   .takes.phone .sign { display: none; }
-  .takes.phone .outcome { white-space: nowrap; }
   .clips .frame { grid-template-rows: minmax(0, auto); min-height: 0; }
   .clips .frame > :is(img, video, canvas) { width: 100%; height: 100%; max-height: none; object-fit: contain; }
 }
