@@ -24,7 +24,7 @@ function criteriaLine(line: string): string {
   return /^(#|\d+\. )/.test(line) ? `<span class="title">${escape(line)}</span>` : escape(line);
 }
 
-const isCriteria = (text: string): boolean => text.split('\n').some((line) => STEP.test(line));
+const isCriteria = (text: string): boolean => text.split('\n').some((line) => line === '## Criteria' || STEP.test(line));
 
 function lines(text: string, language: string): string {
   if (isCriteria(text)) return text.split('\n').map(criteriaLine).join('\n');

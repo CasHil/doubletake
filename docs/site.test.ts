@@ -58,5 +58,6 @@ await test('code gets colours, and its text stays as it was written', () => {
   assert.match(block, /class="language">Criteria</);
   assert.match(block, /<span class="keyword">Then<\/span> see <span class="quoted">"a &lt; b"<\/span>/);
   assert.match(codeBlock('name: "a"\n\nb: 1', 'yaml'), /name<\/span>.*"a".*\n\n<span/);
+  assert.match(codeBlock('## Criteria\n\nNone: only tests', 'md'), /class="title">## Criteria</);
   assert.match(codeBlock('<b>', 'text'), /<code class="language-text">&lt;b&gt;<\/code>/);
 });
