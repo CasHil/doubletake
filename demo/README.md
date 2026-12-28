@@ -1,7 +1,7 @@
 # Demo
 
-`app/` is a tea list, and becomes the root of its own public repository. `changes/` holds
-two pull requests for it. The first line of each `description.md` is the title, and the
+`app/` is a tea list, and the root of [its own public repository](https://github.com/cashil-dev/doubletake-demo).
+`changes/` holds its two pull requests. The first line of each `description.md` is the title, and the
 rest is the description.
 
 | Change | Expected verdict | Why |
