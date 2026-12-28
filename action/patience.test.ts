@@ -76,7 +76,7 @@ await test('a button that stays off fails after the usual 5 seconds on a page th
   onPage(true, async ({ page, play }) => {
     await page.setContent('<button disabled>Save</button>');
     const start = Date.now();
-    await assert.rejects(play('click "Save"'), /Timeout 5000ms/);
+    await assert.rejects(play('click "Save"'), /it is disabled/);
     assert.ok(Date.now() - start < 9000);
   }));
 

@@ -14,6 +14,8 @@ description, so it gets clips in the new place.
 - In the review app, Undo stays for its full four seconds when an earlier merge or send-back reports back in between. That message now shows above it.
 - `see` leaves the page where it is when all of the text is already in view and the browser is sure that nothing is over it. Otherwise it scrolls, as before. It used to move the text to the middle, which could change what the page shows. It also holds for a message that goes while the clip points at it, but not for one that goes when the page scrolls to it, also when it is only hidden. `see picture` does the same.
 - `scroll to` goes to a heading before a link or button with the same name, such as one in a table of contents that stays in view.
+- `click` and `type` pass over a disabled button or field when another has the same name, and say that it is disabled when there is no other. `hover` still takes a disabled one.
+- `click` and `hover` also find a button, link or other control by its `title` when nothing else says the name, such as a button with only an icon. A word in a label is clicked although another part of that label lies over it. A button or link inside a label is not: `click` fails when the label gets the click instead.
 
 ## 0.4.0
 
