@@ -8,7 +8,7 @@ import { cardFor } from '../server/feed.ts';
 import { merge, mergeApproved } from '../server/merge.ts';
 import { handle } from '../server/routes.ts';
 import { arrange, countsOf, loadCards, type Fetch } from './cards.ts';
-import { decider, UNDO_MS, type Decision, type Outcome } from './decide.ts';
+import { decider, DOUBLE_TAP_MS, UNDO_MS, type Decision, type Outcome } from './decide.ts';
 
 function serverFor(prs: FakePr[]): Fetch {
   const app = appOn(fakeGitHub({ prs }));
@@ -137,6 +137,39 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(posts, 1);
   assert.deepEqual(view.log.slice(-2), ['Merged #1.', 'reload']);
   assert.ok(view.decide.isDecided(shown));
+});
+
+await test('a double tap merges one pull request, once, and undo stops it', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const posts: string[] = [];
+  const { decide, decision, undo } = screen(async (url) => { posts.push(url); return Response.json({ ok: true, message: 'Merged.' }); });
+  const next = { ...decision, pr: { ...decision.pr, number: 2 } };
+  decide.afterUndo(decision);
+  decide.afterUndo(decision);
+  undo();
+  mock.timers.tick(UNDO_MS + 1);
+  await settle();
+  assert.deepEqual(posts, []);
+  decide.afterUndo(decision);
+  mock.timers.tick(DOUBLE_TAP_MS - 1);
+  decide.afterUndo(next);
+  mock.timers.tick(1);
+  decide.afterUndo(decision);
+  mock.timers.tick(UNDO_MS);
+  await settle();
+  assert.deepEqual(posts, ['/api/prs/1']);
+  void decide.now(decision);
+  decide.afterUndo(next);
+  assert.equal(decide.isDecided(next.pr), false);
+  decide.afterUndo({ ...next, pr: { ...next.pr, number: 3 }, swiped: true });
+  assert.ok(decide.isDecided({ ...next.pr, number: 3 }));
+  mock.timers.tick(DOUBLE_TAP_MS);
+  decide.afterUndo(next);
+  assert.ok(decide.isDecided(next.pr));
+  mock.timers.tick(UNDO_MS);
+  await settle();
+  mock.timers.reset();
+  assert.deepEqual(posts.slice(-1), ['/api/prs/2']);
 });
 
 await test('a refused or failed decision brings the card back, and a stale one reloads the feed', async () => {
