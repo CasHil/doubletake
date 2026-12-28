@@ -9,6 +9,7 @@ interface Point {
 
 const MOVES = 24;
 const TOUCH_PAUSE = 400;
+const REST = 250;
 const HAND = 72;
 const MARGIN = 8;
 const last = new WeakMap<Page, Spot>();
@@ -42,4 +43,5 @@ export async function moveTo(page: Page, target: Spot): Promise<void> {
     await page.mouse.move(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part);
   }
   cue(page, 'arrives');
+  await page.waitForTimeout(REST);
 }

@@ -229,6 +229,7 @@ async function actOn(page: Page, text: string, { findIt = findToPoint, seen, may
       acts(false);
       const force = (await clickGoesThrough(target)) && (await target.isEnabled());
       acts(true);
+      cue(page);
       await by({ force, timeout: TIMEOUT });
     }).catch(async (error: unknown) => {
       if (!beforeClick(error)) throw error;

@@ -9,6 +9,7 @@ const run = promisify(execFile);
 const CELL = 4;
 const VISIBLE = 24;
 const FEWEST = 5;
+const PRESSED = 8;
 const LARGE = 0.5;
 const SOON = 1;
 
@@ -26,13 +27,16 @@ async function smallPictures({ folder }: Pick<Filmed, 'folder'>, across: number,
   return Array.from({ length: stdout.length / size }, (_, i) => stdout.subarray(i * size, (i + 1) * size));
 }
 
+const holds = ({ x, y, width, height }: Spot, left: number, top: number): boolean => left >= x && top >= y && left <= x + width && top <= y + height;
+
 function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null): Pick<Change, 'inside' | 'outside'> {
   const cells = { inside: 0, outside: 0 };
   for (let i = 0; i < after.length; i++) {
     if (Math.abs((after[i] ?? 0) - (before[i] ?? 0)) <= VISIBLE) continue;
     const [x, y] = [((i % across) + 0.5) * CELL, (Math.floor(i / across) + 0.5) * CELL];
-    const isInside = !own || (x >= own.x && y >= own.y && x <= own.x + own.width && y <= own.y + own.height);
-    cells[isInside ? 'inside' : 'outside']++;
+    const isInside = own !== null && holds(own, x, y);
+    if (isInside || !own) cells.inside++;
+    if (!isInside) cells.outside++;
   }
   return cells;
 }
@@ -63,7 +67,7 @@ function answerOf({ end }: Moment, changes: Change[], isSeen: boolean): number |
 }
 
 function answered(moment: Moment, changes: Change[], { found, isSeen }: Pick<Played, 'found' | 'isSeen'>): Moment {
-  const cue = changes.find(({ at, inside }) => inside >= FEWEST && at < Math.min(moment.end, moment.cue + SOON))?.at ?? moment.cue;
+  const cue = changes.find(({ at, inside, outside }) => Math.max(inside, outside) >= PRESSED && at < Math.min(moment.end, moment.cue + SOON))?.at ?? moment.cue;
   if (moment.looks) return { ...moment, cue };
   const answer = answerOf(moment, changes, isSeen);
   return { ...moment, cue, answer, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };

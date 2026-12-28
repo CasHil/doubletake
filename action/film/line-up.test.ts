@@ -30,8 +30,9 @@ await test('what a click does shows at the same moment, and stays long enough to
 });
 
 await test('an answer on one side alone keeps its own moment after the click', () => {
-  const [first] = lineUp([side([step(0, 1.2, 2, { answer: 1.5 })], 1.5), side([step(0, 1.2, 2)])]);
-  assert.equal(rounded(first?.(1.5)), 1.5);
+  const [first, second] = lineUp([side([step(0, 1.2, 2.5, { answer: 2 })], 2), side([step(0, 1.2, 2.5)], 2.2)]);
+  assert.deepEqual([rounded(first?.(2)), rounded(first?.(2.5))], [2, 3.2]);
+  assert.deepEqual([rounded(second?.(2.2)), rounded(second?.(2.5))], [2.2, 3.2]);
 });
 
 await test('two pointers travel together, however long each was filmed', () => {
@@ -42,6 +43,11 @@ await test('two pointers travel together, however long each was filmed', () => {
 
 await test('a caption stays long enough to read, and so does what a step looks at', () => {
   assert.deepEqual(inClip([side([step(0, 0.1, 0.6, { looks: true })])]), [[0, 1.2, 3.2]]);
+});
+
+await test('a step that fails at once still leaves its caption long enough to read', () => {
+  assert.deepEqual(inClip([side([stop(0, 0.3)])]), [[0, 1.2, 1.2]]);
+  assert.deepEqual(inClip([side([stop(0, 0.3)]), side([stop(0, 0.2)])]), [[0, 1.2, 1.2], [0, 1.2, 1.2]]);
 });
 
 await test('nothing moves for at most a second, and what moves keeps its speed', () => {
