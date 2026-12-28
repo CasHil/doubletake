@@ -40,7 +40,7 @@ await test('"see" leaves the page where it is when all of the text is in view, a
 const leaves = (top: number, when: string): string => `<p style="margin-top:${top}px"><b id="note">Saved</b></p><p style="height:3000px"></p><script>${when}</script>`;
 
 await test('a message that goes while the clip looks at it is seen, but not one that goes when the page scrolls to it', async () => {
-  await onHtml(leaves(100, 'const still = note.getBoundingClientRect; note.getBoundingClientRect = function () { setTimeout(() => note.remove(), 40); return still.call(this); }'), ({ play }) => play('see "Saved"'));
+  await onHtml(leaves(100, 'const { disconnect } = IntersectionObserver.prototype; IntersectionObserver.prototype.disconnect = function () { disconnect.call(this); setTimeout(() => note.remove()); }'), ({ play }) => play('see "Saved"'));
   await onHtml(leaves(3000, 'onscroll = () => { note.remove(); }'), ({ play }) => assert.rejects(play('see "Saved"'), /but it was gone again/));
 });
 
