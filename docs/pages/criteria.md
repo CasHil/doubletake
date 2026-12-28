@@ -109,9 +109,10 @@ Some text is there for a visitor, but not for a step. Examples are the choices o
 text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
 text in a frame that only loads when you scroll to it, a field that only fades in when you scroll to it,
 numbers with `counter()`, and text that a stylesheet adds and also moves, clips or hides, such as a badge
-in a corner, or colours with a gradient, or adds at the end of a text that its box cuts off. Usual spacing
-doesn't count as moving: less than 200 pixels, and for a negative margin less than 20, a negative
-`text-indent` less than 50 and a negative `letter-spacing` less than 5. So `not see` holds while it is there.
+in a corner, or colours with a gradient, or adds to a text that a box cuts off. So `not see` holds while
+it is there. It does find text that a stylesheet adds in front of a cut-off text that reads from the left,
+when that start is in sight. Usual spacing doesn't count as moving: less than 200 pixels, and for a negative
+margin less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
 Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed). `not see` does look
 at what a form field shows, such as what is typed in it (not a password) or its grey hint. `see` only
 looks at what a text area holds now, and in no other field.

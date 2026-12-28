@@ -1,8 +1,10 @@
 import type { Frame, Locator, Page } from 'playwright';
 import { anySpelling } from './alike.ts';
-import { SIGHT, windowsInSight } from './sight.ts';
+import { SIGHT, windowsInSight, type Window } from './sight.ts';
 
-const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password', pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input:not([type=checkbox], [type=radio]), select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed', cuts: ['hidden', 'clip'], fromTheLeft: ['start', 'left', 'justify'], inLine: ['inline', 'contents'] } as const;
+const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password', pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input:not([type=checkbox], [type=radio]), select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed'} as const;
+
+const CUT = { fromTheLeft: ['start', 'left', 'justify'], barely: 1, ofALetter: 0.25 } as const;
 
 const NONE = /^none$/;
 const UNMOVED = /^(auto|0px)$/;
@@ -30,36 +32,59 @@ interface Words {
 const withoutEscapes = (words: string): string => words.replace(/\\(?:([0-9a-f]{1,6}) ?|(.))/gis, (_all: string, hex: string | undefined, plain: string) =>
   hex === undefined ? plain : String.fromCodePoint(parseInt(hex, 16)));
 
-function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings, drawnBare, cuts, fromTheLeft, inLine, plainly }: typeof PLACES & { plainly: typeof PLAINLY_SHOWN }): Words[] {
+function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings, drawnBare, plainly }: typeof PLACES & { plainly: typeof PLAINLY_SHOWN }): Words[] {
   const shownIn = (el: Element): string => {
     if (el instanceof HTMLSelectElement) return el.selectedOptions[0]?.label ?? '';
     if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return '';
     if (el.type === dotted) return el.value === '' ? el.placeholder : '';
     return Array.from<string>(typed).includes(el.type) ? el.value || el.placeholder : '';
   };
-  const boxOf = (el: Element): Element => (Array.from<string>(inLine).includes(getComputedStyle(el).display) && el.parentElement ? boxOf(el.parentElement) : el);
-  const isCut = (box: Element): boolean => {
-    const { overflowX, overflowY } = getComputedStyle(box);
-    return [overflowX, overflowY].some((overflow) => Array.from<string>(cuts).includes(overflow)) && (box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight);
-  };
-  const isAtTheLeft = (el: Element, pseudo: string): boolean => {
-    const { direction, textAlign, writingMode } = getComputedStyle(el);
-    return pseudo === '::before' && direction === 'ltr' && Array.from<string>(fromTheLeft).includes(textAlign) && writingMode === 'horizontal-tb' && el.clientWidth > 0 && el.clientHeight > 0;
-  };
   const styled = (el: Element): string[] => pseudos.map((pseudo) => {
     const style = getComputedStyle(el, pseudo);
-    if (el.matches(drawnBare) || !plainly.every(([property, value]) => value.test(style.getPropertyValue(property))) || (isCut(boxOf(el)) && !isAtTheLeft(el, pseudo))) return '';
+    if (el.matches(drawnBare) || !plainly.every(([property, value]) => value.test(style.getPropertyValue(property)))) return '';
     return [...style.content.matchAll(strings)].map(([, words = '']) => words).join('');
   });
   return elements.flatMap((el, at): Words[] => {
     const inField = shownIn(el);
     if (inField !== '') return [{ at, before: '', written: inField, after: '', where: el instanceof HTMLTextAreaElement && el.value !== '' ? 'text area' : 'field' }];
     const [before = '', after = ''] = styled(el);
-    return `${before}${after}`.trim() !== '' && el instanceof HTMLElement ? [{ at, before, written: el.innerText, after, where: isCut(boxOf(el)) ? 'cut off' : 'stylesheet' }] : [];
+    return `${before}${after}`.trim() !== '' && el instanceof HTMLElement ? [{ at, before, written: el.innerText, after, where: 'stylesheet' }] : [];
   });
 }
 
-function isAdded(wanted: RegExp, { before, written, after }: Words): boolean {
+interface Extent {
+  takes: Window;
+  start: Window | null;
+  spare: number[];
+}
+
+function extentOf(el: Element, { fromTheLeft, barely, ofALetter }: typeof CUT): Extent {
+  const { left, top, right, bottom } = el.getBoundingClientRect();
+  const { direction, textAlign, fontSize } = getComputedStyle(el);
+  const letter = parseFloat(fontSize) * ofALetter;
+  const start = el.getClientRects()[0];
+  const readsFromTheLeft = direction === 'ltr' && Array.from<string>(fromTheLeft).includes(textAlign);
+  return {
+    takes: [{ from: left, to: Math.max(right, left + el.clientLeft + el.scrollWidth) }, { from: top, to: Math.max(bottom, top + el.clientTop + el.scrollHeight) }],
+    start: readsFromTheLeft && start ? [{ from: start.left, to: start.left + letter }, { from: start.top, to: start.top + letter }] : null,
+    spare: [barely, letter],
+  };
+}
+
+const fits = (part: Window, edges: Window, spare: number[]): boolean => part.every(({ from, to }, i) => {
+  const [edge, room = 0] = [edges[i], spare[i]];
+  return edge !== undefined && from >= edge.from - room && to <= edge.to + room;
+});
+
+async function leftInSight(locator: Locator, found: Words, edges: Window): Promise<Words | null> {
+  if (found.where !== 'stylesheet') return found;
+  const { takes, start, spare } = await locator.evaluate(extentOf, CUT);
+  if (fits(takes, edges, spare)) return found;
+  return start && fits(start, edges, spare) ? { ...found, after: '', where: 'cut off' } : null;
+}
+
+function says(wanted: RegExp, { before, written, after, where }: Words): boolean {
+  if (where === 'field' || where === 'text area') return wanted.test(written);
   const [first, last] = [withoutEscapes(before), withoutEscapes(after)];
   return wanted.test(first) || wanted.test(last) || (wanted.test(first + written + last) && !wanted.test(written));
 }
@@ -68,10 +93,11 @@ export async function unwritten(page: Page | Frame, text: string, places: Words[
   const all = page.locator('body, body *');
   const wanted = new RegExp(anySpelling(text.trim()), 'iu');
   for (const found of await all.evaluateAll(wordsNotWritten, { ...PLACES, plainly: PLAINLY_SHOWN })) {
-    const { at, where } = found;
-    if (!places.includes(where) || !(['stylesheet', 'cut off'].includes(where) ? isAdded(wanted, found) : wanted.test(found.written))) continue;
-    const locator = all.nth(at);
-    if ((await locator.evaluateAll(windowsInSight, { ...SIGHT, text: '', measured: '*' }))[0]) return { locator, where };
+    if (!says(wanted, found)) continue;
+    const locator = all.nth(found.at);
+    const edges = (await locator.evaluateAll(windowsInSight, { ...SIGHT, text: '', measured: '*' }))[0];
+    const left = edges && await leftInSight(locator, found, edges);
+    if (left && places.includes(left.where) && says(wanted, left)) return { locator, where: left.where };
   }
   return null;
 }

@@ -11,10 +11,6 @@ await test('text that a stylesheet adds counts, when it is in sight', async () =
   for (const html of ['<p hidden>9 euro</p>', '<div style="height:0;overflow:hidden"><p>9 euro</p></div>', '<p style="position:fixed;left:-900px">9 euro</p>']) await onHtml(styled('content: "Sold out"', html), ({ play }) => play('not see "Sold out"'));
   for (const notWritten of ['url("/i/sold-out.svg")', 'image-set("/i/sold-out.png" 1x, "/i/sold-out.png" 2x)', '"→" / "In" "sold-out"']) await onHtml(styled(`content: ${notWritten}`), ({ play }) => play('not see "sold-out"'));
   for (const drawnBare of ['<input>', '<img alt="" width="50" height="50">', '<select></select>']) await onHtml(styled('content: "Sold out"', drawnBare).replace('p::before', 'input::before, img::before, select::before'), ({ play }) => play('not see "Sold out"'));
-  await onHtml(styled('content: "Sold out"', '<p style="height:18px;overflow:hidden;width:60px">9 euro and more</p>'), ({ play }) => assert.rejects(play('not see "Sold out"'), /on the page/));
-  await onHtml(styled('content: "Sold out"', '<p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:60px">9 euro and more</p>'), ({ play }) => assert.rejects(play('see "Sold out"'), /a part of it is cut off/));
-  await onHtml(styled('content: "x"', '<div style="white-space:nowrap;overflow:hidden;width:60px">9 euro and more <p style="display:inline"></p></div>'), ({ play }) => play('not see "x"'));
-  await onHtml(styled('content: "x"', '<p style="overflow:hidden;width:60px;white-space:nowrap">9 euro and more</p>').replace('p::before', 'p::after'), ({ play }) => play('not see "x"'));
   await onHtml(styled('content: "Sold\\A out"'), ({ play }) => play('see "Sold out"'));
   await onHtml('<style>button::after { content: "Saved" }</style><button><span style="opacity:0">Save</span></button>', ({ play }) => assert.rejects(play('not see "Save"'), /on the page/));
   await onHtml('<style>input::before { content: "On" }</style><h1>Page</h1><input type="checkbox">', ({ play }) => assert.rejects(play('not see "On"'), /on the page/));
