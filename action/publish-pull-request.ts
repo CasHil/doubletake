@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { clipsFolder } from '../format/clips.ts';
 import { overall, results, type Comparison, type Results } from '../format/results.ts';
-import { deleteOldClips, publishClips } from './clips-store.ts';
+import { deleteOldClips, publishClips } from './publish/clips-store.ts';
 import { annotate, runCommand } from './command.ts';
-import { commentFor } from './comment.ts';
+import { commentFor } from './publish/comment.ts';
 import { messageOf } from './errors.ts';
-import { closedAt, postComment } from './github.ts';
+import { closedAt, postComment } from './publish/github.ts';
 import { readPublishSettings, readPullRequest } from './settings.ts';
 
 const settings = readPublishSettings();

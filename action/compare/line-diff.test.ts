@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changesIn } from './align.ts';
+import { changesIn } from './line-diff.ts';
 
 const rangesIn = (before: string, after: string): number[][] =>
   changesIn(before.split(''), after.split('')).map(({ before: old, after: now }) => [old.from, old.to, now.from, now.to]);

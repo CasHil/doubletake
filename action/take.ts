@@ -6,7 +6,7 @@ import type { Take } from '../format/results.ts';
 import { withBrowser } from './browser.ts';
 import { startCaptions, type Captions } from './captions.ts';
 import { barOf, isEmpty, makeClip } from './clip.ts';
-import { takeEnd, type End } from './ends.ts';
+import { takeEnd, type End } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './film.ts';
 import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './focus.ts';

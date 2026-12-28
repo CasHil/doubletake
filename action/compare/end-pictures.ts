@@ -1,11 +1,11 @@
 import type { Page } from 'playwright';
-import type { Comparison, Take } from '../format/results.ts';
-import { comparePictures } from './closeups.ts';
-import { firstLine } from './errors.ts';
-import { onlyRedrawn } from './nudge.ts';
-import { hideCursor } from './overlay.ts';
-import { readPicture } from './picture.ts';
-import { takePicture } from './screenshot.ts';
+import type { Comparison, Take } from '../../format/results.ts';
+import { comparePictures } from './save-differences.ts';
+import { firstLine } from '../errors.ts';
+import { onlyRedrawn } from './harmless-differences.ts';
+import { hideCursor } from '../overlay.ts';
+import { readPicture } from './pixels.ts';
+import { takePicture } from '../screenshot.ts';
 
 const STILL_FOR = 700;
 const MOVES = 'It kept moving, so the end could not be compared.';

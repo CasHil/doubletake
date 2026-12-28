@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { compareEnds, type End } from './ends.ts';
-import { toPng } from './picture.ts';
+import { compareEnds, type End } from './end-pictures.ts';
+import { toPng } from './pixels.ts';
 
 const [WIDTH, HEIGHT] = [600, 200];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-ends-'));
@@ -29,7 +29,7 @@ await test('an end that moved by a pixel looks the same, and one with another co
 });
 
 await test('letters that the browser drew in two ways look the same', async () => {
-  const [one, other] = ['a', 'b'].map((name) => ({ picture: fs.readFileSync(path.join(import.meta.dirname, `fixture/letters-${name}.png`)) }));
+  const [one, other] = ['a', 'b'].map((name) => ({ picture: fs.readFileSync(path.join(import.meta.dirname, `../fixture/letters-${name}.png`)) }));
   assert.notDeepEqual(one, other);
   assert.deepEqual([await lookOf(one, other), await lookOf(other, one)], ['same', 'same']);
 });

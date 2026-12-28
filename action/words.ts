@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { changesIn } from './align.ts';
+import { changesIn } from './compare/line-diff.ts';
 
 export const REACH = {
   axes: [

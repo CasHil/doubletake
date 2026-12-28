@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { appAt, appFrom, type Commands } from './apps.ts';
-import { withApp } from './fixture/app.ts';
+import { appAt, appFrom, type Commands } from './start.ts';
+import { withApp } from '../fixture/app.ts';
 
 const ready = { path: '/', loginAllowed: false };
 
 const commands = (changes: Partial<Commands> = {}): Commands => ({
-  directory: fileURLToPath(new URL('fixture/pr', import.meta.url)),
+  directory: fileURLToPath(new URL('../fixture/pr', import.meta.url)),
   build: null,
   start: 'node server.ts',
   port: 4391,

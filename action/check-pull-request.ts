@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { annotate, runCommand } from './command.ts';
 import { messageOf } from './errors.ts';
-import { readDescription } from './github.ts';
+import { readDescription } from './publish/github.ts';
 import { readCheckSettings, readPullRequest } from './settings.ts';
 
 await runCommand(async () => {

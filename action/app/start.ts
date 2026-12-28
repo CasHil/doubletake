@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import net from 'node:net';
-import { CouldNotRun, firstLine, messageOf } from './errors.ts';
+import { CouldNotRun, firstLine, messageOf } from '../errors.ts';
 
 const POLL = 200;
 const PROBE_TIMEOUT = 5000;

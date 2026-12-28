@@ -1,4 +1,4 @@
-import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../format/results.ts';
+import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 

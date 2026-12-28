@@ -1,5 +1,5 @@
-import type { Change } from './align.ts';
-import { rowAt, type Picture } from './picture.ts';
+import type { Change } from './line-diff.ts';
+import { rowAt, type Picture } from './pixels.ts';
 
 const AROUND = 2;
 const FURTHEST = 2;

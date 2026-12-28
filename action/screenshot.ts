@@ -1,7 +1,7 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Page, PageScreenshotOptions } from 'playwright';
 import { messageOf } from './errors.ts';
-import { readPicture, toPng } from './picture.ts';
+import { readPicture, toPng } from './compare/pixels.ts';
 
 const PAUSES = [200, 400, 800, 1600];
 const TALLEST = 16_000;
