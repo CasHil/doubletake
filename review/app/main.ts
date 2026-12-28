@@ -109,18 +109,22 @@ function decideOn(card: Card, merged: boolean, setItAside: () => (refused?: Refu
 const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
 
 const actions: CardActions = {
-  merge: (node, card) => decide.afterUndo({
+  merge: (node, card, swiped) => decide.afterUndo({
     pr: card,
+    swiped,
     body: { action: 'merge', sha: card.sha, base: card.base, seen: card.seen },
     doing: `Merging ${shortName(card)}`,
     setAside: decideOn(card, true, () => setAsideToMerge(node, card)),
   }),
-  sendBack: (node, card, about) => askReason(card, about, (reason) => void decide.now({
-    pr: card,
-    body: { action: 'sendback', sha: card.sha, reason },
-    doing: `Sending ${shortName(card)} back`,
-    setAside: decideOn(card, false, () => setAside(node, 'left')),
-  })),
+  sendBack: (node, card, about) => {
+    if (decide.isDecided(card)) return;
+    askReason(card, about, (reason) => void decide.now({
+      pr: card,
+      body: { action: 'sendback', sha: card.sha, reason },
+      doing: `Sending ${shortName(card)} back`,
+      setAside: decideOn(card, false, () => setAside(node, 'left')),
+    }));
+  },
 };
 
 function askReason(card: Card, about: string | null, send: (reason: string) => void): void {

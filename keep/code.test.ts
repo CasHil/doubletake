@@ -47,6 +47,7 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "Ann" into "Name"'), String.raw`await page.getByLabel(/^[^\p{L}\p{N}]*Name[^\p{L}\p{N}]*$/iu).fill('Ann');`);
     await page.setContent('<button>Save</button><dialog><button>Save</button></dialog><script>document.querySelector("dialog").showModal()</script>');
     assert.equal(await line('click "Save"'), "await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).nth(1).click();");
+    assert.equal(await line('press "Control+K"'), "await page.keyboard.press('Control+k');");
     await page.setContent('<label for="b">Search</label><button id="b">…</button>');
     await assert.rejects(line('type "tea" into "Search"'), /"Search" is a button or a link/);
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
@@ -58,6 +59,8 @@ await test('a line does what the step does, or the step is refused', async () =>
     await page.getByRole('textbox').fill('Rome');
     await assert.rejects(line('see "Rome"'), /typed in a text area/);
     assert.match(await line('not see "Paris"'), /getByText\('Paris'\)\.and\(\w+\.locator\(':not\(textarea\)'\)\)/);
+    await page.setContent('<style>p::before { content: "Sold out" }</style><p>Tea</p>');
+    await assert.rejects(line('see "Sold out"'), /a stylesheet adds that text/);
     await page.setContent('<p hidden>Loading...</p><p>Loading…</p>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu).filter({ visible: true }).first()).toBeVisible();`);
     await page.setContent('<p>Sa&shy;ving…</p>');

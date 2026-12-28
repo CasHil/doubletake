@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright';
-import { findOffering, findText, findToPoint, findToType, findWay, runStep, type Way } from '../action/steps.ts';
+import { findOffering, findText, findToPoint, findToType, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
@@ -107,6 +107,7 @@ async function seesText(page: Page, { first: text }: Asked): Promise<string> {
   const { code, locator } = await textCandidate(page, text);
   const { locator: found, framed, where } = await findText(page, text);
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
+  if (where === 'stylesheet') throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (where === 'text area') throw new Error(`Can't translate \`see "${text}"\`: that text was typed in a text area, and Playwright only looks for the text it started with.`);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
@@ -141,7 +142,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   hover: (page, { first: text }) => pointed(page, text, 'hover'),
   type: types,
   choose: chooses,
-  press: (_page, { first: key }) => `await page.keyboard.press(${quote(key)});`,
+  press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
   'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findWay(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
