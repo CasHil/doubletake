@@ -281,10 +281,11 @@ await test('clips shrink to the room that is left without losing their shape, so
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   for (const height of [700, 560, 480]) {
     await page.setViewportSize({ width: 640, height });
-    const [first, second, step] = await Promise.all(['.take.before', '.take.after', ''].map((part) => page.locator(`.clips:visible ${part}`.trim()).first().boundingBox()));
-    assert.ok(first && second && step);
-    assert.ok(second.y >= first.y + first.height - 1, `after covers before at ${height} pixels`);
-    assert.ok(second.y + second.height <= step.y + step.height + 1, `cut off at ${height} pixels`);
+    const parts = ['.before figcaption', '.before .half', '.after figcaption', '.after .half'];
+    const boxes = await Promise.all([...parts, ''].map((part) => page.locator(`.clips:visible ${part}`.trim()).first().boundingBox()));
+    const edges = boxes.flatMap((box, i) => (!box ? [] : i < parts.length ? [box.y, box.y + box.height] : [box.y + box.height]));
+    assert.equal(edges.length, 9);
+    assert.ok(edges.every((edge, i) => edge >= (edges[i - 1] ?? edge) - 1), `something covers something else at ${height} pixels: ${edges.join(', ')}`);
     for (const { stretch } of await page.evaluate(halvesIn, '.clips')) assert.ok(stretch < 0.02, `another shape at ${height} pixels`);
   }
 });
@@ -316,19 +317,11 @@ await test('the first page shows the result when there is room, and never scroll
   }
 });
 
-const showOnlyAfter = (pictures: Element[]): boolean[] => pictures.map((picture) => {
-  for (const one of document.querySelectorAll<HTMLElement>('.result')) one.style.cssText = 'rotate: none; animation: none;';
-  const [seen, clip] = [picture, picture.querySelector('img') ?? picture].map((node) => node.getBoundingClientRect());
-  return seen !== undefined && clip !== undefined && Math.abs(clip.top + clip.height / 2 - seen.top) < 2 && clip.bottom > seen.bottom - 2 && clip.width > seen.width - 2;
-});
-
 const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
 
 await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
   const page = await openDemo(await demo(t), 390);
   await page.unrouteAll();
-  await page.route('**/copy.webp', (route) => (route.request().resourceType() === 'fetch' ? route.fulfill({ status: 500 }) : route.continue()));
-  await page.evaluate(() => Reflect.deleteProperty(window, 'ImageDecoder'));
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
   for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
@@ -353,7 +346,6 @@ await test('the next pull request waits under the one you swipe, and the last pa
   }
   assert.match(await end.innerText(), /That's everything\s+5 approved\./);
   await end.locator('.shelf .result > *').nth(2).waitFor();
-  assert.deepEqual(await end.locator('.lower-half').evaluateAll(showOnlyAfter), [true, true, true]);
 });
 
 async function openWaiting(browser: Browser, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<{ page: Page; arrive: () => void }> {

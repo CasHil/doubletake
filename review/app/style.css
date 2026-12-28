@@ -143,8 +143,6 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 .half { --tall: 60dvh; object-position: top; }
 .half.after { object-position: bottom; }
 .zoom-view > .half { --tall: calc(100dvh - 100px); max-width: 60rem; }
-.lower-half { position: relative; aspect-ratio: var(--shape); overflow: hidden; container-type: size; }
-.lower-half > img { position: absolute; left: 50%; width: max(100cqw, 100cqh * var(--shape)); height: auto; translate: -50% -50%; }
 .morphing { view-transition-name: picture; }
 .takes.close-up .frame { background: none; }
 .takes.close-up .frame > * { width: 100%; max-height: none; mask: linear-gradient(transparent, #000 20px calc(100% - 20px), transparent); }

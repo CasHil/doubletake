@@ -29,18 +29,13 @@ async function lastPicture(data: ArrayBuffer, half: boolean): Promise<HTMLCanvas
   return canvas;
 }
 
-function lowerHalf(image: HTMLImageElement): HTMLElement {
-  const node = el('div', { className: 'lower-half', role: 'img' }, [image]);
-  node.style.setProperty('--shape', String((2 * image.naturalWidth) / image.naturalHeight));
-  return node;
-}
-
-async function pictureAt({ src, half }: Result, place: HTMLElement): Promise<HTMLElement> {
+async function pictureAt({ src, half }: Result, place: HTMLElement): Promise<HTMLElement | null> {
   const animated = await clipInTurn(place, src);
   if (animated && 'ImageDecoder' in window) return lastPicture(animated, half);
+  if (half) return null;
   const image = el('img', { src: animated ? URL.createObjectURL(new Blob([playedOnce(animated)], { type: 'image/webp' })) : src, draggable: false });
   await image.decode();
-  return half ? lowerHalf(image) : image;
+  return image;
 }
 
 export function resultNode({ proof }: Card): HTMLElement | null {
@@ -48,8 +43,8 @@ export function resultNode({ proof }: Card): HTMLElement | null {
   if (!result) return null;
   const node = el('div', { className: `result${result.phone ? ' phone' : ''}` });
   void pictureAt(result, node).then((picture) => {
-    picture.ariaLabel = `After: ${result.title}`;
-    node.append(picture);
+    if (picture) node.append(Object.assign(picture, { ariaLabel: `After: ${result.title}` }));
+    else node.remove();
   }).catch(() => node.remove());
   return node;
 }
