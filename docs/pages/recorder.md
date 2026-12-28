@@ -1,4 +1,4 @@
-# The recorder
+# All settings
 
 The recorder is a GitHub Action. It opens your app in Chromium, plays the criteria on both
 branches, and publishes the clips. It needs to know where to find the app.

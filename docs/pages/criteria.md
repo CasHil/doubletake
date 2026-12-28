@@ -44,7 +44,7 @@ second `Given`.
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, unless a plain text on the page says exactly "Search". It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
-| `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
+| `choose "Large" from "Size"` | Chooses from the drop-down with that label, or from one right after a field with that label, when the drop-down has no name of its own, such as "days" behind a number. A drop-down whose whole label it is goes first. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"` or `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
@@ -87,6 +87,17 @@ it before and after. In the description, write a `kept` criterion that brings th
 
 They play one after the other on the same app. What one adds or deletes, the next one finds. Use
 other data in each, or [make it one criterion](apps.md#test-data).
+
+### A label without a field
+
+Some pages have a `<label>` that isn't tied to its field. `type` and `choose` then take the field right after that
+label, or the one in the box right after it, when all of this is true:
+
+- The label says the name and nothing more, apart from signs such as `*` or `:`.
+- That box has one field and no label of its own. A checkbox, a radio button, a file or a button doesn't count as a field.
+- The field has no name of its own: no other label, `aria-label`, `aria-labelledby` or `title`. A placeholder is fine.
+
+Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
 
 ## Limits of `see`
 
