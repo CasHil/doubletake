@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
 import { codeBlock } from './code.ts';
-import { addressOf, layout, type Group, type Heading, type Page } from './layout.ts';
+import { addressOf, layout, type Assets, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const FONTS = {
@@ -12,6 +13,13 @@ const FONTS = {
   'hanken-grotesk': import.meta.resolve('@fontsource-variable/hanken-grotesk'),
   'jetbrains-mono': import.meta.resolve('@fontsource-variable/jetbrains-mono'),
 };
+
+const HEADERS = `/*
+  Cache-Control: public, max-age=600
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+`;
 
 const groups: Group[] = [
   {
@@ -67,22 +75,45 @@ const headingsIn = (html: string): Heading[] =>
 
 const withSteps = (html: string): string => html.replace(/(<h2 id="[^"]+">)(\d+)\. /g, '$1<span class="step">$2</span> ');
 
-function render(page: Page, text: string): string {
+function render(page: Page, text: string, assets: Assets): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
   if (title === undefined) throw new Error(`docs/pages/${page.slug}.md needs a "# title".`);
   const content = toSiteLinks(markdown.parse(text, { async: false }))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
   const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
-  return layout({ page, groups, title, opening: content.slice(0, start), content: withSteps(content.slice(start)), headings: headingsIn(content) });
+  return layout({ assets, page, groups, title, opening: content.slice(0, start), content: withSteps(content.slice(start)), headings: headingsIn(content) });
+}
+
+function writeAsset(out: string, name: string, content: Buffer | string): string {
+  const hash = createHash('sha256').update(content).digest('hex').slice(0, 10);
+  const address = `assets/${name.replace('.', `-${hash}.`)}`;
+  writeFileSync(join(out, address), content);
+  return address;
+}
+
+function writeAssets(out: string): Assets {
+  mkdirSync(join(out, 'assets'));
+  const font = (name: keyof typeof FONTS): string =>
+    writeAsset(out, `${name}.woff2`, readFileSync(new URL(`files/${name}-latin-wght-normal.woff2`, FONTS[name])));
+  const display = font('parkinsans');
+  const body = font('hanken-grotesk');
+  const mono = font('jetbrains-mono');
+  const css = readFileSync(join(here, 'site.css'), 'utf8')
+    .replace('"parkinsans.woff2"', `"/${display}"`)
+    .replace('"hanken-grotesk.woff2"', `"/${body}"`)
+    .replace('"jetbrains-mono.woff2"', `"/${mono}"`);
+  const [script] = buildSync({ entryPoints: [join(here, 'page.ts')], bundle: true, minify: true, format: 'esm', write: false }).outputFiles;
+  if (script === undefined) throw new Error('esbuild gave no script.');
+  return { fonts: [display, body], style: writeAsset(out, 'site.css', css), script: writeAsset(out, 'page.js', script.text) };
 }
 
 export function build(out: string): void {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const asset of ['site.css', 'icon.svg', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
-  for (const [name, css] of Object.entries(FONTS)) cpSync(new URL(`files/${name}-latin-wght-normal.woff2`, css), join(out, `${name}.woff2`));
-  buildSync({ entryPoints: [join(here, 'page.ts')], outfile: join(out, 'page.js'), bundle: true, minify: true, format: 'esm' });
-  for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8')));
-  writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n').replace('<head>', '<head>\n<base href="/">'));
+  for (const file of ['icon.svg', 'images']) cpSync(join(here, file), join(out, file), { recursive: true });
+  writeFileSync(join(out, '_headers'), HEADERS);
+  const assets = writeAssets(out);
+  for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8'), assets));
+  writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n', assets).replace('<head>', '<head>\n<base href="/">'));
 }
