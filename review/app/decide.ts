@@ -2,6 +2,7 @@ import { z } from 'zod/mini';
 import { keyOf, type Fetch, type PrRef } from './cards.ts';
 
 export const UNDO_MS = 4000;
+export const DOUBLE_TAP_MS = 1000;
 
 const refusal = z.object({ why: z.string(), url: z.string() });
 const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()), refused: z.optional(refusal) });
@@ -18,6 +19,7 @@ export interface Decision {
   body: Body;
   doing: string;
   setAside: () => BringBack;
+  swiped?: boolean;
 }
 
 export interface Screen {
@@ -44,6 +46,8 @@ const versionOf = ({ sha, seen }: Version): string => `${sha} ${seen}`;
 
 export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
   const decided = new Map<string, string>();
+  let settling: ReturnType<typeof setTimeout> | null = null;
+  const isDecided = (pr: Version): boolean => decided.get(keyOf(pr)) === versionOf(pr);
   const send = async ({ pr, body }: Decision, bringBack: BringBack): Promise<void> => {
     const result = await postJson(fetcher, `/api/prs/${pr.number}`, { ...body, repo: pr.repo });
     report(result);
@@ -52,6 +56,8 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
   };
   const begin = ({ pr, setAside }: Decision): BringBack => {
     decided.set(keyOf(pr), versionOf(pr));
+    if (settling) clearTimeout(settling);
+    settling = setTimeout(() => { settling = null; }, DOUBLE_TAP_MS);
     const putBack = setAside();
     return (refused) => {
       decided.delete(keyOf(pr));
@@ -59,13 +65,14 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
     };
   };
   return {
-    isDecided: (pr) => decided.get(keyOf(pr)) === versionOf(pr),
+    isDecided,
     now: async (decision) => {
       const bringBack = begin(decision);
       say(decision.doing);
       await send(decision, bringBack);
     },
     afterUndo: (decision) => {
+      if ((settling && !decision.swiped) || isDecided(decision.pr)) return;
       const bringBack = begin(decision);
       const timer = setTimeout(() => {
         say(decision.doing);

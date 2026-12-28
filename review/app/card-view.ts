@@ -11,7 +11,7 @@ import { swipeable } from './swipe.ts';
 const narrow = matchMedia('(max-width: 759px)');
 
 export interface CardActions {
-  merge: (node: HTMLElement, card: Card) => void;
+  merge: (node: HTMLElement, card: Card, swiped: boolean) => void;
   sendBack: (node: HTMLElement, card: Card, about: string | null) => void;
 }
 
@@ -57,17 +57,17 @@ function headingNode(card: Card): HTMLElement {
 
 export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
-  const merge = (): void => actions.merge(node, card);
+  const merge = (swiped: boolean): void => actions.merge(node, card, swiped);
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
   node.append(
     el('div', { className: 'stamp', ariaHidden: 'true' }),
     el('div', { className: 'sheet' }, [el('div', { className: 'context' }, [headingNode(card), factsNode(card), narrow.matches ? resultNode(card) : null]), proofNode(card, sendBack)]),
     el('footer', { className: 'merge-box' }, [
       button('action', [icon('back'), 'Send back'], () => sendBack(null)),
-      button('action primary', [icon('merge'), 'Merge'], merge),
+      button('action primary', [icon('merge'), 'Merge'], () => merge(false)),
     ]),
   );
   tapThrough(node);
-  swipeable(node, { right: { label: 'Merge', run: merge }, left: { label: 'Send back', run: () => sendBack(null) } });
+  swipeable(node, { right: { label: 'Merge', run: () => merge(true) }, left: { label: 'Send back', run: () => sendBack(null) } });
   return node;
 }
