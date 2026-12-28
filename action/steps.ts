@@ -7,7 +7,7 @@ import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { beforeClick, click, movedOn, onceLoaded, onOnePage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
 import { moveTo } from './pointer.ts';
-import { CONTROLS, passesOn, REACH, whatCovers } from './reach.ts';
+import { CONTROLS, passesOn, PRESSED, pressesButton, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
@@ -90,7 +90,14 @@ async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text
   return null;
 }
 
-export const fieldWays: Ways[] = [(page, said) => [...fieldsNamed(page, said), ...waysToSay(page, said)]];
+const without = (left: string, ways: Ways): Ways => (page, said) => ways(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${left})`)) }));
+
+const fieldsToType = without(PRESSED, fieldsNamed);
+const leadsToField = without(`${PRESSED}, ${PRESSED} *`, (page, said) => waysToSay(page, said).filter(({ how }) => how === 'label' || how === 'text'));
+
+const fieldWays: Ways[] = [(page, said) => [...fieldsToType(page, said), ...leadsToField(page, said)]];
+
+const onlyFields: Ways[] = [fieldsToType];
 
 const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
 
@@ -193,9 +200,9 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function reach(page: Page, text: string, { ways, seen }: { ways?: Ways[]; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
+async function reach(page: Page, text: string, { findIt = findToPoint, seen }: { findIt?: (page: Page, text: string) => Promise<Way>; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
   await onOnePage(async (acts) => {
-    const target = await point(page, await findToPoint(page, text, ways), seen);
+    const target = await point(page, await findIt(page, text), seen);
     const press: Press = (by) => patiently(page, async () => {
       acts(false);
       const force = (await passesOn(target)) && (await target.isEnabled());
@@ -300,8 +307,18 @@ interface Inputs {
   seen: Seen;
 }
 
+export async function findToType(page: Page, field: string): Promise<Way> {
+  for (const ways of [fieldWays, onlyFields]) {
+    if (!(await onceLoaded(page, () => visibleWay(page, field, ways)))) break;
+    const way = await findToPoint(page, field, ways);
+    if (isField(way.how) || !(await pressesButton(way.locator))) return way;
+  }
+  known(await visibleWay(page, field, [waysToSay]), field);
+  throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);
+}
+
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  await reach(page, field, { ways: fieldWays, seen }, (target, press) => typeInto(target, text, { field, press }));
+  await reach(page, field, { findIt: findToType, seen }, (target, press) => typeInto(target, text, { field, press }));
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
