@@ -31,3 +31,8 @@ export const onHtml = (html: string, use: (player: Player) => Promise<void>): Pr
     await player.page.setContent(html);
     await use(player);
   });
+
+export const isSeen = async (html: string, text = 'Saved'): Promise<void> => {
+  await onHtml(html, ({ play }) => assert.doesNotReject(play(`see "${text}"`), html));
+  await onHtml(html, ({ play }) => assert.rejects(play(`not see "${text}"`), /but it is on the page/, html));
+};

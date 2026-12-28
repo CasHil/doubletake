@@ -17,7 +17,7 @@ export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT)
   }
 }
 
-const MOVES_ON = /context was destroyed|navigat|cannot find context/i;
+const MOVES_ON = /^(?:[\w.]+: |Protocol error \([\w.]+\): )*(?:Execution context was destroyed|Cannot find context with specified id|Unable to retrieve content because the page is navigating)/;
 
 export const movedOn = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
 
@@ -62,7 +62,25 @@ const isLoading = (page: Page): boolean => waitingOn(page).some(({ since, stream
 
 export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => (waitingOn(page).every(({ streams }) => skipStreams && streams) ? true : null), timeout);
 
-export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
+export async function onOnePage(act: (acts: (now: boolean) => void) => Promise<void>): Promise<void> {
+  const deadline = Date.now() + PATIENCE;
+  for (;;) {
+    let acted = false;
+    try {
+      await act((now) => { acted = now; });
+      return;
+    } catch (error) {
+      if (acted || !movedOn(error)) throw error;
+      if (Date.now() > deadline) throw new CouldNotRun('The app kept opening other pages, so the step never got to act.', { cause: error });
+    }
+  }
+}
+
+export async function onceLoaded<T>(page: Page, lookNow: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
+  const look = (): Promise<T | null> => lookNow().catch((error: unknown) => {
+    if (movedOn(error)) return null;
+    throw error;
+  });
   const soon = await until(look, timeout);
   if (soon !== null || !isLoading(page)) return soon;
   let calmSince = Infinity;
@@ -77,6 +95,8 @@ export async function onceLoaded<T>(page: Page, look: () => Promise<T | null>, t
 const CLICKED = /click action done/;
 const isTimeout = (error: unknown): error is Error => error instanceof Error && error.name === 'TimeoutError';
 
+export const beforeClick = (error: unknown): boolean => isTimeout(error) && !CLICKED.test(error.message);
+
 export async function patiently<T>(page: Page, act: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + PATIENCE;
   for (;;) {
@@ -84,8 +104,7 @@ export async function patiently<T>(page: Page, act: () => Promise<T>): Promise<T
     try {
       return await act();
     } catch (error) {
-      const tooSoon = isTimeout(error) && !CLICKED.test(error.message);
-      if (!loads || !tooSoon) throw error;
+      if (!loads || !beforeClick(error)) throw error;
     }
   }
 }
@@ -98,12 +117,12 @@ function tooLate(error: unknown): false {
   throw error;
 }
 
-export async function click(target: Locator): Promise<void> {
+export async function click(target: Locator, how: { force: boolean; timeout: number }): Promise<void> {
   const page = target.page();
   const deadline = Date.now() + LOAD_TIMEOUT;
   const left = (): number => Math.max(1, deadline - Date.now());
   try {
-    await target.click({ timeout: TIMEOUT });
+    await target.click(how);
   } catch (error) {
     if (!(error instanceof Error && CLICKED.test(error.message))) throw error;
     const loaded = (await opened(page, left())) && (await page.waitForLoadState('domcontentloaded', { timeout: left() }).then(() => true, tooLate));
