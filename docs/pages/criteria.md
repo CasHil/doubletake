@@ -41,16 +41,19 @@ second `Given`.
 | Step | What it does |
 | --- | --- |
 | `go to "/pricing"` | Opens another page. |
-| `click "Copy"` | Clicks what says it, or a button or link with that `title` when nothing does. Passes over a disabled button when another has the same name. |
+| `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, unless a plain text on the page says exactly "Search". It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
-| `choose "Large" from "Size"` | Chooses from the drop-down with that label, or from one right after a field with that label, when the drop-down has no name of its own, such as "days" behind a number. A drop-down whose whole label it is goes first. If it isn't a `<select>`, use `click` twice. |
-| `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"` or `press "Control+Shift+K"`. |
-| `scroll to "Contact"` | Scrolls it to the middle of the screen. A heading with that name goes before a link or a button. |
-| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. The page stays where it is when all of the text is in view and the browser is sure that nothing is over it. It isn't sure when the text is see-through (`opacity`), resized or filtered, or when another box overlaps it: then the page scrolls, as it does when the text is covered. |
-| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder. |
+| `choose "Large" from "Size"` | Chooses from the drop-down with that label. |
+| `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"`. |
+| `scroll to "Contact"` | Scrolls it to the middle of the screen. |
+| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
+| `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. |
 | `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
+
+That is enough for most criteria. [The steps in detail](#the-steps-in-detail) says what a step does when
+a page has two things with the same name, or a field without a label.
 
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
 answers OK, and the clip says so.
@@ -87,6 +90,34 @@ it before and after. In the description, write a `kept` criterion that brings th
 
 They play one after the other on the same app. What one adds or deletes, the next one finds. Use
 other data in each, or [make it one criterion](apps.md#test-data).
+
+## The steps in detail
+
+**`click`** takes a button or link with that `title` when nothing says the text. It passes over a
+disabled button when another has the same name.
+
+**`type`** replaces what is in the field.
+
+- Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the
+  field, unless a plain text on the page says exactly "Search".
+- It never presses a button or a link.
+- Write a date as `2026-12-31` and a time as `14:30`.
+
+**`choose`** starts with a drop-down whose whole label is that name.
+
+- It also takes a drop-down right after a field with that label, when the drop-down has no name of its own,
+  such as "days" behind a number.
+- If it isn't a `<select>`, use `click` twice.
+
+**`press`** takes more than two keys too, such as `press "Control+Shift+K"`.
+
+**`scroll to`** goes to a heading with that name before a link or a button.
+
+**`see`** leaves the page where it is when all of the text is in view and the browser is sure that nothing
+is over it. It isn't sure when the text is see-through (`opacity`), resized or filtered, or when another box
+overlaps it: then the page scrolls, as it does when the text is covered.
+
+**`see picture`** doesn't check whether a background picture has loaded.
 
 ### A label without a field
 
