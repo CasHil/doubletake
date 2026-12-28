@@ -153,11 +153,16 @@ function checksIn(prs: FakePr[], { rest, query }: Call): object {
 
 const comparedWith = (pr: FakePr | undefined): Response => (pr && pr.behind !== null ? Response.json({ behind_by: pr.behind }) : notFound());
 
+function recordingAt(prs: FakePr[], { repo, rest, query }: Call): { pr: FakePr | undefined; file: string } {
+  const [, number = '', sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})(?:\/(.+))?$/.exec(rest) ?? [];
+  const stored = query.get('ref') === `refs/doubletake/pr-${number}`;
+  return { file, pr: prs.find((pr) => stored && pr.repo === repo && pr.number === Number(number) && pr.sha.startsWith(sha)) };
+}
+
 export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
-  const contents = async ({ repo, rest }: Call): Promise<Response> => {
-    const [, number, sha = '-', file = ''] = /^contents\/pr-(\d+)\/(\w{7})(?:\/(.+))?$/.exec(rest) ?? [];
-    const pr = prs.find((p) => p.repo === repo && p.number === Number(number) && p.sha.startsWith(sha));
+  const contents = async (call: Call): Promise<Response> => {
+    const { pr, file } = recordingAt(prs, call);
     if (!pr?.results) return notFound();
     if (!file) return Response.json([{ name: '1-after.webp', sha: pr.recording ?? 'first' }]);
     if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
@@ -170,7 +175,7 @@ export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, 
     if (rest.startsWith('pulls/')) return onePull(inRepo.find((pr) => pr.number === Number(rest.split('/')[1])), call);
     if (rest.startsWith('compare/')) return comparedWith(inRepo.find((pr) => rest.endsWith(pr.sha)));
     if (rest.startsWith('contents/')) return contents(call);
-    if (rest.startsWith('branches/')) return withoutDoubletake.includes(repo) ? notFound() : Response.json({});
+    if (rest.startsWith('git/matching-refs/')) return Response.json(withoutDoubletake.includes(repo) ? [] : [{ ref: 'refs/doubletake/pr-1' }]);
     if (/^(?:actions|commits)\//.test(rest)) return Response.json(checksIn(inRepo, call));
     return call.method === 'GET' ? notFound() : new Response(null, { status: 204 });
   };

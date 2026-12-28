@@ -16,7 +16,6 @@ await test('the defaults are the careful ones', () => {
     ...least,
     title: 'Doubletake',
     hostname: null,
-    clipsBranch: 'doubletake-clips',
     summaryWordLimit: null,
     mergeMethod: 'merge',
     proofChecks: {},
@@ -31,7 +30,6 @@ await test('the defaults are the careful ones', () => {
 await test('a typo or an unsafe value is refused with its name', () => {
   assert.throws(() => parse({ mergeWithoutPoof: true }), /mergeWithoutPoof/);
   assert.throws(() => parse({ hostname: 'https://review.example.com/' }), /hostname only/);
-  assert.throws(() => parse({ clipsBranch: '../main' }), /Not a branch name/);
   assert.throws(() => parse({ sendBack: { via: 'dispatch' } }), /repo/);
   assert.throws(() => parse({ show: { repos: [] } }));
 });

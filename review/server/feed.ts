@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { clipsFolder } from '../../format/clips.ts';
 import { withoutComments } from '../../format/comments.ts';
 import { overall, type Comparison as Ending, type Results, type Take } from '../../format/results.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
@@ -9,7 +10,7 @@ import { factsOf, readChanges } from './facts.ts';
 import type { GitHub, Target } from './github.ts';
 import { withOutside } from './outside-checks.ts';
 import { placeOf } from './place.ts';
-import { clipsFolder, readRecording, orElse, type Commit, type Proof } from './proof.ts';
+import { readRecording, orElse, type Commit, type Proof } from './proof.ts';
 import { readPull, stackedOn, waitsForMyReview, type Pull } from './pull.ts';
 import { standing } from './state.ts';
 import { changedText, withHiddenShown } from './words.ts';
@@ -120,7 +121,7 @@ export async function read({ github, settings, store }: App, target: Target): Pr
   const pr = await readPull(github, target);
   if (pr?.state !== 'open') return null;
   const [recording, inActions, onto, changes, needsMe, returned] = await Promise.all([
-    readRecording(github, { ...target, sha: pr.head.sha }, settings.clipsBranch),
+    readRecording(github, { ...target, sha: pr.head.sha }),
     checksOf(github, target.repo, pr.head.sha),
     stackedOn(github, pr),
     readChanges(github, pr),

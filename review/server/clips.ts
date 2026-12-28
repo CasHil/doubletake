@@ -1,3 +1,4 @@
+import { clipsRef } from '../../format/clips.ts';
 import { shows } from '../settings.ts';
 import type { App } from './feed.ts';
 
@@ -10,7 +11,7 @@ const TYPES: Record<string, string> = {
   webm: 'video/webm',
   mp4: 'video/mp4',
 };
-const CLIP = /^\/clips\/([\w-]+\/[\w.-]+)\/(pr-\d+\/[0-9a-f]{7})\/([\w-][\w.-]*\.(\w+))$/;
+const CLIP = /^\/clips\/([\w-]+\/[\w.-]+)\/(pr-(\d+)\/[0-9a-f]{7})\/([\w-][\w.-]*\.(\w+))$/;
 const MAX_BYTES = 25 * 1024 * 1024;
 
 const refuse = (text: string, status: number): Response => new Response(text, { status });
@@ -39,19 +40,20 @@ function partOf(bytes: ArrayBuffer, range: string | null, headers: Record<string
 interface Located {
   repo: string;
   path: string;
+  ref: string;
   type: string;
 }
 
 function locate({ settings }: App, path: string): Located | null {
-  const [, repo = '', folder = '', file = '', extension = ''] = CLIP.exec(path) ?? [];
+  const [, repo = '', folder = '', number = '', file = '', extension = ''] = CLIP.exec(path) ?? [];
   const type = TYPES[extension];
-  return type && shows(settings, repo) ? { repo, path: `${folder}/${file}`, type } : null;
+  return type && shows(settings, repo) ? { repo, path: `${folder}/${file}`, ref: clipsRef(Number(number)), type } : null;
 }
 
 export async function clip(app: App, path: string, range: string | null): Promise<Response> {
   const wanted = locate(app, path);
   if (!wanted) return refuse('No such clip.', 404);
-  const found = await app.github.file(wanted.repo, wanted.path, app.settings.clipsBranch);
+  const found = await app.github.file(wanted.repo, wanted.path, wanted.ref);
   if (!found.ok) return refuse('No such clip.', found.status === 404 ? 404 : 502);
   if (Number(found.headers.get('content-length')) > MAX_BYTES) return refuse('This clip is too large to show.', 502);
   return partOf(await found.arrayBuffer(), range, {

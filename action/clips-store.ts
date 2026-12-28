@@ -53,24 +53,19 @@ async function pushWithRetries(git: Git, commit: string, { remote, pr, retryDela
   }
 }
 
-async function withRepository<T>(remote: Remote, use: (git: Git, directory: string) => Promise<T>): Promise<T> {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'doubletake-clips-'));
+export async function publishClips(clips: Clips): Promise<string> {
+  const work = await fs.mkdtemp(path.join(os.tmpdir(), 'doubletake-clips-'));
   try {
-    const git = gitIn(directory, remote);
+    const git = gitIn(work, clips.remote);
+    const folder = path.join(work, clipsFolder(clips.pr, clips.sha));
     await git('init', '-q');
-    return await use(git, directory);
-  } finally {
-    await fs.rm(directory, { recursive: true, force: true });
-  }
-}
-
-export const publishClips = (clips: Clips): Promise<string> =>
-  withRepository(clips.remote, async (git, directory) => {
-    const folder = path.join(directory, clipsFolder(clips.pr, clips.sha));
     await fs.mkdir(folder, { recursive: true });
     for (const file of clips.files) await fs.copyFile(file, path.join(folder, path.basename(file)));
     await git('add', '-f', '--', '.');
     const commit = await git('commit-tree', await git('write-tree'), '-m', `Clips for #${clips.pr} at ${clips.sha.slice(0, 7)}`);
     await pushWithRetries(git, commit, clips);
     return commit;
-  });
+  } finally {
+    await fs.rm(work, { recursive: true, force: true });
+  }
+}
