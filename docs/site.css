@@ -217,4 +217,4 @@ figcaption b { color: var(--text); font-weight: 700; }
 @keyframes unroll { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
