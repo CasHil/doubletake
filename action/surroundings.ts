@@ -5,7 +5,7 @@ const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
 
-const ACROSS = [0.02, 0.25, 0.5, 0.75, 0.98];
+const ACROSS = [0.1, 0.3, 0.5, 0.7, 0.9];
 
 export const isInView = (locator: Locator, timeout: number): Promise<boolean> =>
   locator.evaluate(async (el, across) => {
