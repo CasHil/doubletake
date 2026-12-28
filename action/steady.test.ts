@@ -7,7 +7,7 @@ const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
 
 const bar = (height: number): string => `<div style="position:fixed;bottom:0;left:0;width:100%;height:${height}px;background:white">Cookies</div>`;
 const frame = (inside: string): string => `<iframe style="display:block;margin-top:450px;width:500px;height:150px;border:0" srcdoc="${inside}"></iframe>`;
-const scroller = (top: number): string => `<div style="height:200px;overflow:auto"><p style="margin-top:${top}px;font:60px/1 serif">Returns</p><p style="height:900px"></p></div>`;
+const scroller = (top: number): string => `<section style="height:400px"><div style="height:200px;overflow:auto"><p style="margin-top:${top}px;font:60px/1 serif">Returns</p><p style="height:900px"></p></div></section>`;
 
 await test('"see" leaves the page where it is when all of the text is in view, and scrolls to it when it is not', async () => {
   for (const [html, moves] of [
