@@ -25,7 +25,7 @@ const recordSettings = z.object({
 
 const publishSettings = z.object({
   DOUBLETAKE_OUT: z.string().min(1),
-  DOUBLETAKE_BRANCH: z.string().min(1),
+  DOUBLETAKE_KEEP_DAYS: z.string().regex(/^\d+$/, 'keep-days takes a whole number of days, such as 90.').transform(Number),
   DOUBLETAKE_TOKEN: z.string().min(1),
   GITHUB_API_URL: z.url(),
   GITHUB_SERVER_URL: z.url(),

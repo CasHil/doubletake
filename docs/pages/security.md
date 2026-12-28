@@ -8,7 +8,7 @@ There is no Doubletake server. The action has no tracking, and no AI model.
 
 - It runs on your own GitHub Actions runner. Your code, and the secrets you give the job, aren't
   sent to the makers of Doubletake.
-- Clips, pictures and results go to a branch in your own repository, and the comment goes on
+- Clips, pictures and results stay in your own repository, and the comment goes on
   your pull request.
 - Doubletake itself talks to GitHub and to your app. During the installation it also downloads
   packages from npm, a browser from Playwright, and ffmpeg and system packages from the package
@@ -25,8 +25,8 @@ the text of your pull requests then also pass through Cloudflare.
 mistakes, such as an agent that says a button works when it doesn't. It doesn't protect you
 from a person, or an agent, that sets out to fool you. There are three ways to do it:
 
-- **Change the clips.** Results and clips are files on an ordinary branch. The review app
-  believes what is there.
+- **Change the clips.** Results and clips are files in your repository, without a
+  signature. The review app believes what is there.
 - **Change the app.** The after take runs the code of the pull request, which can show the
   right text without doing the work.
 - **Change the check.** A pull request can edit the workflow that runs Doubletake. The review
@@ -88,7 +88,7 @@ do. Anyone who can push a branch can run code in that job.
 ## Clips show what is on the screen
 
 Clips are as visible as your repository. In a public repository, everyone can watch them.
-Deleting a clip from the branch doesn't remove it from the history. Use an app with test
+Deleted clips can still open for a while for someone who has the link. Use an app with test
 data, and an account made for tests.
 
 ## Private repositories pay for minutes

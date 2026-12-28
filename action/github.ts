@@ -8,6 +8,7 @@ const NOT_OURS = [403, 404];
 const RETRY_AFTER_MS = [1000, 5000, 15_000];
 
 const pull = z.object({ body: z.string().nullable() });
+const closing = z.object({ closed_at: z.coerce.date().nullable() });
 const comments = z.array(z.object({ id: z.number(), body: z.string().nullish() }));
 
 export interface PullRequest {
@@ -48,6 +49,11 @@ async function checked(response: Response, action: string): Promise<Response> {
 export async function readDescription(target: PullRequest): Promise<string> {
   const response = await checked(await call(target, 'GET', `pulls/${target.pr}`), 'show the pull request');
   return pull.parse(await response.json()).body ?? '';
+}
+
+export async function closedAt(target: PullRequest): Promise<Date | null> {
+  const response = await checked(await call(target, 'GET', `pulls/${target.pr}`), 'say when a pull request closed');
+  return closing.parse(await response.json()).closed_at;
 }
 
 async function ourComments(target: PullRequest): Promise<number[]> {

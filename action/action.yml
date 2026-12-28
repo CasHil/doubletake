@@ -70,9 +70,9 @@ inputs:
       Pages to compare on both branches, one path per line, such as "/pricing (phone, nl)". It shows the ones that look different, so you see what
       the pull request changed besides its criteria. At most 20. A difference fails the check only when the description says that nothing visible changes.
     default: ""
-  branch:
-    description: Branch that keeps the clips. It is made when it isn't there.
-    default: doubletake-clips
+  keep-days:
+    description: Days the clips stay after their pull request closes. A later run of Doubletake in the repository deletes them.
+    default: "90"
   token:
     description: Token with contents and pull-requests write access. Only the steps that read the description and publish get it, never the app or the setup script.
     default: ${{ github.token }}
@@ -140,6 +140,6 @@ runs:
       shell: bash
       env:
         DOUBLETAKE_OUT: ${{ runner.temp }}/doubletake
-        DOUBLETAKE_BRANCH: ${{ inputs.branch }}
+        DOUBLETAKE_KEEP_DAYS: ${{ inputs.keep-days }}
         DOUBLETAKE_TOKEN: ${{ inputs.token }}
       run: node "$GITHUB_ACTION_PATH/publish-pull-request.ts"

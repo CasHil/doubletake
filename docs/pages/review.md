@@ -172,7 +172,6 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
   login move at the next deploy. The old address stops working, and you turn on notifications again
   at the new one.
 - `title`: the name of the app.
-- `clipsBranch`: the branch with the clips. By default `doubletake-clips`.
 - `mergeMethod`: `merge`, `squash` or `rebase`. By default `merge`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
 - `proofChecks`: checks that count as proof in a repository, for a pull request without clips.
@@ -215,5 +214,5 @@ not delete or rename them. The workflow has fixed a test pull request on GitHub,
 Only the addresses in `REVIEWER_EMAILS`. The app checks the login on every request, except
 for its icons. The GitHub token stays on the server, and never reaches your phone.
 
-The app believes the results on the clips branch. Anyone who can push to your repository can
+The app believes the results that are stored with the clips. Anyone who can push to your repository can
 change those, so it protects you from mistakes and not from a colleague who means harm.
