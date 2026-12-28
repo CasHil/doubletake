@@ -91,18 +91,16 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: Give the run a description with a criterion for the demo app
+      - name: Replace the two scripts that talk to GitHub, so this plays a criterion for the demo app
         run: |
-          jq --rawfile body demo/still-works.md '.pull_request.body = $body' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/event.json"
-          cp "$RUNNER_TEMP/event.json" "$GITHUB_EVENT_PATH"
-      - name: Play it on both branches, without a key to publish
+          echo "import fs from 'node:fs'; fs.copyFileSync('demo/still-works.md', process.env.DOUBLETAKE_DESCRIPTION);" > action/check-pull-request.ts
+          echo "import fs from 'node:fs'; fs.accessSync(process.env.DOUBLETAKE_OUT + '/results.json');" > action/publish-pull-request.ts
+      - name: Play it on both branches
         uses: ./action
-        continue-on-error: true
         with:
           working-directory: demo/app
           start: node server.ts
           pages: /
-          token: none
       - name: Both takes were filmed and the criterion passed
         run: |
           jq '{criteria, pages}' "$RUNNER_TEMP/doubletake/results.json"
