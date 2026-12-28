@@ -29,14 +29,6 @@ that only has to work after the change.
 See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
 Or watch [clips of six open-source apps](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/demos.md).
 
-The npm package does one thing: it turns a criterion into a Playwright test that stays in your
-repository. Start your app from the branch of the pull request, and name the number of the
-criterion:
-
-```sh
-npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
-```
-
 ## Quick start
 
 Do you use a coding agent? Paste this:
@@ -107,14 +99,22 @@ From then on, describe what each pull request changes with
 - It works with any web app on GitHub that starts with a command or
   [already runs at a URL](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/recorder.md#use-an-app-that-already-runs), also
   [behind a login](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/recorder.md#logins-and-stored-settings).
-- It can turn a check that matters into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/keep.md) that stays in your
-  repository.
 - There is no Doubletake server. It runs on your GitHub Actions runner, and the clips stay in your
   repository.
 - It skips pull requests from forks.
 - It's free in public repositories. Private ones use your GitHub Actions minutes.
 - Anyone who can push to your repository can fake a pass. Read
   [what to trust](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/security.md).
+
+## Keep a check as a test
+
+The npm package turns a criterion into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/keep.md)
+that stays in your repository. Start your app from the branch of the pull request, and name the
+number of the criterion:
+
+```sh
+npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
+```
 
 ## Review on your phone
 
