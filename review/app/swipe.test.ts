@@ -30,16 +30,11 @@ async function demo(t: TestContext): Promise<Browser> {
   return browser;
 }
 
-async function openDemo(browser: Browser, width: number, changed: (card: string) => string = String): Promise<Page> {
+async function openDemo(browser: Browser, width: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
   await page.route(/\/api\/prs\/(?!128\b)/, async (route) => {
     await page.locator('.card').first().waitFor();
     await route.continue();
-  });
-  await page.route(/\/api\/prs\/128\b/, async (route) => {
-    if (route.request().method() !== 'GET') return route.fallback();
-    const response = await route.fetch();
-    return route.fulfill({ response, body: changed(await response.text()) });
   });
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.locator('.card').nth(3).waitFor();
@@ -263,10 +258,15 @@ await test('before and after are the two halves of one clip, both in view, and o
   assert.deepEqual(await apart('.zoom-view'), [0, 0]);
 });
 
+const separate = (card: string): string => card.replaceAll(/"clip":null(.*?"both":)("[^"]+")/g, (_all, between: string, clip: string) => `"clip":${clip}${between.replace('"clip":null', `"clip":${clip}`)}null`);
+
 await test('two separate clips of a phone page stay level on a narrow phone, with each name on one line', async (t) => {
   const browser = await demo(t);
   for (const width of [320, 360]) {
-    const page = await openDemo(browser, width, (card) => card.replaceAll(/"clip":null(.*?"both":)("[^"]+")/g, (_all, between: string, clip: string) => `"clip":${clip}${between.replace('"clip":null', `"clip":${clip}`)}null`));
+    const page = await openDemo(browser, width);
+    await page.route(/\/api\/prs\/128\b/, async (route) => route.fulfill({ contentType: 'application/json', body: separate(await (await route.fetch()).text()) }));
+    await page.reload();
+    await page.locator('.card').nth(3).waitFor();
     for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone']) await tapped(page, NEXT, wanted);
     assert.equal(await page.locator('.clips:visible .frame img:not(.half)').count(), 2);
     const [before, after] = await page.locator('.clips:visible figcaption').evaluateAll((all) => all.map((caption) => ({ height: caption.clientHeight, name: caption.querySelector('b')?.clientHeight ?? caption.clientHeight })));
@@ -316,11 +316,19 @@ await test('the first page shows the result when there is room, and never scroll
   }
 });
 
+const showOnlyAfter = (pictures: Element[]): boolean[] => pictures.map((picture) => {
+  for (const one of document.querySelectorAll<HTMLElement>('.result')) one.style.cssText = 'rotate: none; animation: none;';
+  const [seen, clip] = [picture, picture.querySelector('img') ?? picture].map((node) => node.getBoundingClientRect());
+  return seen !== undefined && clip !== undefined && Math.abs(clip.top + clip.height / 2 - seen.top) < 2 && clip.bottom > seen.bottom - 2 && clip.width > seen.width - 2;
+});
+
 const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
 
 await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
   const page = await openDemo(await demo(t), 390);
   await page.unrouteAll();
+  await page.route('**/copy.webp', (route) => (route.request().resourceType() === 'fetch' ? route.fulfill({ status: 500 }) : route.continue()));
+  await page.evaluate(() => Reflect.deleteProperty(window, 'ImageDecoder'));
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
   for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
@@ -345,6 +353,7 @@ await test('the next pull request waits under the one you swipe, and the last pa
   }
   assert.match(await end.innerText(), /That's everything\s+5 approved\./);
   await end.locator('.shelf .result > *').nth(2).waitFor();
+  assert.deepEqual(await end.locator('.lower-half').evaluateAll(showOnlyAfter), [true, true, true]);
 });
 
 async function openWaiting(browser: Browser, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<{ page: Page; arrive: () => void }> {
