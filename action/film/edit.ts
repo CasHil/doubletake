@@ -19,10 +19,10 @@ export interface Cut {
   file: string;
 }
 
-async function viewOf(reels: Reel[], { spots, scrolled, whole }: Framing, window: Reel['window']): Promise<Spot> {
+async function viewOf(reels: Reel[], { spots, whole }: Framing, window: Reel['window']): Promise<Spot> {
   const everything = { x: 0, y: 0, ...window };
   const failed = reels.filter(({ held }) => !held);
-  if (whole || (failed.length > 0 && scrolled === null)) return everything;
+  if (whole) return everything;
   const close = closeUpOf(spots, everything);
   const empty = await Promise.all(failed.map(({ shots }) => isEmpty(shots.at(-1), close)));
   return empty.includes(true) ? everything : close;

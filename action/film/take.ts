@@ -173,7 +173,8 @@ function scrollAll(to: ScrolledTo[] | null): ScrolledTo[] {
 
 async function samePlace(page: Page, { held }: Outcome, look: Framing): Promise<void> {
   if (held) look.scrolled = await page.evaluate(scrollAll, null);
-  else if (held === false && look.scrolled) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
+  else if (look.scrolled === null) look.whole = true;
+  else if (held === false) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
 }
 
 async function perform(page: Page, criterion: Criterion, stage: Stage & { answered: Answers }, captions: Captions): Promise<Outcome> {
