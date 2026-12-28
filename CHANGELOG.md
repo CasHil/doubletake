@@ -7,6 +7,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 - `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
 - When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
+- `see` and `not see` also look at text that a stylesheet adds, unless the stylesheet also moves, clips or hides it, or counts with `counter()`. Where a box cuts off its text, `see` fails for such text, and `not see` finds only what is added at the start of a line that reads from the left. `not see` held while that text was there.
 
 ## 0.4.0
 
@@ -21,7 +22,6 @@ action.
 - A step waits up to 30 seconds while the page still loads something, a click that opens a slow page included, or a field or button that is off or missing until then. It used to give up after 5, so a slow page on the base branch counted as proof that the change was new.
 - A field, button or link is found by its whole name first: `type "Ann" into "Name"` takes "Name *" before "Username". Then come longer names that have it as whole words, such as "Full name", and then the rest. Plain text is found in the same order, and a longer name still goes before it, such as the button "Delete account" before the heading "Delete?", unless that text is exactly the name. Its dots and quotes may be typed either way, such as `...` for `…`.
 - `not see` also looks at what a field shows, except a date or a time. It held while that text was there. For `see` and `not see`, a text area counts by what it holds now, no longer by what it started with.
-- `see` and `not see` also look at text that a stylesheet adds, unless the stylesheet also moves, clips or hides it, or counts with `counter()`. Where a box cuts off its text, `see` fails for such text, and `not see` finds only what is added at the start of a line that reads from the left. `not see` held while that text was there.
 - `click`, `hover` and `type` take what a visitor can click, not a button with the same name behind an open dialog or outside the screen. A covered button only gives way to another button or a link, never to a label or a text that says the same. When something covers it, the message says what. A test that `to-playwright` writes clicks the same one: with `.nth(1)` for the second, and with `force: true` where a click goes through a hint or a switch to its own field.
 - A step starts over when the app opens another page while the step still looks for its button or field. It used to fail then.
 - `type` never presses a button or a link to get to a field, nor a label that belongs to one. A field with the name in its label or placeholder, also as part of longer words, goes before such a button. Plain text that is exactly the name still goes before a field with a longer name. It can't tell for a closed web component or a box without a role. A criterion about a broken shortcut could pass because the step opened the search box itself.
