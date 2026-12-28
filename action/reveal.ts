@@ -40,9 +40,9 @@ async function lookAt<T>(el: ElementHandle, look: () => Promise<T | null>): Prom
   return found;
 }
 
-export async function whileScrolledTo<T>(places: Locator, look: () => Promise<T | null>): Promise<T | null> {
+export async function whileScrolledTo<T>(places: Locator[], look: () => Promise<T | null>): Promise<T | null> {
   let tried = 0;
-  for (const el of await places.elementHandles()) {
+  for (const el of (await Promise.all(places.map((place) => place.elementHandles()))).flat()) {
     if (tried === MOST) return null;
     if (!(await el.evaluate((place) => place instanceof Element && place.checkVisibility()))) continue;
     tried += 1;
