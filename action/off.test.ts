@@ -30,6 +30,10 @@ await test('a click on a disabled button fails and says so, also when another na
   }
 });
 
+await test('a hover on a covered, disabled button says what covers it', async () => {
+  await onHtml('<button disabled>Save</button><div style="position:fixed;inset:0"></div>', ({ play }) => assert.rejects(play('hover "Save"'), /it is covered by <div>/));
+});
+
 await test('a control is found by its title when nothing says the name', async () => {
   const icon = '<style>button[title]::before { content: "\\2699" }</style>';
   for (const html of [`${icon}<button title="Settings" ${says('Open')}></button>`, `${icon}<button title="Settings" ${says('Wrong')}></button><button ${says('Open')}>All settings</button>`]) {
