@@ -317,11 +317,20 @@ await test('the first page shows the result when there is room, and never scroll
   }
 });
 
+const showOnlyAfter = (pictures: Element[]): boolean[] => pictures.map((picture) => {
+  for (const one of document.querySelectorAll<HTMLElement>('.result')) one.style.cssText = 'rotate: none; animation: none;';
+  const [seen, clip] = [picture, picture.querySelector('img') ?? picture].map((node) => node.getBoundingClientRect());
+  return seen !== undefined && clip !== undefined && Math.abs(clip.top + clip.height / 2 - seen.top) < 2 && clip.bottom > seen.bottom - 2 && clip.width > seen.width - 2;
+});
+
 const finger = (x: number): { x: number; y: number }[] => [{ x, y: 600 }];
 
 await test('the next pull request waits under the one you swipe, and the last page says what you decided', async (t) => {
   const page = await openDemo(await demo(t), 390);
   await page.unrouteAll();
+  const refused = page.waitForResponse((response) => response.status() === 500);
+  await page.route(/\/copy\.webp(\?|$)/, (route) => (route.request().resourceType() === 'fetch' ? route.fulfill({ status: 500 }) : route.continue()));
+  await page.evaluate(() => Reflect.deleteProperty(window, 'ImageDecoder'));
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(100) });
   for (const x of [130, 180, 260]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x) });
@@ -346,6 +355,8 @@ await test('the next pull request waits under the one you swipe, and the last pa
   }
   assert.match(await end.innerText(), /That's everything\s+5 approved\./);
   await end.locator('.shelf .result > *').nth(2).waitFor();
+  await refused;
+  assert.deepEqual(await end.locator('.lower-half').evaluateAll(showOnlyAfter), [true, true, true]);
 });
 
 async function openWaiting(browser: Browser, reducedMotion: 'reduce' | 'no-preference' = 'no-preference'): Promise<{ page: Page; arrive: () => void }> {
