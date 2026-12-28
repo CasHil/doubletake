@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Page } from 'playwright';
 import { onHtml } from './fixture/play.ts';
+import { showCursor } from './overlay.ts';
 
 const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
 
@@ -44,7 +45,7 @@ await test('"see" leaves the page where it is when all of the text is in view, a
     ...withNeighbours.map((neighbours) => [neighbours, false] as const),
     ['<div style="opacity:0.8"><p style="margin-top:500px">Returns</p></div>', true],
     ['<h1 style="margin:500px 0 0;font:60px/1 serif">Returns</h1><h1 style="margin:0;font:60px/1 serif">Terms</h1>', true],
-    [scroller(20), false],
+    [scroller(110), false],
     [scroller(170), true],
     [scroller(600), true],
   ] as const) await onHtml(`${html}<p style="height:3000px"></p>`, async ({ page, play }) => {
@@ -85,5 +86,17 @@ await test('the pointer and the ring that the clip draws do not count as somethi
     await page.mouse.move(x + 20, y + 5);
     await play('see "Returns"');
     assert.equal(await scrolled(page), 0, 'the pointer');
+  });
+});
+
+await test('the pointer and the ring stay in the clip when the text is out of view', async () => {
+  await onHtml('<p style="margin-top:3000px">Returns</p>', async ({ page, play }) => {
+    await showCursor(page);
+    await page.evaluate(() => {
+      const show = window.doubletakeOverlay?.show;
+      if (window.doubletakeOverlay) window.doubletakeOverlay.show = (shown) => { document.title = 'hidden'; show?.(shown); };
+    });
+    await play('see "Returns"');
+    assert.notEqual(await page.title(), 'hidden');
   });
 });

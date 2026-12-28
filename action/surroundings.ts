@@ -6,18 +6,23 @@ const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
 
-const isUncovered = (locator: Locator, timeout: number): Promise<boolean> =>
-  locator.evaluate((el) => new Promise<boolean>((resolve) => {
-    const uncovered: IntersectionObserverInit & { trackVisibility: boolean; delay: number } = { trackVisibility: true, delay: 100 };
+type InView = 'uncovered' | 'unsure' | 'no';
+
+const lookAt = (locator: Locator, timeout: number): Promise<InView> =>
+  locator.evaluate((el) => new Promise<InView>((resolve) => {
+    const options: IntersectionObserverInit & { trackVisibility: boolean; delay: number } = { trackVisibility: true, delay: 100 };
     const observer = new IntersectionObserver(([seen]) => {
       observer.disconnect();
-      resolve(seen !== undefined && seen.intersectionRatio > 0.99 && 'isVisible' in seen && seen.isVisible === true);
-    }, uncovered);
+      if (!seen || seen.intersectionRatio <= 0.99) resolve('no');
+      else resolve('isVisible' in seen && seen.isVisible === true ? 'uncovered' : 'unsure');
+    }, options);
     observer.observe(el);
   }), undefined, { timeout });
 
-export const isInView = async (locator: Locator, timeout: number): Promise<boolean> =>
-  await isUncovered(locator, timeout) || withoutCursor(locator.page(), () => isUncovered(locator, timeout));
+export async function isInView(locator: Locator, timeout: number): Promise<boolean> {
+  const first = await lookAt(locator, timeout);
+  return (first === 'unsure' ? await withoutCursor(locator.page(), () => lookAt(locator, timeout)) : first) === 'uncovered';
+}
 
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
