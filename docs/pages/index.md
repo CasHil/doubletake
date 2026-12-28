@@ -1,16 +1,25 @@
 # See the before and after of every pull request
 
-Doubletake plays the acceptance criteria of a pull request in a browser, once on the base
-branch and once on the pull request, and films both takes. You watch the clips and approve
-the change, or send it back, from your phone.
+Doubletake is a GitHub Action. It plays the steps in your pull request in a real browser, before
+the change and after it, and puts both clips in a comment.
 
-> This is an early version. Pages say so where something is unfinished or untested, and
-> [what to trust](security.md) says what a pass does and doesn't protect you from.
+<p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
 
-## An example
+<div class="takes">
+<figure>
+<figcaption><b>Before.</b> There is no search field yet, so the steps fail.</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-before-still.webp"><img src="../images/clip-before.webp" width="1280" height="906" alt="A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;."></picture>
+</figure>
+<figure>
+<figcaption><b>After.</b> Only the green teas are left, so they work.</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-after-still.webp"><img src="../images/clip-after.webp" width="1280" height="906" alt="Someone types green into the search field, and Sencha and Dragon Well are left. The clip ends on a tick."></picture>
+</figure>
+</div>
 
-The [demo app](https://github.com/CasHil/doubletake/tree/main/demo) lists teas. A pull
-request adds a search field, and its description says what that should do:
+## You write what should work
+
+The clips above come from these lines in the description of a pull request. You write them, or
+your coding agent does:
 
 ```md
 ## Criteria
@@ -23,36 +32,24 @@ request adds a search field, and its description says what that should do:
    - And not see "Assam"
 ```
 
-<div class="takes">
-<figure>
-<figcaption>Before: there is no search field, so the criterion fails.</figcaption>
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/before-dark.png"><img src="images/before-light.png" width="390" height="480" alt="The tea list on the base branch, starting with Assam. There is no search field."></picture>
-</figure>
-<figure>
-<figcaption>After: only the green teas are left, so it holds.</figcaption>
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/after-dark.png"><img src="images/after-light.png" width="390" height="480" alt="The tea list on the pull request, with green typed into the search field. It shows Sencha and Dragon Well."></picture>
-</figure>
-</div>
+## A green tick has to be earned
 
-The criterion fails before and holds after, so it passes. These are stills of the demo app,
-not a recording. For real clips, see [the demos on six open-source apps](demos.md).
+A criterion passes only when it **fails before the change and works after it**. A check that was
+already true proves nothing about your change, so it fails. When something couldn't run, Doubletake
+says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
-## From criterion to merge
+## Then you decide
 
-1. You, or your coding agent, write up to three [criteria](criteria.md) in the description
-   of the pull request.
-2. A GitHub Action plays each one on the base branch and on the pull request.
-3. It works out a [verdict](verdicts.md) and comments on the pull request with the clips.
-4. You approve the pull request in [the review app](review.md), or send it back with a reason.
-
-The review app is optional, because the clips are also in the comment.
+Watch the clips in the comment, and merge the pull request or ask for a change. You can also do
+that from your phone, with [the review app](review.md) on your own Cloudflare account.
 
 ## When it fits
 
-Doubletake needs a repository on GitHub with a web app that runs at a URL, or that a command
-can start. The app can be in any language. The review app runs on Cloudflare, in your own
-account, and not on other hosts.
+- Your code is on GitHub, and your web app starts with a command or already runs at a URL. It can
+  be in [any language](apps.md).
+- You want to see whether a change does what was asked. It doesn't replace your tests or a code
+  review, and it can't show a change that nobody sees in a browser.
+- There is no Doubletake server. It runs on your own GitHub Actions, and it's free and
+  [open source](https://github.com/CasHil/doubletake).
 
-It shows
-whether a change does what was asked. It doesn't replace your tests or a code review, and
-it can't show a change that nobody sees in a browser.
+This is still an early version. Read [what to trust](security.md) before you rely on it.

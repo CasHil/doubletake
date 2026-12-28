@@ -2,7 +2,7 @@ import type { Frame, Locator, Page } from 'playwright';
 import type { Step } from '../format/criteria.ts';
 import { alike } from './alike.ts';
 import { CouldNotRun } from './errors.ts';
-import { chooseFrom, type Field, fieldsNamed, isField, offers, type Press, typeInto } from './fields.ts';
+import { chooseFrom, type Field, dropDownsNamed, fieldsNamed, isField, offers, type Press, typeInto } from './fields.ts';
 import type { Spot } from './focus.ts';
 import { ringAround } from './overlay.ts';
 import { beforeClick, click, movedOn, onceLoaded, onOnePage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from './page.ts';
@@ -101,7 +101,7 @@ const fieldWays: Ways[] = [(page, said) => [...fieldsToType(page, said), ...lead
 
 const onlyFields: Ways[] = [fieldsToType];
 
-const dropDownWays: Ways[] = [fieldsNamed, waysToSay];
+const dropDownWays: Ways[] = [dropDownsNamed, fieldsNamed, waysToSay];
 
 const AFTER_FIELDS = [['button', 'link'], ['label'], ['text']];
 

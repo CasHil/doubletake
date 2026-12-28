@@ -7,6 +7,7 @@ import { button, buzz, calm, el, find } from './dom.ts';
 import { finishedNode, type Decided } from './finished.ts';
 import { showList } from './list.ts';
 import { lookAround } from './looking.ts';
+import { messages } from './messages.ts';
 import { notificationOffer } from './notify.ts';
 import { leave } from './swipe.ts';
 
@@ -31,19 +32,12 @@ let nodes = new Map<string, { made: string; node: HTMLElement }>();
 const refusals = new Map<string, Refusal>();
 const decided = new Map<string, Decided>();
 let drawn = 0;
-let hideToast: ReturnType<typeof setTimeout> | undefined;
 
-function say(text: string, undo?: () => void): void {
-  clearTimeout(hideToast);
-  const undoButton = undo ? button('undo', ['Undo'], () => { toast.hidden = true; undo(); }) : null;
-  toast.replaceChildren(el('span', { textContent: text }), ...(undoButton ? [undoButton] : []));
-  toast.hidden = false;
-}
+const { say, clear, offerUndo } = messages(toast);
 
 function report(result: Outcome): void {
-  say(result.message);
-  hideToast = setTimeout(() => { toast.hidden = true; }, result.ok ? UNDO_MS : 3 * UNDO_MS);
-  toast.hidden = result.refused !== undefined;
+  if (result.refused) clear();
+  else say(result.message, result.ok ? UNDO_MS : 3 * UNDO_MS);
   if (result.ok) buzz(15);
 }
 
@@ -106,7 +100,7 @@ function decideOn(card: Card, merged: boolean, setItAside: () => (refused?: Refu
   };
 }
 
-const decide = decider((url, init) => fetch(url, init), { say, report, reload: () => void load() });
+const decide = decider((url, init) => fetch(url, init), { say, offerUndo, report, reload: () => void load() });
 
 const actions: CardActions = {
   merge: (node, card, swiped) => decide.afterUndo({

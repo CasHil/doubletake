@@ -5,6 +5,8 @@ shown like a changed file, with the clip before the change next to the one after
 on your phone and on a wide screen, which also lists what is ready. You host it yourself on Cloudflare. It's optional: the same clips are
 in the comment on the pull request.
 
+<p class="phone"><img src="../images/review-phone.webp" width="780" height="1520" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it."></p>
+
 > A new hostname can show "Connection timed out" for the first few minutes after the first
 > deploy, while Cloudflare activates it.
 
@@ -166,7 +168,9 @@ These go in `doubletake.json`. Only `show`, `cloudflareProject` and `accessTeam`
   `.cloudflareaccess.com`.
 - `hostname`: your own address for the app, such as `"review.example.com"`, on a domain in your
   Cloudflare account. By default `null`, for the
-  one from Cloudflare Pages.
+  one from Cloudflare Pages. When you change or remove it, the app and its
+  login move at the next deploy. The old address stops working, and you turn on notifications again
+  at the new one.
 - `title`: the name of the app.
 - `mergeMethod`: `merge`, `squash` or `rebase`. By default `merge`.
 - `deleteMergedBranch`: whether to delete a branch after merging it. By default `true`.
