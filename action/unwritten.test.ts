@@ -22,3 +22,11 @@ await test('text that a stylesheet adds and moves by a little counts, and by a l
   await isSeen(styled('content: "→ "', '<ul style="padding-left:3em;text-indent:-3em;letter-spacing:-.02em"><li><p>Tea</p></li></ul>'), '→ Tea');
   for (const far of ['letter-spacing: -1em', 'margin-left: -90px', 'display: block; text-indent: -90px']) await onHtml(styled(`content: "Sold out"; ${far}`), ({ play }) => play('not see "Sold out"'));
 });
+
+const fadingIn = (observed: string): string => styled('content: "Sold out"', `<div style="height:3000px"></div><p id="late" style="opacity:0">9 euro</p><script>new IntersectionObserver(([seen]) => { if (seen.isIntersecting) late.style.opacity = ${observed}; }).observe(late)</script>`);
+
+await test('text that a stylesheet adds counts when its element only fades in on scroll', async () => {
+  await onHtml(fadingIn('1'), ({ play }) => play('see "Sold out"'));
+  await onHtml(fadingIn('1'), ({ play }) => assert.rejects(play('not see "Sold out"'), /on the page/));
+  await onHtml(fadingIn('0'), ({ play }) => play('not see "Sold out"'));
+});

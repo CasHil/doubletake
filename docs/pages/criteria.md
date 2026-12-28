@@ -108,14 +108,24 @@ the text, such as a list filtered to one item.
 Some text is there for a visitor, but not for a step. Examples are the choices of a closed drop-down,
 text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
 text in a frame that only loads when you scroll to it, a field that only fades in when you scroll to it,
-numbers with `counter()`, and text that a stylesheet adds and also moves, clips or hides, such as a badge
-in a corner, or colours with a gradient, or adds to a text that a box cuts off. So `not see` holds while
-it is there. It does find text that a stylesheet adds in front of a cut-off text that reads from the left,
-when that start is in sight. Usual spacing doesn't count as moving: less than 200 pixels, and for a negative
-margin less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
+and most [text from a stylesheet](#text-from-a-stylesheet). So `not see` holds while it is there.
 Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed). `not see` does look
 at what a form field shows, such as what is typed in it (not a password) or its grey hint. `see` only
 looks at what a text area holds now, and in no other field.
+
+## Text from a stylesheet
+
+`see` and `not see` read text that a stylesheet adds with `content`, but only when all of this is true:
+
+- It is text or an `attr()` in a `::before` or `::after`. A `::marker`, a picture and a `counter()` don't count.
+- The element it belongs to has a box of its own, so no `display: contents`, and counts as seen by the rules above.
+- The stylesheet doesn't move, clip, hide, filter, mask or colour the added text with a gradient. A badge in a
+  corner is moved, so it doesn't count. Usual spacing is fine: less than 200 pixels, and for a negative margin
+  less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
+- No box cuts off the text of that element. If one does, `see` fails, and `not see` only finds what is added in
+  front of a text that reads from the left, when that start is in sight.
+
+They read no other text from a stylesheet, so `not see` holds while it is there.
 
 ## What no step can do
 

@@ -89,15 +89,23 @@ function says(wanted: RegExp, { before, written, after, where }: Words): boolean
   return wanted.test(first) || wanted.test(last) || (wanted.test(first + written + last) && !wanted.test(written));
 }
 
-export async function unwritten(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
+const spelled = (text: string): RegExp => new RegExp(anySpelling(text.trim()), 'iu');
+
+async function saying(page: Page | Frame, text: string): Promise<{ found: Words; locator: Locator }[]> {
   const all = page.locator('body, body *');
-  const wanted = new RegExp(anySpelling(text.trim()), 'iu');
-  for (const found of await all.evaluateAll(wordsNotWritten, { ...PLACES, plainly: PLAINLY_SHOWN })) {
-    if (!says(wanted, found)) continue;
-    const locator = all.nth(found.at);
+  const words = await all.evaluateAll(wordsNotWritten, { ...PLACES, plainly: PLAINLY_SHOWN });
+  return words.filter((found) => says(spelled(text), found)).map((found) => ({ found, locator: all.nth(found.at) }));
+}
+
+export async function styledWith(page: Page | Frame, text: string): Promise<Locator[]> {
+  return (await saying(page, text)).filter(({ found }) => found.where === 'stylesheet').map(({ locator }) => locator);
+}
+
+export async function unwritten(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
+  for (const { found, locator } of await saying(page, text)) {
     const edges = (await locator.evaluateAll(windowsInSight, { ...SIGHT, text: '', measured: '*' }))[0];
     const left = edges && await leftInSight(locator, found, edges);
-    if (left && places.includes(left.where) && says(wanted, left)) return { locator, where: left.where };
+    if (left && places.includes(left.where) && says(spelled(text), left)) return { locator, where: left.where };
   }
   return null;
 }

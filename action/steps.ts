@@ -12,7 +12,7 @@ import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
 import { SIGHT, windowsInSight } from './sight.ts';
 import { standStill, surroundingsOf } from './surroundings.ts';
-import { unwritten } from './unwritten.ts';
+import { styledWith, unwritten } from './unwritten.ts';
 import { isWhole, LETTERS, placesOf } from './whole.ts';
 
 const SCROLL_PAUSE = 600;
@@ -166,7 +166,7 @@ const find = async (page: Page, text: string): Promise<Locator> => (await findWa
 
 async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> {
   for (const frame of loadedFrames(page)) {
-    const found = await whileScrolledTo(frame.getByText(alike(text)), () => visibleText(page, text, lookIn)).catch((error: unknown) => {
+    const found = await styledWith(frame, text).then((styled) => whileScrolledTo([frame.getByText(alike(text)), ...styled], () => visibleText(page, text, lookIn))).catch((error: unknown) => {
       if (frame === page.mainFrame() || movedOn(error)) throw error;
       return null;
     });
