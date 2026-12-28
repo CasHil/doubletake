@@ -42,3 +42,22 @@ await test('a word in a label is clicked where another part of that label lies o
   await onHtml(`<label style="position:relative"><input type="checkbox" onchange="note.textContent = 'Open'" style="pointer-events:none">${COVERED}</label>${NOTE}`, ({ play }) => play('click "Library"', 'see "Open"'));
   await onHtml(`<div style="position:relative">${COVERED}</div>`, ({ play }) => assert.rejects(play('click "Library"'), /it is covered by <span>/));
 });
+
+await test('a button or a link in a label or a summary is not clicked when the label or the summary gets the click', async () => {
+  const over = '<i style="position:absolute;inset:0"></i>';
+  for (const [html, holds] of [
+    ['<details><summary>Row <button style="pointer-events:none">Delete</button></summary>x</details>', false],
+    ['<details><summary>Row <a href="#" style="pointer-events:none">Delete</a></summary>x</details>', false],
+    ['<label><input type="checkbox"> <button style="pointer-events:none">Delete</button></label>', false],
+    ['<label><input type="checkbox"> <a href="#" style="pointer-events:none">Delete</a></label>', false],
+    ['<label><input type="checkbox"> Row <b role="tab" style="pointer-events:none">Delete</b></label>', false],
+    [`<label style="position:relative"><input type="checkbox"> <button>Delete</button>${over}</label>`, false],
+    ['<label style="position:relative"><input type="checkbox"> <b style="pointer-events:none">Delete</b><a href="#" style="position:absolute;inset:0"></a></label>', false],
+    ['<label><button style="pointer-events:none">Delete</button></label>', true],
+    ['<label><input type="checkbox"> <b style="pointer-events:none">Delete</b></label>', true],
+    [`<label style="position:relative"><input type="checkbox"> <b>Delete</b>${over}</label>`, true],
+    ['<details><summary>Row <b style="pointer-events:none">Delete</b></summary>x</details>', true],
+  ] as const) await onHtml(html, async ({ play }) => {
+    await (holds ? play('click "Delete"') : assert.rejects(play('click "Delete"'), /a click goes past it|it is covered by/, html));
+  });
+});
