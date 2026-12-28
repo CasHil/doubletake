@@ -40,7 +40,7 @@ const link = (page: Page, current: Page): string =>
 const menu = (groups: Group[], current: Page): string =>
   groups.map(({ title, pages }) => `<h2>${title}</h2>\n<ul>\n${pages.map((page) => link(page, current)).join('\n')}\n</ul>`).join('\n');
 
-const links = `<p class="links"><a href="${REPOSITORY}">GitHub</a> <a href="new">What's new</a> <a href="security">Security and limits</a></p>`;
+const elsewhere = `<p class="links"><a href="${REPOSITORY}">GitHub</a> <a href="new">What's new</a> <a href="security">Security and limits</a></p>`;
 
 function onward(page: Page, groups: Group[]): string {
   const pages = groups.flatMap((group) => group.pages);
@@ -49,7 +49,7 @@ function onward(page: Page, groups: Group[]): string {
   const previous = place > 0 ? pages[place - 1] : undefined;
   const forward = place < 0 || next === undefined ? '' : `<a class="next" href="${addressOf(next.slug)}"><span class="where">Next</span> <span class="title">${next.nav}</span> <span class="about">${next.about}</span>${PEEKING}</a>`;
   const back = previous === undefined ? '' : `<a class="previous" href="${addressOf(previous.slug)}"><span class="where">Previous</span> ${previous.nav}</a>`;
-  return `<footer class="onward">\n${forward}\n${back}\n${links}\n</footer>`;
+  return `<footer class="onward">\n${forward}\n${back}\n${elsewhere}\n</footer>`;
 }
 
 function contents(headings: Heading[]): string {
