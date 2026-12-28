@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { clipsFolder } from '../format/clips.ts';
 import { overall, results, type Comparison, type Results } from '../format/results.ts';
-import { clipsFolder, publishClips } from './clips-branch.ts';
+import { publishClips } from './clips-store.ts';
 import { annotate, runCommand } from './command.ts';
 import { commentFor } from './comment.ts';
 import { messageOf } from './errors.ts';
@@ -10,6 +11,7 @@ import { readPublishSettings, readPullRequest } from './settings.ts';
 
 const settings = readPublishSettings();
 const { GITHUB_REPOSITORY: repo, GITHUB_SERVER_URL: server, DOUBLETAKE_TOKEN: token, DOUBLETAKE_OUT: out } = settings;
+const remote = { url: `${server}/${repo}.git`, token };
 
 const picturesOf = ({ before, after, spots }: Comparison): (string | null)[] => [before, after, ...spots.flatMap((spot) => [spot.before, spot.after])];
 
@@ -19,16 +21,9 @@ function filesOf({ criteria, pages }: Results): string[] {
 }
 
 async function publish(recorded: Results, pr: number): Promise<string | null> {
-  const folder = clipsFolder(pr, recorded.sha);
   try {
-    const commit = await publishClips({
-      remote: { url: `${server}/${repo}.git`, token },
-      branch: settings.DOUBLETAKE_BRANCH,
-      folder,
-      files: filesOf(recorded),
-      message: `Clips for #${pr} at ${recorded.sha.slice(0, 7)}`,
-    });
-    return `${server}/${repo}/blob/${commit}/${folder}`;
+    const commit = await publishClips({ remote, pr, sha: recorded.sha, files: filesOf(recorded) });
+    return `${server}/${repo}/blob/${commit}/${clipsFolder(pr, recorded.sha)}`;
   } catch (error) {
     annotate('error', `The clips couldn't be published: ${messageOf(error)}`);
     return null;

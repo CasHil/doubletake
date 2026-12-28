@@ -25,7 +25,6 @@ const recordSettings = z.object({
 
 const publishSettings = z.object({
   DOUBLETAKE_OUT: z.string().min(1),
-  DOUBLETAKE_BRANCH: z.string().min(1),
   DOUBLETAKE_TOKEN: z.string().min(1),
   GITHUB_API_URL: z.url(),
   GITHUB_SERVER_URL: z.url(),

@@ -55,14 +55,13 @@ function job(t: TestContext, { body = '', head = 'me/app', api = '' }: { body?: 
     publish: {
       ...shared,
       ...github,
-      DOUBLETAKE_BRANCH: 'doubletake-clips',
       GITHUB_SERVER_URL: `file://${root}`,
     },
   };
 }
 
 const clipsOf = (root: string): string[] =>
-  execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'ls-tree', '-r', '--name-only', 'doubletake-clips'], { encoding: 'utf8' }).trim().split('\n');
+  execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'ls-tree', '-r', '--name-only', 'refs/doubletake/pr-7'], { encoding: 'utf8' }).trim().split('\n');
 
 await test('a pull request is played, published and commented on, from its event to its verdict', async (t) => {
   const github = await fakeGitHub(t, 4397);
