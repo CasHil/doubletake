@@ -90,6 +90,10 @@ same moment on both sides, and so does its click, its key or the ring around a t
 done first waits for the other. A side that can't do a step says so when the other side does it, and
 keeps its last picture until the end. While both sides do the same, they share one caption.
 
+What a click does to the page also shows at the same moment, even when one side took longer to do it.
+Each caption stays for at least 1.2 seconds before its step, and what the step did stays for at least
+two seconds. The clip ends on the result for 3.5 seconds.
+
 This only moves the pictures in time, after filming. What a step finds doesn't change. A wait in which
 nothing moves is cut to a second, or to what the other side needs, so a clip doesn't show how long your app takes.
 When one side can't run, the other has a clip of its own.

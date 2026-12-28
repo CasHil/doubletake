@@ -1,8 +1,12 @@
 export interface Moment {
   start: number;
+  aim: number;
+  arrival: number;
   cue: number;
+  answer: number | null;
   end: number;
   stopped: boolean;
+  looks: boolean;
 }
 
 export interface Side {
@@ -14,11 +18,17 @@ export interface Side {
 export type ClipTime = (filmedAt: number) => number;
 
 const LONGEST_STILL = 1;
+const LONGEST_UNANSWERED = 0.4;
+const TO_READ = 1.2;
+const TO_LOOK = 2;
 
 interface Part {
   from: number;
   to: number;
   stopped: boolean;
+  least: number;
+  longestStill: number;
+  slower: 'waits at the end' | 'moves slower';
 }
 
 interface Stretch {
@@ -31,35 +41,53 @@ interface Knot {
   clip: number;
 }
 
-const total = (stretches: Stretch[]): number => stretches.reduce((sum, { length }) => sum + length, 0);
-
-function partsOf({ first, moments }: Side): Part[] {
-  const opening = { from: first, to: moments[0]?.start ?? first, stopped: false };
-  return [opening, ...moments.flatMap(({ start, cue, end, stopped }) => [
-    { from: start, to: cue, stopped },
-    ...(stopped ? [] : [{ from: cue, to: end, stopped }]),
-  ])];
+interface Together {
+  answered: boolean;
+  looks: boolean;
 }
 
-function stretchesOf(times: number[], { from, to }: Part): Stretch[] {
+const total = (stretches: Stretch[]): number => stretches.reduce((sum, { length }) => sum + length, 0);
+
+function togetherAt(n: number, sides: Side[]): Together {
+  const going = sides.flatMap(({ moments }) => moments.slice(n, n + 1)).filter(({ stopped }) => !stopped);
+  return { answered: going.every(({ answer }) => answer !== null), looks: going.some(({ looks, answer }) => looks || answer !== null) };
+}
+
+function partsOfStep({ start, aim, arrival, cue, answer, end, stopped }: Moment, { answered, looks }: Together): Part[] {
+  const waits = { stopped, least: 0, longestStill: LONGEST_STILL, slower: 'waits at the end' } as const;
+  if (stopped) return [{ ...waits, from: start, to: end }, ...[end, end].map((at) => ({ ...waits, from: at, to: at }))];
+  const shown = answered && answer !== null ? answer : cue;
+  return [
+    { ...waits, from: start, to: aim, least: TO_READ },
+    { ...waits, from: aim, to: arrival, slower: 'moves slower' },
+    { ...waits, from: arrival, to: cue },
+    { ...waits, from: cue, to: shown, longestStill: LONGEST_UNANSWERED },
+    { ...waits, from: shown, to: end, least: looks ? TO_LOOK : 0 },
+  ];
+}
+
+function partsOf({ first, moments }: Side, sides: Side[]): Part[] {
+  const opening: Part = { from: first, to: moments[0]?.start ?? first, stopped: false, least: 0, longestStill: LONGEST_STILL, slower: 'waits at the end' };
+  return [opening, ...moments.flatMap((moment, n) => partsOfStep(moment, togetherAt(n, sides)))];
+}
+
+function stretchesOf(times: number[], { from, to, longestStill }: Part): Stretch[] {
   const edges = [from, ...times.filter((time) => time > from && time < to).toSorted((a, b) => a - b), to];
   return edges.slice(1).map((edge, i) => {
     const start = edges[i] ?? from;
-    return { from: start, length: Math.min(LONGEST_STILL, edge - start) };
+    return { from: start, length: Math.min(longestStill, edge - start) };
   });
 }
 
-function fitted(stretches: Stretch[], length: number): Stretch[] {
+function fitted(stretches: Stretch[], length: number, { slower }: Part): Stretch[] {
   const now = total(stretches);
-  if (now > length) return stretches.map((stretch) => ({ ...stretch, length: (stretch.length * length) / now }));
-  const longest = Math.max(...stretches.map((stretch) => stretch.length));
-  const at = stretches.findIndex((stretch) => stretch.length === longest);
-  return stretches.map((stretch, i) => (i === at ? { ...stretch, length: stretch.length + length - now } : stretch));
+  if (now > length || (slower === 'moves slower' && now > 0)) return stretches.map((stretch) => ({ ...stretch, length: (stretch.length * length) / now }));
+  return stretches.map((stretch, i) => (i === stretches.length - 1 ? { ...stretch, length: stretch.length + length - now } : stretch));
 }
 
 function lengthFor(played: { part: Part; stretches: Stretch[] }[]): number {
   const going = played.filter(({ part }) => !part.stopped);
-  return Math.max(...(going.length > 0 ? going : played).map(({ stretches }) => total(stretches)));
+  return Math.max(...(going.length > 0 ? going : played).flatMap(({ part, stretches }) => [part.least, total(stretches)]));
 }
 
 function clipTime(knots: Knot[]): ClipTime {
@@ -73,7 +101,7 @@ function clipTime(knots: Knot[]): ClipTime {
 }
 
 export function lineUp(sides: Side[]): ClipTime[] {
-  const lanes = sides.map((side) => ({ side, parts: partsOf(side), knots: new Array<Knot>() }));
+  const lanes = sides.map((side) => ({ side, parts: partsOf(side, sides), knots: new Array<Knot>() }));
   let now = 0;
   for (let n = 0; n < Math.max(...lanes.map(({ parts }) => parts.length)); n++) {
     const played = lanes.flatMap(({ side, parts, knots }) => {
@@ -83,7 +111,7 @@ export function lineUp(sides: Side[]): ClipTime[] {
     const length = lengthFor(played);
     for (const { part, knots, stretches } of played) {
       let clip = now;
-      for (const stretch of fitted(stretches, length)) {
+      for (const stretch of fitted(stretches, length, part)) {
         knots.push({ filmed: stretch.from, clip });
         clip += stretch.length;
       }

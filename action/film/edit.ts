@@ -3,19 +3,16 @@ import path from 'node:path';
 import type { Browser } from 'playwright';
 import type { Both } from '../../format/results.ts';
 import { withBrowser } from '../browser/launch.ts';
+import { answersIn, type Filmed } from './answer.ts';
 import { drawCaptions, type Script } from './captions.ts';
 import { barOf, isEmpty, makeBoth, makeClip, sharedBarOf, type Footage } from './clip.ts';
 import { closeUpOf, type Framing, type Spot } from './close-up.ts';
 import { lineUp, type ClipTime, type Moment } from './line-up.ts';
-import type { Shot } from './screencast.ts';
 
-export interface Reel {
-  folder: string;
-  shots: Shot[];
+export interface Reel extends Filmed {
   captions: Script;
-  moments: Moment[];
+  moments: { moment: Moment; own: Spot | null }[];
   held: boolean;
-  window: { width: number; height: number };
 }
 
 async function viewOf(reels: Reel[], { spots, whole }: Framing, window: Reel['window']): Promise<Spot> {
@@ -39,8 +36,8 @@ export function sharedLines(before: Script['lines'], after: Script['lines']): { 
   return { lines: before.slice(0, count), until: Math.min(before[count]?.at ?? Infinity, after[count]?.at ?? Infinity) };
 }
 
-function inOneTime(reels: Reel[]): Reel[] {
-  const times = lineUp(reels.map(({ shots, captions: { lines }, moments }) => ({ first: lines[0]?.at ?? 0, moments, times: [...shots, ...lines].map(({ at }) => at) })));
+async function inOneTime(reels: Reel[]): Promise<Reel[]> {
+  const times = lineUp(await Promise.all(reels.map(async (reel) => ({ first: reel.captions.lines[0]?.at ?? 0, moments: await answersIn(reel, reel.moments), times: [...reel.shots, ...reel.captions.lines].map(({ at }) => at) }))));
   return reels.map((reel, i) => {
     const clipTime = times[i] ?? ((at) => at);
     return { ...reel, shots: inClipTime(reel.shots, clipTime), captions: { ...reel.captions, lines: inClipTime(reel.captions.lines, clipTime) } };
@@ -55,13 +52,13 @@ async function footageOf(browser: Browser, { shots, captions, folder, window }: 
 
 export async function editAlone(filmed: Reel, look: Framing, file: string): Promise<void> {
   const view = await viewOf([filmed], look, filmed.window);
-  const [reel = filmed] = inOneTime([filmed]);
+  const [reel = filmed] = await inOneTime([filmed]);
   await makeClip(await withBrowser((browser) => footageOf(browser, reel, { view, verdictAt: verdictOf([reel]) })), file);
 }
 
 export async function editTogether(filmed: [Reel, Reel], look: Framing, files: Both): Promise<void> {
   const view = await viewOf(filmed, look, filmed[0].window);
-  const [before = filmed[0], after = filmed[1]] = inOneTime(filmed);
+  const [before = filmed[0], after = filmed[1]] = await inOneTime(filmed);
   const framed = { view, verdictAt: verdictOf([before, after]) };
   const { lines, until } = sharedLines(before.captions.lines, after.captions.lines);
   const folder = path.join(before.folder, 'shared');

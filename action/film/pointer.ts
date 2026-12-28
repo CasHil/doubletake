@@ -1,4 +1,6 @@
 import type { Page } from 'playwright';
+import type { Spot } from './close-up.ts';
+import { cue } from './cue.ts';
 
 interface Point {
   x: number;
@@ -7,14 +9,29 @@ interface Point {
 
 const MOVES = 24;
 const TOUCH_PAUSE = 400;
-const last = new WeakMap<Page, Point>();
+const HAND = 72;
+const MARGIN = 8;
+const last = new WeakMap<Page, Spot>();
 
 const eased = (part: number): number => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
-export async function moveTo(page: Page, to: Point): Promise<void> {
+const middleOf = ({ x, y, width, height }: Spot): Point => ({ x: x + width / 2, y: y + height / 2 });
+
+const around = ({ x, y }: Point, width: number, height: number): Spot => ({ x: x - width / 2, y: y - height / 2, width, height });
+
+export function pointedAt(page: Page, part: 'hand' | 'field'): Spot | null {
+  const target = last.get(page);
+  if (!target) return null;
+  return part === 'hand' ? around(middleOf(target), HAND, HAND) : around(middleOf(target), Math.max(HAND, target.width + 2 * MARGIN), Math.max(HAND, target.height + 2 * MARGIN));
+}
+
+export async function moveTo(page: Page, target: Spot): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const from = last.get(page) ?? { x: width / 2, y: height * 0.9 };
-  last.set(page, to);
+  const to = middleOf(target);
+  const earlier = last.get(page);
+  const from = earlier ? middleOf(earlier) : { x: width / 2, y: height * 0.9 };
+  last.set(page, target);
+  cue(page, 'aims');
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
     await page.mouse.move(to.x, to.y);
     await page.waitForTimeout(TOUCH_PAUSE);
@@ -24,4 +41,5 @@ export async function moveTo(page: Page, to: Point): Promise<void> {
     const part = eased(move / MOVES);
     await page.mouse.move(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part);
   }
+  cue(page, 'arrives');
 }

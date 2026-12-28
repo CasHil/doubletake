@@ -217,7 +217,7 @@ async function pointAt(page: Page, { locator: target }: Match, seen: Seen): Prom
   await scrollSmoothlyTo(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
   if (box) await notice(target, box, seen);
-  if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  if (box) await moveTo(page, box);
   return target;
 }
 

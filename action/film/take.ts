@@ -12,7 +12,7 @@ import { SHARP, SHARPNESS, startFilm } from './screencast.ts';
 import { newFraming, type Framing, type ScrolledTo } from './close-up.ts';
 import { showCursor } from './overlay.ts';
 import { otherSite, open, sayOk, watchRequests } from '../browser/page.ts';
-import type { Moment } from './line-up.ts';
+import { pointedAt } from './pointer.ts';
 import { runStep } from '../steps/steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -129,22 +129,24 @@ function failed(step: Step, error: unknown, watched: Watched): Outcome {
   return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
 }
 
-type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched; moments: Moment[] };
+type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched; moments: Reel['moments'] };
 
-function startMoment(page: Page): (stopped: boolean) => Moment {
+function startMoment(page: Page, { verb }: Step): (stopped: boolean) => Reel['moments'][number] {
   const start = now();
-  let cue: number | null = null;
-  onCue(page, () => { cue = now(); });
+  const heard: { aims?: number; arrives?: number; acts?: number } = {};
+  onCue(page, (cue) => { heard[cue] = now(); });
   return (stopped) => {
-    const done = now();
-    return { start, cue: stopped ? done : cue ?? done, end: done, stopped };
+    const end = now();
+    const cue = stopped ? end : heard.acts ?? end;
+    const [aim, arrival] = [Math.min(heard.aims ?? cue, cue), Math.min(heard.arrives ?? cue, cue)];
+    return { moment: { start, aim, arrival: Math.max(aim, arrival), cue, answer: null, end, stopped, looks: verb.startsWith('see') }, own: pointedAt(page, verb === 'type' || verb === 'choose' ? 'field' : 'hand') };
   };
 }
 
 async function playSteps(page: Page, criterion: Criterion, { origin, look, watched, moments }: Stage, captions: Captions): Promise<Outcome> {
   for (const step of criterion.steps) {
     captions.say(spoken(step), 'step');
-    const finish = startMoment(page);
+    const finish = startMoment(page, step);
     await showCursor(page);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
@@ -154,9 +156,9 @@ async function playSteps(page: Page, criterion: Criterion, { origin, look, watch
       moments.push(finish(true));
       return failed(step, error, watched);
     }
-    const moment = finish(false);
+    const { moment, own } = finish(false);
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
-    moments.push({ ...moment, end: now() });
+    moments.push({ moment: { ...moment, end: now() }, own });
   }
   const lost = watched.lost() ?? watched.unseen();
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
@@ -232,7 +234,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene): Promi
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newFraming();
   look.whole ||= !endsInView(criterion.steps);
-  const moments: Moment[] = [];
+  const moments: Reel['moments'] = [];
   const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered, moments }, captions);
   const take = { ...outcome, clip: null };
   if (outcome.held === null) return { take, reel: null };
