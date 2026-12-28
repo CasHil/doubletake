@@ -27,7 +27,9 @@ interface Candidate {
   locator: Locator;
 }
 
-type Words = Omit<Way['said'], 'whole'>;
+type Words = Omit<Way['said'], 'whole'> & { whole?: Way['said']['whole'] };
+
+const written = (name: string | RegExp): string => (typeof name === 'string' ? quote(name) : name.toString());
 
 function after({ code, locator }: Candidate, path: string): Candidate {
   const xpath = `xpath=${path}`;
@@ -37,12 +39,12 @@ function after({ code, locator }: Candidate, path: string): Candidate {
 function candidate(page: Page, how: Way['how'], said: Words): Candidate {
   if (how === 'after field') return after(candidate(page, 'field', said), RIGHT_AFTER);
   if (how !== 'after label') return byName(page, how, said);
-  const { code, locator } = candidate(page, 'text', said);
-  return after({ code: `${code}.and(page.locator('label'))`, locator: locator.and(page.locator('label')) }, `${RIGHT_AFTER}/descendant-or-self::*`);
+  const hasText = said.whole ?? said.name;
+  return after({ code: `page.locator('label').filter({ hasText: ${written(hasText)} })`, locator: page.locator('label').filter({ hasText }) }, `${RIGHT_AFTER}/descendant-or-self::*`);
 }
 
 function byName(page: Page, how: Exclude<Way['how'], 'after field' | 'after label'>, { name: text, exact }: Words): Candidate {
-  const name = typeof text === 'string' ? quote(text) : text.toString();
+  const name = written(text);
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
   if (how === 'label' || how === 'field') return { code: `page.getByLabel(${name}${options})`, locator: page.getByLabel(text, { exact }) };

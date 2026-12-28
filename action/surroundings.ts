@@ -9,10 +9,19 @@ const ACROSS = [0.02, 0.25, 0.5, 0.75, 0.98];
 
 export const isInView = (locator: Locator, timeout: number): Promise<boolean> =>
   locator.evaluate(async (el, across) => {
+    const lineage = (node: Element | null): Element[] => {
+      if (!node) return [];
+      const root = node.getRootNode();
+      return [node, ...lineage(node.assignedSlot ?? node.parentElement ?? (root instanceof ShadowRoot ? root.host : null))];
+    };
+    const deepest = (x: number, y: number, root: Document | ShadowRoot): Element | null => {
+      const hit = root.elementFromPoint(x, y);
+      return hit?.shadowRoot && hit.shadowRoot !== root ? deepest(x, y, hit.shadowRoot) ?? hit : hit;
+    };
     const isOnTop = (at: Element, points: { x: number; y: number }[]): boolean => {
       const uncovered = points.every(({ x, y }) => {
-        const hit = at.ownerDocument.elementFromPoint(x, y);
-        return hit !== null && (at.contains(hit) || hit.contains(at));
+        const hit = deepest(x, y, at.ownerDocument);
+        return hit !== null && (lineage(hit).includes(at) || lineage(at).includes(hit));
       });
       const view = at.ownerDocument.defaultView;
       if (!uncovered || !view || view === view.parent) return uncovered && view !== null;
