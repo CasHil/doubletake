@@ -59,6 +59,9 @@ repository.
   in the workflow, as `version: 12` under the `with` of the pnpm step.
 - For Vite, write `pnpm preview --port "$PORT"`. With the extra `--` that npm needs, the port is
   ignored.
+- Doubletake shows one app per repository. If you run it for a second one, the last run to finish
+  replaces the comment and the clips of the other, also in the review app. The check of each run
+  still passes or fails on its own.
 
 ## Python
 
