@@ -30,11 +30,16 @@ async function demo(t: TestContext): Promise<Browser> {
   return browser;
 }
 
-async function openDemo(browser: Browser, width: number): Promise<Page> {
+async function openDemo(browser: Browser, width: number, changed: (card: string) => string = String): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true });
   await page.route(/\/api\/prs\/(?!128\b)/, async (route) => {
     await page.locator('.card').first().waitFor();
     await route.continue();
+  });
+  await page.route(/\/api\/prs\/128\b/, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    return route.fulfill({ response, body: changed(await response.text()) });
   });
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.locator('.card').nth(3).waitFor();
@@ -256,6 +261,19 @@ await test('before and after are the two halves of one clip, both in view, and o
   await page.locator('.clips:visible .enlarge').first().tap();
   await page.locator('#zoom[open]').waitFor();
   assert.deepEqual(await apart('.zoom-view'), [0, 0]);
+});
+
+await test('two separate clips of a phone page stay level on a narrow phone, with each name on one line', async (t) => {
+  const browser = await demo(t);
+  for (const width of [320, 360]) {
+    const page = await openDemo(browser, width, (card) => card.replaceAll(/"clip":null(.*?"both":)("[^"]+")/g, (_all, between: string, clip: string) => `"clip":${clip}${between.replace('"clip":null', `"clip":${clip}`)}null`));
+    for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone']) await tapped(page, NEXT, wanted);
+    assert.equal(await page.locator('.clips:visible .frame img:not(.half)').count(), 2);
+    const [before, after] = await page.locator('.clips:visible figcaption').evaluateAll((all) => all.map((caption) => ({ height: caption.clientHeight, name: caption.querySelector('b')?.clientHeight ?? caption.clientHeight })));
+    assert.deepEqual(before, after, `at ${width} pixels`);
+    const cut = await page.locator('.clips:visible .outcome').evaluateAll((all) => all.filter((outcome) => outcome.scrollWidth > outcome.clientWidth).map((outcome) => outcome.textContent));
+    assert.deepEqual(cut, [], `at ${width} pixels`);
+  }
 });
 
 await test('clips shrink to the room that is left without losing their shape, so they never cover their own buttons', async (t) => {
