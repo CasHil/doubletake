@@ -32,7 +32,8 @@ interface App {
 
 async function findApp(api: Cloudflare, hosts: string[]): Promise<App | undefined> {
   const all = apps.parse((await api.read(`/accounts/${api.account}/access/apps?per_page=100`)) ?? []);
-  return all.map((app) => ({ id: app.id, covers: [app.domain ?? '', ...app.self_hosted_domains] })).find(({ covers }) => covers.some((host) => hosts.includes(host)));
+  const known = all.map((app) => ({ id: app.id, covers: [app.domain ?? '', ...app.self_hosted_domains] }));
+  return known.find(({ covers: [main = ''] }) => main === hosts[0]) ?? known.find(({ covers }) => covers.some((host) => hosts.includes(host)));
 }
 
 async function saveApp({ api }: Setup, hosts: string[], app: Record<string, unknown> & { shown: object }): Promise<string> {

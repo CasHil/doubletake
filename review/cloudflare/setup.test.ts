@@ -96,6 +96,21 @@ await test('without a hostname the old address is free again before the login le
   fake.server.close();
 });
 
+await test('the login of the address in the settings goes before an older login that shares an address', async () => {
+  const fake = await fakeCloudflare();
+  const headers = { authorization: 'Bearer cf-token' };
+  const older = { name: 'Doubletake', domain: 'old.example.com', self_hosted_domains: ['old.example.com', `${PROJECT}.pages.dev`] };
+  const current = { name: 'Doubletake', domain: 'review.example.com', self_hosted_domains: ['review.example.com', `${PROJECT}.pages.dev`] };
+  for (const body of [older, current]) await fetch(`${fake.base}/accounts/acc/access/apps`, { method: 'POST', headers, body: JSON.stringify(body) });
+  fake.values.set('sub:phone', '{}');
+  fake.calls.length = 0;
+  await runOn(fake).done();
+  assert.ok(fake.calls.includes('PUT /accounts/acc/access/apps/id-2'));
+  assert.deepEqual(fake.calls.filter((call) => call.startsWith('DELETE') || call === 'PUT /accounts/acc/access/apps/id-1'), []);
+  assert.ok(fake.values.has('sub:phone'));
+  fake.server.close();
+});
+
 await test('an address that you added to the project by hand stays', async () => {
   const fake = await fakeCloudflare();
   await runOn(fake).done();
