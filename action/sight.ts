@@ -1,16 +1,48 @@
 import { ALIKE } from './alike.ts';
 import { REACH } from './words.ts';
 
-export const SIGHT = { ...REACH, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, measured: 'input, textarea, option, iframe, frame, object' } as const;
+const { axes, boxless, least } = REACH;
 
-export type Window = { from: number; to: number }[];
+export const SNAPSHOT = { holdsFixed: REACH.holdsFixed, willHoldFixed: REACH.willHoldFixed, contains: REACH.contains, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, asBox: 'input, textarea, option, iframe, frame, object' } as const;
 
-type Wanted = Omit<typeof SIGHT, 'measured'> & { text: string; measured: string };
+type Wanted = Omit<typeof SNAPSHOT, 'asBox'> & { text: string; asBox: string };
+type Axis = (typeof axes)[number];
+type Edges = Record<Axis['start' | 'end'], number>;
 
-export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, willHoldFixed, contains, boxless, noBox, onTop, least, alike, measured }: Wanted): (Window | null)[] {
+interface Box extends Edges, Record<Axis['overflow'], string> {
+  display: string;
+  position: string;
+  opacity: number;
+  holdsFixed: boolean;
+  isPage: boolean;
+}
+
+interface Found extends Edges {
+  boxesAround: number[];
+  isVisible: boolean;
+  saysText: boolean;
+}
+
+interface PageSize extends Record<Axis['scrolled' | 'page' | 'screen'], number> {
+  startsRight: boolean;
+  staysPut: boolean;
+}
+
+export interface Snapshot {
+  found: Found[];
+  boxes: Box[];
+  page: PageSize;
+}
+
+interface Stretch {
+  from: number;
+  to: number;
+}
+
+export type VisibleArea = Stretch[];
+
+export function takeSnapshot(given: Node | Node[], { text, holdsFixed, willHoldFixed, contains, noBox, onTop, alike, asBox }: Wanted): Snapshot {
   const elements = [given].flat().filter((node) => node instanceof Element);
-  const body = document.querySelector('body') ?? document.documentElement;
-  const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const boxesAround = (el: Element): Element[] => {
     const boxes: Element[] = [];
     for (let at: Element | null = el; at;) {
@@ -20,50 +52,92 @@ export function windowsInSight(given: Node | Node[], { text, axes, holdsFixed, w
     }
     return boxes;
   };
-  const appears = (el: Element): boolean => getComputedStyle(el).visibility === 'visible' && boxesAround(el)[0]?.checkVisibility() === true && boxesAround(el).every((at) => Number(getComputedStyle(at).opacity) > 0);
-  const hides = (at: Element, overflow: Wanted['axes'][number]['overflow']): string => (Array.from<string>(boxless).includes(getComputedStyle(at).display) ? 'visible' : getComputedStyle(at)[overflow]);
-  const root = document.scrollingElement ?? document.documentElement;
-  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(body)];
-  const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
-  const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
-  const last = html.overflowX === 'visible' && html.overflowY === 'visible' ? body : document.documentElement;
-  const drawnLate = elements.flatMap(boxesAround).filter((at) => at instanceof HTMLElement).filter((at) => getComputedStyle(at).contentVisibility === 'auto').map(({ style }) => ({ style, own: style.cssText }));
-  for (const { style } of drawnLate) style.setProperty('content-visibility', 'visible', 'important');
-  const placed = elements.map((el) => {
-    const around: Element[] = [];
-    let position = '';
-    for (const at of boxesAround(el)) {
-      if (at === last) break;
-      const style = getComputedStyle(at);
-      const passesBy = position === 'fixed' || (position === 'absolute' && style.position === 'static');
-      if (passesBy && !holdsFixed.some((property) => style[property] !== 'none') && !willHoldFixed.test(style.willChange) && !contains.test(style.contain)) continue;
-      around.push(at);
-      ({ position } = style);
-    }
-    const inside = document.createRange();
-    inside.selectNodeContents(el);
-    return { el, around, position, box: (el.matches(measured) ? el : inside).getBoundingClientRect() };
-  });
-  const reachable = placed.map(({ el, around, position, box }) => appears(el) && axes.every(({ start, end, overflow, scrolled, page, screen }) => {
-    const left = around.reduce(({ from, to }, at) => {
-      const [edge, how] = [at.getBoundingClientRect(), hides(at, overflow)];
-      if (how === 'visible' || to - from <= least) return { from, to };
-      if (how === 'auto' || how === 'scroll') return { from: edge[start], to: edge[end] };
-      return { from: Math.max(from, edge[start]), to: Math.min(to, edge[end]) };
-    }, { from: box[start], to: box[end] });
-    const backwards = startsRight && start === 'left' ? root[screen] - root[page] : 0;
-    const isFixed = position === 'fixed' || (staysPut && start === 'left');
-    const reach = isFixed ? { from: 0, to: root[screen] } : { from: backwards - root[scrolled], to: backwards + root[page] - root[scrolled] };
-    return Math.min(left.to, reach.to) - Math.max(left.from, reach.from) > least;
-  }));
+  const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const wordsIn = (el: HTMLElement): string => spelled(el instanceof HTMLTextAreaElement ? el.value : el.innerText);
   const says = (el: Element): boolean => !(el instanceof HTMLElement) || el instanceof HTMLInputElement || [el, ...el.querySelectorAll('*')].some((at) => at.shadowRoot) || wordsIn(el).includes(spelled(text));
-  const windowOf = (around: Element[]): Window => axes.map(({ start, end, overflow }) => {
-    const scroller = around.findIndex((at) => ['auto', 'scroll'].includes(hides(at, overflow)));
-    const edges = around.slice(0, scroller < 0 ? undefined : scroller).filter((at) => hides(at, overflow) !== 'visible').map((at) => at.getBoundingClientRect());
-    return { from: Math.max(...edges.map((edge) => edge[start])), to: Math.min(...edges.map((edge) => edge[end])) };
-  });
-  const windows = placed.map(({ el, around }, i) => (reachable[i] && says(el) ? windowOf(around) : null));
+  const edgesOf = (el: Element, isBox = el.matches(asBox)): Edges => {
+    const inside = document.createRange();
+    inside.selectNodeContents(el);
+    const { left, right, top, bottom } = (isBox ? el : inside).getBoundingClientRect();
+    return { left, right, top, bottom };
+  };
+  const body = document.querySelector('body') ?? document.documentElement;
+  const [html, main] = [getComputedStyle(document.documentElement), getComputedStyle(body)];
+  const pageElement = html.overflowX === 'visible' && html.overflowY === 'visible' ? body : document.documentElement;
+  const measureBox = (at: Element): Box => {
+    const style = getComputedStyle(at);
+    const { display, position, overflowX, overflowY } = style;
+    const holds = holdsFixed.some((property) => style[property] !== 'none') || willHoldFixed.test(style.willChange) || contains.test(style.contain);
+    return { ...edgesOf(at, true), display, position, overflowX, overflowY, opacity: Number(style.opacity), holdsFixed: holds, isPage: at === pageElement };
+  };
+  const measurePage = (): PageSize => {
+    const { scrollLeft, scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = document.scrollingElement ?? document.documentElement;
+    const startsRight = main.direction === 'rtl' || main.writingMode.endsWith('-rl');
+    const staysPut = ['hidden', 'clip'].includes(html.overflowX === 'visible' ? main.overflowX : html.overflowX);
+    return { scrollLeft, scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight, startsRight, staysPut };
+  };
+  const boxesOf = new Map(elements.map((el) => [el, boxesAround(el)]));
+  const boxes = [...new Set([...boxesOf.values()].flat())];
+  const numbers = new Map(boxes.map((at, i) => [at, i]));
+  const findText = ([el, around]: [Element, Element[]]): Found => {
+    const isVisible = getComputedStyle(el).visibility === 'visible' && around[0]?.checkVisibility() === true;
+    return { ...edgesOf(el), boxesAround: around.flatMap((at) => numbers.get(at) ?? []), isVisible, saysText: isVisible && says(el) };
+  };
+
+  const drawnLate = boxes.filter((at) => at instanceof HTMLElement).filter((at) => getComputedStyle(at).contentVisibility === 'auto').map(({ style }) => ({ style, own: style.cssText }));
+  for (const { style } of drawnLate) style.setProperty('content-visibility', 'visible', 'important');
+  const snapshot = { found: [...boxesOf].map(findText), boxes: boxes.map(measureBox), page: measurePage() };
   for (const { style, own } of drawnLate) style.cssText = own;
-  return windows;
+  return snapshot;
+}
+
+const isDrawn = ({ isVisible }: Found, boxes: Box[]): boolean => isVisible && boxes.every(({ opacity }) => opacity > 0);
+
+function boxesThatHold(boxes: Box[]): Box[] {
+  const holding: Box[] = [];
+  for (const box of boxes) {
+    if (box.isPage) break;
+    const position = holding.at(-1)?.position;
+    const passesBy = position === 'fixed' || (position === 'absolute' && box.position === 'static');
+    if (!passesBy || box.holdsFixed) holding.push(box);
+  }
+  return holding;
+}
+
+const overflowOf = (box: Box, { overflow }: Axis): string => (boxless.some((display) => display === box.display) ? 'visible' : box[overflow]);
+const cutsOff = (box: Box, axis: Axis): boolean => overflowOf(box, axis) !== 'visible';
+const scrolls = (box: Box, axis: Axis): boolean => ['auto', 'scroll'].includes(overflowOf(box, axis));
+const overlap = (one: Stretch, other: Stretch): Stretch => ({ from: Math.max(one.from, other.from), to: Math.min(one.to, other.to) });
+const isSeen = ({ from, to }: Stretch): boolean => to - from > least;
+
+function shownBy(holding: Box[], found: Found, axis: Axis): Stretch {
+  const { start, end } = axis;
+  return holding.reduce((shown, box) => {
+    const edges = { from: box[start], to: box[end] };
+    if (!cutsOff(box, axis) || !isSeen(shown)) return shown;
+    return scrolls(box, axis) ? edges : overlap(shown, edges);
+  }, { from: found[start], to: found[end] });
+}
+
+function reachableOn(page: PageSize, { start, scrolled, page: length, screen }: Axis, isFixed: boolean): Stretch {
+  const isAcross = start === 'left';
+  if (isFixed || (page.staysPut && isAcross)) return { from: 0, to: page[screen] };
+  const backwards = page.startsRight && isAcross ? page[screen] - page[length] : 0;
+  return { from: backwards - page[scrolled], to: backwards + page[length] - page[scrolled] };
+}
+
+function areaBefore(holding: Box[], axis: Axis): Stretch {
+  const scroller = holding.findIndex((box) => scrolls(box, axis));
+  const cutting = holding.slice(0, scroller === -1 ? undefined : scroller).filter((box) => cutsOff(box, axis));
+  return { from: Math.max(...cutting.map((box) => box[axis.start])), to: Math.min(...cutting.map((box) => box[axis.end])) };
+}
+
+export function visibleAreas({ found, boxes, page }: Snapshot): (VisibleArea | null)[] {
+  return found.map((one) => {
+    const around = one.boxesAround.flatMap((i) => boxes[i] ?? []);
+    const holding = boxesThatHold(around);
+    const isFixed = holding.at(-1)?.position === 'fixed';
+    const canBeReached = axes.every((axis) => isSeen(overlap(shownBy(holding, one, axis), reachableOn(page, axis, isFixed))));
+    return one.saysText && isDrawn(one, around) && canBeReached ? axes.map((axis) => areaBefore(holding, axis)) : null;
+  });
 }
