@@ -5,6 +5,7 @@ interface Overlay {
   root: ShadowRoot;
   raise: () => void;
   remove: () => void;
+  show: (shown: boolean) => void;
   pass: (className: string, frames: Keyframe[], options: KeyframeAnimationOptions) => HTMLElement;
 }
 
@@ -16,6 +17,7 @@ declare global {
 
 const ARROW = 'M3 2v19.5l5-4.6 3.3 7.6 3.9-1.7-3.3-7.4h6.9z';
 const STYLE = `
+  :host::backdrop { display: none }
   .hand { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s }
   svg { display: block; width: 24px; height: 28px; fill: #0d1117; stroke: #fff; stroke-width: 2; stroke-linejoin: round; margin: -2px 0 0 -3px; transform-origin: 3px 2px; transition: transform .12s ease-out; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)) }
   .down svg { transform: scale(.82) }
@@ -31,7 +33,7 @@ function install(style: string): boolean {
     return false;
   }
   const host = document.createElement('div');
-  host.style.cssText = 'all:initial;position:fixed;inset:0;margin:0;border:0;padding:0;width:100vw;height:100vh;background:none;overflow:visible;pointer-events:none;z-index:2147483647';
+  host.style.cssText = 'all:initial;position:fixed;left:0;top:0;margin:0;border:0;padding:0;width:0;height:0;background:none;overflow:visible;pointer-events:none;z-index:2147483647';
   host.popover = 'manual';
   host.ariaHidden = 'true';
   const sheet = new CSSStyleSheet();
@@ -46,6 +48,7 @@ function install(style: string): boolean {
       host.showPopover();
     },
     remove: () => { host.remove(); },
+    show: (shown) => { host.style.visibility = shown ? 'visible' : 'hidden'; },
     pass: (className, frames, options) => {
       const node = Object.assign(document.createElement('div'), { className });
       root.append(node);
@@ -106,3 +109,9 @@ export async function showCursor(page: Page): Promise<void> {
 }
 
 export const hideCursor = (page: Page): Promise<void> => page.evaluate(() => window.doubletakeOverlay?.remove());
+
+export async function withoutCursor<T>(page: Page, look: () => Promise<T>): Promise<T> {
+  const show = (shown: boolean): Promise<void> => page.evaluate((on) => window.doubletakeOverlay?.show(on), shown);
+  await show(false);
+  return look().finally(() => show(true));
+}
