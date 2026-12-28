@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { withBrowser } from '../action/browser.ts';
-import { watchFrames } from '../action/page.ts';
+import { withBrowser } from '../action/browser/launch.ts';
+import { watchFrames } from '../action/browser/page.ts';
 import { withApp } from '../action/fixture/app.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
 import { quote, translate, type Typing } from './code.ts';

@@ -1,10 +1,10 @@
 import type { Locator, Page } from 'playwright';
-import { findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
-import { passesOn } from '../action/reach.ts';
+import { findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Way } from '../action/steps/steps.ts';
+import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
+import { passesOn } from '../action/steps/clickable.ts';
 import type { Step } from '../format/criteria.ts';
-import { hadFrames } from '../action/page.ts';
-import { alike, spellings } from '../action/alike.ts';
+import { hadFrames } from '../action/browser/page.ts';
+import { alike, spellings } from '../action/steps/spellings.ts';
 
 const QUOTED = { "'": "\\'", '\\"': '"' } as const;
 const isQuoted = (found: string): found is keyof typeof QUOTED => found in QUOTED;

@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { CouldNotRun } from '../errors.ts';
-import { until } from '../page.ts';
-import { readAllWords, takeWords } from '../words.ts';
+import { until } from '../browser/page.ts';
+import { readAllWords, takeWords } from '../sight/page-text.ts';
 
 const PATIENCE = 15_000;
 const LONGEST = 40;

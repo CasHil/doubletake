@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import type { Browser, Page } from 'playwright';
-import { withBrowser } from '../action/browser.ts';
-import { runStep } from '../action/steps.ts';
+import { withBrowser } from '../action/browser/launch.ts';
+import { runStep } from '../action/steps/steps.ts';
 import { parseStep, type Step } from '../format/criteria.ts';
 import { translate } from './code.ts';
 

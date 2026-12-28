@@ -5,10 +5,10 @@ import { FORMAT_VERSION, judge, results, type Results, type Take } from '../form
 import type { StartApp } from './app/start.ts';
 import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { newLook, type Look } from './focus.ts';
+import { newLook, type Look } from './film/close-up.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
-import { notPlayed, recordTake } from './take.ts';
+import { notPlayed, recordTake } from './film/take.ts';
 
 interface Recording {
   body: string;

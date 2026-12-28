@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Criterion, PageOptions } from '../format/criteria.ts';
-import { PHONE } from '../action/take.ts';
+import { PHONE } from '../action/film/take.ts';
 import { quote } from './code.ts';
 
 const LONGEST_NAME = 60;
