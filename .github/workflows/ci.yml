@@ -78,15 +78,48 @@ jobs:
       - if: steps.once.outputs.passed != 'true'
         run: node --test --test-shard=${{ matrix.part }} "**/*.test.ts"
 
+  action:
+    name: the action itself
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Replace the two scripts that talk to GitHub, so this plays a criterion for the demo app
+        run: |
+          echo "import fs from 'node:fs'; fs.copyFileSync('demo/still-works.md', process.env.DOUBLETAKE_DESCRIPTION);" > action/check-pull-request.ts
+          echo "import fs from 'node:fs'; fs.accessSync(process.env.DOUBLETAKE_OUT + '/results.json');" > action/publish-pull-request.ts
+      - name: Play it on both branches
+        uses: ./action
+        with:
+          working-directory: demo/app
+          start: node server.ts
+          pages: /
+      - name: Both takes were filmed and the criterion passed
+        run: |
+          jq '{criteria, pages}' "$RUNNER_TEMP/doubletake/results.json"
+          jq -e '[.criteria[] | .verdict == "pass" and .before.held and .after.held] == [true]' "$RUNNER_TEMP/doubletake/results.json"
+          looks='["same", "different"]'
+          diff -r .doubletake/base/demo/app .doubletake/pr/demo/app && looks='["same"]'
+          jq -e --argjson looks "$looks" '[.pages[].look | IN($looks[])] == [true]' "$RUNNER_TEMP/doubletake/results.json"
+          test -s "$RUNNER_TEMP/doubletake/1-before.webp"
+          test -s "$RUNNER_TEMP/doubletake/1-after.webp"
+
   check:
-    needs: [code, tests]
+    needs: [code, tests, action]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Everything above passed
         env:
-          PASSED: ${{ needs.code.result == 'success' && needs.tests.result == 'success' }}
+          PASSED: ${{ needs.code.result == 'success' && needs.tests.result == 'success' && (needs.action.result == 'success' || needs.action.result == 'skipped') }}
         run: '[ "$PASSED" = true ]'
 
   verify:

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLIPS_REFS, clipsFolder, clipsRef } from '../../format/clips.ts';
 import { results, type Results } from '../../format/results.ts';
 import type { TextFile } from '../shared/card.ts';
 import { finished, type Checks } from './checks.ts';
@@ -16,8 +17,6 @@ export interface Commit extends Target {
   sha: string;
 }
 
-export const clipsFolder = (number: number, sha: string): string => `pr-${number}/${sha.slice(0, 7)}`;
-
 const broken = (why: string): Proof => ({ kind: 'broken', why });
 
 async function parsed(response: Response, sha: string): Promise<Proof> {
@@ -26,16 +25,16 @@ async function parsed(response: Response, sha: string): Promise<Proof> {
   return read.data.sha === sha ? { kind: 'results', results: read.data } : broken('The proof belongs to another commit.');
 }
 
-async function missing(github: GitHub, repo: string, branch: string): Promise<Proof> {
-  const { ok, status } = await github.call(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
-  if (ok) return { kind: 'pending' };
-  return status === 404 ? { kind: 'none' } : broken(`The proof can't be read: GitHub answered ${status}.`);
+async function missing(github: GitHub, repo: string): Promise<Proof> {
+  const { ok, status, data } = await github.call(`/repos/${repo}/git/matching-refs/${CLIPS_REFS.replace('refs/', '')}`);
+  if (!ok) return broken(`The proof can't be read: GitHub answered ${status}.`);
+  return { kind: Array.isArray(data) && data.length > 0 ? 'pending' : 'none' };
 }
 
-export async function readProof(github: GitHub, { repo, number, sha }: Commit, branch: string): Promise<Proof> {
-  const response = await github.file(repo, `${clipsFolder(number, sha)}/results.json`, branch);
+export async function readProof(github: GitHub, { repo, number, sha }: Commit): Promise<Proof> {
+  const response = await github.file(repo, `${clipsFolder(number, sha)}/results.json`, clipsRef(number));
   if (response.ok) return parsed(response, sha);
-  if (response.status === 404) return missing(github, repo, branch);
+  if (response.status === 404) return missing(github, repo);
   return broken(`The proof can't be read: GitHub answered ${response.status}.`);
 }
 
@@ -46,12 +45,12 @@ export interface Recording {
   files: z.infer<typeof listing>;
 }
 
-export async function readRecording(github: GitHub, commit: Commit, branch: string): Promise<Recording> {
+export async function readRecording(github: GitHub, commit: Commit): Promise<Recording> {
   const { repo, number, sha } = commit;
-  const { ok, status, data } = await github.call(`/repos/${repo}/contents/${clipsFolder(number, sha)}?ref=${encodeURIComponent(branch)}`);
-  if (status === 404) return { files: [], proof: await missing(github, repo, branch) };
+  const { ok, status, data } = await github.call(`/repos/${repo}/contents/${clipsFolder(number, sha)}?ref=${encodeURIComponent(clipsRef(number))}`);
+  if (status === 404) return { files: [], proof: await missing(github, repo) };
   if (!ok) return { files: [], proof: broken(`The proof can't be read: GitHub answered ${status}.`) };
-  return { files: listing.parse(data), proof: await readProof(github, commit, branch) };
+  return { files: listing.parse(data), proof: await readProof(github, commit) };
 }
 
 export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {

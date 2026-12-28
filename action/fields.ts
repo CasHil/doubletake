@@ -43,7 +43,7 @@ export const dropDownsNamed = (page: Page, said: Said): Field[] => (said.whole ?
   afterField(page, said),
 ] : []);
 
-const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
+const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text', 'title'];
 
 export const isField = (how: string): boolean => !LEADS_ELSEWHERE.includes(how);
 

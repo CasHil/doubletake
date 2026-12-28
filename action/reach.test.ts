@@ -83,7 +83,7 @@ await test('a switch that is disabled is not clicked, also when its own look cov
     await play('click "Dark mode"');
     assert.equal(await page.locator('input').isChecked(), true);
   });
-  for (const html of [look('disabled'), `<fieldset disabled>${look('')}</fieldset>`]) await onHtml(html, ({ play }) => assert.rejects(play('click "Dark mode"'), /not enabled/));
+  for (const html of [look('disabled'), `<fieldset disabled>${look('')}</fieldset>`]) await onHtml(html, ({ play }) => assert.rejects(play('click "Dark mode"'), /it is disabled/));
 });
 
 await test('"type" never presses a button or a link to get to a field', async () => {

@@ -8,12 +8,14 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 Update the review app and the action together. Then push to each open pull request, or edit its
 description, so it gets clips in the new place.
 
-- **Breaking:** clips no longer sit on the branch `doubletake-clips`, which every clone downloaded. They now have [a place outside your branches](docs/pages/recorder.md#the-files-it-leaves-behind), and are deleted 90 days after their pull request closes. `keep-days` changes that number. The input `branch` is gone. To take the old branch out of new clones, and keep the pictures in old comments: `git fetch origin doubletake-clips && git push origin FETCH_HEAD:refs/doubletake/old :doubletake-clips`. To delete those clips later: `git push origin :refs/doubletake/old`.
+- **Breaking:** clips no longer sit on the branch `doubletake-clips`, which every clone downloaded. They now have [a place outside your branches](docs/pages/recorder.md#the-files-it-leaves-behind), and are deleted 90 days after their pull request closes. `keep-days` changes that number. The input `branch` and the setting `clipsBranch` are gone. To take the old branch out of new clones, and keep the pictures in old comments: `git fetch origin doubletake-clips && git push origin FETCH_HEAD:refs/doubletake/old :doubletake-clips`. To delete those clips later: `git push origin :refs/doubletake/old`.
 - When you change or remove the `hostname` in the settings of the review app, the app moves at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
 - `type` and `choose` also find the field right after a label that isn't tied to it, when that field [has no name of its own](docs/pages/criteria.md#a-label-without-a-field). `choose` also finds a drop-down right after the field with that name, such as "days" behind a number. Both failed there.
 - In the review app, Undo stays for its full four seconds when an earlier merge or send-back reports back in between. That message now shows above it.
 - `see` leaves the page where it is when all of the text is already in view and the browser is sure that nothing is over it. Otherwise it scrolls, as before. It used to move the text to the middle, which could change what the page shows. It also holds for a message that goes while the clip points at it, but not for one that goes when the page scrolls to it, also when it is only hidden. `see picture` does the same.
 - `scroll to` goes to a heading before a link or button with the same name, such as one in a table of contents that stays in view.
+- `click` and `type` pass over a disabled button or field when another has the same name, and say that it is disabled when there is no other. `hover` still takes a disabled one.
+- `click` and `hover` also find a button, link or other control by its `title` when nothing else says the name, such as a button with only an icon. A word in a label is clicked although another part of that label lies over it. A button or link inside a label is not: `click` fails when the label gets the click instead.
 
 ## 0.4.0
 
