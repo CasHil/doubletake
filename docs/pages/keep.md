@@ -15,8 +15,7 @@ npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
 ```
 
 It uses the pull request of the branch you are on, and says which one that is. Without
-`--check` or `--app` it lists the checks of the pull request with their numbers. In
-version 0.3.0 the command is still `keep 1 --url http://localhost:3000`.
+`--check` or `--app` it lists the checks of the pull request with their numbers.
 
 For the search in the [example](https://github.com/CasHil/doubletake/tree/main/demo/changes/search) it writes
 `tests/searching-shows-only-the-teas-that-match.spec.ts`:

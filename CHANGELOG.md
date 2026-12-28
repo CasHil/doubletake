@@ -5,6 +5,13 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 
 ## Next
 
+- `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
+
+## 0.4.0
+
+Update the review app first, then the action. An older app can't read the results of this
+action.
+
 - **Breaking:** `doubletake keep 1 --url http://localhost:3000` is now [`doubletake to-playwright --check 1 --app http://localhost:3000`](docs/pages/keep.md), and `--base-url` is `--old-app`. The name `keep` is gone.
 - `see` and `not see` also look inside frames, and treat `...` and `…`, and straight and curly quotes, as the same. `not see` could hold while a frame showed the text.
 - A long failure message in the caption under a clip of a phone gets three lines in smaller letters. It used to be cut off after two, often just before the cause.
