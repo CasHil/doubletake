@@ -82,7 +82,7 @@ export function build(out: string): void {
   mkdirSync(out, { recursive: true });
   for (const asset of ['site.css', 'icon.svg', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
   for (const [name, css] of Object.entries(FONTS)) cpSync(new URL(`files/${name}-latin-wght-normal.woff2`, css), join(out, `${name}.woff2`));
-  buildSync({ entryPoints: [join(here, 'copy.ts')], outfile: join(out, 'copy.js'), bundle: true, minify: true, format: 'esm' });
+  buildSync({ entryPoints: [join(here, 'page.ts')], outfile: join(out, 'page.js'), bundle: true, minify: true, format: 'esm' });
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8')));
   writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n').replace('<head>', '<head>\n<base href="/">'));
 }

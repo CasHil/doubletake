@@ -68,6 +68,7 @@ nav a, aside a { display: block; padding: 0.3125rem 0; color: var(--quiet); font
 :is(nav, aside) a:hover { color: var(--text); }
 .elsewhere, aside { display: none; }
 aside a { font-size: 0.875rem; }
+aside a[data-here] { color: var(--link); font-weight: 600; }
 
 main { display: contents; }
 .opening { background: var(--brand); color: #fff; }
