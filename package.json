@@ -47,6 +47,9 @@
     "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js"
   },
   "devDependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/parkinsans": "^6.0.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
     "@types/node": "^22.20.8",
@@ -56,6 +59,7 @@
     "marked": "^18.4.2",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "shiki": "^4.8.2",
     "typescript": "^5.9.3",
     "wrangler": "^4.176.0"
   },

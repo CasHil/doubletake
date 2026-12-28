@@ -3,10 +3,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
+import { codeBlock } from './code.ts';
 import { addressOf, layout, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const FONT = fileURLToPath(new URL('files/inter-latin-wght-normal.woff2', import.meta.resolve('@fontsource-variable/inter')));
+const FONTS = {
+  parkinsans: import.meta.resolve('@fontsource-variable/parkinsans'),
+  'hanken-grotesk': import.meta.resolve('@fontsource-variable/hanken-grotesk'),
+  'jetbrains-mono': import.meta.resolve('@fontsource-variable/jetbrains-mono'),
+};
 
 const groups: Group[] = [
   {
@@ -48,6 +53,7 @@ const markdown = new Marked({
     heading({ tokens, depth, text }) {
       return `<h${depth} id="${anchor(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
+    code: ({ text, lang }) => codeBlock(text, lang),
   },
 });
 
@@ -59,22 +65,23 @@ const toSiteLinks = (html: string): string =>
 const headingsIn = (html: string): Heading[] =>
   [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text }));
 
+const withSteps = (html: string): string => html.replace(/(<h2 id="[^"]+">)(\d+)\. /g, '$1<span class="step">$2</span> ');
+
 function render(page: Page, text: string): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
   if (title === undefined) throw new Error(`docs/pages/${page.slug}.md needs a "# title".`);
   const content = toSiteLinks(markdown.parse(text, { async: false }))
-    .replaceAll('<pre>', '<div class="code"><pre tabindex="0">')
-    .replaceAll('</pre>', '</pre></div>')
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
-  return layout({ page, groups, title, content, headings: headingsIn(content) });
+  const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
+  return layout({ page, groups, title, opening: content.slice(0, start), content: withSteps(content.slice(start)), headings: headingsIn(content) });
 }
 
 export function build(out: string): void {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   for (const asset of ['site.css', 'icon.svg', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
-  cpSync(FONT, join(out, 'inter.woff2'));
+  for (const [name, css] of Object.entries(FONTS)) cpSync(new URL(`files/${name}-latin-wght-normal.woff2`, css), join(out, `${name}.woff2`));
   buildSync({ entryPoints: [join(here, 'copy.ts')], outfile: join(out, 'copy.js'), bundle: true, minify: true, format: 'esm' });
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8')));
   writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n').replace('<head>', '<head>\n<base href="/">'));

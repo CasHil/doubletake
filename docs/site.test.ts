@@ -3,6 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { codeBlock } from './code.ts';
 import { build, pages } from './site.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'doubletake-docs-'));
@@ -50,4 +51,13 @@ await test('every page has one main heading, and no heading id twice', () => {
     assert.equal(html(file).match(/<h1/g)?.length, 1, file);
     assert.equal(new Set(ids).size, ids.length, file);
   }
+});
+
+await test('code gets colours, and its text stays as it was written', () => {
+  const block = codeBlock('Given /tea\n- Then see "a < b"', 'md');
+  assert.match(block, /class="language">Criteria</);
+  assert.match(block, /<span class="keyword">Then<\/span> see <span class="quoted">"a &lt; b"<\/span>/);
+  assert.match(codeBlock('name: "a"\n\nb: 1', 'yaml'), /name<\/span>.*"a".*\n\n<span/);
+  assert.match(codeBlock('## Criteria\n\nNone: only tests', 'md'), /class="title">## Criteria</);
+  assert.match(codeBlock('<b>', 'text'), /<code class="language-text">&lt;b&gt;<\/code>/);
 });

@@ -18,6 +18,7 @@ interface Layout {
   page: Page;
   groups: Group[];
   title: string;
+  opening: string;
   content: string;
   headings: Heading[];
 }
@@ -26,7 +27,10 @@ const SITE = 'https://doubletake.cashil.dev';
 const REPOSITORY = 'https://github.com/CasHil/doubletake';
 const HEADINGS_WORTH_A_LIST = 3;
 
-const EYES = `<svg class="eyes" viewBox="0 0 100 100" aria-hidden="true"><rect x="16" y="26" width="32" height="48" rx="12"/><rect x="52" y="26" width="32" height="48" rx="12"/><g class="pupils"><circle cx="37" cy="50" r="7"/><circle cx="73" cy="50" r="7"/></g></svg>`;
+const eyes = (box: string): string => `<svg class="eyes" viewBox="${box}" aria-hidden="true"><rect x="16" y="26" width="32" height="48" rx="12"/><rect x="52" y="26" width="32" height="48" rx="12"/><g class="pupils"><circle cx="37" cy="50" r="7"/><circle cx="73" cy="50" r="7"/></g></svg>`;
+const LOGO = eyes('0 0 100 100');
+const WHOLE = eyes('16 26 68 48');
+const PEEKING = eyes('16 26 68 34');
 
 export const addressOf = (slug: string): string => (slug === 'index' ? './' : slug);
 
@@ -36,16 +40,23 @@ const link = (page: Page, current: Page): string =>
 const menu = (groups: Group[], current: Page): string =>
   groups.map(({ title, pages }) => `<h2>${title}</h2>\n<ul>\n${pages.map((page) => link(page, current)).join('\n')}\n</ul>`).join('\n');
 
-function nextLink(page: Page, groups: Group[]): string {
+const elsewhere = `<p class="links"><a href="${REPOSITORY}">GitHub</a> <a href="new">What's new</a> <a href="security">Security and limits</a></p>`;
+
+function onward(page: Page, groups: Group[]): string {
   const pages = groups.flatMap((group) => group.pages);
-  const next = pages.includes(page) ? pages[pages.indexOf(page) + 1] : undefined;
-  return next === undefined || page.slug === 'index' ? '' : `<p class="next"><a href="${addressOf(next.slug)}"><span>Next</span> ${next.nav}</a></p>`;
+  const place = pages.indexOf(page);
+  const next = pages[place + 1];
+  const previous = place > 0 ? pages[place - 1] : undefined;
+  const forward = place < 0 || next === undefined ? '' : `<a class="next" href="${addressOf(next.slug)}"><span class="where">Next</span> <span class="title">${next.nav}</span> <span class="about">${next.about}</span>${PEEKING}</a>`;
+  const back = previous === undefined ? '' : `<a class="previous" href="${addressOf(previous.slug)}"><span class="where">Previous</span> ${previous.nav}</a>`;
+  return `<footer class="onward">\n${forward}\n${back}\n${elsewhere}\n</footer>`;
 }
 
 function contents(headings: Heading[]): string {
   if (headings.length < HEADINGS_WORTH_A_LIST) return '';
   const links = headings.map(({ id, text }) => `<li><a href="#${id}">${text}</a></li>`).join('\n');
-  return `<aside aria-label="On this page">\n<h2>On this page</h2>\n<ul>\n${links}\n</ul>\n</aside>`;
+  return `<details class="contents"><summary>On this page</summary>\n<ul>\n${links}\n</ul>\n</details>
+<aside aria-label="On this page">\n<h2>On this page</h2>\n<ul>\n${links}\n</ul>\n</aside>`;
 }
 
 function head(page: Page, title: string): string {
@@ -54,6 +65,8 @@ function head(page: Page, title: string): string {
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1d4f91" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#143a6e" media="(prefers-color-scheme: dark)">
 <title>${full}</title>
 <meta name="description" content="${page.about}">
 <link rel="canonical" href="${address}">
@@ -63,11 +76,13 @@ function head(page: Page, title: string): string {
 <meta property="og:image" content="${SITE}/images/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="parkinsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 <script type="module" src="copy.js"></script>`;
 }
 
-export const layout = ({ page, groups, title, content, headings }: Layout): string => `<!doctype html>
+export const layout = ({ page, groups, title, opening, content, headings }: Layout): string => `<!doctype html>
 <html lang="en">
 <head>
 ${head(page, title)}
@@ -75,23 +90,29 @@ ${head(page, title)}
 <body class="${page.slug === 'index' ? 'home' : 'guide'}">
 <a class="skip" href="#content">Skip to content</a>
 <header>
-<a class="name" href="./">${EYES}Doubletake</a>
+<a class="name" href="./">${LOGO}Doubletake</a>
 <div class="shortcuts">
 <a href="start">Docs</a>
 <a href="demos">Demos</a>
 <a href="${REPOSITORY}">GitHub</a>
 </div>
-<button type="button" popovertarget="menu">Menu</button>
+<button type="button" popovertarget="menu"><span class="closed">Menu</span><span class="open">Close</span></button>
 </header>
 <nav id="menu" popover aria-label="Pages">
 ${menu(groups, page)}
 <p class="elsewhere"><a href="${REPOSITORY}">GitHub</a></p>
 </nav>
 <main id="content">
-${content}
-${nextLink(page, groups)}
-</main>
+<div class="opening">
+${opening}
+${page.slug === 'index' ? WHOLE : PEEKING}
+</div>
 ${page.slug === 'index' ? '' : contents(headings)}
+<div class="text">
+${content}
+</div>
+</main>
+${onward(page, groups)}
 </body>
 </html>
 `;
