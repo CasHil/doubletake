@@ -62,7 +62,8 @@ function render(page: Page, text: string): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
   if (title === undefined) throw new Error(`docs/pages/${page.slug}.md needs a "# title".`);
   const content = toSiteLinks(markdown.parse(text, { async: false }))
-    .replaceAll('<pre>', '<pre tabindex="0">')
+    .replaceAll('<pre>', '<div class="code"><pre tabindex="0">')
+    .replaceAll('</pre>', '</pre></div>')
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
   return layout({ page, groups, title, content, headings: headingsIn(content) });
