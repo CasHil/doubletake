@@ -20,11 +20,11 @@ function serving(routes: Record<string, () => Response>): { fetcher: Fetcher; as
   return { fetcher, asked };
 }
 
-const proofFrom = (routes: Record<string, () => Response>) => readProof(github('t0ken', serving(routes).fetcher), commit, 'doubletake-clips');
+const proofFrom = (routes: Record<string, () => Response>) => readProof(github('t0ken', serving(routes).fetcher), commit);
 
-await test('proof is read from the clips branch with the token, by PR and commit', async () => {
-  const { fetcher, asked } = serving({ '/contents/pr-7/abcdef1/results.json?ref=doubletake-clips': () => Response.json(valid) });
-  const proof = await readProof(github('t0ken', fetcher), commit, 'doubletake-clips');
+await test('proof is read from the ref of its pull request with the token, by PR and commit', async () => {
+  const { fetcher, asked } = serving({ '/contents/pr-7/abcdef1/results.json?ref=refs%2Fdoubletake%2Fpr-7': () => Response.json(valid) });
+  const proof = await readProof(github('t0ken', fetcher), commit);
   assert.equal(proof.kind, 'results');
   assert.equal(asked[0]?.headers.get('authorization'), 'Bearer t0ken');
   assert.equal(asked[0]?.headers.get('accept'), 'application/vnd.github.raw+json');
@@ -36,10 +36,10 @@ await test('proof that is damaged, from another version or for another commit is
 });
 
 await test('no proof yet, no Doubletake in the repo, and a GitHub error are told apart', async () => {
-  assert.equal((await proofFrom({ '/branches/doubletake-clips': () => Response.json({}) })).kind, 'pending');
-  assert.equal((await proofFrom({})).kind, 'none');
+  assert.equal((await proofFrom({ '/git/matching-refs/doubletake/pr-': () => Response.json([{ ref: 'refs/doubletake/pr-3' }]) })).kind, 'pending');
+  assert.equal((await proofFrom({ '/git/matching-refs/doubletake/pr-': () => Response.json([]) })).kind, 'none');
   assert.equal((await proofFrom({ '/contents/': () => new Response('', { status: 502 }) })).kind, 'broken');
-  assert.equal((await proofFrom({ '/branches/': () => new Response('', { status: 403 }) })).kind, 'broken');
+  assert.equal((await proofFrom({ '/git/matching-refs/': () => new Response('', { status: 403 }) })).kind, 'broken');
 });
 
 await test('a recording that lands while it is read keeps the older list of files, so it never counts as seen', async () => {
@@ -48,13 +48,13 @@ await test('a recording that lands while it is read keeps the older list of file
     '/contents/pr-7/abcdef1/results.json': () => { files = [{ name: '1-after.webp', sha: 'second' }]; return Response.json(valid); },
     '/contents/pr-7/abcdef1?': () => Response.json(files),
   };
-  const read = () => readRecording(github('t0ken', serving(routes).fetcher), commit, 'doubletake-clips');
+  const read = () => readRecording(github('t0ken', serving(routes).fetcher), commit);
   assert.equal((await read()).files[0]?.sha, 'first');
   assert.equal((await read()).files[0]?.sha, 'second');
 });
 
 await test('a recording that GitHub fails to list is broken, not missing', async () => {
-  const recording = await readRecording(github('t0ken', serving({ '/contents/': () => new Response('', { status: 502 }) }).fetcher), commit, 'doubletake-clips');
+  const recording = await readRecording(github('t0ken', serving({ '/contents/': () => new Response('', { status: 502 }) }).fetcher), commit);
   assert.deepEqual(recording, { files: [], proof: { kind: 'broken', why: "The proof can't be read: GitHub answered 502." } });
 });
 

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 const repoName = z.string().regex(/^[\w-]+\/(?!\.\.?$)[\w.-]+$/, 'Write a repo as owner/name.');
-const branch = z.string().regex(/^(?!.*\.\.)[\w][\w./-]*$/, 'Not a branch name.');
 const host = z.string().regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/, 'Write the hostname only, such as review.example.com.');
 const label = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?$/, 'Use lowercase letters, digits and dashes.');
 
@@ -22,7 +21,6 @@ const settings = z.strictObject({
   hostname: host.nullable().default(null),
   cloudflareProject: label,
   accessTeam: label,
-  clipsBranch: branch.default('doubletake-clips'),
   summaryWordLimit: z.number().int().positive().nullable().default(null),
   mergeMethod: z.enum(['merge', 'squash', 'rebase']).default('merge'),
   proofChecks: z.record(repoName, z.array(z.string().min(1)).min(1)).default({}),

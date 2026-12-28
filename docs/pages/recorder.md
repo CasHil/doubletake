@@ -170,15 +170,15 @@ because the browser doesn't draw every letter the same way each time.
 | `pr-url` | The address where the pull request runs. |
 | `setup` | The path of the setup script. |
 | `pages` | The pages to compare on both branches, one per line. By default none. |
-| `branch` | The branch that keeps the clips. By default `doubletake-clips`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 
 ## The files it leaves behind
 
 - **The clips.** They are animated WebP pictures of at most 1280 pixels wide, without
-  sound, on a branch of their own. That branch shares no history with your code. Each commit you push gets a
-  folder, such as `pr-12/3f9c2ab`, which also holds `results.json`. Nothing deletes old
-  clips yet, so the branch keeps growing.
+  sound, in your own repository. They aren't on a branch but on a ref for each pull request, such as
+  `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
+  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. A new recording
+  replaces the one before. Nothing deletes the clips of a closed pull request yet.
 - **One comment.** Doubletake updates it on every run.
 
 ## When a take can't run

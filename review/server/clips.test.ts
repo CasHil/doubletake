@@ -17,7 +17,7 @@ await test('a clip of a private repo is fetched with the token and typed by its 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-type'), 'video/webm');
   assert.equal(await response.text(), '0123456789');
-  assert.match(asked.at(-1) ?? '', /\/repos\/acme\/site\/contents\/pr-7\/\w{7}\/1-after\.webm\?ref=doubletake-clips$/);
+  assert.match(asked.at(-1) ?? '', /\/repos\/acme\/site\/contents\/pr-7\/\w{7}\/1-after\.webm\?ref=refs%2Fdoubletake%2Fpr-7$/);
 });
 
 await test('nothing else is served: other repos, folders, branches or file types', async () => {

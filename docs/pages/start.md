@@ -40,7 +40,7 @@ jobs:
 ```
 
 - `edited` plays the steps again when you change the description.
-- `contents: write` is for the branch that keeps the clips, and `pull-requests: write` is for
+- `contents: write` is for storing the clips, and `pull-requests: write` is for
   the comment.
 - The `if` line skips pull requests from forks, which are [not supported](security.md).
 - `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
