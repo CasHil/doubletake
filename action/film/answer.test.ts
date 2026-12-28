@@ -24,7 +24,7 @@ function film(t: TestContext, ...pictures: [number, string][]): Filmed {
   return { folder, shots, window: { width: 640, height: 400 } };
 }
 
-const played = (moment: Partial<Moment> = {}, found = 3): Played => ({ moment: { ...click, ...moment }, own: moment.looks ? null : HAND, found });
+const played = (moment: Partial<Moment> = {}, found = 3): Played => ({ moment: { ...click, ...moment }, own: moment.looks ? null : HAND, found, isSeen: !moment.stopped });
 
 await test('the click is where its wave shows, and the answer is where the page changes most', async (t) => {
   const filmed = film(t, [0, 'null'], [1.05, STATUS], [1.1, `${WAVE},${STATUS}`], [1.4, WAVE], [1.8, RESULTS], [2.6, `${RESULTS},${STATUS}`]);
@@ -43,4 +43,12 @@ await test('an answer that comes while the next step looks for it still belongs 
   const next = { start: 3, aim: 4.5, arrival: 4.5, cue: 4.5, end: 5, looks: true };
   const [seen, looking] = await answersIn(filmed, [played(), played(next, 4)]);
   assert.deepEqual([seen?.answer, seen?.end, looking?.start], [3.8, 3.9, 3.9]);
+});
+
+await test('a loading picture is not the answer when the next step sees something later', async (t) => {
+  const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.4, RESULTS], [3.2, STATUS], [3.8, `${STATUS},drawbox=400:500:200:40:black:fill`]);
+  const next = { start: 3, aim: 4.5, arrival: 4.5, cue: 4.5, end: 5, looks: true };
+  const [seen] = await answersIn(filmed, [played(), played(next, 3.5)]);
+  const [missed] = await answersIn(filmed, [played(), played({ ...next, stopped: true }, 5)]);
+  assert.deepEqual([seen?.answer, missed?.answer], [3.2, 3.2]);
 });
