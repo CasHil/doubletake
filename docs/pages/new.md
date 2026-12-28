@@ -7,8 +7,11 @@ The changes you notice, per version. The
 
 **A green tick means more.**
 
-- `see` only counts text that a visitor can really see. `not see` also looks inside frames, at what a
-  form field shows and at most text that a stylesheet adds.
+- `see` no longer counts text that is cut off, stays invisible at `opacity: 0`, sits in a closed panel
+  or waits beside the screen. [Some hidden text](criteria.md#limits-of-see) still counts.
+- `see` and `not see` also look inside frames and at
+  [some text that a stylesheet adds](criteria.md#text-from-a-stylesheet). `not see` looks at what a
+  form field shows too.
 - When a page changed in a way that none of your criteria cover, the comment says so.
 - A step that Doubletake can't fully read stops with a reason. It used to play a shorter one,
   which could pass without checking what you wrote.

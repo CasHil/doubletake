@@ -21,7 +21,7 @@ const groups: Group[] = [
     title: 'Use it',
     pages: [
       { slug: 'criteria', nav: 'Writing criteria', about: 'The steps you can write in a pull request, with examples of good criteria.' },
-      { slug: 'verdicts', nav: 'What a green tick means', about: 'When a criterion passes, fails or is unchecked, with a clip of each.' },
+      { slug: 'verdicts', nav: 'What a green tick means', about: 'When a criterion passes, fails or is unchecked, with clips.' },
       { slug: 'apps', nav: 'Your kind of app', about: 'Settings for Python, Ruby, Java, Go, plain HTML, monorepos, databases and more.' },
       { slug: 'recorder', nav: 'All settings', about: 'Every setting of the GitHub Action, with logins, preview addresses and page comparison.' },
       { slug: 'keep', nav: 'Make a Playwright test', about: 'Turn a criterion into a Playwright test that stays in your repository.' },
