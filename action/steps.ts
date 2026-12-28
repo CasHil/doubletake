@@ -223,24 +223,23 @@ async function reach(page: Page, text: string, { findIt = findToPoint, seen }: {
   });
 }
 
-const bringIntoView = async (locator: Locator): Promise<void> => {
-  await ((await isInView(locator, GONE)) ? standStill(locator, GONE) : glide(locator));
-};
+const isGone = (error: unknown): boolean => error instanceof errors.TimeoutError;
 
-async function show(locator: Locator, seen: Seen): Promise<void> {
-  await bringIntoView(locator);
-  await notice(locator, await locator.evaluate(ringAround, undefined, { timeout: GONE }), seen);
+async function show(locator: Locator, look: () => Promise<void>): Promise<void> {
+  if (!(await isInView(locator, GONE))) return glide(locator).then(look);
+  return standStill(locator, GONE).then(look).catch((error: unknown) => {
+    if (!isGone(error)) throw error;
+  });
 }
 
-async function showFramed(locator: Locator, seen: Seen): Promise<void> {
-  await bringIntoView(locator);
-  const box = await locator.boundingBox({ timeout: GONE });
-  if (box) seen(box);
-}
+const showRing = (locator: Locator, seen: Seen): Promise<void> =>
+  show(locator, async () => notice(locator, await locator.evaluate(ringAround, undefined, { timeout: GONE }), seen));
 
-const unlessGone = (error: unknown): void => {
-  if (!(error instanceof errors.TimeoutError)) throw error;
-};
+const showFramed = (locator: Locator, seen: Seen): Promise<void> =>
+  show(locator, async () => {
+    const box = await locator.boundingBox({ timeout: GONE });
+    if (box) seen(box);
+  });
 
 type Found = 'loaded' | 'broken';
 
@@ -267,7 +266,9 @@ async function markPicture([name, mark]: readonly [string, string]): Promise<Fou
 
 async function see(page: Page, text: string, seen: Seen): Promise<void> {
   const { locator, framed } = await findText(page, text);
-  await (framed ? showFramed(locator, seen) : show(locator, seen)).catch(unlessGone);
+  await (framed ? showFramed : showRing)(locator, seen).catch((error: unknown) => {
+    throw isGone(error) ? new Error(`Expected to see "${text}", but it was gone again before the clip could show it.`) : error;
+  });
 }
 
 async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
@@ -278,7 +279,7 @@ async function seePicture(page: Page, name: string, seen: Seen): Promise<void> {
   });
   if (found === 'broken') throw new Error(`Expected to see a picture named "${name}", but it didn't load.`);
   if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture has it in its file name.`);
-  await show(page.locator(`[${PICTURE_MARK}]`).first(), seen);
+  await showRing(page.locator(`[${PICTURE_MARK}]`).first(), seen);
 }
 
 type Sight = Place['where'] | 'gone' | 'moving';
