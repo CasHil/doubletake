@@ -18,14 +18,13 @@ export interface Bar {
   scale: number;
 }
 
-interface Script {
+export interface Script {
   lines: Line[];
   steps: number;
 }
 
-export interface Captions {
+export interface Captions extends Script {
   say: (text: string, tone: Tone) => void;
-  draw: (browser: Browser, bar: Bar, folder: string) => Promise<Shot[]>;
 }
 
 export const BAR_HEIGHT = 64;
@@ -94,7 +93,7 @@ function moveTo(ms: number): void {
   }
 }
 
-async function drawLines(browser: Browser, script: Script, { width, scale }: Bar, folder: string): Promise<Shot[]> {
+export async function drawCaptions(browser: Browser, script: Script, { width, scale }: Bar, folder: string): Promise<Shot[]> {
   const page = await browser.newPage({ viewport: { width, height: BAR_HEIGHT }, deviceScaleFactor: scale });
   await page.setContent(MARKUP);
   await page.evaluate(async (font) => {
@@ -117,8 +116,5 @@ async function drawLines(browser: Browser, script: Script, { width, scale }: Bar
 
 export function startCaptions(steps: number): Captions {
   const lines: Line[] = [];
-  return {
-    say: (text, tone) => { lines.push({ text, tone, at: Date.now() / 1000 }); },
-    draw: (browser, bar, folder) => drawLines(browser, { lines, steps }, bar, folder),
-  };
+  return { lines, steps, say: (text, tone) => { lines.push({ text, tone, at: Date.now() / 1000 }); } };
 }

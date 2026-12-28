@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { newFraming, type Spot } from './close-up.ts';
 import { withApp } from '../fixture/app.ts';
 import { watchClips } from '../fixture/clip.ts';
-import { clipAt, criterion, widthsOf } from '../fixture/takes.ts';
-import { recordTake } from './take.ts';
+import { clipAt, criterion, recordTake, widthsOf } from '../fixture/takes.ts';
 
 async function endsLikeTheOther(address: string): Promise<void> {
   const look = newFraming();
@@ -31,12 +30,10 @@ await test('the whole window shows when the steps say what should be gone, or en
 
 await test('the whole window shows when the change fails, or when its place was empty before', async () => {
   const copies = criterion('/', 'click "Copy"', 'see "Copied"');
-  const look = newFraming();
-  await withApp(false, async (origin) => { await recordTake(copies, { origin, storageState: null, clip: clipAt('broke.webp'), look }); });
-  await withApp(true, async (origin) => { await recordTake(copies, { origin, storageState: null, clip: clipAt('worked.webp'), look }); });
+  await withApp(false, async (origin) => { await recordTake(copies, { origin, storageState: null, clip: clipAt('broke.webp') }); });
   const empty = { ...newFraming(), spots: [{ x: 1000, y: 500, width: 80, height: 30 }], scrolled: [{ top: 0, left: 0 }] };
   await withApp(false, async (origin) => { await recordTake(criterion('/', 'click "Buy"', 'see "Bought"'), { origin, storageState: null, clip: clipAt('empty.webp'), look: empty }); });
-  assert.deepEqual(await widthsOf('broke.webp', 'worked.webp', 'empty.webp'), [1280, 1280, 1280]);
+  assert.deepEqual(await widthsOf('broke.webp', 'empty.webp'), [1280, 1280]);
 });
 
 async function holderOf(text: string): Promise<Spot | undefined> {

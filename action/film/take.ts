@@ -1,18 +1,18 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playwright';
 import { KEYWORD, type Criterion, type PageOptions, type Step } from '../../format/criteria.ts';
 import type { Take } from '../../format/results.ts';
 import { withBrowser } from '../browser/launch.ts';
 import { startCaptions, type Captions } from './captions.ts';
-import { barOf, isEmpty, makeClip } from './clip.ts';
+import { onCue } from './cue.ts';
+import type { Reel } from './edit.ts';
 import { takeEnd, type End } from '../compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from '../errors.ts';
-import { SHARP, SHARPNESS, startFilm, type Shot } from './screencast.ts';
-import { closeUpOf, newFraming, type Framing, type ScrolledTo, type Spot } from './close-up.ts';
+import { SHARP, SHARPNESS, startFilm } from './screencast.ts';
+import { newFraming, type Framing, type ScrolledTo } from './close-up.ts';
 import { showCursor } from './overlay.ts';
 import { otherSite, open, sayOk, watchRequests } from '../browser/page.ts';
-import { removeFolder } from '../remove.ts';
+import type { Moment } from './line-up.ts';
 import { runStep } from '../steps/steps.ts';
 
 const DESKTOP = { width: 1280, height: 800 };
@@ -26,13 +26,20 @@ export type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 export interface Scene {
   origin: string;
   storageState: StorageState | null;
-  clip: string;
+  folder: string;
   timeout?: number;
   look?: Framing;
   atEnd?: (end: End) => void;
 }
 
 type Outcome = Pick<Take, 'held' | 'error'>;
+
+export interface Filmed {
+  take: Take;
+  reel: Reel | null;
+}
+
+const now = (): number => Date.now() / 1000;
 
 export const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
 
@@ -122,20 +129,34 @@ function failed(step: Step, error: unknown, watched: Watched): Outcome {
   return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
 }
 
-type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched };
+type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched; moments: Moment[] };
 
-async function playSteps(page: Page, criterion: Criterion, { origin, look, watched }: Stage, captions: Captions): Promise<Outcome> {
+function startMoment(page: Page): (stopped: boolean) => Moment {
+  const start = now();
+  let cue: number | null = null;
+  onCue(page, () => { cue = now(); });
+  return (stopped) => {
+    const done = now();
+    return { start, cue: stopped ? done : cue ?? done, end: done, stopped };
+  };
+}
+
+async function playSteps(page: Page, criterion: Criterion, { origin, look, watched, moments }: Stage, captions: Captions): Promise<Outcome> {
   for (const step of criterion.steps) {
     captions.say(spoken(step), 'step');
+    const finish = startMoment(page);
     await showCursor(page);
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
       if (step.verb === 'not see') watched.missed();
       else if (step.verb.startsWith('see')) watched.saw();
     } catch (error) {
+      moments.push(finish(true));
       return failed(step, error, watched);
     }
+    const moment = finish(false);
     await page.waitForTimeout(STEP_PAUSE).catch(() => undefined);
+    moments.push({ ...moment, end: now() });
   }
   const lost = watched.lost() ?? watched.unseen();
   return lost === null ? { held: true, error: null } : { held: null, error: lost };
@@ -165,14 +186,6 @@ async function perform(page: Page, criterion: Criterion, stage: Stage & { answer
   return outcome;
 }
 
-async function viewOf(last: Shot | undefined, { held }: Outcome, look: Framing, viewport: { width: number; height: number }): Promise<Spot> {
-  const whole = { x: 0, y: 0, ...viewport };
-  if (held === false && look.scrolled === null) look.whole = true;
-  if (look.whole) return whole;
-  const close = closeUpOf(look.spots, whole);
-  return held === false && await isEmpty(last, close) ? whole : close;
-}
-
 interface Answers {
   filming: () => Promise<void>;
   done: () => void;
@@ -200,7 +213,7 @@ function answersOk(page: Page, captions: Captions): Answers {
   };
 }
 
-async function film(browser: Browser, criterion: Criterion, scene: Scene, folder: string): Promise<Take> {
+async function film(browser: Browser, criterion: Criterion, scene: Scene): Promise<Filmed> {
   const viewport = viewportOf(criterion.options);
   const context = await browser.newContext({
     ...contextOptions(criterion.options),
@@ -213,19 +226,19 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   const watched = watch(page, scene.origin);
   watchRequests(page);
   await open(page, scene.origin, criterion.path ?? '/');
-  const { shots, stop } = await startFilm(page, folder, viewport);
+  const { shots, stop } = await startFilm(page, scene.folder, viewport);
   await answered.filming();
   await page.waitForTimeout(STEP_PAUSE);
   const look = scene.look ?? newFraming();
   look.whole ||= !endsInView(criterion.steps);
-  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered }, captions);
-  if (outcome.held === null) return { ...outcome, clip: null };
+  const moments: Moment[] = [];
+  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered, moments }, captions);
+  const take = { ...outcome, clip: null };
+  if (outcome.held === null) return { take, reel: null };
   await stop();
   if (outcome.held) scene.atEnd?.(await takeEnd(page));
   await context.close();
-  const view = await viewOf(shots.at(-1), outcome, look, viewport);
-  await makeClip({ shots, captions: await captions.draw(browser, barOf(view), folder), view, whole: viewport }, scene.clip);
-  return { ...outcome, clip: path.basename(scene.clip) };
+  return { take, reel: { folder: scene.folder, shots, captions, moments, held: outcome.held, window: viewport } };
 }
 
 export async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
@@ -240,14 +253,12 @@ export async function within<T>(work: Promise<T>, timeout: number): Promise<T> {
   }
 }
 
-export async function recordTake(criterion: Criterion, scene: Scene): Promise<Take> {
-  if (criterion.error !== null) return notPlayed(criterion.error);
-  const folder = await fs.mkdtemp(path.join(path.dirname(scene.clip), '.film-'));
+export async function filmTake(criterion: Criterion, scene: Scene): Promise<Filmed> {
+  if (criterion.error !== null) return { take: notPlayed(criterion.error), reel: null };
   try {
-    return await withBrowser((browser) => within(film(browser, criterion, scene, folder), scene.timeout ?? TAKE_TIMEOUT), SHARP);
+    await fs.mkdir(scene.folder, { recursive: true });
+    return await withBrowser((browser) => within(film(browser, criterion, scene), scene.timeout ?? TAKE_TIMEOUT), SHARP);
   } catch (error) {
-    return notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`);
-  } finally {
-    await removeFolder(folder);
+    return { take: notPlayed(error instanceof CouldNotRun ? error.message : `Couldn't play it: ${firstLine(error)}`), reel: null };
   }
 }

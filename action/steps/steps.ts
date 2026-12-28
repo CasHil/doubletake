@@ -6,6 +6,7 @@ import { chooseFrom, type Field, dropDownsNamed, fieldsNamed, isField, offers, t
 import type { Spot } from '../film/close-up.ts';
 import { ringAround } from '../film/overlay.ts';
 import { beforeClick, click, pageChanged, onceLoaded, retryOnNewPage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from '../browser/page.ts';
+import { cue } from '../film/cue.ts';
 import { moveTo } from '../film/pointer.ts';
 import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CLICK_RULES, whyNotClickable } from './clickable.ts';
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
@@ -234,6 +235,7 @@ async function actOn(page: Page, text: string, { findIt = findToPoint, seen, may
       if (typeof cover !== 'string') throw error;
       throw outOfReach(text, cover);
     });
+    cue(page);
     await act(target, press);
   });
 }
@@ -276,12 +278,16 @@ async function showInClip(locator: Locator, seen: Seen, measure: () => Promise<S
 
 const showRing = (locator: Locator, seen: Seen): Promise<void> =>
   showInClip(locator, seen, async () => {
+    cue(locator.page());
     const ring = await locator.evaluate(ringAround, undefined, { timeout: GONE });
     for (const near of await surroundingsOf(locator, GONE)) if (hasSize(near)) seen(near);
     return ring;
   });
 
-const showFramed = (locator: Locator, seen: Seen): Promise<void> => showInClip(locator, seen, () => locator.boundingBox({ timeout: GONE }));
+const showFramed = (locator: Locator, seen: Seen): Promise<void> => showInClip(locator, seen, () => {
+    cue(locator.page());
+    return locator.boundingBox({ timeout: GONE });
+  });
 
 type Found = 'loaded' | 'broken';
 
@@ -383,6 +389,7 @@ async function choose(page: Page, { first: option, second: field, seen }: Inputs
   await retryOnNewPage(async (acts) => {
     const target = await pointAt(page, await findOffering(page, option, field), seen);
     acts(true);
+    cue(page);
     await patiently(page, () => chooseFrom(target, option, field));
   });
 }
@@ -390,13 +397,23 @@ async function choose(page: Page, { first: option, second: field, seen }: Inputs
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
-  'go to': async (page, { first, origin }) => { await open(page, origin, first); },
+  'go to': async (page, { first, origin }) => {
+    cue(page);
+    await open(page, origin, first);
+  },
   click: (page, { first, seen }) => actOn(page, first, { seen }, (target, press) => press((how) => click(target, how))),
   hover: (page, { first, seen }) => actOn(page, first, { findIt: findToHover, seen, mayBeOff: true }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
-  press: (page, { first }) => page.keyboard.press(keysOf(first)),
-  'scroll to': async (page, { first }) => scrollSmoothlyTo((await findToScrollTo(page, first)).locator),
+  press: async (page, { first }) => {
+    cue(page);
+    await page.keyboard.press(keysOf(first));
+  },
+  'scroll to': async (page, { first }) => {
+    const { locator } = await findToScrollTo(page, first);
+    cue(page);
+    await scrollSmoothlyTo(locator);
+  },
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
   'not see': (page, { first }) => notSee(page, first),

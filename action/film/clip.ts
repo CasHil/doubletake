@@ -19,6 +19,7 @@ export interface Footage {
   captions: Shot[];
   view: Spot;
   whole: { width: number; height: number };
+  verdictAt: number;
 }
 
 const widthOf = (view: Spot): number => Math.min(view.width, MAX_WIDTH) * SHARPNESS;
@@ -55,27 +56,25 @@ function filterFor({ view, whole }: Pick<Footage, 'view' | 'whole'>): string {
 }
 
 interface Length {
-  start: number;
   opening: number;
   count: number;
 }
 
-async function reel(shots: Shot[], { start, opening, count }: Length, folder: string): Promise<string[]> {
+async function reel(shots: Shot[], { opening, count }: Length, folder: string): Promise<string[]> {
   await fs.mkdir(folder);
   const files = shots.map(({ file }) => path.resolve(file));
   const pattern = `%d${path.extname(files[0] ?? '')}`;
   let shown = 0;
   for (let n = 0; n < count; n++) {
-    while ((shots[shown + 1]?.at ?? Infinity) <= start + Math.max(0, n / FPS - opening) + 0.001) shown++;
+    while ((shots[shown + 1]?.at ?? Infinity) <= Math.max(0, n / FPS - opening) + 0.001) shown++;
     await fs.symlink(files[shown] ?? '', path.join(folder, pattern.replace('%d', String(n))));
   }
   return ['-framerate', String(FPS), '-i', path.join(folder, pattern)];
 }
 
-export async function makeClip({ shots, captions, view, whole }: Footage, file: string): Promise<void> {
-  const start = captions[0]?.at ?? 0;
+export async function makeClip({ shots, captions, view, whole, verdictAt }: Footage, file: string): Promise<void> {
   const opening = startOf(view, whole) === view ? 0 : ZOOM.at + ZOOM.lasts;
-  const length = { start, opening, count: Math.ceil((opening + (captions.at(-1)?.at ?? start) - start + LAST_CAPTION) * FPS) };
+  const length = { opening, count: Math.ceil((opening + verdictAt + LAST_CAPTION) * FPS) };
   try {
     const inputs = [await reel(shots, length, `${shots[0]?.file}-reel`), await reel(captions, length, `${captions[0]?.file}-reel`)].flat();
     await run('ffmpeg', ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', filterFor({ view, whole }), '-c:v', 'libwebp_anim', '-quality', '92', '-compression_level', '3', '-pix_fmt', 'yuv420p', '-loop', '0', file]);

@@ -6,9 +6,11 @@ import type { StartApp } from './app/start.ts';
 import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
 import { newFraming, type Framing } from './film/close-up.ts';
+import { editTogether, type Reel } from './film/edit.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
-import { notPlayed, recordTake } from './film/take.ts';
+import { filmTake, notPlayed, type Filmed } from './film/take.ts';
+import { removeFolder } from './remove.ts';
 
 interface Recording {
   body: string;
@@ -32,48 +34,51 @@ interface Side {
   start: StartApp;
   setup: string | null;
   pages: AppPage[];
-  out: string;
+  films: string;
   looks: Map<number, Framing>;
 }
 
 interface Played {
   takes: Map<number, Take>;
+  reels: Map<number, Reel>;
   ends: Map<number, End>;
   shots: Shot[];
 }
 
 const reasonOf = (error: unknown): string => (error instanceof CouldNotRun ? error.message : `Couldn't run: ${firstLine(error)}`);
 
-type Stage = Pick<Played, 'takes' | 'ends'> & { origin: string; stateFor: StateFor };
+type Stage = Omit<Played, 'shots'> & { origin: string; stateFor: StateFor };
 
-async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor, ends }: Stage): Promise<Take> {
+async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor, ends }: Stage): Promise<Filmed> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newFraming(), atEnd: (end) => ends.set(n, end) });
+    return await filmTake(criterion, { origin, storageState, folder: path.join(side.films, `${n}-${side.name}`), look: side.looks.get(n) ?? newFraming(), atEnd: (end) => ends.set(n, end) });
   } catch (error) {
-    return notPlayed(reasonOf(error));
+    return { take: notPlayed(reasonOf(error)), reel: null };
   }
 }
 
 async function playAll(list: Numbered[], side: Side, stage: Stage): Promise<void> {
   for (const numbered of list) {
-    const take = await playOn(numbered, side, stage);
+    const { take, reel } = await playOn(numbered, side, stage);
     stage.takes.set(numbered.n, take);
+    if (reel) stage.reels.set(numbered.n, reel);
     console.log(`${side.name} ${numbered.n}: ${take.held === true ? 'holds' : take.error}`);
   }
 }
 
 async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   const takes = new Map<number, Take>();
+  const reels = new Map<number, Reel>();
   const ends = new Map<number, End>();
   let shots: Shot[] = [];
-  if (list.length + side.pages.length === 0) return { takes, ends, shots };
+  if (list.length + side.pages.length === 0) return { takes, reels, ends, shots };
   try {
     const { origin, stop } = await side.start();
     const stateFor = setupStates(side.setup, origin);
     try {
       shots = await shootPages(side.pages, { origin, stateFor });
-      await playAll(list, side, { origin, stateFor, takes, ends });
+      await playAll(list, side, { origin, stateFor, takes, reels, ends });
     } finally {
       await stop();
     }
@@ -83,7 +88,7 @@ async function playSide(side: Side, list: Numbered[]): Promise<Played> {
     for (const { n } of list) if (!takes.has(n)) takes.set(n, notPlayed(reason));
     shots = side.pages.map(() => ({ problem: reason }));
   }
-  return { takes, ends, shots };
+  return { takes, reels, ends, shots };
 }
 
 function chosenOptions({ phone, dark, kept, locale }: PageOptions): Results['criteria'][number]['options'] {
@@ -105,6 +110,19 @@ function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Resul
   };
 }
 
+async function editClips(n: number, look: Framing, { sides, out }: { sides: Record<Side['name'], Played>; out: string }): Promise<void> {
+  const filmed = [{ name: 'before', ...sides.before }, { name: 'after', ...sides.after }].flatMap(({ name, takes, reels }) => {
+    const [take, reel] = [takes.get(n), reels.get(n)];
+    return take && reel ? [{ take, takes, reel, file: path.join(out, `${n}-${name}.webp`) }] : [];
+  });
+  try {
+    await editTogether(filmed, look);
+    for (const { take, takes, file } of filmed) takes.set(n, { ...take, clip: path.basename(file) });
+  } catch (error) {
+    for (const { takes } of filmed) takes.set(n, notPlayed(reasonOf(error)));
+  }
+}
+
 const endedOf = ({ takes, ends }: Played, n: number): Ended => ({ held: takes.get(n)?.held, end: ends.get(n) });
 
 export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
@@ -112,9 +130,13 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const { criteria, problems, none } = parseCriteria(body);
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
-  const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newFraming()])) };
+  const looks = new Map(playable.map(({ n }) => [n, newFraming()]));
+  const films = await fs.mkdtemp(path.join(out, '.film-'));
+  const shared = { setup, pages, films, looks };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
+  for (const [n, look] of looks) await editClips(n, look, { sides: { before: befores, after: afters }, out });
+  await removeFolder(films);
   const recorded = results.parse({
     version: FORMAT_VERSION,
     sha,
