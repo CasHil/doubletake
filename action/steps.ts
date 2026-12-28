@@ -148,13 +148,20 @@ async function firstFree(page: Page, ways: Way[], { onlyFirst, mayBeOff }: { onl
     const other = await freeOf(way.how === 'text' ? { ...way, locator: way.locator.and(inControl(page)) } : way, mayBeOff);
     if (other) return other;
   }
-  return !mayBeOff && (await isOff(first.locator)) ? first : null;
+  return null;
 }
+
+const outOfReach = (text: string, why: string): Error => new Error(`"${text}" is on the page, but ${why}, so a visitor can't click it.`);
 
 export async function findToPoint(page: Page, text: string, { ways = pointWays, mayBeOff = false } = {}): Promise<Way> {
   const start = Date.now();
-  const free = await onceLoaded(page, () => firstFree(page, allWays(page, text, ways), { onlyFirst: Date.now() - start < FIRST_COMES_FREE, mayBeOff }));
-  return free ?? known(await visibleWay(page, text, ways), text);
+  const free = await onceLoaded(page, () => {
+    const justLooked = Date.now() - start < FIRST_COMES_FREE;
+    return firstFree(page, allWays(page, text, justLooked ? ways.filter((way) => way !== titled) : ways), { onlyFirst: justLooked, mayBeOff });
+  });
+  const way = free ?? known(await visibleWay(page, text, ways), text);
+  if (!free && !mayBeOff && (await isOff(way.locator))) throw outOfReach(text, 'it is disabled');
+  return way;
 }
 
 export const findToHover = (page: Page, text: string): Promise<Way> => findToPoint(page, text, { mayBeOff: true });
@@ -225,7 +232,7 @@ async function reach(page: Page, text: string, { findIt = findToPoint, seen, may
       if (!beforeClick(error)) throw error;
       const [cover] = !mayBeOff && (await isOff(target).catch(() => false)) ? ['it is disabled'] : await target.evaluateAll(whatCovers, REACH).catch(() => []);
       if (typeof cover !== 'string') throw error;
-      throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
+      throw outOfReach(text, cover);
     });
     await act(target, press);
   });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { onHtml } from './fixture/play.ts';
 
 const says = (text: string): string => `onclick="note.textContent += '${text}'"`;
+const late = (html: string): string => `<div id="late" hidden style="position:relative;z-index:1">${html}</div><script>setTimeout(() => { late.hidden = false; }, TIME)</script>`;
 const NOTE = '<p id="note"></p>';
 const COVERED = '<b style="pointer-events:none">Library</b><span style="position:absolute;inset:0"></span>';
 
@@ -40,6 +41,19 @@ await test('a hover on a covered button says what covers it, also when the butto
       assert.equal(await page.locator('#note').innerText(), 'Saved', html);
     });
   }
+});
+
+await test('a free control that comes later goes before a disabled one that is covered, and before one with the name in its title', async () => {
+  const cover = '<div style="position:fixed;inset:0"></div>';
+  for (const [html, step, time] of [
+    [`<button disabled>Save</button>${cover}${late(`<button ${says('Saved')}>Save</button>`)}`, 'click "Save"', 2500],
+    [`<button disabled>Save</button>${late(`<button ${says('Saved')}>Save</button>`)}`, 'click "Save"', 2500],
+    [`<label>Name <input disabled></label>${cover}${late(`<label>Name <input oninput="note.textContent = 'Saved'"></label>`)}`, 'type "Ann" into "Name"', 2500],
+    [`<button title="Save draft" ${says('Wrong')}>x</button>${late(`<button ${says('Saved')}>Save</button>`)}`, 'click "Save"', 500],
+  ] as const) await onHtml(`${html.replace('TIME', String(time))}${NOTE}`, async ({ page, play }) => {
+    await assert.doesNotReject(play(step), html);
+    assert.equal(await page.locator('#note').innerText(), 'Saved', html);
+  });
 });
 
 await test('a control is found by its title when nothing says the name', async () => {
