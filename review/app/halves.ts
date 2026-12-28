@@ -11,18 +11,15 @@ function half(side: Side, title: string): HTMLImageElement {
   return image;
 }
 
-function show({ before, after }: Halves, src: string): void {
-  before.src = src;
-  after.src = src;
+function show(halves: Halves, src: string): Halves {
+  halves.before.src = src;
+  halves.after.src = src;
+  return halves;
 }
 
 const emptyHalves = (title: string): Halves => ({ before: half('before', title), after: half('after', title) });
 
-export function halvesOf(src: string, title: string): Halves {
-  const halves = emptyHalves(title);
-  show(halves, src);
-  return halves;
-}
+export const halvesOf = (src: string, title: string): Halves => show(emptyHalves(title), src);
 
 function startWhenSeen(halves: Halves, clip: Blob): void {
   let playing = halves.before.src;
@@ -40,13 +37,9 @@ export function halvesInTurn(src: string, title: string, still: boolean): Halves
   const loaded = clipInTurn(halves.before, src);
   lasts(halves.before, loaded.then((bytes) => (bytes ? lengthOf(bytes) : 0)));
   void loaded.then((bytes) => {
-    if (!bytes) {
-      show(halves, src);
-      return;
-    }
-    const clip = new Blob([bytes], { type: 'image/webp' });
-    show(halves, URL.createObjectURL(clip));
-    if (!still) startWhenSeen(halves, clip);
+    const clip = bytes && new Blob([bytes], { type: 'image/webp' });
+    show(halves, clip ? URL.createObjectURL(clip) : src);
+    if (clip && !still) startWhenSeen(halves, clip);
   });
   return halves;
 }
