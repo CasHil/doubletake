@@ -7,11 +7,15 @@ The changes you notice, per version. The
 
 **A green tick means more.**
 
-- Doubletake only counts text that a visitor can really see.
+- `see` only counts text that a visitor can really see. `not see` also looks inside frames, at what a
+  form field shows and at most text that a stylesheet adds.
 - When a page changed in a way that none of your criteria cover, the comment says so.
 - A step that Doubletake can't fully read stops with a reason. It used to play a shorter one,
   which could pass without checking what you wrote.
 - Checks marked `kept` are filmed before and after the change too.
+- The largest changes on a page come first, and the last caption of a failed clip is shorter.
+- `press "Control+K"` sends a small k, as a keyboard does.
+- In the review app, a double tap no longer merges the next pull request too.
 
 To update:
 

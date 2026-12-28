@@ -32,7 +32,7 @@ The same search field, with a mistake: it looks for "green", and the list says "
 </figure>
 <figure>
 <figcaption><b>After.</b> The search finds nothing, so the steps still fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1280" height="906" loading="lazy" alt="Someone types green into the search field, and the page says that no teas match. The clip ends on: Expected to see &quot;Sencha&quot;, but it isn't on the page."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1280" height="906" loading="lazy" alt="Someone types green into the search field, and the page says that no teas match. The clip ends on: &quot;Sencha&quot; isn't on the page."></picture>
 </figure>
 </div>
 
