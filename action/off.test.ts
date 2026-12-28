@@ -30,6 +30,18 @@ await test('a click on a disabled button fails and says so, also when another na
   }
 });
 
+await test('a hover on a covered button says what covers it, also when the button is disabled', async () => {
+  const cover = '<div style="position:fixed;inset:0"></div>';
+  await onHtml(`<button disabled>Save</button>${cover}`, ({ play }) => assert.rejects(play('hover "Save"'), /it is covered by <div>/));
+  const free = `<button id="free" style="position:relative;z-index:1" onpointerenter="note.textContent = 'Saved'">Save</button>`;
+  for (const html of [free, `${free}<script>free.hidden = true; setTimeout(() => { free.hidden = false; }, 2500)</script>`]) {
+    await onHtml(`<button disabled>Save</button>${cover}${html}${NOTE}`, async ({ page, play }) => {
+      await assert.doesNotReject(play('hover "Save"'), html);
+      assert.equal(await page.locator('#note').innerText(), 'Saved', html);
+    });
+  }
+});
+
 await test('a control is found by its title when nothing says the name', async () => {
   const icon = '<style>button[title]::before { content: "\\2699" }</style>';
   for (const html of [`${icon}<button title="Settings" ${says('Open')}></button>`, `${icon}<button title="Settings" ${says('Wrong')}></button><button ${says('Open')}>All settings</button>`]) {

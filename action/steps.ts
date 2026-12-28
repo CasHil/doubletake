@@ -148,7 +148,7 @@ async function firstFree(page: Page, ways: Way[], { onlyFirst, mayBeOff }: { onl
     const other = await freeOf(way.how === 'text' ? { ...way, locator: way.locator.and(inControl(page)) } : way, mayBeOff);
     if (other) return other;
   }
-  return (await isOff(first.locator)) ? first : null;
+  return !mayBeOff && (await isOff(first.locator)) ? first : null;
 }
 
 export async function findToPoint(page: Page, text: string, { ways = pointWays, mayBeOff = false } = {}): Promise<Way> {
@@ -213,7 +213,7 @@ async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<
   return target;
 }
 
-async function reach(page: Page, text: string, { findIt = findToPoint, seen }: { findIt?: (page: Page, text: string) => Promise<Way>; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
+async function reach(page: Page, text: string, { findIt = findToPoint, mayBeOff = false, seen }: { findIt?: (page: Page, text: string) => Promise<Way>; mayBeOff?: boolean; seen: Seen }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
   await onOnePage(async (acts) => {
     const target = await point(page, await findIt(page, text), seen);
     const press: Press = (by) => patiently(page, async () => {
@@ -223,7 +223,7 @@ async function reach(page: Page, text: string, { findIt = findToPoint, seen }: {
       await by({ force, timeout: TIMEOUT });
     }).catch(async (error: unknown) => {
       if (!beforeClick(error)) throw error;
-      const [cover] = (await isOff(target).catch(() => false)) ? ['it is disabled'] : await target.evaluateAll(whatCovers, REACH).catch(() => []);
+      const [cover] = !mayBeOff && (await isOff(target).catch(() => false)) ? ['it is disabled'] : await target.evaluateAll(whatCovers, REACH).catch(() => []);
       if (typeof cover !== 'string') throw error;
       throw new Error(`"${text}" is on the page, but ${cover}, so a visitor can't click it.`);
     });
@@ -356,7 +356,7 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
   click: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => click(target, how))),
-  hover: (page, { first, seen }) => reach(page, first, { findIt: findToHover, seen }, (target, press) => press((how) => target.hover(how))),
+  hover: (page, { first, seen }) => reach(page, first, { findIt: findToHover, mayBeOff: true, seen }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(keysOf(first)),
