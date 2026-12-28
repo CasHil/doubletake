@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newFraming, type Spot } from './close-up.ts';
+import { editTogether, type Reel } from './edit.ts';
+import { filmTake } from './take.ts';
 import { withApp } from '../fixture/app.ts';
 import { watchClips } from '../fixture/clip.ts';
 import { clipAt, criterion, recordTake, widthsOf } from '../fixture/takes.ts';
@@ -34,6 +36,22 @@ await test('the whole window shows when the change fails, or when its place was 
   const empty = { ...newFraming(), spots: [{ x: 1000, y: 500, width: 80, height: 30 }], scrolled: [{ top: 0, left: 0 }] };
   await withApp(false, async (origin) => { await recordTake(criterion('/', 'click "Buy"', 'see "Bought"'), { origin, storageState: null, clip: clipAt('empty.webp'), look: empty }); });
   assert.deepEqual(await widthsOf('broke.webp', 'empty.webp'), [1280, 1280]);
+});
+
+await test('both sides show the whole window when a step fails after the change and holds before it', async () => {
+  const look = newFraming();
+  const reels: Reel[] = [];
+  for (const [name, holds] of [['after', false], ['before', true]] as const) {
+    await withApp(holds, async (origin) => {
+      const { reel } = await filmTake(criterion('/', 'click "Copy"', 'see "Copied"'), { origin, storageState: null, folder: clipAt(`kept-${name}`), look });
+      assert.equal(reel?.held, holds);
+      reels.push(reel);
+    });
+  }
+  const [after, before] = reels;
+  assert.ok(after && before);
+  await editTogether([before, after], look, { sideBySide: clipAt('kept-side-by-side.webp'), stacked: clipAt('kept-stacked.webp') });
+  assert.deepEqual(await widthsOf('kept-stacked.webp'), [1280]);
 });
 
 async function holderOf(text: string): Promise<Spot | undefined> {
