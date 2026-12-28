@@ -3,6 +3,10 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
+## Next
+
+- `type` and `choose` also find the field right after a label that isn't tied to it, when that field [has no name of its own](docs/pages/criteria.md#a-label-without-a-field). `choose` also finds a drop-down right after the field with that name, such as "days" behind a number. Both failed there.
+
 ## 0.4.0
 
 Update the review app first, then the action. An older app can't read the results of this

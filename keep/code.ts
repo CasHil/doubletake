@@ -1,6 +1,6 @@
 import type { Locator, Page } from 'playwright';
 import { findOffering, findText, findToPoint, findToType, findWay, keysOf, runStep, type Way } from '../action/steps.ts';
-import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, SELECT_ALL } from '../action/fields.ts';
+import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/fields.ts';
 import { passesOn } from '../action/reach.ts';
 import type { Step } from '../format/criteria.ts';
 import { hadFrames } from '../action/page.ts';
@@ -27,7 +27,19 @@ interface Candidate {
   locator: Locator;
 }
 
-function candidate(page: Page, how: Way['how'], { name: text, exact }: Way['said']): Candidate {
+function after({ code, locator }: Candidate, path: string): Candidate {
+  const xpath = `xpath=${path}`;
+  return { code: `${code}.locator(${quote(xpath)})`, locator: locator.locator(xpath) };
+}
+
+function candidate(page: Page, how: Way['how'], said: Way['said']): Candidate {
+  if (how === 'after field') return after(candidate(page, 'field', said), RIGHT_AFTER);
+  if (how !== 'after label') return byName(page, how, said);
+  const { code, locator } = candidate(page, 'text', said);
+  return after({ code: `${code}.and(page.locator('label'))`, locator: locator.and(page.locator('label')) }, `${RIGHT_AFTER}/descendant-or-self::*`);
+}
+
+function byName(page: Page, how: Exclude<Way['how'], 'after field' | 'after label'>, { name: text, exact }: Way['said']): Candidate {
   const name = typeof text === 'string' ? quote(text) : text.toString();
   const options = exact ? ', { exact: true }' : '';
   if (how === 'placeholder') return { code: `page.getByPlaceholder(${name}${options})`, locator: page.getByPlaceholder(text, { exact }) };
