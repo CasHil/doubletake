@@ -26,7 +26,8 @@ It passes only when the steps **fail before the change and work after it**. For 
 should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
 that only has to work after the change.
 
-See [the comment on a real pull request](https://github.com/CasHil/cashil.dev/pull/130#issuecomment-7952832762).
+See it on a small app: [a pull request that passes](https://github.com/cashil-dev/doubletake-demo/pull/1), and
+[one that fails](https://github.com/cashil-dev/doubletake-demo/pull/2).
 Or watch [clips of six open-source apps](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/demos.md).
 
 ## Quick start
