@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startDemo } from '../demo/main.ts';
-import { DOUBLE_TAP_MS } from './decide.ts';
+import { DOUBLE_TAP_MS, UNDO_MS } from './decide.ts';
 
 const PORT = 4619;
 const NEXT = 0.8;
@@ -105,6 +105,34 @@ await test('a double tap on Merge leaves the next pull request alone, and a late
     assert.equal(await page.locator('.card').count(), 2, `${gap} ms`);
     await page.close();
   }
+});
+
+await test('the Undo of a merge stays while an earlier merge reports back, and stops only its own merge', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  const sent: string[] = [];
+  await page.route('**/api/prs/*', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent.push(route.request().url().replace(/.*prs./, ''));
+    return route.fulfill({ json: { ok: false, message: 'No luck.' } });
+  });
+  const bar = (): Promise<string[]> => page.locator('#toast p:visible').allInnerTexts().then((all) => all.map((text) => text.replaceAll(/\s+/g, ' ')));
+  const merge = async (): Promise<void> => {
+    await page.locator('.card .primary').first().tap();
+    await page.waitForTimeout(UNDO_MS / 3);
+  };
+  await merge();
+  const first = (await bar()).at(-1);
+  await merge();
+  const second = (await bar()).at(-1);
+  assert.ok(first && second && first !== second);
+  await page.locator('#toast p', { hasText: 'No luck.' }).waitFor();
+  assert.deepEqual(await bar(), ['No luck.', second]);
+  await page.locator('#toast .undo').tap();
+  assert.deepEqual(await bar(), ['No luck.']);
+  await page.waitForTimeout(UNDO_MS);
+  assert.equal(sent.length, 1);
+  assert.ok(first.includes(sent[0] ?? 'nothing'), `${first} ${sent[0]}`);
+  assert.equal(await page.locator('.card').count(), 4);
 });
 
 await test('sending back a pull request that is just being merged is not possible', async (t) => {
