@@ -6,6 +6,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 ## Next
 
 - When you change or remove the `hostname` in the settings of the review app, the app moves at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
+- `type` and `choose` also find the field right after a label that isn't tied to it, when that field [has no name of its own](docs/pages/criteria.md#a-label-without-a-field). `choose` also finds a drop-down right after the field with that name, such as "days" behind a number. Both failed there.
 
 ## 0.4.0
 
