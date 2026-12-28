@@ -95,7 +95,7 @@ code { padding: 0.15em 0.35em; border-radius: 0.3rem; background: var(--panel); 
 .code { position: relative; overflow: hidden; background: var(--ink); border-radius: 0.75rem; color: var(--code-foreground); }
 .language { margin: 0; padding: 0 1.25rem; border-bottom: 1px solid #ffffff1f; color: var(--code-token-comment); font: 500 0.8125rem/2.75rem var(--body); }
 pre { margin: 0; padding: 1rem 1.25rem 1.125rem; font: 0.8125rem/1.7 var(--mono); overflow-x: auto; }
-pre code { padding: 0; background: none; font: inherit; overflow-wrap: normal; }
+pre code { padding: 0; background: none; font: inherit; font-variant-ligatures: none; overflow-wrap: normal; }
 .code .title { color: #fff; font-weight: 700; }
 .code .keyword { color: var(--code-token-keyword); }
 .code .quoted { color: var(--code-token-string); }
