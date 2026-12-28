@@ -101,6 +101,25 @@ minutes:
 - Keep the `concurrency` lines, which stop a run when a newer one starts.
 - Use the address of a preview that you deploy anyway.
 - Leave `edited` out. A changed description then counts from the next push.
+- Skip drafts, and play the criteria once you mark the pull request as ready.
+
+To skip drafts, change these lines in `.github/workflows/doubletake.yml`:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+jobs:
+  doubletake:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+```
+
+Every push after that plays the criteria, unless you turn the pull request back into a draft.
+GitHub counts a skipped check as passed, also when it is required. So after you mark a pull
+request as ready, wait for the new run before you merge.
 
 Playing two criteria on a new Vite app took about half a minute, builds included. Installing
 the browser and ffmpeg comes before that. It usually takes about 25 seconds, but in one run a
