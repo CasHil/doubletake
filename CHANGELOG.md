@@ -3,6 +3,10 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
+## Next
+
+- When you change or remove the `hostname` in the settings of the review app, the app moves at the next deploy: the login goes along, and the old address is free again. The setup used to make a second login, and leave the old address with the first.
+
 ## 0.4.0
 
 Update the review app first, then the action. An older app can't read the results of this
