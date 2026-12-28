@@ -23,7 +23,8 @@ export interface Decision {
 }
 
 export interface Screen {
-  say: (text: string, undo?: () => void) => void;
+  say: (text: string) => void;
+  offerUndo: (text: string, undo: () => void) => () => void;
   report: (result: Outcome) => void;
   reload: () => void;
 }
@@ -44,7 +45,7 @@ export interface Decider {
 
 const versionOf = ({ sha, seen }: Version): string => `${sha} ${seen}`;
 
-export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decider {
+export function decider(fetcher: Fetch, { say, offerUndo, report, reload }: Screen): Decider {
   const decided = new Map<string, string>();
   let settling: ReturnType<typeof setTimeout> | null = null;
   const isDecided = (pr: Version): boolean => decided.get(keyOf(pr)) === versionOf(pr);
@@ -75,10 +76,11 @@ export function decider(fetcher: Fetch, { say, report, reload }: Screen): Decide
       if ((settling && !decision.swiped) || isDecided(decision.pr)) return;
       const bringBack = begin(decision);
       const timer = setTimeout(() => {
+        closeUndo();
         say(decision.doing);
         void send(decision, bringBack);
       }, UNDO_MS);
-      say(decision.doing, () => {
+      const closeUndo = offerUndo(decision.doing, () => {
         clearTimeout(timer);
         bringBack();
       });
