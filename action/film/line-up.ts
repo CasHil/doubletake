@@ -55,7 +55,7 @@ function togetherAt(n: number, sides: Side[]): Together {
 
 function partsOfStep({ start, aim, arrival, cue, answer, end, stopped }: Moment, { answered, looks }: Together): Part[] {
   const waits = { stopped, least: 0, longestStill: LONGEST_STILL, slower: 'waits at the end' } as const;
-  if (stopped) return [{ ...waits, from: start, to: end }, ...[end, end].map((at) => ({ ...waits, from: at, to: at }))];
+  if (stopped) return [{ ...waits, from: start, to: end, least: TO_READ }, ...[end, end].map((at) => ({ ...waits, from: at, to: at }))];
   const shown = answered && answer !== null ? answer : cue;
   return [
     { ...waits, from: start, to: aim, least: TO_READ },

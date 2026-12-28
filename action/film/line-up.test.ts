@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineUp, type Moment, type Side } from './line-up.ts';
+import { lineUp, type ClipTime, type Moment, type Side } from './line-up.ts';
 
 const step = (start: number, cue: number, end: number, more: Partial<Moment> = {}): Moment => ({ start, aim: cue, arrival: cue, cue, answer: null, end, stopped: false, looks: false, ...more });
 const stop = (start: number, end: number): Moment => step(start, end, end, { stopped: true });
@@ -30,8 +30,10 @@ await test('what a click does shows at the same moment, and stays long enough to
 });
 
 await test('an answer on one side alone keeps its own moment after the click', () => {
-  const [first] = lineUp([side([step(0, 1.2, 2, { answer: 1.5 })], 1.5), side([step(0, 1.2, 2)])]);
-  assert.equal(rounded(first?.(1.5)), 1.5);
+  const [first] = lineUp([side([step(0, 1.2, 3, { answer: 2 })]), side([step(0, 1.2, 3)])]);
+  const [, second] = lineUp([side([step(0, 1.2, 3)]), side([step(0, 1.2, 3, { answer: 2 })])]);
+  const wait = (clipTime: ClipTime | undefined): number => (clipTime?.(2) ?? 0) - (clipTime?.(1.2) ?? 0);
+  assert.ok(wait(first) > 0.8 && wait(second) > 0.8);
 });
 
 await test('two pointers travel together, however long each was filmed', () => {
@@ -68,4 +70,8 @@ await test('what is filmed after the last step plays at its own speed', () => {
 await test('a question before the first step takes as long on both sides', () => {
   const asked = { first: 0, moments: [step(1, 2.5, 3)], times: [0, 1, 2] };
   assert.deepEqual(inClip([asked, side([step(0, 1.5, 2)], 1)]), [[1, 2.5, 3], [1, 2.5, 3]]);
+});
+
+await test('a caption stays long enough to read before a step that could not run', () => {
+  assert.deepEqual(inClip([side([stop(0, 0.5)]), side([stop(0, 0.5)])]).map(([start, , end]) => Math.round(((end ?? 0) - (start ?? 0)) * 10) / 10), [1.2, 1.2]);
 });

@@ -26,12 +26,12 @@ async function smallPictures({ folder }: Pick<Filmed, 'folder'>, across: number,
   return Array.from({ length: stdout.length / size }, (_, i) => stdout.subarray(i * size, (i + 1) * size));
 }
 
-function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null): Pick<Change, 'inside' | 'outside'> {
+function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null, anywhere: boolean): Pick<Change, 'inside' | 'outside'> {
   const cells = { inside: 0, outside: 0 };
   for (let i = 0; i < after.length; i++) {
     if (Math.abs((after[i] ?? 0) - (before[i] ?? 0)) <= VISIBLE) continue;
     const [x, y] = [((i % across) + 0.5) * CELL, (Math.floor(i / across) + 0.5) * CELL];
-    const isInside = !own || (x >= own.x && y >= own.y && x <= own.x + own.width && y <= own.y + own.height);
+    const isInside = own ? (x >= own.x && y >= own.y && x <= own.x + own.width && y <= own.y + own.height) : anywhere;
     cells[isInside ? 'inside' : 'outside']++;
   }
   return cells;
@@ -79,7 +79,7 @@ export async function answersIn(filmed: Filmed, played: Played[]): Promise<Momen
     const found = Math.max(moment.end, moment.looks ? 0 : played[n + 1]?.found ?? 0);
     const changes = filmed.shots.flatMap(({ at }, i) => {
       const [before, after] = [small[i - 1], small[i]];
-      return before && after && at > moment.cue && (at <= moment.end || at < found) ? [{ at, ...changed(before, after, across, own) }] : [];
+      return before && after && at > moment.cue && (at <= moment.end || at < found) ? [{ at, ...changed(before, after, across, own, moment.looks) }] : [];
     });
     return answered(moment, changes, { found, isSeen: played[n + 1]?.isSeen ?? false });
   });

@@ -52,3 +52,15 @@ await test('a loading picture is not the answer when the next step sees somethin
   const [missed] = await answersIn(filmed, [played(), played({ ...next, stopped: true }, 5)]);
   assert.deepEqual([seen?.answer, missed?.answer], [3.2, 3.2]);
 });
+
+await test('a ring shows where a looking step looks, also after a click', async (t) => {
+  const filmed = film(t, [0, 'null'], [1.4, RESULTS], [2.6, 'null']);
+  const [looking] = await answersIn(filmed, [played({ looks: true, cue: 1, end: 3 })]);
+  assert.equal(looking?.cue, 1.4);
+});
+
+await test('a step that never pointed counts every change as outside, so its answer is found', async (t) => {
+  const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.8, RESULTS], [2.6, 'null']);
+  const [pressed] = await answersIn(filmed, [{ ...played(), own: null }]);
+  assert.equal(pressed?.answer, 1.8);
+});
