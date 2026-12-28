@@ -14,9 +14,4 @@ function copyButton(block: HTMLPreElement): HTMLButtonElement {
   return button;
 }
 
-for (const block of document.querySelectorAll('pre')) {
-  const frame = document.createElement('div');
-  frame.className = 'code';
-  block.replaceWith(frame);
-  frame.append(block, copyButton(block));
-}
+for (const block of document.querySelectorAll('pre')) block.after(copyButton(block));
