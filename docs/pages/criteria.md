@@ -47,7 +47,7 @@ second `Given`.
 | `choose "Large" from "Size"` | Chooses from the drop-down with that label, or from one right after a field with that label, when the drop-down has no name of its own, such as "days" behind a number. A drop-down whose whole label it is goes first. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"` or `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it to the middle of the screen. A heading with that name goes before a link or a button. |
-| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. The page only scrolls when a part of the text is out of view or covered, or when the text is in a frame from another site. |
+| `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. The page stays where it is when all of the text is in view and the browser is sure that nothing is over it. It isn't sure when the text is see-through (`opacity`), resized or filtered, or when another box overlaps it: then the page scrolls, as it does when the text is covered. |
 | `see picture "hero-dark"` | Holds when a picture with that in its file name is visible and has loaded. For a background picture it doesn't check whether it loaded. |
 | `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. |
 | `wait 1s` | Waits, for at most 5 seconds. |
