@@ -63,7 +63,7 @@ function head(page: Page, title: string): string {
 <meta property="og:image" content="${SITE}/images/social.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
 <script type="module" src="copy.js"></script>`;
 }
 

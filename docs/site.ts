@@ -72,7 +72,7 @@ function render(page: Page, text: string): string {
 export function build(out: string): void {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const asset of ['style.css', 'icon.svg', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
+  for (const asset of ['site.css', 'icon.svg', 'images']) cpSync(join(here, asset), join(out, asset), { recursive: true });
   cpSync(FONT, join(out, 'inter.woff2'));
   buildSync({ entryPoints: [join(here, 'copy.ts')], outfile: join(out, 'copy.js'), bundle: true, minify: true, format: 'esm' });
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8')));
