@@ -6,14 +6,17 @@ const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'tex
 
 const NONE = /^none$/;
 const UNMOVED = /^(auto|0px)$/;
-const AT_MOST_199 = /^(auto|normal|1?\d{1,2}(\.\d+)?px)$/;
+const between = (negative: string): RegExp => new RegExp(`^(auto|normal|(1?\\d{1,2}|-${negative})(\\.\\d+)?px)$`);
+const ABOVE_MINUS_20 = between('1?\\d');
+const ABOVE_MINUS_50 = between('[1-4]?\\d');
+const ABOVE_MINUS_5 = between('[0-4]');
 const HAS_COLOUR = /^(?!rgba\(.*, 0\)$)/;
 
 const PLAINLY_SHOWN: [property: string, value: RegExp][] = [
-  ['display', /^(?!none$)/], ['visibility', /^visible$/], ['opacity', /^(?!0$)/], ['position', /^(static|relative)$/], ['overflow', /^visible$/], ['font-size', /^(?![0-3](\.|px))/], ['color', HAS_COLOUR], ['-webkit-text-fill-color', HAS_COLOUR], ['clip', /^auto$/], ['text-indent', AT_MOST_199], ['letter-spacing', AT_MOST_199],
+  ['display', /^(?!none$)/], ['visibility', /^visible$/], ['opacity', /^(?!0$)/], ['position', /^(static|relative)$/], ['overflow', /^visible$/], ['font-size', /^(?![0-3](\.|px))/], ['color', HAS_COLOUR], ['-webkit-text-fill-color', HAS_COLOUR], ['clip', /^auto$/], ['text-indent', ABOVE_MINUS_50], ['letter-spacing', ABOVE_MINUS_5],
   ...['transform', 'translate', 'scale', 'clip-path', 'filter', 'mask-image'].map((property): [string, RegExp] => [property, NONE]),
   ...['top', 'right', 'bottom', 'left'].map((side): [string, RegExp] => [side, UNMOVED]),
-  ...['margin', 'padding'].flatMap((space) => ['top', 'right', 'bottom', 'left'].map((side): [string, RegExp] => [`${space}-${side}`, AT_MOST_199])),
+  ...['margin', 'padding'].flatMap((space) => ['top', 'right', 'bottom', 'left'].map((side): [string, RegExp] => [`${space}-${side}`, ABOVE_MINUS_20])),
 ];
 
 interface Words {
