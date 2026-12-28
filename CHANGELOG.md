@@ -3,12 +3,6 @@
 A version such as 0.1.1 only has fixes. Until 1.0, a version such as 0.2.0 can also break
 your setup, and its notes here say how. [More about versions](docs/pages/start.md#versions).
 
-## Next
-
-- `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
-- When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
-- `see` and `not see` also look at text that a stylesheet adds, unless the stylesheet also moves, clips or hides it, or counts with `counter()`. Where a box cuts off its text, `see` fails for such text, and `not see` finds only what is added at the start of a line that reads from the left. `not see` held while that text was there.
-
 ## 0.4.0
 
 Update the review app first, then the action. An older app can't read the results of this
@@ -53,6 +47,9 @@ action.
 - On a phone, a clip in the review app shrinks to the room that is left. A tall one used to cover its own Before and After buttons, and its caption was cut off.
 - When every criterion passes but a page also looks different, and no new criterion has that page in its `Given` or a `go to` step, the headline says "but more looks different" and names the page. The same goes for a `kept` criterion that ends with a different picture. The review app names them with the facts of the pull request. The verdict and the check stay the same.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
+- `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
+- When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
+- `see` and `not see` also look at text that a stylesheet adds, unless the stylesheet also moves, clips or hides it, or counts with `counter()`. Where a box cuts off its text, `see` fails for such text, and `not see` finds only what is added at the start of a line that reads from the left. `not see` held while that text was there.
 
 ## 0.3.0
 
