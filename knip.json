@@ -8,8 +8,7 @@
     "review/app/main.ts",
     "review/app/boot.ts",
     "review/app/sw/sw.ts",
-    "demo/app/server.ts",
-    "docs/copy.ts"
+    "demo/app/server.ts"
   ],
   "ignoreBinaries": [
     "ffmpeg"
