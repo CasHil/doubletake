@@ -37,7 +37,7 @@ await test('"see" leaves the page where it is when all of the text is in view, a
     [inShadow(`<p>Returns</p>${bar(200)}`), true],
     [`${inShadow('<p>Returns</p>')}${bar(200)}`, true],
     [`<p style="margin-top:600px">Returns</p>${inShadow('<b style="position:fixed;bottom:0;left:0;width:100%;height:200px;background:white">Cookies</b>', '')}`, true],
-    ...withNeighbours.map((html) => [html, false] as const),
+    ...withNeighbours.map((neighbours) => [neighbours, false] as const),
     [scroller(20), false],
     [scroller(170), true],
     [scroller(600), true],
