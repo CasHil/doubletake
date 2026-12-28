@@ -28,14 +28,14 @@ export const RIGHT_AFTER = 'following-sibling::*[not(self::br)][1]';
 const ONLY_FIELD_AFTER = `xpath=${IS_LOOSE}/${RIGHT_AFTER}[not(descendant-or-self::label) and count(${FIELD}) = 1]/${FIELD}[${HAS_NO_NAME}]`;
 const DROP_DOWN_AFTER = `xpath=${RIGHT_AFTER}[self::select and ${HAS_NO_NAME}]`;
 
-const afterLabel = (page: Page, { name, exact }: Said): Field => ({ how: 'after label', locator: page.getByText(name, { exact }).and(page.locator('label')).locator(ONLY_FIELD_AFTER) });
+const afterLabel = (page: Page, whole: RegExp): Field => ({ how: 'after label', locator: page.locator('label').filter({ hasText: whole }).locator(ONLY_FIELD_AFTER) });
 const afterField = (page: Page, { name, exact }: Said): Field => ({ how: 'after field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)).locator(DROP_DOWN_AFTER) });
 
 export const fieldsNamed = (page: Page, said: Said): Field[] => [
   { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
   ...labelledAround(page, said),
-  ...(said.whole ? [afterLabel(page, said)] : []),
+  ...(said.whole ? [afterLabel(page, said.whole)] : []),
 ];
 
 export const dropDownsNamed = (page: Page, said: Said): Field[] => (said.whole ? [

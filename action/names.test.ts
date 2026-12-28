@@ -54,6 +54,9 @@ await test('a label that is tied to nothing leads to the field right after it', 
   for (const [html, step, said] of [
     ['<label>Name</label><input placeholder="Ann">', 'type "Bob" into "Name"', 'input: Bob'],
     ['<label>Name *</label> <br> <div><span>€</span><input></div>', 'type "8" into "Name"', 'input: 8'],
+    ['<label><span>Name</span></label><input>', 'type "Bob" into "Name"', 'input: Bob'],
+    ['<label><b>Name</b> <i>*</i></label><input>', 'type "Bob" into "Name"', 'input: Bob'],
+    [`<label><b>Unit</b>:</label><select>${UNIT}`, 'choose "hours" from "Unit"', 'select: hours'],
     ['<label for="gone">Name</label><textarea></textarea>', 'type "Bob" into "Name"', 'textarea: Bob'],
     ['<label for="editor">Name</label><div id="editor" contenteditable style="height:20px"></div>', 'type "Bob" into "Name"', 'div: Bob'],
     ['<label>Name</label><div><input type="hidden"><input type="checkbox"><input></div>', 'type "Bob" into "Name"', 'input: Bob'],
@@ -81,7 +84,7 @@ await test('a control with that name goes before a drop-down with a longer one',
 
 await test('a label never leads to a field that may belong to another name', async () => {
   for (const html of [
-    '<label>Name of your pet</label><input>', '<label>Name</label><input aria-label="Nickname">', '<label>Name</label><input title="Nickname">', '<label>Name</label><input id="other"><p><label for="other">Nickname</label></p>', '<label>Name</label><input aria-labelledby="other"><p id="other">Nickname</p>',
+    '<label>Name of your pet</label><input>', '<label><b>Name</b> of your pet</label><input>', '<label>Name</label><input aria-label="Nickname">', '<label>Name</label><input title="Nickname">', '<label>Name</label><input id="other"><p><label for="other">Nickname</label></p>', '<label>Name</label><input aria-labelledby="other"><p id="other">Nickname</p>',
     '<label>Name</label><div><label>Nickname</label><input></div>', '<label>Name</label><div><input><input></div>', '<label>Name</label><p>Ann</p><input>', '<div><label>Name</label></div><input>',
     '<input type="checkbox" id="c"><label for="c">Name</label><input>', '<label>Name <input type="checkbox"></label><input>', '<label>Name</label><input type="checkbox"><input>',
   ]) await onHtml(`${html}${PICKED}`, async ({ page, play }) => {
