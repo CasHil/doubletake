@@ -38,7 +38,7 @@ body { --side: max(var(--edge), (100vw - var(--wide)) / 2); margin: 0; backgroun
 a { color: var(--link); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 0.25rem; }
-:is(header, .opening, .onward, nav) :focus-visible { outline-color: #fff; }
+:is(header, .opening, .onward) :focus-visible { outline-color: #fff; }
 
 .skip { position: fixed; left: -100rem; z-index: 2; padding: 0.75rem 1rem; background: var(--page); }
 .skip:focus { left: 0; }
@@ -153,13 +153,13 @@ figcaption b { color: var(--text); font-weight: 700; }
 .home .opening .takes { gap: 2rem; margin: 3.5rem 0 0; }
 .opening figcaption, .opening figcaption b { color: #fff; }
 .opening img { border: 0; }
-.home .text { max-width: var(--wide); margin: 0 auto; padding: 0 0 4.5rem; }
+.home .text { padding: 0 var(--side) 4.5rem; }
 .home .text > :is(p, ul, ol, .code, h2) { max-width: 43rem; }
 .home .text > h2 { margin-top: 4.5rem; font-size: 1.875rem; }
 
 .guide .text { min-width: 0; padding: 2.25rem 0 5rem; }
 
-@media (min-width: 60.01rem) {
+@media (min-width: 66.51rem) {
   .home nav, .contents { display: none; }
   .home .text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 43rem); column-gap: 2rem; }
   .home .text > * { grid-column: 2; }
@@ -179,7 +179,7 @@ figcaption b { color: var(--text); font-weight: 700; }
   aside { position: sticky; top: var(--bar); grid-area: 3 / 4; display: block; height: fit-content; max-height: calc(100vh - var(--bar)); padding: 2.25rem 0 2rem; overflow: auto; }
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 66.5rem) {
   body { --wide: 40.5rem; }
   .shortcuts { display: none; }
   header button { display: flex; }
@@ -200,6 +200,7 @@ figcaption b { color: var(--text); font-weight: 700; }
   nav { position: fixed; inset: var(--bar) 0 0; width: auto; height: auto; margin: 0; padding: 0.75rem 0 1.5rem; background: var(--brand); border: 0; color: #fff; overscroll-behavior: contain; }
   nav:popover-open { animation: unroll 0.2s ease-out; }
   nav h2 { margin: 0; padding: 0.75rem var(--edge) 0.125rem; color: var(--brand-quiet); font: 500 0.9375rem var(--body); }
+  nav :focus-visible { outline-color: #fff; }
   nav ul { margin: 0; }
   nav a, nav a:hover { width: fit-content; min-height: 2.75rem; padding: 0 var(--edge); color: #fff; font: 600 1.3125rem/2.75rem var(--display); letter-spacing: -0.02em; }
   nav a[aria-current] { background: #fff; border-radius: 0 0.75rem 0.75rem 0; color: #1d4f91; }
