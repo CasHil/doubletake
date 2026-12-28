@@ -79,7 +79,7 @@ function head(page: Page, title: string): string {
 <link rel="preload" href="parkinsans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
-<script type="module" src="page.js"></script>`;
+<script type="module" src="copy.js"></script>`;
 }
 
 export const layout = ({ page, groups, title, opening, content, headings }: Layout): string => `<!doctype html>
