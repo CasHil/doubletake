@@ -3,10 +3,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { clipsFolder, clipsRef } from '../format/clips.ts';
+import { CLIPS_REFS, clipsFolder, clipsRef } from '../format/clips.ts';
 import { firstLine } from './errors.ts';
 
 const ATTEMPTS = 5;
+const DAY_MS = 86_400_000;
 const AUTHOR = { GIT_AUTHOR_NAME: 'github-actions[bot]', GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com' };
 const COMMITTER = { GIT_COMMITTER_NAME: AUTHOR.GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL: AUTHOR.GIT_AUTHOR_EMAIL };
 
@@ -21,6 +22,12 @@ interface Clips {
   sha: string;
   files: string[];
   retryDelay?: number;
+}
+
+interface OldClips {
+  remote: Remote;
+  days: number;
+  closedAt: (pr: number) => Promise<Date | null>;
 }
 
 type Git = (...args: string[]) => Promise<string>;
@@ -73,4 +80,23 @@ export const publishClips = (clips: Clips): Promise<string> =>
     const commit = await git('commit-tree', await git('write-tree'), '-m', `Clips for #${clips.pr} at ${clips.sha.slice(0, 7)}`);
     await pushWithRetries(git, commit, clips);
     return commit;
+  });
+
+async function recordedBefore(git: Git, url: string, time: number): Promise<number[]> {
+  if (!(await git('ls-remote', url, `${CLIPS_REFS}*`))) return [];
+  await git('fetch', '-q', '--depth=1', '--filter=tree:0', url, `${CLIPS_REFS}*:${CLIPS_REFS}*`);
+  const lines = (await git('for-each-ref', '--format=%(committerdate:unix) %(refname)', 'refs/doubletake')).split('\n').filter(Boolean);
+  return lines.map((line) => line.split(' ')).flatMap(([seconds, ref = '']) => (Number(seconds) * 1000 < time ? [Number(ref.slice(CLIPS_REFS.length))] : []));
+}
+
+export const deleteOldClips = ({ remote, days, closedAt }: OldClips): Promise<number[]> =>
+  withRepository(remote, async (git) => {
+    const limit = Date.now() - days * DAY_MS;
+    const old: number[] = [];
+    for (const pr of await recordedBefore(git, remote.url, limit)) {
+      const closed = await closedAt(pr);
+      if (closed && closed.getTime() < limit) old.push(pr);
+    }
+    if (old.length > 0) await git('push', '-q', remote.url, ...old.map((pr) => `:${clipsRef(pr)}`));
+    return old;
   });

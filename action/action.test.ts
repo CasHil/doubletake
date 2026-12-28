@@ -55,6 +55,7 @@ function job(t: TestContext, { body = '', head = 'me/app', api = '' }: { body?: 
     publish: {
       ...shared,
       ...github,
+      DOUBLETAKE_KEEP_DAYS: '90',
       GITHUB_SERVER_URL: `file://${root}`,
     },
   };
@@ -104,9 +105,7 @@ await test('without an app the check fails after an unchecked comment', async (t
   assert.match(github.comments[0]?.body ?? '', /⚠️ 0 of 1 criteria pass, 1 unchecked/);
 });
 
-await test('clips that cannot be published still get a comment, and fail the check', async (t) => {
-  const github = await fakeGitHub(t, 4399);
-  const { root, publish } = job(t, { api: github.api });
+function passingResults(root: string): void {
   const take = { clip: null, held: true, error: null };
   const passing: Results = {
     version: FORMAT_VERSION, sha: 'a'.repeat(40), baseSha: null, preview: null, problems: [], none: null,
@@ -115,6 +114,45 @@ await test('clips that cannot be published still get a comment, and fail the che
   };
   fs.mkdirSync(path.join(root, 'out'));
   fs.writeFileSync(path.join(root, 'out/results.json'), JSON.stringify(results.parse(passing)));
+}
+
+const oldClips = (root: string, pr: number): void => {
+  const env = { ...process.env, GIT_AUTHOR_DATE: '@1600000000 +0000', GIT_COMMITTER_DATE: '@1600000000 +0000' };
+  const git = (...args: string[]): string => execFileSync('git', ['-C', path.join(root, 'me/app.git'), '-c', 'user.name=a', '-c', 'user.email=a@b.c', ...args], { env, input: '', encoding: 'utf8' }).trim();
+  git('update-ref', `refs/doubletake/pr-${pr}`, git('commit-tree', git('mktree'), '-m', 'Clips'));
+};
+
+const refsOf = (root: string): string[] => execFileSync('git', ['-C', path.join(root, 'me/app.git'), 'for-each-ref', '--format=%(refname)'], { encoding: 'utf8' }).trim().split('\n');
+
+await test('a run deletes the clips of a pull request that closed long ago, and passes when GitHub refuses that', async (t) => {
+  const github = await fakeGitHub(t, 4389);
+  const { root, publish } = job(t, { api: github.api });
+  passingResults(root);
+  fs.writeFileSync(path.join(root, 'out/1-after.webp'), 'clip');
+  oldClips(root, 3);
+  const refused = await run('publish-pull-request.ts', publish);
+  assert.equal(refused.code, 0, refused.output);
+  assert.match(refused.output, /::notice title=Doubletake::Old clips couldn't be deleted.*\(403\)/);
+  assert.deepEqual(refsOf(root), ['refs/doubletake/pr-3', 'refs/doubletake/pr-7']);
+  github.closed.set('3', '2020-09-14T00:00:00Z');
+  const cleaned = await run('publish-pull-request.ts', publish);
+  assert.equal(cleaned.code, 0, cleaned.output);
+  assert.match(cleaned.output, /Deleted the clips of closed pull requests: #3/);
+  assert.deepEqual(refsOf(root), ['refs/doubletake/pr-7']);
+});
+
+await test('a keep-days that is not a whole number is refused before anything is deleted', async (t) => {
+  const { root, publish } = job(t, {});
+  passingResults(root);
+  oldClips(root, 3);
+  for (const days of ['', 'never', '-1']) assert.match((await run('publish-pull-request.ts', { ...publish, DOUBLETAKE_KEEP_DAYS: days })).output, /keep-days takes a whole number/);
+  assert.deepEqual(refsOf(root), ['refs/doubletake/pr-3']);
+});
+
+await test('clips that cannot be published still get a comment, and fail the check', async (t) => {
+  const github = await fakeGitHub(t, 4399);
+  const { root, publish } = job(t, { api: github.api });
+  passingResults(root);
   const published = await run('publish-pull-request.ts', publish);
   assert.equal(published.code, 1);
   assert.match(github.comments[0]?.body ?? '', /The clip couldn't be published/);

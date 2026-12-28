@@ -1,4 +1,4 @@
-const CLIPS_REFS = 'refs/doubletake/pr-';
+export const CLIPS_REFS = 'refs/doubletake/pr-';
 
 export const clipsRef = (pr: number): string => `${CLIPS_REFS}${pr}`;
 

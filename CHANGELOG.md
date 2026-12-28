@@ -8,7 +8,7 @@ your setup, and its notes here say how. [More about versions](docs/pages/start.m
 Update the review app and the action together. Then push to each open pull request, or edit its
 description, so it gets clips in the new place.
 
-- **Breaking:** clips no longer sit on the branch `doubletake-clips`, which every clone downloaded. They now have [a place outside your branches](docs/pages/recorder.md#the-files-it-leaves-behind). The input `branch` is gone. To take the old branch out of new clones, and keep the pictures in old comments: `git fetch origin doubletake-clips && git push origin FETCH_HEAD:refs/doubletake/old :doubletake-clips`. To delete those clips later: `git push origin :refs/doubletake/old`.
+- **Breaking:** clips no longer sit on the branch `doubletake-clips`, which every clone downloaded. They now have [a place outside your branches](docs/pages/recorder.md#the-files-it-leaves-behind), and are deleted 90 days after their pull request closes. `keep-days` changes that number. The input `branch` and the setting `clipsBranch` are gone. To take the old branch out of new clones, and keep the pictures in old comments: `git fetch origin doubletake-clips && git push origin FETCH_HEAD:refs/doubletake/old :doubletake-clips`. To delete those clips later: `git push origin :refs/doubletake/old`.
 
 ## 0.4.0
 

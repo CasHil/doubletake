@@ -5,10 +5,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { publishClips } from './clips-store.ts';
+import { deleteOldClips, publishClips } from './clips-store.ts';
 
 const SHA = 'aaaaaaabbbb';
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+const DAY = 86_400_000;
 
 interface Bare {
   root: string;
@@ -73,6 +74,37 @@ await test('a new recording replaces the one before, without its history', async
   await repo.publish(1, 'ccccccc', { '1-after.gif': 'new' });
   assert.deepEqual(listed(repo, 1), ['pr-1/ccccccc/1-after.gif']);
   assert.equal(repo.git('rev-list', '--count', 'refs/doubletake/pr-1'), '1');
+});
+
+function recordedAgo(repo: Bare, pr: number, days: number): void {
+  const ref = `refs/doubletake/pr-${pr}`;
+  const date = `@${Math.floor((Date.now() - days * DAY) / 1000)} +0000`;
+  const env = { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date };
+  const commit = execFileSync('git', ['-C', path.join(repo.root, 'repo.git'), '-c', 'user.name=a', '-c', 'user.email=a@b.c', 'commit-tree', `${ref}^{tree}`, '-m', 'Clips'], { env, encoding: 'utf8' });
+  repo.git('update-ref', ref, commit.trim());
+}
+
+await test('clips go once their pull request has been closed for long enough, and no sooner', async (t) => {
+  const repo = bareRepo(t);
+  const closedDaysAgo = new Map([[1, 91], [2, 89], [3, null], [5, 100]]);
+  for (const pr of [1, 2, 3, 4, 5]) await repo.publish(pr, SHA, { '1-after.gif': String(pr) });
+  for (const pr of [1, 2, 3, 5]) recordedAgo(repo, pr, 120);
+  repo.git('update-ref', 'refs/doubletake/old', 'refs/doubletake/pr-1');
+  const asked: number[] = [];
+  const closedAt = async (pr: number): Promise<Date | null> => {
+    asked.push(pr);
+    const days = closedDaysAgo.get(pr);
+    return typeof days === 'number' ? new Date(Date.now() - days * DAY) : null;
+  };
+  assert.deepEqual(await deleteOldClips({ remote: repo.remote, days: 90, closedAt }), [1, 5]);
+  assert.deepEqual(refs(repo), ['refs/doubletake/old', 'refs/doubletake/pr-2', 'refs/doubletake/pr-3', 'refs/doubletake/pr-4']);
+  assert.deepEqual(asked, [1, 2, 3, 5], 'a recording younger than the limit costs no request');
+});
+
+await test('a repository without clips has nothing to delete', async (t) => {
+  const repo = bareRepo(t);
+  withCode(repo);
+  assert.deepEqual(await deleteOldClips({ remote: repo.remote, days: 90, closedAt: () => Promise.reject(new Error('asked')) }), []);
 });
 
 await test('a refused push signs in, gives up, and keeps the token out of the error', async (t) => {
