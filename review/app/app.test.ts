@@ -101,7 +101,8 @@ function screen(fetcher: Fetch) {
   const log: string[] = [];
   let undo: (() => void) | undefined;
   const decide = decider(fetcher, {
-    say: (text, undoNow) => { log.push(text); undo = undoNow; },
+    say: (text) => log.push(text),
+    offerUndo: (text, undoNow) => { log.push(text); undo = undoNow; return () => log.push('undo over'); },
     report: (result: Outcome) => log.push(result.message),
     reload: () => log.push('reload'),
   });
@@ -130,12 +131,13 @@ await test('a merge waits for the undo time, and undo stops it and returns the c
   assert.equal(posts, 0);
   assert.deepEqual(view.log, ['away', 'Merging', 'back']);
   assert.equal(view.decide.isDecided(shown), false);
+  view.log.length = 0;
   view.decide.afterUndo(view.decision);
   mock.timers.tick(UNDO_MS + 1);
   await settle();
   mock.timers.reset();
   assert.equal(posts, 1);
-  assert.deepEqual(view.log.slice(-2), ['Merged #1.', 'reload']);
+  assert.deepEqual(view.log, ['away', 'Merging', 'undo over', 'Merging', 'Merged #1.', 'reload']);
   assert.ok(view.decide.isDecided(shown));
 });
 

@@ -61,6 +61,69 @@ await test('adding a hostname later updates the same login', async () => {
   fake.server.close();
 });
 
+await test('another hostname moves the login along, and takes it and the subscribed phones off the old one', async () => {
+  const fake = await fakeCloudflare();
+  const { aud } = await runOn(fake).done();
+  fake.values.set('sub:phone', '{}');
+  await runOn(fake).done();
+  assert.ok(fake.values.has('sub:phone'));
+  fake.calls.length = 0;
+  assert.equal((await runOn(fake, { hostname: 'app.example.com' }).done()).aud, aud);
+  assert.deepEqual(writesIn(fake.calls).filter((call) => call.includes('/access/')), ['PUT /accounts/acc/access/apps/id-1', 'PUT /accounts/acc/access/apps/id-2']);
+  const [login, icons] = fake.bodies.slice(-2);
+  assert.deepEqual(login?.['self_hosted_domains'], ['app.example.com', `${PROJECT}.pages.dev`, `*.${PROJECT}.pages.dev`]);
+  assert.deepEqual(icons?.['self_hosted_domains'], ['app.example.com/icons', `${PROJECT}.pages.dev/icons`]);
+  assert.ok(!fake.values.has('sub:phone'));
+  assert.ok(fake.calls.includes(`DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`));
+  assert.deepEqual(fake.records.map(({ name }) => name), ['app.example.com']);
+  fake.server.close();
+});
+
+await test('without a hostname the old address is free again before the login leaves it', async () => {
+  const fake = await fakeCloudflare();
+  const { aud } = await runOn(fake).done();
+  fake.values.set('sub:phone', '{}');
+  fake.calls.length = 0;
+  assert.equal((await runOn(fake, { hostname: null }).done()).aud, aud);
+  assert.deepEqual(writesIn(fake.calls).slice(0, 4), [
+    `DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`,
+    'DELETE /zones/z1/dns_records/id-1',
+    'PUT /accounts/acc/access/apps/id-1',
+    'PUT /accounts/acc/access/apps/id-2',
+  ]);
+  assert.deepEqual(fake.bodies.at(-2)?.['self_hosted_domains'], [`${PROJECT}.pages.dev`, `*.${PROJECT}.pages.dev`]);
+  assert.ok(!fake.values.has('sub:phone'));
+  fake.server.close();
+});
+
+await test('the login of the address in the settings goes before an older login that shares an address', async () => {
+  const fake = await fakeCloudflare();
+  const headers = { authorization: 'Bearer cf-token' };
+  const older = { name: 'Doubletake', domain: 'old.example.com', self_hosted_domains: ['old.example.com', `${PROJECT}.pages.dev`] };
+  const current = { name: 'Doubletake', domain: 'review.example.com', self_hosted_domains: ['review.example.com', `${PROJECT}.pages.dev`] };
+  for (const body of [older, current]) await fetch(`${fake.base}/accounts/acc/access/apps`, { method: 'POST', headers, body: JSON.stringify(body) });
+  fake.values.set('sub:phone', '{}');
+  fake.calls.length = 0;
+  await runOn(fake).done();
+  assert.ok(fake.calls.includes('PUT /accounts/acc/access/apps/id-2'));
+  assert.deepEqual(fake.calls.filter((call) => call.startsWith('DELETE') || call === 'PUT /accounts/acc/access/apps/id-1'), []);
+  assert.ok(fake.values.has('sub:phone'));
+  fake.server.close();
+});
+
+await test('an address that you added to the project by hand stays', async () => {
+  const fake = await fakeCloudflare();
+  await runOn(fake).done();
+  const own = { name: 'alias.example.com' };
+  const headers = { authorization: 'Bearer cf-token' };
+  await fetch(`${fake.base}/accounts/acc/pages/projects/${PROJECT}/domains`, { method: 'POST', headers, body: JSON.stringify(own) });
+  fake.calls.length = 0;
+  await runOn(fake, { hostname: 'app.example.com' }).done();
+  assert.deepEqual(fake.calls.filter((call) => call.startsWith('DELETE') && call.includes('alias')), []);
+  assert.ok(fake.calls.includes(`DELETE /accounts/acc/pages/projects/${PROJECT}/domains/review.example.com`));
+  fake.server.close();
+});
+
 await test('a hostname outside Cloudflare, or with another record, is left to you', async () => {
   const outside = await fakeCloudflare({ zone: 'other.example' });
   const { done, lines } = runOn(outside);

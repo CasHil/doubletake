@@ -12,17 +12,36 @@ const ROLES_WITH_TEXT_INSIDE = ['combobox', 'listbox', 'textbox'] as const;
 
 export interface Field {
   locator: Locator;
-  how: 'field' | 'placeholder' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
+  how: 'field' | 'placeholder' | 'after label' | 'after field' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
 
 const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
   ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
 
+const NO_FIELD = ['hidden', 'button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file'].map((type) => `@type="${type}"`).join(' or ');
+const TAKES_A_LABEL = 'self::input or self::select or self::textarea or self::button';
+const IS_LOOSE = `self::*[not(@for = //*[${TAKES_A_LABEL}]/@id or .//*[${TAKES_A_LABEL}])]`;
+const HAS_NO_NAME = `not(@aria-label or @aria-labelledby or @title or (${TAKES_A_LABEL}) and @id = //label/@for)`;
+const FIELD = `descendant-or-self::*[self::input[not(${NO_FIELD})] or self::select or self::textarea or @contenteditable]`;
+
+export const RIGHT_AFTER = 'following-sibling::*[not(self::br)][1]';
+const ONLY_FIELD_AFTER = `xpath=${IS_LOOSE}/${RIGHT_AFTER}[not(descendant-or-self::label) and count(${FIELD}) = 1]/${FIELD}[${HAS_NO_NAME}]`;
+const DROP_DOWN_AFTER = `xpath=${RIGHT_AFTER}[self::select and ${HAS_NO_NAME}]`;
+
+const afterLabel = (page: Page, whole: RegExp): Field => ({ how: 'after label', locator: page.locator('label').filter({ hasText: whole }).locator(ONLY_FIELD_AFTER) });
+const afterField = (page: Page, { name, exact }: Said): Field => ({ how: 'after field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)).locator(DROP_DOWN_AFTER) });
+
 export const fieldsNamed = (page: Page, said: Said): Field[] => [
   { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
   ...labelledAround(page, said),
+  ...(said.whole ? [afterLabel(page, said.whole)] : []),
 ];
+
+export const dropDownsNamed = (page: Page, said: Said): Field[] => (said.whole ? [
+  ...fieldsNamed(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator('select')) })),
+  afterField(page, said),
+] : []);
 
 const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
 
