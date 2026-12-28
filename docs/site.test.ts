@@ -10,7 +10,7 @@ const out = mkdtempSync(join(tmpdir(), 'doubletake-docs-'));
 build(out);
 const built = new Map(
   readdirSync(out, { recursive: true, encoding: 'utf8' })
-    .filter((path) => path.includes('.'))
+    .filter((path) => path.includes('.') || path === '_headers')
     .map((path) => [path, readFileSync(join(out, path), 'utf8')]),
 );
 rmSync(out, { recursive: true });
@@ -38,6 +38,20 @@ await test('every internal link and image goes somewhere', () => {
   for (const file of files) assert.deepEqual(brokenLinks(file), [], file);
   assert.equal(isBroken('index.html', 'missing'), true);
   assert.equal(isBroken('index.html', '#missing'), true);
+});
+
+await test('files that browsers keep for a year have a hash of their content in their name', () => {
+  const kept = [...built.keys()].filter((path) => path.startsWith('assets/'));
+  assert.equal(kept.length, 5);
+  for (const path of kept) assert.match(path, /^assets\/[a-z-]+-[0-9a-f]{10}\.(css|js|woff2)$/);
+  assert.match(html('_headers'), /\/assets\/\*\n {2}! Cache-Control\n {2}Cache-Control: public, max-age=31536000, immutable/);
+});
+
+await test('the style sheet only asks for fonts that were built', () => {
+  const style = [...built].find(([path]) => path.endsWith('.css'))?.[1] ?? '';
+  const fonts = [...style.matchAll(/url\("\/([^"]+)"\)/g)].map((match) => match[1] ?? '');
+  assert.equal(fonts.length, 3);
+  for (const font of fonts) assert.ok(built.has(font), font);
 });
 
 await test('every Markdown page is in the navigation', () => {
