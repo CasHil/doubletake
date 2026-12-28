@@ -57,7 +57,7 @@ const toSiteLinks = (html: string): string =>
     .replace(/ href="([a-z-]+)\.md(#[^"]*)?"/g, (_, slug: string, id = '') => ` href="${addressOf(slug)}${id}"`);
 
 const headingsIn = (html: string): Heading[] =>
-  [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text: text.replace(/<[^>]+>/g, '') }));
+  [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text }));
 
 function render(page: Page, text: string): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
