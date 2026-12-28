@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CouldNotRun } from '../errors.ts';
 import { onHtml } from '../fixture/play.ts';
-import { movedOn, onOnePage } from '../browser/page.ts';
+import { pageChanged, retryOnNewPage } from '../browser/page.ts';
 
 const FORM = '<button onclick="said.textContent += this.textContent">Save</button> <label>Name <input oninput="said.textContent = value"></label> <label>Size <select oninput="said.textContent = value"><option>S</option><option>L</option></select></label> <output id="said"></output>';
 const leave = "location.href = '/next'; for (const start = Date.now(); Date.now() - start < 800;);";
@@ -58,7 +58,7 @@ await test('a button that stayed covered until the app opened another page is pr
 
 await test('a step that did something is not done again on the next page', async () => {
   let times = 0;
-  await assert.rejects(onOnePage((acts) => {
+  await assert.rejects(retryOnNewPage((acts) => {
     times += 1;
     acts(true);
     return Promise.reject(new Error('Execution context was destroyed'));
@@ -71,13 +71,13 @@ await test('a name such as "Open navigation" is not taken for a page that change
     for (const step of ['click "Open navigation"', 'hover "Open navigation"', 'type "a" into "Open navigation"', 'choose "a" from "Open navigation"']) await assert.rejects(play(step), /^Error: Nothing on the page says "Open navigation"/, step);
     await assert.rejects(play('type "Rome" into "Navigate to"'), /Write: choose "Rome" from "Navigate to"/);
   });
-  for (const said of ['Execution context was destroyed, most likely because of a navigation', 'page.evaluate: Execution context was destroyed', 'locator.count: Protocol error (Runtime.callFunctionOn): Cannot find context with specified id']) assert.ok(movedOn(new Error(said)), said);
-  for (const said of ['Nothing on the page says "Execution context was destroyed".', 'locator.click: Timeout 5000ms exceeded.\n  - waiting for navigation to finish']) assert.ok(!movedOn(new Error(said)), said);
+  for (const said of ['Execution context was destroyed, most likely because of a navigation', 'page.evaluate: Execution context was destroyed', 'locator.count: Protocol error (Runtime.callFunctionOn): Cannot find context with specified id']) assert.ok(pageChanged(new Error(said)), said);
+  for (const said of ['Nothing on the page says "Execution context was destroyed".', 'locator.click: Timeout 5000ms exceeded.\n  - waiting for navigation to finish']) assert.ok(!pageChanged(new Error(said)), said);
 });
 
 await test('an app that keeps opening other pages leaves the step unchecked', async ({ mock }) => {
   mock.timers.enable({ apis: ['Date'] });
-  await assert.rejects(onOnePage(() => {
+  await assert.rejects(retryOnNewPage(() => {
     mock.timers.tick(10_000);
     return Promise.reject(new Error('Execution context was destroyed'));
   }), (error) => error instanceof CouldNotRun && error.message.includes('kept opening other pages'));

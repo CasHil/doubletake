@@ -5,7 +5,7 @@ import { FORMAT_VERSION, judge, results, type Results, type Take } from '../form
 import type { StartApp } from './app/start.ts';
 import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
-import { newLook, type Look } from './film/close-up.ts';
+import { newFraming, type Framing } from './film/close-up.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
 import { notPlayed, recordTake } from './film/take.ts';
@@ -33,7 +33,7 @@ interface Side {
   setup: string | null;
   pages: AppPage[];
   out: string;
-  looks: Map<number, Look>;
+  looks: Map<number, Framing>;
 }
 
 interface Played {
@@ -49,7 +49,7 @@ type Stage = Pick<Played, 'takes' | 'ends'> & { origin: string; stateFor: StateF
 async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor, ends }: Stage): Promise<Take> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newLook(), atEnd: (end) => ends.set(n, end) });
+    return await recordTake(criterion, { origin, storageState, clip: path.join(side.out, `${n}-${side.name}.webp`), look: side.looks.get(n) ?? newFraming(), atEnd: (end) => ends.set(n, end) });
   } catch (error) {
     return notPlayed(reasonOf(error));
   }
@@ -112,7 +112,7 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const { criteria, problems, none } = parseCriteria(body);
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
-  const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newLook()])) };
+  const shared = { setup, pages, out, looks: new Map(playable.map(({ n }) => [n, newFraming()])) };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
   const recorded = results.parse({

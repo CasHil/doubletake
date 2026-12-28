@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onlyNudged } from './harmless-differences.ts';
+import { onlyShifted } from './harmless-differences.ts';
 import type { Picture } from './pixels.ts';
 
 const [WIDTH, HEIGHT] = [60, 40];
@@ -13,7 +13,7 @@ function bar(top: number, { height = 6, colour = 20, edge = colour }: { height?:
 }
 
 const rows = { from: 8, to: 20 };
-const nudged = (before: Picture, after: Picture): boolean => onlyNudged({ before, after }, { before: rows, after: rows, left: 0, right: WIDTH });
+const nudged = (before: Picture, after: Picture): boolean => onlyShifted({ before, after }, { before: rows, after: rows, left: 0, right: WIDTH });
 
 await test('something that moved by a pixel, or is drawn between two pixels, was only nudged', () => {
   assert.equal(nudged(bar(10), bar(11)), true);

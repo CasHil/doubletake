@@ -1,7 +1,7 @@
 import type { Locator, Page } from 'playwright';
 import { firstLine } from '../errors.ts';
 import { click, onceLoaded, patiently, TIMEOUT } from '../browser/page.ts';
-import type { Said } from './name-forms.ts';
+import type { NameForm } from './name-forms.ts';
 
 const FOCUS_COMES = 1500;
 
@@ -15,7 +15,7 @@ export interface Field {
   how: 'field' | 'placeholder' | 'after label' | 'after field' | (typeof ROLES_WITH_TEXT_INSIDE)[number];
 }
 
-const labelledAround = (page: Page, { name, exact }: Said): Field[] =>
+const labelledAround = (page: Page, { name, exact }: NameForm): Field[] =>
   ROLES_WITH_TEXT_INSIDE.map((how) => ({ how, locator: page.getByRole(how, { name, exact }).and(page.locator(EDITABLE)) }));
 
 const NO_FIELD = ['hidden', 'button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file'].map((type) => `@type="${type}"`).join(' or ');
@@ -29,18 +29,18 @@ const ONLY_FIELD_AFTER = `xpath=${IS_LOOSE}/${RIGHT_AFTER}[not(descendant-or-sel
 const DROP_DOWN_AFTER = `xpath=${RIGHT_AFTER}[self::select and ${HAS_NO_NAME}]`;
 
 const afterLabel = (page: Page, whole: RegExp): Field => ({ how: 'after label', locator: page.locator('label').filter({ hasText: whole }).locator(ONLY_FIELD_AFTER) });
-const afterField = (page: Page, { name, exact }: Said): Field => ({ how: 'after field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)).locator(DROP_DOWN_AFTER) });
+const afterField = (page: Page, { name, exact }: NameForm): Field => ({ how: 'after field', locator: page.getByLabel(name, { exact }).and(page.locator(EDITABLE)).locator(DROP_DOWN_AFTER) });
 
-export const fieldsNamed = (page: Page, said: Said): Field[] => [
-  { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
-  { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
-  ...labelledAround(page, said),
-  ...(said.whole ? [afterLabel(page, said.whole)] : []),
+export const fieldsNamed = (page: Page, form: NameForm): Field[] => [
+  { how: 'field', locator: page.getByLabel(form.name, { exact: form.exact }).and(page.locator(EDITABLE)) },
+  { how: 'placeholder', locator: page.getByPlaceholder(form.name, { exact: form.exact }) },
+  ...labelledAround(page, form),
+  ...(form.whole ? [afterLabel(page, form.whole)] : []),
 ];
 
-export const dropDownsNamed = (page: Page, said: Said): Field[] => (said.whole ? [
-  ...fieldsNamed(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator('select')) })),
-  afterField(page, said),
+export const dropDownsNamed = (page: Page, form: NameForm): Field[] => (form.whole ? [
+  ...fieldsNamed(page, form).map(({ how, locator }) => ({ how, locator: locator.and(page.locator('select')) })),
+  afterField(page, form),
 ] : []);
 
 const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text', 'title'];

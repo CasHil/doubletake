@@ -19,7 +19,7 @@ export async function until<T>(look: () => Promise<T | null>, timeout = TIMEOUT)
 
 const MOVES_ON = /^(?:[\w.]+: |Protocol error \([\w.]+\): )*(?:Execution context was destroyed|Cannot find context with specified id|Unable to retrieve content because the page is navigating)/;
 
-export const movedOn = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
+export const pageChanged = (error: unknown): boolean => error instanceof Error && MOVES_ON.test(error.message);
 
 function pageUrl(origin: string, path: string): string {
   const url = new URL(path, origin);
@@ -62,7 +62,7 @@ const isLoading = (page: Page): boolean => waitingOn(page).some(({ since, stream
 
 export const quiet = (page: Page, timeout: number, skipStreams = false): Promise<true | null> => until(async () => (waitingOn(page).every(({ streams }) => skipStreams && streams) ? true : null), timeout);
 
-export async function onOnePage(act: (acts: (now: boolean) => void) => Promise<void>): Promise<void> {
+export async function retryOnNewPage(act: (acts: (now: boolean) => void) => Promise<void>): Promise<void> {
   const deadline = Date.now() + PATIENCE;
   for (;;) {
     let acted = false;
@@ -70,7 +70,7 @@ export async function onOnePage(act: (acts: (now: boolean) => void) => Promise<v
       await act((now) => { acted = now; });
       return;
     } catch (error) {
-      if (acted || !movedOn(error)) throw error;
+      if (acted || !pageChanged(error)) throw error;
       if (Date.now() > deadline) throw new CouldNotRun('The app kept opening other pages, so the step never got to act.', { cause: error });
     }
   }
@@ -78,7 +78,7 @@ export async function onOnePage(act: (acts: (now: boolean) => void) => Promise<v
 
 export async function onceLoaded<T>(page: Page, lookNow: () => Promise<T | null>, timeout = TIMEOUT): Promise<T | null> {
   const look = (): Promise<T | null> => lookNow().catch((error: unknown) => {
-    if (movedOn(error)) return null;
+    if (pageChanged(error)) return null;
     throw error;
   });
   const soon = await until(look, timeout);
@@ -132,13 +132,13 @@ export async function click(target: Locator, how: { force: boolean; timeout: num
 
 const bareHost = (url: URL): string => url.hostname.replace(/^www\./, '').replace(/^127\.0\.0\.1$|^\[::1\]$/, 'localhost');
 
-export function leftFor(page: Page, origin: string): string | null {
+export function otherSite(page: Page, origin: string): string | null {
   const [now, app] = [new URL(page.url()), new URL(origin)];
   return bareHost(now) === bareHost(app) && (now.port === app.port || bareHost(app) !== 'localhost') ? null : now.host;
 }
 
 export function stayInApp(page: Page, origin: string, path: string): void {
-  const elsewhere = leftFor(page, origin);
+  const elsewhere = otherSite(page, origin);
   if (elsewhere !== null) throw new CouldNotRun(`${path} went to ${elsewhere}, which isn't the app.`);
 }
 

@@ -11,7 +11,7 @@ import { open, quiet, stayInApp, until, watchRequests } from '../browser/page.ts
 import { takeWholePage } from '../browser/screenshot.ts';
 import type { StateFor } from '../app/setup.ts';
 import { contextOptions, within } from '../film/take.ts';
-import { steadyLines, takeWords } from '../sight/page-text.ts';
+import { steadyLines, readVisibleLines } from '../sight/page-text.ts';
 
 const SHOT_TIMEOUT = 60_000;
 const QUIET_TIMEOUT = 8000;
@@ -75,7 +75,7 @@ async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
   const picture = await takeWholePage(tab);
-  return { picture, lines: await takeWords(tab) };
+  return { picture, lines: await readVisibleLines(tab) };
 }
 
 async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
@@ -134,13 +134,13 @@ export async function shootPages(pages: AppPage[], visit: Visit): Promise<Shot[]
   }).catch((error: unknown) => pages.map(() => ({ problem: firstLine(error) })));
 }
 
-const said = (kind: 'removed' | 'added', lines: string[]) => lines.map((text) => ({ kind, text: text.slice(0, LONGEST_LINE) }));
+const changedLines = (kind: 'removed' | 'added', lines: string[]) => lines.map((text) => ({ kind, text: text.slice(0, LONGEST_LINE) }));
 
 function changedWords(before: string[], after: string[]): PageResult['words'] {
   const words = changesIn(before, after).flatMap((change, i) => [
     ...(i > 0 ? [{ kind: 'gap' as const, text: '' }] : []),
-    ...said('removed', before.slice(change.before.from, change.before.to)),
-    ...said('added', after.slice(change.after.from, change.after.to)),
+    ...changedLines('removed', before.slice(change.before.from, change.before.to)),
+    ...changedLines('added', after.slice(change.after.from, change.after.to)),
   ]);
   return words.length > MOST_LINES ? [] : words;
 }

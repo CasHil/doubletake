@@ -7,13 +7,13 @@ export interface Spot {
 
 export type ScrolledTo = Record<'top' | 'left', number>;
 
-export interface Look {
+export interface Framing {
   spots: Spot[];
   scrolled: ScrolledTo[] | null;
   whole: boolean;
 }
 
-export const newLook = (): Look => ({ spots: [], scrolled: null, whole: false });
+export const newFraming = (): Framing => ({ spots: [], scrolled: null, whole: false });
 
 interface Size {
   width: number;

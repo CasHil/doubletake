@@ -1,5 +1,5 @@
 import type { Frame, Locator, Page } from 'playwright';
-import { anySpelling } from '../steps/spellings.ts';
+import { spellingPattern } from '../steps/spellings.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas, type VisibleArea } from './visible-area.ts';
 
 const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password', pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input:not([type=checkbox], [type=radio]), select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed'} as const;
@@ -89,7 +89,7 @@ function says(wanted: RegExp, { before, written, after, where }: Words): boolean
   return wanted.test(first) || wanted.test(last) || (wanted.test(first + written + last) && !wanted.test(written));
 }
 
-const spelled = (text: string): RegExp => new RegExp(anySpelling(text.trim()), 'iu');
+const spelled = (text: string): RegExp => new RegExp(spellingPattern(text.trim()), 'iu');
 
 async function saying(page: Page | Frame, text: string): Promise<{ found: Words; locator: Locator }[]> {
   const all = page.locator('body, body *');
@@ -97,11 +97,11 @@ async function saying(page: Page | Frame, text: string): Promise<{ found: Words;
   return words.filter((found) => says(spelled(text), found)).map((found) => ({ found, locator: all.nth(found.at) }));
 }
 
-export async function styledWith(page: Page | Frame, text: string): Promise<Locator[]> {
+export async function elementsStyledWith(page: Page | Frame, text: string): Promise<Locator[]> {
   return (await saying(page, text)).filter(({ found }) => found.where === 'stylesheet').map(({ locator }) => locator);
 }
 
-export async function unwritten(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
+export async function findUnwrittenText(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
   for (const { found, locator } of await saying(page, text)) {
     const [edges] = visibleAreas(await locator.evaluateAll(takeSnapshot, { ...SNAPSHOT, text: '', asBox: '*' }));
     const left = edges && await leftInSight(locator, found, edges);

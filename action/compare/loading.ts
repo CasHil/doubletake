@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { CouldNotRun } from '../errors.ts';
 import { until } from '../browser/page.ts';
-import { readAllWords, takeWords } from '../sight/page-text.ts';
+import { readAllLines, readVisibleLines } from '../sight/page-text.ts';
 
 const PATIENCE = 15_000;
 const LONGEST = 40;
@@ -13,7 +13,7 @@ const isLoading = (line: string): boolean => /^loading$/i.test(line) || (line.le
 export const saysLoading = (lines: string[]): string | null => lines.find(isLoading) ?? null;
 
 async function loadingLine(page: Page): Promise<string | null> {
-  return saysLoading(await readAllWords(page)) && saysLoading(await takeWords(page));
+  return saysLoading(await readAllLines(page)) && saysLoading(await readVisibleLines(page));
 }
 
 export async function untilLoaded(page: Page, scroll: () => Promise<void>): Promise<void> {
@@ -24,9 +24,9 @@ export async function untilLoaded(page: Page, scroll: () => Promise<void>): Prom
     return (await loadingLine(page)) ?? before;
   };
   const loaded = await until(async () => {
-    const said = await look().catch(() => undefined);
-    if (said) why = `It still said "${said}"`;
-    return said === null ? true : null;
+    const line = await look().catch(() => undefined);
+    if (line) why = `It still said "${line}"`;
+    return line === null ? true : null;
   }, PATIENCE);
   if (!loaded) throw new CouldNotRun(`${why} after ${PATIENCE / 1000} seconds, so it could not be compared.`);
 }
