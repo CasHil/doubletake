@@ -170,6 +170,7 @@ because the browser doesn't draw every letter the same way each time.
 | `pr-url` | The address where the pull request runs. |
 | `setup` | The path of the setup script. |
 | `pages` | The pages to compare on both branches, one per line. By default none. |
+| `keep-days` | How many days the clips stay after their pull request closes. By default `90`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 
 ## The files it leaves behind
@@ -178,7 +179,8 @@ because the browser doesn't draw every letter the same way each time.
   sound, in your own repository. They aren't on a branch but on a ref for each pull request, such as
   `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
   such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. A new recording
-  replaces the one before. Nothing deletes the clips of a closed pull request yet.
+  replaces the one before. When a pull request has been closed for 90 days, or for your `keep-days`,
+  the next run of Doubletake on any pull request deletes its clips. Its comment then shows no pictures.
 - **One comment.** Doubletake updates it on every run.
 
 ## When a take can't run
