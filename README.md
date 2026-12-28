@@ -3,7 +3,7 @@
 [![Checks](https://github.com/CasHil/doubletake/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CasHil/doubletake/actions/workflows/ci.yml?query=branch%3Amain)
 
 A GitHub Action that films your web app before and after a pull request, and puts both clips
-in a comment.
+in a comment. Read [the documentation](https://doubletake.cashil.dev).
 
 | Before | After |
 | --- | --- |
@@ -128,6 +128,8 @@ account](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/review.md).
 </p>
 
 ## Documentation
+
+Read it at [doubletake.cashil.dev](https://doubletake.cashil.dev), or here for this version:
 
 [Get started](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/criteria.md) ·
 [Settings](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/recorder.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/verdicts.md) ·
