@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { until } from './page.ts';
+import { until } from './browser/page.ts';
 
 const LONGEST = 5000;
 

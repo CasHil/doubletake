@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { withBrowser } from '../browser.ts';
+import { withBrowser } from '../browser/launch.ts';
 import { withApp } from '../fixture/app.ts';
 import { setupStates, type StateFor } from './setup.ts';
 

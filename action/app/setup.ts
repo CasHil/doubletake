@@ -2,9 +2,9 @@ import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page } from 'playwright';
 import { z } from 'zod';
 import type { PageOptions } from '../../format/criteria.ts';
-import { withBrowser } from '../browser.ts';
+import { withBrowser } from '../browser/launch.ts';
 import { CouldNotRun, messageOf } from '../errors.ts';
-import { contextOptions, within, type StorageState } from '../take.ts';
+import { contextOptions, within, type StorageState } from '../film/take.ts';
 
 const SETUP_TIMEOUT = 60_000;
 

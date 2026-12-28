@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withBrowser } from '../browser.ts';
+import { withBrowser } from '../browser/launch.ts';
 import { saysLoading, untilLoaded } from './loading.ts';
 
 await test('a line of up to 40 characters that starts with a word for loading and ends in dots counts, and so does "Loading" alone', () => {

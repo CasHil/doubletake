@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import { parseStep } from '../../format/criteria.ts';
-import { withBrowser } from '../browser.ts';
-import type { Spot } from '../focus.ts';
-import { showCursor } from '../overlay.ts';
-import { open, watchRequests } from '../page.ts';
-import { runStep } from '../steps.ts';
+import { withBrowser } from '../browser/launch.ts';
+import type { Spot } from '../film/close-up.ts';
+import { showCursor } from '../film/overlay.ts';
+import { open, watchRequests } from '../browser/page.ts';
+import { runStep } from '../steps/steps.ts';
 import { withApp } from './app.ts';
 
 export interface Player {

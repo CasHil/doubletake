@@ -1,10 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, BrowserContext } from 'playwright';
-import { open, sayOk, watchFrames, watchRequests } from '../action/page.ts';
+import { open, sayOk, watchFrames, watchRequests } from '../action/browser/page.ts';
 import { firstLine } from '../action/errors.ts';
 import { setupStates } from '../action/app/setup.ts';
-import { contextOptions } from '../action/take.ts';
+import { contextOptions } from '../action/film/take.ts';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
 import { withInstalledBrowser } from './browser.ts';
 import { translate, type Typing } from './code.ts';

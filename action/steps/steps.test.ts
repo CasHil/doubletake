@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CouldNotRun } from '../errors.ts';
+import { onHtml, onPage } from '../fixture/play.ts';
+import { showCursor } from '../film/overlay.ts';
+import { open } from '../browser/page.ts';
+
+await test('every step plays on a page where it holds', () =>
+  onPage(true, async ({ play }) => {
+    await play('click "Copy"', 'see "Copied"', 'hover "Copy"', 'not see "Missing"', 'see picture "hero-new"');
+    await play('type "shoes" into "Search"', 'press "Enter"', 'see "Results for shoes"', 'scroll to "Get in touch"', 'wait 10ms');
+    await play('go to "/pricing"', 'see "Prices"');
+  }));
+
+await test('a step that does not hold says what is missing', () =>
+  onPage(false, async ({ play }) => {
+    await assert.rejects(play('see "Copied"'), /Expected to see "Copied", but it isn't on the page/);
+    await assert.rejects(play('not see "Copy"'), /Expected not to see "Copy"/);
+    await assert.rejects(play('see picture "hero-new"'), /no visible picture/);
+    await assert.rejects(play('click "Buy"'), /Nothing on the page says "Buy"/);
+  }));
+
+await test('a form is filled in the way a person means it', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/form"', 'type "new" into "Find"', 'type "Ann" into "Your name"', 'type "2026-12-31" into "Due"', 'choose "Large" from "Size"');
+    await play('see "new, Ann, 2026-12-31, Large"', 'type "Fresh" into "Note"', 'see "Fresh"', 'not see "old note"', 'not see "Button pressed"');
+  }));
+
+await test('a form step that does not fit the field says what to write', () =>
+  onPage(true, async ({ page, play }) => {
+    await play('go to "/form"');
+    await assert.rejects(play('type "31-12-2026" into "Due"'), /Expected a value like "2026-12-31" for "Due", not "31-12-2026"/);
+    await assert.rejects(play('type "Large" into "Size"'), /Write: choose "Large" from "Size"/);
+    await assert.rejects(play('choose "Huge" from "Size"'), /Expected "Huge" in "Size", but it only has "Small", "Large"/);
+    await assert.rejects(play('choose "Red" from "Colour"'), /Click "Colour", and then click "Red"/);
+    await page.setContent('<label><span>Status</span> <span>*</span> <select><option>Open</option><option>Done</option></select></label>');
+    await assert.rejects(play('type "Done" into "Status"'), /Write: choose "Done" from "Status"/);
+    await page.setContent('<label>Servings <input type="number" value="4"></label>');
+    await assert.rejects(play('type "many" into "Servings"'), /Expected a number for "Servings", not "many"/);
+    await page.setContent('<label>Resume <input type="file"></label>');
+    await assert.rejects(play('type "me.pdf" into "Resume"'), /a click on "Resume" doesn't lead to one/);
+  }));
+
+await test('"choose" and "type" only do what a visitor can do', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<label>Size <select><option>S</option><option disabled>XL</option><optgroup label="Sold out" disabled><option>XXL</option></optgroup><option hidden>None</option></select></label>');
+    for (const size of ['XL', 'XXL']) await assert.rejects(play(`choose "${size}" from "Size"`), new RegExp(`Expected to choose "${size}" from "Size", but that option is disabled`));
+    await assert.rejects(play('choose "None" from "Size"'), /it only has "S", "XL", "XXL"/);
+    assert.equal(await page.locator('select').inputValue(), 'S');
+    await page.setContent('<label>Code <input readonly value="old" onfocus="this.readOnly = false"></label><label>Size <select><option disabled>S</option><option>L</option><option value="free">S</option></select></label>');
+    await play('choose "S" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'free');
+    await play('type "new" into "Code"');
+    assert.equal(await page.locator('input').inputValue(), 'new');
+    await page.setContent('<label>Size <select><option>S</option><option id="late" disabled>XL</option></select></label><script>setTimeout(() => { late.disabled = false; }, 1500)</script>');
+    await play('choose "XL" from "Size"');
+    assert.equal(await page.locator('select').inputValue(), 'XL');
+  }));
+
+await test('a "type" step that ends up nowhere fails', () =>
+  onPage(true, async ({ page, play }) => {
+    await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
+    await assert.rejects(play('type "hello" into "Comment"'), /"Comment" is a button or a link/);
+    await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
+    await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
+    await page.setContent('<div contenteditable><p>Old words</p></div>');
+    await play('type "New" into "Old words"', 'see "New"', 'not see "Old words"');
+  }));
+
+await test('"choose" waits for options that arrive later', () =>
+  onPage(true, async ({ play }) => {
+    await play('go to "/travel"', 'choose "France" from "Country"', 'choose "Lyon" from "City"', 'see "To Lyon"');
+  }));
+
+await test('"go to" stays in the app, whatever the pull request says', () =>
+  onPage(true, async ({ page, play }) => {
+    const before = page.url();
+    for (const path of ['https://example.com', '//example.com', '/\\example.com']) {
+      await assert.rejects(play(`go to "${path}"`), /outside the app/);
+    }
+    assert.equal(page.url(), before);
+  }));
+
+await test('a page that errors, stays empty or refuses the connection could not run', () =>
+  onPage(true, async ({ page, play }) => {
+    await assert.rejects(play('go to "/broken"'), CouldNotRun);
+    await assert.rejects(play('go to "/empty"'), /stayed empty/);
+    await assert.rejects(open(page, 'http://127.0.0.1:9', '/'), CouldNotRun);
+  }));
+
+await test('pointing out what a step sees leaves the page itself alone', () =>
+  onPage(true, async ({ page, play }) => {
+    await showCursor(page);
+    const heading = page.locator('h1');
+    const html = await heading.evaluate((el) => el.outerHTML);
+    const plain = await heading.screenshot();
+    await play('see "Share this page"');
+    assert.equal(await heading.evaluate((el) => el.outerHTML), html);
+    await page.waitForTimeout(400);
+    assert.notDeepEqual(await heading.screenshot(), plain);
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await heading.screenshot(), plain);
+  }));
+
+await test('the cursor shows once, over the page', () =>
+  onPage(true, async ({ page }) => {
+    await showCursor(page);
+    await showCursor(page);
+    assert.equal(await page.evaluate(() => document.querySelectorAll(':popover-open').length), 1);
+  }));
+
+await test('the pointer is there while clicking, and gone from what the click changed', () =>
+  onPage(true, async ({ page, play }) => {
+    const button = page.locator('#copy');
+    await button.hover();
+    const plain = await button.screenshot();
+    await showCursor(page);
+    await play('hover "Copy"');
+    assert.notDeepEqual(await button.screenshot(), plain);
+    await play('click "Copy"');
+    await page.waitForTimeout(900);
+    assert.deepEqual(await button.screenshot(), plain);
+  }));
+
+await test('a picture that did not load is not seen, and one far down the page is', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => { document.body.innerHTML = '<img src="/gone.png" width="80" height="40"><p style="height:9000px"></p><img loading="lazy" src="/far.svg" width="80" height="40">'; });
+    await play('see picture "far"');
+    await assert.rejects(play('see picture "gone"'), /but it didn't load/);
+  });
+});
+
+await test('a picture is seen when a later match loaded, or its name is only in srcset or a source', async () => {
+  await onPage(true, async ({ page, play }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML = '<img src="/avatar-gone.png" width="80" height="40"><img src="/avatar-ok.svg" width="80" height="40"><p style="height:9000px"></p>'
+        + '<img loading="lazy" srcset="/set-far.svg 1x" width="80" height="40"><p style="height:9000px"></p>'
+        + '<picture><source media="(max-width: 1px)" srcset="/unused.svg"><source srcset="/hero-dark.svg"><img loading="lazy" src="/hero-light.svg" width="80" height="40"></picture>';
+    });
+    await play('see picture "avatar"', 'see picture "set-far"', 'see picture "hero-dark"');
+    await assert.rejects(play('see picture "hero-light"'), /no visible picture/);
+    await assert.rejects(play('see picture "unused"'), /no visible picture/);
+  });
+});
+
+await test('a letter pressed with Control is small, unless Shift is held', () =>
+  onHtml('<p></p><script>addEventListener("keydown", ({ key }) => { document.querySelector("p").append(`[${key}]`); })</script>', async ({ page, play }) => {
+    await play('press "Control+K"', 'press "Control+Shift+K"', 'press "Meta+k"', 'press "K"', 'press "Escape"');
+    assert.equal(await page.locator('p').textContent(), '[Control][k][Control][Shift][K][Meta][k][K][Escape]');
+  }));

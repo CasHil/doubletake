@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { withBrowser } from '../browser.ts';
+import { withBrowser } from '../browser/launch.ts';
 
 interface Picture {
   rows: number[];
