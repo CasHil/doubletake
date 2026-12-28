@@ -27,6 +27,7 @@ const criterion = z.object({
   reason: text,
   before: take,
   after: take,
+  both: text,
   end: z.nullable(comparison),
 });
 

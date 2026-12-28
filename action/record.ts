@@ -105,6 +105,7 @@ function resultOf({ n, criterion }: Numbered, { before, after, end }: Pick<Resul
     steps: steps.map((step) => step.source),
     before,
     after,
+    both: null,
     end,
     ...judge(before, after, options.kept === true),
   };

@@ -99,7 +99,7 @@ const pageCard = ({ path, options, words, ...page }: Results['pages'][number], c
 function criterionCard(c: Results['criteria'][number], commit: Shown): CriterionCard {
   const take = (played: Take | null): CriterionCard['before'] =>
     played && { held: played.held, clip: clipAt(played.clip, commit) };
-  return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after), end: c.end && compared(c.end, commit) };
+  return { n: c.n, title: c.title, options: namesOf(c.options), phone: c.options.phone === true, verdict: c.verdict, reason: c.reason, before: take(c.before), after: take(c.after), both: clipAt(c.both?.stacked ?? null, commit), end: c.end && compared(c.end, commit) };
 }
 
 function noteOf(proof: Proof): string | null {

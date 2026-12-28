@@ -1,15 +1,18 @@
 import { z } from 'zod';
 import { parseStep } from './criteria.ts';
 
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 const WITHOUT_SPOTS = 2;
 const WITHOUT_ENDS = 3;
+const WITHOUT_BOTH = 4;
 
 const take = z.object({
   clip: z.string().nullable(),
   held: z.boolean().nullable(),
   error: z.string().nullable(),
 });
+
+const both = z.object({ sideBySide: z.string(), stacked: z.string() });
 
 const verdict = z.enum(['pass', 'fail', 'unchecked']);
 
@@ -43,13 +46,14 @@ const criterionResult = z.object({
   steps: z.array(z.string()),
   before: take.nullable(),
   after: take.nullable(),
+  both: both.nullable().default(null),
   end: comparison.nullable().default(null),
   verdict,
   reason: z.string().nullable(),
 });
 
 export const results = z.object({
-  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_ENDS), z.literal(FORMAT_VERSION)]),
+  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_ENDS), z.literal(WITHOUT_BOTH), z.literal(FORMAT_VERSION)]),
   sha: z.string(),
   baseSha: z.string().nullable(),
   preview: z.string().nullable(),

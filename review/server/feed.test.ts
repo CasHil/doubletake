@@ -38,6 +38,16 @@ await test('a card shows both takes of each criterion, from this app only', asyn
   assert.equal(odd.proof.criteria[0]?.before?.clip, null);
 });
 
+const bothShown = async (stacked: string): Promise<unknown> => {
+  const { proof: { criteria } } = await cardOf({ results: passing([{ ...criterion(), both: { sideBySide: '1-side-by-side.webp', stacked } }, criterion()]) });
+  return criteria.map((shown) => shown.both?.replace(/[0-9a-f]{7}\/|\?.*/g, '') ?? null);
+};
+
+await test('a clip with both takes in it comes from this app only', async () => {
+  assert.deepEqual(await bothShown('1-stacked.webp'), ['/clips/acme/site/pr-7/1-stacked.webp', null]);
+  assert.deepEqual(await bothShown('https://evil.example/x.webp'), [null, null]);
+});
+
 await test('a changed page has its close-ups from this app only, and hidden characters in its words show', async () => {
   const page = {
     path: '/', options: {}, look: 'different', reason: null, before: 'b.png', after: 'a.png', moreSpots: 2,

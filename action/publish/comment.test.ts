@@ -15,6 +15,7 @@ const criterion = (changes: Partial<Criterion> = {}): Criterion => ({
   steps: ['click "Copy"'],
   before: { clip: '1-before.gif', held: false, error: 'x' },
   after: { clip: '1-after.gif', held: true, error: null },
+  both: null,
   end: null,
   verdict: 'pass',
   reason: null,
