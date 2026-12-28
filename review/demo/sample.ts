@@ -11,7 +11,7 @@ interface Sample {
 
 const shown = (n: number, { title, clips, options = {} }: Sample): object => ({
   n, title, path: '/chairs', options, steps: [], verdict: 'pass', reason: null,
-  before: take(`${clips}-before.webp`, false, 'Not on the page.'), after: take(`${clips}-after.webp`, true),
+  before: take(null, false, 'Not on the page.'), after: take(null, true), both: { sideBySide: `${clips}.webp`, stacked: `${clips}.webp` },
 });
 
 const changed = (...names: string[]): { filename: string; status: string }[] => names.map((filename) => ({ filename, status: 'modified' }));
@@ -31,11 +31,11 @@ const copy = passing([
 ], { preview: 'https://preview.example.com' });
 
 const failing = passing([
-  { ...shown(1, { title: 'The menu closes when you choose a page', clips: 'menu', options: { phone: true } }), before: take('menu-before.webp', true), verdict: 'fail', reason: ALREADY },
+  { ...shown(1, { title: 'The menu closes when you choose a page', clips: 'menu', options: { phone: true } }), before: take(null, true), verdict: 'fail', reason: ALREADY },
 ]);
 
 const unchecked = passing([
-  { ...shown(1, { title: 'The chair filter counts the results', clips: 'count', options: { dark: true, locale: 'nl' } }), before: take(null, null, NOT_STARTED), verdict: 'unchecked', reason: NOT_STARTED },
+  { ...shown(1, { title: 'The chair filter counts the results', clips: 'count', options: { dark: true, locale: 'nl' } }), before: take(null, null, NOT_STARTED), after: take('count-after.webp', true), both: null, verdict: 'unchecked', reason: NOT_STARTED },
 ]);
 
 const words = [
