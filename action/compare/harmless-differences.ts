@@ -38,7 +38,7 @@ function foundIn(one: Area, other: Area, { left, right, slack = 0 }: Columns & {
   return true;
 }
 
-export function onlyNudged(pictures: Pictures, { before, after, ...columns }: Change & Columns): boolean {
+export function onlyShifted(pictures: Pictures, { before, after, ...columns }: Change & Columns): boolean {
   if (Math.abs(before.to - before.from - (after.to - after.from)) > FURTHEST) return false;
   const [old, now] = [{ picture: pictures.before, ...before }, { picture: pictures.after, ...after }];
   return foundIn(old, now, columns) && foundIn(now, old, columns);

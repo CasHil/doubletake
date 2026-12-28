@@ -1,5 +1,5 @@
 import { changesIn, type Change } from './line-diff.ts';
-import { onlyNudged } from './harmless-differences.ts';
+import { onlyShifted } from './harmless-differences.ts';
 import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
@@ -147,7 +147,7 @@ function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
 
 export function spotsIn(pictures: Pictures): Pictures[] {
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
-  const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyNudged(pictures, place));
+  const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyShifted(pictures, place));
   return mostTelling(nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place))), pictures)
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
 }

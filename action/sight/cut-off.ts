@@ -1,7 +1,7 @@
-import { ALIKE } from '../steps/spellings.ts';
+import { SAME_SIGNS } from '../steps/spellings.ts';
 import type { VisibleArea } from './visible-area.ts';
 
-export const LETTERS = { alike: ALIKE, writesDots: ['block', 'inline-block', 'list-item', 'flow-root', 'table-cell', 'table-caption'] } as const;
+export const LETTER_RULES = { alike: SAME_SIGNS, writesDots: ['block', 'inline-block', 'list-item', 'flow-root', 'table-cell', 'table-caption'] } as const;
 const SLACK = 2;
 
 type Box = Record<'left' | 'right' | 'top' | 'bottom', number>;
@@ -11,7 +11,7 @@ interface Place {
   underDots: boolean;
 }
 
-export function placesOf(elements: Element[], { text, alike, writesDots }: typeof LETTERS & { text: string }): Place[][] {
+export function measureLetters(elements: Element[], { text, alike, writesDots }: typeof LETTER_RULES & { text: string }): Place[][] {
   const spelled = (words: string): string => alike.reduce((so, [one, other]) => so.replaceAll(one, other), words.normalize('NFKD').replace(/[\s\p{Cf}\p{M}]+/gu, '').toUpperCase());
   const lettersOf = (el: Element): { letter: string; node: Text; at: number }[] => {
     const nodes: Text[] = [];

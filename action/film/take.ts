@@ -9,9 +9,9 @@ import { barOf, isEmpty, makeClip } from './clip.ts';
 import { takeEnd, type End } from '../compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from '../errors.ts';
 import { SHARP, SHARPNESS, startFilm, type Shot } from './screencast.ts';
-import { closeUpOf, newLook, type Look, type ScrolledTo, type Spot } from './close-up.ts';
+import { closeUpOf, newFraming, type Framing, type ScrolledTo, type Spot } from './close-up.ts';
 import { showCursor } from './overlay.ts';
-import { leftFor, open, sayOk, watchRequests } from '../browser/page.ts';
+import { otherSite, open, sayOk, watchRequests } from '../browser/page.ts';
 import { removeFolder } from '../remove.ts';
 import { runStep } from '../steps/steps.ts';
 
@@ -28,7 +28,7 @@ export interface Scene {
   storageState: StorageState | null;
   clip: string;
   timeout?: number;
-  look?: Look;
+  look?: Framing;
   atEnd?: (end: End) => void;
 }
 
@@ -93,7 +93,7 @@ function watch(page: Page, origin: string): Watched {
     saw: () => { seen = true; },
     missed: () => {
       holds = true;
-      const elsewhere = leftFor(page, origin);
+      const elsewhere = otherSite(page, origin);
       const reason = silent ?? (elsewhere === null ? null : `The page went to ${elsewhere}, which isn't the app, so what is missing there says nothing.`);
       if (reason !== null) throw new CouldNotRun(reason);
     },
@@ -150,7 +150,7 @@ function scrollAll(to: ScrolledTo[] | null): ScrolledTo[] {
   return all.map(({ scrollTop, scrollLeft }) => ({ top: scrollTop, left: scrollLeft }));
 }
 
-async function samePlace(page: Page, { held }: Outcome, look: Look): Promise<void> {
+async function samePlace(page: Page, { held }: Outcome, look: Framing): Promise<void> {
   if (held) look.scrolled = await page.evaluate(scrollAll, null);
   else if (held === false && look.scrolled) look.whole ||= (await page.evaluate(scrollAll, look.scrolled)).length !== look.scrolled.length;
 }
@@ -165,7 +165,7 @@ async function perform(page: Page, criterion: Criterion, stage: Stage & { answer
   return outcome;
 }
 
-async function viewOf(last: Shot | undefined, { held }: Outcome, look: Look, viewport: { width: number; height: number }): Promise<Spot> {
+async function viewOf(last: Shot | undefined, { held }: Outcome, look: Framing, viewport: { width: number; height: number }): Promise<Spot> {
   const whole = { x: 0, y: 0, ...viewport };
   if (held === false && look.scrolled === null) look.whole = true;
   if (look.whole) return whole;
@@ -216,7 +216,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene, folder
   const { shots, stop } = await startFilm(page, folder, viewport);
   await answered.filming();
   await page.waitForTimeout(STEP_PAUSE);
-  const look = scene.look ?? newLook();
+  const look = scene.look ?? newFraming();
   look.whole ||= !endsInView(criterion.steps);
   const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered }, captions);
   if (outcome.held === null) return { ...outcome, clip: null };

@@ -1,13 +1,13 @@
 import type { Locator } from 'playwright';
 import { EDITABLE } from './fields.ts';
 
-export const REACH = { button: 'button, [role=button], a, [role=link]', control: 'button, a, input, select, textarea, summary, option, [role], [tabindex]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false, avoid: 'nothing' };
-export const PRESSED = ':is(button, a[href], [role=button], [role=link], input[type=button], input[type=submit], input[type=reset], input[type=image])';
+export const CLICK_RULES = { button: 'button, [role=button], a, [role=link]', control: 'button, a, input, select, textarea, summary, option, [role], [tabindex]', whole: 'summary, label', editable: EDITABLE, most: 20, direct: false, avoid: 'nothing' };
+export const BUTTONS_AND_LINKS = ':is(button, a[href], [role=button], [role=link], input[type=button], input[type=submit], input[type=reset], input[type=image])';
 const PRESSES = 'a click presses a button or a link';
 
 export const CONTROLS = `button, a, input, summary, option, label, ${['button', 'link', 'tab', 'option', 'switch', 'checkbox', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem'].map((role) => `[role=${role}]`).join(', ')}`;
 
-export function whatCovers(elements: Element[], { button, control, whole, editable, most, direct, avoid, presses }: typeof REACH & { presses?: string }): (string | null)[] {
+export function whyNotClickable(elements: Element[], { button, control, whole, editable, most, direct, avoid, presses }: typeof CLICK_RULES & { presses?: string }): (string | null)[] {
   const lineage = (el: Element | null): Element[] => {
     if (!el) return [];
     const root = el.getRootNode();
@@ -47,13 +47,13 @@ const OFF = ':is(button, input, select, textarea):disabled, [aria-disabled=true]
 
 export const isOff = (target: Locator): Promise<boolean> => target.evaluateAll(([el], off) => !!el?.closest(off), OFF);
 
-export async function passesOn(target: Locator): Promise<boolean> {
-  const [direct = null] = await target.evaluateAll(whatCovers, { ...REACH, direct: true });
-  const [any = null] = await target.evaluateAll(whatCovers, REACH);
+export async function clickGoesThrough(target: Locator): Promise<boolean> {
+  const [direct = null] = await target.evaluateAll(whyNotClickable, { ...CLICK_RULES, direct: true });
+  const [any = null] = await target.evaluateAll(whyNotClickable, CLICK_RULES);
   return direct !== null && any === null;
 }
 
 export async function pressesButton(target: Locator): Promise<boolean> {
-  const [found] = await target.evaluateAll(whatCovers, { ...REACH, avoid: PRESSED, presses: PRESSES });
+  const [found] = await target.evaluateAll(whyNotClickable, { ...CLICK_RULES, avoid: BUTTONS_AND_LINKS, presses: PRESSES });
   return found === PRESSES;
 }

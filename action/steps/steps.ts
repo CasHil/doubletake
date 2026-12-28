@@ -1,19 +1,19 @@
 import { errors, type Frame, type Locator, type Page } from 'playwright';
 import type { Step } from '../../format/criteria.ts';
-import { alike } from './spellings.ts';
+import { inAnySpelling } from './spellings.ts';
 import { CouldNotRun } from '../errors.ts';
 import { chooseFrom, type Field, dropDownsNamed, fieldsNamed, isField, offers, type Press, typeInto } from './fields.ts';
 import type { Spot } from '../film/close-up.ts';
 import { ringAround } from '../film/overlay.ts';
-import { beforeClick, click, movedOn, onceLoaded, onOnePage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from '../browser/page.ts';
+import { beforeClick, click, pageChanged, onceLoaded, retryOnNewPage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from '../browser/page.ts';
 import { moveTo } from '../film/pointer.ts';
-import { CONTROLS, isOff, passesOn, PRESSED, pressesButton, REACH, whatCovers } from './clickable.ts';
+import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CLICK_RULES, whyNotClickable } from './clickable.ts';
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
-import { saidWays, type Said } from './name-forms.ts';
+import { nameForms, type NameForm } from './name-forms.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
-import { styledWith, unwritten } from '../sight/unwritten-text.ts';
-import { isWhole, LETTERS, placesOf } from '../sight/cut-off.ts';
+import { elementsStyledWith, findUnwrittenText } from '../sight/unwritten-text.ts';
+import { isWhole, LETTER_RULES, measureLetters } from '../sight/cut-off.ts';
 
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
@@ -26,25 +26,25 @@ export const keysOf = (keys: string): string => (/shift/i.test(keys) ? keys : ke
 
 type Seen = (spot: Spot) => void;
 
-export interface Way {
+export interface Match {
   locator: Locator;
   how: 'button' | 'link' | 'heading' | 'label' | 'text' | 'title' | Field['how'];
-  said: Said;
+  form: NameForm;
 }
 
-type Ways = (page: Page, said: Said) => Omit<Way, 'said'>[];
+type FindMatches = (page: Page, form: NameForm) => Omit<Match, 'form'>[];
 
-const waysToSay: Ways = (page, { name, exact }) => [
+const byName: FindMatches = (page, { name, exact }) => [
   { how: 'button', locator: page.getByRole('button', { name, exact }) },
   { how: 'link', locator: page.getByRole('link', { name, exact }) },
   { how: 'label', locator: page.getByLabel(name, { exact }) },
   { how: 'text', locator: page.getByText(name, { exact }) },
 ];
 
-async function firstVisible(ways: Way[]): Promise<Way | null> {
-  for (const { locator, ...way } of ways) {
+async function firstVisible(matches: Match[]): Promise<Match | null> {
+  for (const { locator, ...match } of matches) {
     const visible = locator.filter({ visible: true });
-    if ((await visible.count()) > 0) return { ...way, locator: visible.first() };
+    if ((await visible.count()) > 0) return { ...match, locator: visible.first() };
   }
   return null;
 }
@@ -54,21 +54,21 @@ interface Place {
   where: 'page' | 'field' | 'text area' | 'stylesheet' | 'cut off';
 }
 
-type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
+type FindPlace = (page: Page | Frame, text: string) => Promise<Place | null>;
 
 async function writtenIn(page: Page | Frame, text: string, whole: boolean): Promise<Place | null> {
-  const named = page.getByText(alike(text));
+  const named = page.getByText(inAnySpelling(text));
   const areas = visibleAreas(await named.evaluateAll(takeSnapshot, { ...SNAPSHOT, text }));
-  const places = whole ? await named.evaluateAll(placesOf, { ...LETTERS, text }) : [];
+  const places = whole ? await named.evaluateAll(measureLetters, { ...LETTER_RULES, text }) : [];
   const at = areas.findIndex((area, i) => area !== null && isWhole(places[i] ?? [], area));
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
 }
 
-const partly: Look = async (page, text) => (await writtenIn(page, text, false)) ?? unwritten(page, text, ['cut off']);
+const partly: FindPlace = async (page, text) => (await writtenIn(page, text, false)) ?? findUnwrittenText(page, text, ['cut off']);
 
-const forSee: Look = async (page, text) => (await writtenIn(page, text, true)) ?? unwritten(page, text, ['text area', 'stylesheet']);
+const forSee: FindPlace = async (page, text) => (await writtenIn(page, text, true)) ?? findUnwrittenText(page, text, ['text area', 'stylesheet']);
 
-const forNotSee: Look = async (page, text) => (await partly(page, text)) ?? unwritten(page, text, ['field', 'text area', 'stylesheet']);
+const forNotSee: FindPlace = async (page, text) => (await partly(page, text)) ?? findUnwrittenText(page, text, ['field', 'text area', 'stylesheet']);
 
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
@@ -83,7 +83,7 @@ interface Text extends Place {
 
 const loadedFrames = (page: Page): Frame[] => page.frames().filter((frame) => frame === page.mainFrame() || frame.url() !== '');
 
-async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text | null> {
+async function visibleText(page: Page, text: string, lookIn: FindPlace): Promise<Text | null> {
   for (const frame of loadedFrames(page)) {
     const framed = frame !== page.mainFrame();
     const look = async (): Promise<Place | null> => ((await isShown(frame)) ? lookIn(frame, text) : null);
@@ -93,59 +93,59 @@ async function visibleText(page: Page, text: string, lookIn: Look): Promise<Text
   return null;
 }
 
-const without = (left: string, ways: Ways): Ways => (page, said) => ways(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${left})`)) }));
+const without = (left: string, find: FindMatches): FindMatches => (page, form) => find(page, form).map(({ how, locator }) => ({ how, locator: locator.and(page.locator(`:not(${left})`)) }));
 
-const fieldsToType = without(PRESSED, fieldsNamed);
-const leadsToField = without(`${PRESSED}, ${PRESSED} *`, (page, said) => waysToSay(page, said).filter(({ how }) => how === 'label' || how === 'text'));
+const fieldsToType = without(BUTTONS_AND_LINKS, fieldsNamed);
+const leadsToField = without(`${BUTTONS_AND_LINKS}, ${BUTTONS_AND_LINKS} *`, (page, form) => byName(page, form).filter(({ how }) => how === 'label' || how === 'text'));
 
-const fieldWays: Ways[] = [(page, said) => [...fieldsToType(page, said), ...leadsToField(page, said)]];
+const toFindFields: FindMatches[] = [(page, form) => [...fieldsToType(page, form), ...leadsToField(page, form)]];
 
-const onlyFields: Ways[] = [fieldsToType];
+const toFindOnlyFields: FindMatches[] = [fieldsToType];
 
-const dropDownWays: Ways[] = [dropDownsNamed, fieldsNamed, waysToSay];
+const toFindDropDowns: FindMatches[] = [dropDownsNamed, fieldsNamed, byName];
 
 const AFTER_FIELDS = [['button', 'link'], ['label'], ['text'], ['title']];
 
 const kindOf = (how: string): number => (isField(how) ? 0 : 1 + AFTER_FIELDS.findIndex((kinds) => kinds.includes(how)));
 
-function turnOf({ how, said }: Way): number {
-  if (said.exact) return 0;
+function priorityOf({ how, form }: Match): number {
+  if (form.exact) return 0;
   return 1 + kindOf(how);
 }
 
-function allWays(page: Page, text: string, inOrder: Ways[]): Way[] {
-  const words = saidWays(text);
-  return inOrder.flatMap((ways) => words.flatMap((said) => ways(page, said).map((way) => ({ ...way, said }))).toSorted((a, b) => turnOf(a) - turnOf(b)));
+function allMatches(page: Page, text: string, inOrder: FindMatches[]): Match[] {
+  const words = nameForms(text);
+  return inOrder.flatMap((find) => words.flatMap((form) => find(page, form).map((match) => ({ ...match, form }))).toSorted((a, b) => priorityOf(a) - priorityOf(b)));
 }
 
-const visibleWay = (page: Page, text: string, inOrder: Ways[]): Promise<Way | null> => firstVisible(allWays(page, text, inOrder));
+const visibleMatch = (page: Page, text: string, inOrder: FindMatches[]): Promise<Match | null> => firstVisible(allMatches(page, text, inOrder));
 
-function known(way: Way | null, text: string): Way {
-  if (!way) throw new Error(`Nothing on the page says "${text}".`);
-  return way;
+function mustExist(match: Match | null, text: string): Match {
+  if (!match) throw new Error(`Nothing on the page says "${text}".`);
+  return match;
 }
 
 const inControl = (page: Page): Locator => page.locator(`:is(${CONTROLS}), :is(${CONTROLS}) *`);
 
-const titled: Ways = (page, { name, exact }) => [{ how: 'title', locator: page.getByTitle(name, { exact }).and(inControl(page)) }];
+const byTitle: FindMatches = (page, { name, exact }) => [{ how: 'title', locator: page.getByTitle(name, { exact }).and(inControl(page)) }];
 
-const pointWays: Ways[] = [waysToSay, titled];
+const toFindTargets: FindMatches[] = [byName, byTitle];
 
-async function freeOf({ locator, ...way }: Way, mayBeOff: boolean): Promise<Way | null> {
+async function firstClickable({ locator, ...match }: Match, mayBeOff: boolean): Promise<Match | null> {
   const visible = locator.filter({ visible: true });
-  for (const [at, cover] of (await visible.evaluateAll(whatCovers, REACH)).entries()) {
-    if (cover === null && (mayBeOff || !(await isOff(visible.nth(at))))) return { ...way, locator: visible.nth(at) };
+  for (const [at, cover] of (await visible.evaluateAll(whyNotClickable, CLICK_RULES)).entries()) {
+    if (cover === null && (mayBeOff || !(await isOff(visible.nth(at))))) return { ...match, locator: visible.nth(at) };
   }
   return null;
 }
 
-async function firstFree(page: Page, ways: Way[], { onlyFirst, mayBeOff }: { onlyFirst: boolean; mayBeOff: boolean }): Promise<Way | null> {
-  const first = await firstVisible(ways);
+async function bestClickable(page: Page, matches: Match[], { onlyFirst, mayBeOff }: { onlyFirst: boolean; mayBeOff: boolean }): Promise<Match | null> {
+  const first = await firstVisible(matches);
   if (!first) return null;
-  const free = await freeOf(first, mayBeOff);
+  const free = await firstClickable(first, mayBeOff);
   if (free || onlyFirst) return free && first;
-  for (const way of ways.filter(({ said, how }) => said === first.said && kindOf(how) === kindOf(first.how))) {
-    const other = await freeOf(way.how === 'text' ? { ...way, locator: way.locator.and(inControl(page)) } : way, mayBeOff);
+  for (const match of matches.filter(({ form, how }) => form === first.form && kindOf(how) === kindOf(first.how))) {
+    const other = await firstClickable(match.how === 'text' ? { ...match, locator: match.locator.and(inControl(page)) } : match, mayBeOff);
     if (other) return other;
   }
   return null;
@@ -153,39 +153,39 @@ async function firstFree(page: Page, ways: Way[], { onlyFirst, mayBeOff }: { onl
 
 const outOfReach = (text: string, why: string): Error => new Error(`"${text}" is on the page, but ${why}, so a visitor can't click it.`);
 
-export async function findToPoint(page: Page, text: string, { ways = pointWays, mayBeOff = false } = {}): Promise<Way> {
+export async function findToPoint(page: Page, text: string, { finders = toFindTargets, mayBeOff = false } = {}): Promise<Match> {
   const start = Date.now();
   const free = await onceLoaded(page, () => {
     const justLooked = Date.now() - start < FIRST_COMES_FREE;
-    return firstFree(page, allWays(page, text, justLooked ? ways.filter((way) => way !== titled) : ways), { onlyFirst: justLooked, mayBeOff });
+    return bestClickable(page, allMatches(page, text, justLooked ? finders.filter((find) => find !== byTitle) : finders), { onlyFirst: justLooked, mayBeOff });
   });
-  const way = free ?? known(await visibleWay(page, text, ways), text);
-  if (!free && !mayBeOff && (await isOff(way.locator))) throw outOfReach(text, 'it is disabled');
-  return way;
+  const match = free ?? mustExist(await visibleMatch(page, text, finders), text);
+  if (!free && !mayBeOff && (await isOff(match.locator))) throw outOfReach(text, 'it is disabled');
+  return match;
 }
 
-export const findToHover = (page: Page, text: string): Promise<Way> => findToPoint(page, text, { mayBeOff: true });
+export const findToHover = (page: Page, text: string): Promise<Match> => findToPoint(page, text, { mayBeOff: true });
 
-async function findWay(page: Page, text: string, ways: Ways[] = [waysToSay]): Promise<Way> {
-  return known(await onceLoaded(page, () => visibleWay(page, text, ways)), text);
+async function findWay(page: Page, text: string, finders: FindMatches[] = [byName]): Promise<Match> {
+  return mustExist(await onceLoaded(page, () => visibleMatch(page, text, finders)), text);
 }
 
-export async function findOffering(page: Page, option: string, field: string): Promise<Way> {
+export async function findOffering(page: Page, option: string, field: string): Promise<Match> {
   const offering = await onceLoaded(page, async () => {
-    const way = await visibleWay(page, field, dropDownWays);
-    return way && (await offers(way.locator, option)) ? visibleWay(page, field, dropDownWays) : null;
+    const match = await visibleMatch(page, field, toFindDropDowns);
+    return match && (await offers(match.locator, option)) ? visibleMatch(page, field, toFindDropDowns) : null;
   });
-  return offering ?? known(await visibleWay(page, field, dropDownWays), field);
+  return offering ?? mustExist(await visibleMatch(page, field, toFindDropDowns), field);
 }
 
-const headingFirst: Ways = (page, said) => [...(said.whole ? [{ how: 'heading' as const, locator: page.getByRole('heading', { name: said.name, exact: said.exact }) }] : []), ...waysToSay(page, said)];
+const headingsFirst: FindMatches = (page, form) => [...(form.whole ? [{ how: 'heading' as const, locator: page.getByRole('heading', { name: form.name, exact: form.exact }) }] : []), ...byName(page, form)];
 
-export const findToScrollTo = (page: Page, text: string): Promise<Way> => findWay(page, text, [headingFirst]);
+export const findToScrollTo = (page: Page, text: string): Promise<Match> => findWay(page, text, [headingsFirst]);
 
-async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> {
+async function scrolledTo(page: Page, text: string, lookIn: FindPlace): ReturnType<typeof visibleText> {
   for (const frame of loadedFrames(page)) {
-    const found = await styledWith(frame, text).then((styled) => whileScrolledTo([frame.getByText(alike(text)), ...styled], () => visibleText(page, text, lookIn))).catch((error: unknown) => {
-      if (frame === page.mainFrame() || movedOn(error)) throw error;
+    const found = await elementsStyledWith(frame, text).then((styled) => whileScrolledTo([frame.getByText(inAnySpelling(text)), ...styled], () => visibleText(page, text, lookIn))).catch((error: unknown) => {
+      if (frame === page.mainFrame() || pageChanged(error)) throw error;
       return null;
     });
     if (found) return found;
@@ -193,7 +193,7 @@ async function scrolledTo(page: Page, text: string, lookIn: Look): ReturnType<ty
   return null;
 }
 
-const textAnywhere = async (page: Page, text: string, lookIn: Look): ReturnType<typeof visibleText> => (await visibleText(page, text, lookIn)) ?? scrolledTo(page, text, lookIn);
+const textAnywhere = async (page: Page, text: string, lookIn: FindPlace): ReturnType<typeof visibleText> => (await visibleText(page, text, lookIn)) ?? scrolledTo(page, text, lookIn);
 
 export async function findText(page: Page, text: string): Promise<Text> {
   const found = await onceLoaded(page, () => textAnywhere(page, text, forSee));
@@ -201,7 +201,7 @@ export async function findText(page: Page, text: string): Promise<Text> {
   return found;
 }
 
-async function glide(locator: Locator): Promise<void> {
+async function scrollSmoothlyTo(locator: Locator): Promise<void> {
   await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
   await standStill(locator, TIMEOUT);
@@ -212,25 +212,25 @@ async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
   seen(box);
 }
 
-async function point(page: Page, { locator: target }: Way, seen: Seen): Promise<Locator> {
-  await glide(target);
+async function pointAt(page: Page, { locator: target }: Match, seen: Seen): Promise<Locator> {
+  await scrollSmoothlyTo(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
   if (box) await notice(target, box, seen);
   if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
   return target;
 }
 
-async function reach(page: Page, text: string, { findIt = findToPoint, seen, mayBeOff = false }: { findIt?: (page: Page, text: string) => Promise<Way>; seen: Seen; mayBeOff?: boolean }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
-  await onOnePage(async (acts) => {
-    const target = await point(page, await findIt(page, text), seen);
+async function actOn(page: Page, text: string, { findIt = findToPoint, seen, mayBeOff = false }: { findIt?: (page: Page, text: string) => Promise<Match>; seen: Seen; mayBeOff?: boolean }, act: (target: Locator, press: Press) => Promise<void>): Promise<void> {
+  await retryOnNewPage(async (acts) => {
+    const target = await pointAt(page, await findIt(page, text), seen);
     const press: Press = (by) => patiently(page, async () => {
       acts(false);
-      const force = (await passesOn(target)) && (await target.isEnabled());
+      const force = (await clickGoesThrough(target)) && (await target.isEnabled());
       acts(true);
       await by({ force, timeout: TIMEOUT });
     }).catch(async (error: unknown) => {
       if (!beforeClick(error)) throw error;
-      const [cover] = !mayBeOff && (await isOff(target).catch(() => false)) ? ['it is disabled'] : await target.evaluateAll(whatCovers, REACH).catch(() => []);
+      const [cover] = !mayBeOff && (await isOff(target).catch(() => false)) ? ['it is disabled'] : await target.evaluateAll(whyNotClickable, CLICK_RULES).catch(() => []);
       if (typeof cover !== 'string') throw error;
       throw outOfReach(text, cover);
     });
@@ -259,11 +259,11 @@ const isDrawn = (locator: Locator): Promise<boolean> =>
 
 async function scrollToSeen(locator: Locator): Promise<void> {
   const before = await isInSight(locator);
-  await glide(locator);
+  await scrollSmoothlyTo(locator);
   if (!(await (before ? isInSight : isDrawn)(locator))) throw new errors.TimeoutError('hidden');
 }
 
-async function show(locator: Locator, seen: Seen, measure: () => Promise<Spot | null>): Promise<void> {
+async function showInClip(locator: Locator, seen: Seen, measure: () => Promise<Spot | null>): Promise<void> {
   const inView = await placeInView(locator);
   if (!inView) await scrollToSeen(locator);
   const now = inView ? await standStill(locator, GONE).then(measure).catch((error: unknown) => {
@@ -275,13 +275,13 @@ async function show(locator: Locator, seen: Seen, measure: () => Promise<Spot | 
 }
 
 const showRing = (locator: Locator, seen: Seen): Promise<void> =>
-  show(locator, seen, async () => {
+  showInClip(locator, seen, async () => {
     const ring = await locator.evaluate(ringAround, undefined, { timeout: GONE });
     for (const near of await surroundingsOf(locator, GONE)) if (hasSize(near)) seen(near);
     return ring;
   });
 
-const showFramed = (locator: Locator, seen: Seen): Promise<void> => show(locator, seen, () => locator.boundingBox({ timeout: GONE }));
+const showFramed = (locator: Locator, seen: Seen): Promise<void> => showInClip(locator, seen, () => locator.boundingBox({ timeout: GONE }));
 
 type Found = 'loaded' | 'broken';
 
@@ -332,7 +332,7 @@ async function sightOf(page: Page, text: string, look = visibleText): Promise<Si
   try {
     return (await look(page, text, forNotSee))?.where ?? 'gone';
   } catch (error) {
-    if (movedOn(error)) return 'moving';
+    if (pageChanged(error)) return 'moving';
     throw error;
   }
 }
@@ -365,23 +365,23 @@ interface Inputs {
   seen: Seen;
 }
 
-export async function findToType(page: Page, field: string): Promise<Way> {
-  for (const ways of [fieldWays, onlyFields]) {
-    if (!(await onceLoaded(page, () => visibleWay(page, field, ways)))) break;
-    const way = await findToPoint(page, field, { ways });
-    if (isField(way.how) || !(await pressesButton(way.locator))) return way;
+export async function findToType(page: Page, field: string): Promise<Match> {
+  for (const finders of [toFindFields, toFindOnlyFields]) {
+    if (!(await onceLoaded(page, () => visibleMatch(page, field, finders)))) break;
+    const match = await findToPoint(page, field, { finders });
+    if (isField(match.how) || !(await pressesButton(match.locator))) return match;
   }
-  known(await visibleWay(page, field, [waysToSay]), field);
+  mustExist(await visibleMatch(page, field, [byName]), field);
   throw new Error(`Expected a field to type in, but "${field}" is a button or a link. If it opens a field, click it first, and then type into that field by its own name.`);
 }
 
 async function type(page: Page, { first: text, second: field, seen }: Inputs): Promise<void> {
-  await reach(page, field, { findIt: findToType, seen }, (target, press) => typeInto(target, text, { field, press }));
+  await actOn(page, field, { findIt: findToType, seen }, (target, press) => typeInto(target, text, { field, press }));
 }
 
 async function choose(page: Page, { first: option, second: field, seen }: Inputs): Promise<void> {
-  await onOnePage(async (acts) => {
-    const target = await point(page, await findOffering(page, option, field), seen);
+  await retryOnNewPage(async (acts) => {
+    const target = await pointAt(page, await findOffering(page, option, field), seen);
     acts(true);
     await patiently(page, () => chooseFrom(target, option, field));
   });
@@ -391,12 +391,12 @@ type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'go to': async (page, { first, origin }) => { await open(page, origin, first); },
-  click: (page, { first, seen }) => reach(page, first, { seen }, (target, press) => press((how) => click(target, how))),
-  hover: (page, { first, seen }) => reach(page, first, { findIt: findToHover, seen, mayBeOff: true }, (target, press) => press((how) => target.hover(how))),
+  click: (page, { first, seen }) => actOn(page, first, { seen }, (target, press) => press((how) => click(target, how))),
+  hover: (page, { first, seen }) => actOn(page, first, { findIt: findToHover, seen, mayBeOff: true }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
   press: (page, { first }) => page.keyboard.press(keysOf(first)),
-  'scroll to': async (page, { first }) => glide((await findToScrollTo(page, first)).locator),
+  'scroll to': async (page, { first }) => scrollSmoothlyTo((await findToScrollTo(page, first)).locator),
   see: (page, { first, seen }) => see(page, first, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
   'not see': (page, { first }) => notSee(page, first),

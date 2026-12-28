@@ -1,9 +1,9 @@
-import { ALIKE } from '../steps/spellings.ts';
-import { REACH } from './page-text.ts';
+import { SAME_SIGNS } from '../steps/spellings.ts';
+import { BOX_RULES } from './page-text.ts';
 
-const { axes, boxless, least } = REACH;
+const { axes, boxless, least } = BOX_RULES;
 
-export const SNAPSHOT = { holdsFixed: REACH.holdsFixed, willHoldFixed: REACH.willHoldFixed, contains: REACH.contains, noBox: 'contents', onTop: ':modal, :popover-open', alike: ALIKE, asBox: 'input, textarea, option, iframe, frame, object' } as const;
+export const SNAPSHOT = { holdsFixed: BOX_RULES.holdsFixed, willHoldFixed: BOX_RULES.willHoldFixed, contains: BOX_RULES.contains, noBox: 'contents', onTop: ':modal, :popover-open', alike: SAME_SIGNS, asBox: 'input, textarea, option, iframe, frame, object' } as const;
 
 type Wanted = Omit<typeof SNAPSHOT, 'asBox'> & { text: string; asBox: string };
 type Axis = (typeof axes)[number];
