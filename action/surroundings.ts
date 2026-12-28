@@ -1,9 +1,28 @@
 import type { Locator } from 'playwright';
 import type { Spot } from './focus.ts';
+import { withoutCursor } from './overlay.ts';
 
 const WHOLE = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="alert"], [role="status"]';
 const ROW = 'tr, [role="row"]';
 const STILL = { frames: 5, atMost: 1500 };
+
+type InView = 'uncovered' | 'unsure' | 'no';
+
+const lookAt = (locator: Locator, timeout: number): Promise<InView> =>
+  locator.evaluate((el) => new Promise<InView>((resolve) => {
+    const options: IntersectionObserverInit & { trackVisibility: boolean; delay: number } = { trackVisibility: true, delay: 100 };
+    const observer = new IntersectionObserver(([seen]) => {
+      observer.disconnect();
+      if (!seen || seen.intersectionRatio <= 0.99) resolve('no');
+      else resolve('isVisible' in seen && seen.isVisible === true ? 'uncovered' : 'unsure');
+    }, options);
+    observer.observe(el);
+  }), undefined, { timeout });
+
+export async function isInView(locator: Locator, timeout: number): Promise<boolean> {
+  const first = await lookAt(locator, timeout);
+  return (first === 'unsure' ? await withoutCursor(locator.page(), () => lookAt(locator, timeout)) : first) === 'uncovered';
+}
 
 export async function standStill(locator: Locator, timeout: number): Promise<void> {
   await locator.evaluate(async (el, { frames, atMost }) => {
