@@ -225,21 +225,32 @@ async function reach(page: Page, text: string, { findIt = findToPoint, seen }: {
 
 const isGone = (error: unknown): boolean => error instanceof errors.TimeoutError;
 
-async function show(locator: Locator, look: () => Promise<void>): Promise<void> {
-  if (!(await isInView(locator, GONE))) return glide(locator).then(look);
-  return standStill(locator, GONE).then(look).catch((error: unknown) => {
+async function placeInView(locator: Locator): Promise<Spot | null> {
+  const box = await locator.boundingBox({ timeout: GONE });
+  return box && (await isInView(locator, GONE)) ? box : null;
+}
+
+const hasSize = (spot: Spot | null): spot is Spot => spot !== null && spot.width > 0 && spot.height > 0;
+
+async function show(locator: Locator, seen: Seen, measure: () => Promise<Spot | null>): Promise<void> {
+  const inView = await placeInView(locator);
+  if (!inView) await glide(locator);
+  const now = inView ? await standStill(locator, GONE).then(measure).catch((error: unknown) => {
     if (!isGone(error)) throw error;
-  });
+    return null;
+  }) : await measure();
+  const spot = hasSize(now) ? now : inView ?? now;
+  if (spot) seen(spot);
 }
 
 const showRing = (locator: Locator, seen: Seen): Promise<void> =>
-  show(locator, async () => notice(locator, await locator.evaluate(ringAround, undefined, { timeout: GONE }), seen));
-
-const showFramed = (locator: Locator, seen: Seen): Promise<void> =>
-  show(locator, async () => {
-    const box = await locator.boundingBox({ timeout: GONE });
-    if (box) seen(box);
+  show(locator, seen, async () => {
+    const ring = await locator.evaluate(ringAround, undefined, { timeout: GONE });
+    for (const near of await surroundingsOf(locator, GONE)) if (hasSize(near)) seen(near);
+    return ring;
   });
+
+const showFramed = (locator: Locator, seen: Seen): Promise<void> => show(locator, seen, () => locator.boundingBox({ timeout: GONE }));
 
 type Found = 'loaded' | 'broken';
 
