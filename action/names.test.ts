@@ -58,15 +58,30 @@ await test('a label that is tied to nothing leads to the field right after it', 
     ['<label for="editor">Name</label><div id="editor" contenteditable style="height:20px"></div>', 'type "Bob" into "Name"', 'div: Bob'],
     ['<label>Name</label><div><input type="hidden"><input type="checkbox"><input></div>', 'type "Bob" into "Name"', 'input: Bob'],
     [`<label>Unit</label><select>${UNIT}`, 'choose "hours" from "Unit"', 'select: hours'],
-    [`<label>Unit</label><input><label>Units <select>${UNIT}</label>`, 'choose "hours" from "Unit"', 'select: hours'],
     [`<label for="n">Period</label><input id="n"><select>${UNIT}`, 'choose "hours" from "Period"', 'select: hours'],
     [`<label for="n">Period</label><input id="n"><select>${UNIT}`, 'type "8" into "Period"', 'input: 8'],
   ] as const) await onHtml(`${html}${PICKED}`, async ({ play }) => { await assert.doesNotReject(play(step, `see "${said}"`), html); });
 });
 
+await test('a control with that name goes before a drop-down with a longer one', async () => {
+  for (const [html, message] of [
+    [`<label>Unit</label><input><label>Units <select>${UNIT}</label>`, /Expected a drop-down/],
+    [`<input role="combobox" aria-label="Unit" readonly><label>Shoe unit <select>${UNIT}</label>`, /Expected a drop-down/],
+    [`<button aria-label="Unit">days</button><p></p><label for="q">Unit price</label><input id="q"><select>${UNIT}`, /Expected a drop-down/],
+    [`<button aria-label="Unit">days</button><p></p><label>Unit price</label><select>${UNIT}`, /Expected a drop-down/],
+  ] as const) await onHtml(html, async ({ page, play }) => {
+    await assert.rejects(play('choose "hours" from "Unit"'), message, html);
+    assert.equal(await page.locator('select').inputValue(), 'days', html);
+  });
+  await onHtml(`<button aria-label="Unit">days</button><label>Unit: <select>${UNIT}</label>`, async ({ page, play }) => {
+    await play('choose "hours" from "Unit"');
+    assert.equal(await page.locator('select').inputValue(), 'hours');
+  });
+});
+
 await test('a label never leads to a field that may belong to another name', async () => {
   for (const html of [
-    '<label>Name</label><input aria-label="Nickname">', '<label>Name</label><input title="Nickname">', '<label>Name</label><input id="other"><p><label for="other">Nickname</label></p>', '<label>Name</label><input aria-labelledby="other"><p id="other">Nickname</p>',
+    '<label>Name of your pet</label><input>', '<label>Name</label><input aria-label="Nickname">', '<label>Name</label><input title="Nickname">', '<label>Name</label><input id="other"><p><label for="other">Nickname</label></p>', '<label>Name</label><input aria-labelledby="other"><p id="other">Nickname</p>',
     '<label>Name</label><div><label>Nickname</label><input></div>', '<label>Name</label><div><input><input></div>', '<label>Name</label><p>Ann</p><input>', '<div><label>Name</label></div><input>',
     '<input type="checkbox" id="c"><label for="c">Name</label><input>', '<label>Name <input type="checkbox"></label><input>', '<label>Name</label><input type="checkbox"><input>',
   ]) await onHtml(`${html}${PICKED}`, async ({ page, play }) => {

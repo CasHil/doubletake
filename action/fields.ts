@@ -35,13 +35,13 @@ export const fieldsNamed = (page: Page, said: Said): Field[] => [
   { how: 'field', locator: page.getByLabel(said.name, { exact: said.exact }).and(page.locator(EDITABLE)) },
   { how: 'placeholder', locator: page.getByPlaceholder(said.name, { exact: said.exact }) },
   ...labelledAround(page, said),
-  afterLabel(page, said),
+  ...(said.whole ? [afterLabel(page, said)] : []),
 ];
 
-export const dropDownsNamed = (page: Page, said: Said): Field[] => [
+export const dropDownsNamed = (page: Page, said: Said): Field[] => (said.whole ? [
   ...fieldsNamed(page, said).map(({ how, locator }) => ({ how, locator: locator.and(page.locator('select')) })),
   afterField(page, said),
-];
+] : []);
 
 const LEADS_ELSEWHERE = ['button', 'link', 'label', 'text'];
 
