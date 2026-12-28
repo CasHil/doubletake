@@ -7,6 +7,7 @@ const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
 
 const bar = (height: number): string => `<div style="position:fixed;bottom:0;left:0;width:100%;height:${height}px;background:white">Cookies</div>`;
 const frame = (inside: string): string => `<iframe style="display:block;margin-top:450px;width:500px;height:150px;border:0" srcdoc="${inside}"></iframe>`;
+const inShadow = (html: string, light = 'Returns'): string => `<x-box style="display:block;margin-top:600px">${light}</x-box><script>document.querySelector('x-box').attachShadow({ mode: 'open' }).innerHTML = '${html}'</script>`;
 const scroller = (top: number): string => `<section style="height:400px"><div style="height:200px;overflow:auto"><p style="margin-top:${top}px;font:60px/1 serif">Returns</p><p style="height:900px"></p></div></section>`;
 
 await test('"see" leaves the page where it is when all of the text is in view, and scrolls to it when it is not', async () => {
@@ -20,6 +21,10 @@ await test('"see" leaves the page where it is when all of the text is in view, a
     [frame("<p style='margin-top:20px'>Returns</p>"), false],
     [`${frame("<p style='margin-top:20px'>Returns</p>")}${bar(60)}`, false],
     [`${frame("<p style='margin-top:80px'>Returns</p>")}${bar(200)}`, true],
+    [inShadow('<p>Returns</p>'), false],
+    [inShadow('<slot></slot>'), false],
+    [`${inShadow('<p>Returns</p>')}${bar(200)}`, true],
+    [`<p style="margin-top:600px">Returns</p>${inShadow('<b style="position:fixed;bottom:0;left:0;width:100%;height:200px;background:white">Cookies</b>', '')}`, true],
     [scroller(20), false],
     [scroller(170), true],
     [scroller(600), true],
@@ -38,6 +43,13 @@ await test('a message that goes while the clip looks at it is seen, but not one 
 });
 
 await test('"scroll to" goes to a heading before a link with the same name, and to the link when no heading has it', async () => {
+  await onHtml('<h2>About our pricing</h2><p style="height:3000px"></p><a href="#">Pricing →</a>', async ({ page, play }) => {
+    for (const name of ['pricing', 'Pricing']) {
+      await page.evaluate(() => { scrollTo(0, 0); });
+      await play(`scroll to "${name}"`);
+      assert.ok(await scrolled(page) > 2000, name);
+    }
+  });
   const outline = '<nav style="position:fixed;top:0">Harvest <a href="#soil">Harvest</a></nav>';
   for (const [title, moves] of [['Harvest', true], ['Harvest time', false]] as const) await onHtml(`${outline}<h2 style="margin:3000px 0">${title}</h2>`, async ({ page, play }) => {
     await play('scroll to "Harvest"');

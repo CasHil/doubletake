@@ -163,7 +163,7 @@ export async function findOffering(page: Page, option: string, field: string): P
   return offering ?? known(await visibleWay(page, field, dropDownWays), field);
 }
 
-const headingFirst: Ways = (page, said) => [{ how: 'heading', locator: page.getByRole('heading', { ...said }) }, ...waysToSay(page, said)];
+const headingFirst: Ways = (page, said) => [...(said.whole ? [{ how: 'heading' as const, locator: page.getByRole('heading', { name: said.name, exact: said.exact }) }] : []), ...waysToSay(page, said)];
 
 export const findToScrollTo = (page: Page, text: string): Promise<Way> => findWay(page, text, [headingFirst]);
 
