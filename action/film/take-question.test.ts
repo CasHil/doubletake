@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withApp } from '../fixture/app.ts';
 import { watchClips } from '../fixture/clip.ts';
-import { clipAt, criterion } from '../fixture/takes.ts';
-import { recordTake } from './take.ts';
+import { clipAt, criterion, recordTake } from '../fixture/takes.ts';
 
 await test('a question of the browser itself is answered with OK, and the clip says so', async () => {
   await withApp(true, async (origin) => {

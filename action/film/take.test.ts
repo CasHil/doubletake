@@ -5,8 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { withApp } from '../fixture/app.ts';
 import { watchClips } from '../fixture/clip.ts';
-import { clipAt, criterion, out, widthsOf } from '../fixture/takes.ts';
-import { recordTake } from './take.ts';
+import { clipAt, criterion, out, recordTake, widthsOf } from '../fixture/takes.ts';
 
 await test('films a take that holds, and one that does not', async () => {
   const copies = criterion('/', 'When click "Copy"', 'Then see "Copied"');

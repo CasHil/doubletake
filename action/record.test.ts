@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { overall, results } from '../format/results.ts';
 import { appFrom, type StartApp } from './app/start.ts';
 import { withApp } from './fixture/app.ts';
+import { watchClips } from './fixture/clip.ts';
 import { pagesFrom } from './compare/pages.ts';
 import { record } from './record.ts';
 
@@ -50,6 +51,9 @@ ${COPIES}
   assert.match(recorded.criteria[3]?.reason ?? '', /Unknown step/);
   assert.deepEqual(fs.readdirSync(out).toSorted(), ['1-after.webp', '1-before.webp', '2-after.webp', '2-before.webp', '3-after.webp', '3-before.webp', 'results.json']);
   assert.deepEqual(results.parse(JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'))), recorded);
+  const [before, after] = await watchClips(['1-before.webp', '1-after.webp'].map((file) => path.join(out, file)));
+  assert.ok(before && after);
+  assert.deepEqual([before.seconds, before.width, before.height], [after.seconds, after.width, after.height]);
 });
 
 await test('compares how a criterion ends when it holds on both branches, also after a click', async () => {
