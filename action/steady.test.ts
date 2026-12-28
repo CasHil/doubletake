@@ -65,7 +65,13 @@ await test('a message that goes while the clip looks at it is seen, but not one 
       assert.deepEqual(spots, [box], goes);
     });
   }
-  await onHtml(leaves(3000, 'onscroll = () => { note.remove(); }'), ({ play }) => assert.rejects(play('see "Saved"'), /but it was gone again/));
+  for (const goes of ['note.remove()', 'note.textContent = ""', 'note.hidden = true', 'note.style.visibility = "hidden"', 'note.parentElement.style.opacity = 0']) {
+    await onHtml(leaves(3000, `onscroll = () => { ${goes}; }`), ({ play }) => assert.rejects(play('see "Saved"'), /but it was gone again/, goes));
+  }
+  const hidesOnFirstLook = 'const { disconnect } = IntersectionObserver.prototype; IntersectionObserver.prototype.disconnect = function () { disconnect.call(this); note.hidden = true; };';
+  await onHtml(leaves(3000, hidesOnFirstLook), ({ play }) => assert.rejects(play('see "Saved"'), /but it was gone again/));
+  await onHtml('<p style="margin-top:3000px"><b id="note" style="display:contents">Saved</b></p>', ({ play }) => play('see "Saved"'));
+  await onHtml('<img id="note" style="display:block;margin-top:3000px" src="/hero-new.svg"><script>onscroll = () => { note.hidden = true; note.style.display = "none"; }</script>', ({ play }) => assert.rejects(play('see picture "hero-new"'), /a picture named "hero-new", but it was gone again/));
 });
 
 await test('"scroll to" goes to a heading before a link with the same name, and to the link when no heading has it', async () => {
