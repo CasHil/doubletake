@@ -49,6 +49,7 @@ action.
 - `to-playwright` says which pull request it uses: the one of the branch you are on, unless you pass `--pr`. It also works where the GitHub CLI can only use REST, such as in some cloud sessions of coding agents.
 - `press "Control+K"` sends a small k, as a keyboard does without Shift. It sent a capital, so a shortcut that works for a visitor could fail.
 - When a `see`, `see picture` or `not see` fails, the last caption of the clip says what is on the page, such as: "Sold out" is on the page. It used to start with what was expected, which took two lines on a phone.
+- In the review app, a double tap on Merge no longer merges the next pull request too, and Undo after it stops the merge. For a second after a decision, the Merge button does nothing; a swipe still works. A pull request that is just being merged can no longer be sent back.
 
 ## 0.3.0
 
