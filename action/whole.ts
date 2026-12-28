@@ -1,5 +1,5 @@
 import { ALIKE } from './alike.ts';
-import type { Window } from './sight.ts';
+import type { VisibleArea } from './sight.ts';
 
 export const LETTERS = { alike: ALIKE, writesDots: ['block', 'inline-block', 'list-item', 'flow-root', 'table-cell', 'table-caption'] } as const;
 const SLACK = 2;
@@ -68,10 +68,10 @@ export function placesOf(elements: Element[], { text, alike, writesDots }: typeo
   });
 }
 
-function fits({ left, right, top, bottom }: Box, [across, down]: Window): boolean {
+function fits({ left, right, top, bottom }: Box, [across, down]: VisibleArea): boolean {
   if (!across || !down) return true;
   const middle = (top + bottom) / 2;
   return left + SLACK >= across.from && right - SLACK <= across.to && middle >= down.from && middle <= down.to;
 }
 
-export const isWhole = (places: Place[], window: Window): boolean => places.length === 0 || places.some(({ boxes, underDots }) => !underDots && boxes.every((box) => fits(box, window)));
+export const isWhole = (places: Place[], area: VisibleArea): boolean => places.length === 0 || places.some(({ boxes, underDots }) => !underDots && boxes.every((box) => fits(box, area)));

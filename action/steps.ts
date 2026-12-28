@@ -10,7 +10,7 @@ import { moveTo } from './pointer.ts';
 import { CONTROLS, isOff, passesOn, PRESSED, pressesButton, REACH, whatCovers } from './reach.ts';
 import { whileScrolledTo } from './reveal.ts';
 import { saidWays, type Said } from './said.ts';
-import { SIGHT, windowsInSight } from './sight.ts';
+import { SNAPSHOT, takeSnapshot, visibleAreas } from './sight.ts';
 import { isInView, standStill, surroundingsOf } from './surroundings.ts';
 import { styledWith, unwritten } from './unwritten.ts';
 import { isWhole, LETTERS, placesOf } from './whole.ts';
@@ -58,9 +58,9 @@ type Look = (page: Page | Frame, text: string) => Promise<Place | null>;
 
 async function writtenIn(page: Page | Frame, text: string, whole: boolean): Promise<Place | null> {
   const named = page.getByText(alike(text));
-  const windows = await named.evaluateAll(windowsInSight, { ...SIGHT, text });
+  const areas = visibleAreas(await named.evaluateAll(takeSnapshot, { ...SNAPSHOT, text }));
   const places = whole ? await named.evaluateAll(placesOf, { ...LETTERS, text }) : [];
-  const at = windows.findIndex((window, i) => window !== null && isWhole(places[i] ?? [], window));
+  const at = areas.findIndex((area, i) => area !== null && isWhole(places[i] ?? [], area));
   return at === -1 ? null : { locator: named.nth(at), where: 'page' };
 }
 
@@ -73,8 +73,8 @@ const forNotSee: Look = async (page, text) => (await partly(page, text)) ?? unwr
 async function isShown(frame: Frame): Promise<boolean> {
   const parent = frame.parentFrame();
   if (!parent) return true;
-  const [window] = await (await frame.frameElement()).evaluate(windowsInSight, { ...SIGHT, text: '' });
-  return !!window && isShown(parent);
+  const [area] = visibleAreas(await (await frame.frameElement()).evaluate(takeSnapshot, { ...SNAPSHOT, text: '' }));
+  return !!area && isShown(parent);
 }
 
 interface Text extends Place {
@@ -248,7 +248,7 @@ async function placeInView(locator: Locator): Promise<Spot | null> {
 const hasSize = (spot: Spot | null): spot is Spot => spot !== null && spot.width > 0 && spot.height > 0;
 
 const isInSight = async (locator: Locator): Promise<boolean> =>
-  (await locator.evaluate(windowsInSight, { ...SIGHT, text: '', measured: '*' }, { timeout: GONE }))[0] !== null;
+  visibleAreas(await locator.evaluate(takeSnapshot, { ...SNAPSHOT, text: '', asBox: '*' }, { timeout: GONE }))[0] !== null;
 
 const isDrawn = (locator: Locator): Promise<boolean> =>
   locator.evaluate((el) => {

@@ -1,6 +1,6 @@
 import type { Frame, Locator, Page } from 'playwright';
 import { anySpelling } from './alike.ts';
-import { SIGHT, windowsInSight, type Window } from './sight.ts';
+import { SNAPSHOT, takeSnapshot, visibleAreas, type VisibleArea } from './sight.ts';
 
 const PLACES = { typed: ['text', 'search', 'email', 'url', 'tel', 'number', 'textarea'], dotted: 'password', pseudos: ['::before', '::after'], strings: /[\w-]+\((?:"(?:[^"\\]|\\.)*"|[^")])*\)|\/.*|"((?:[^"\\]|\\.)*)"/gs, drawnBare: 'input:not([type=checkbox], [type=radio]), select, textarea, img, br, video, audio, canvas, iframe, frame, object, embed'} as const;
 
@@ -53,8 +53,8 @@ function wordsNotWritten(elements: Element[], { typed, dotted, pseudos, strings,
 }
 
 interface Extent {
-  takes: Window;
-  start: Window | null;
+  takes: VisibleArea;
+  start: VisibleArea | null;
   spare: number[];
 }
 
@@ -71,12 +71,12 @@ function extentOf(el: Element, { fromTheLeft, barely, ofALetter }: typeof CUT): 
   };
 }
 
-const fits = (part: Window, edges: Window, spare: number[]): boolean => part.every(({ from, to }, i) => {
+const fits = (part: VisibleArea, edges: VisibleArea, spare: number[]): boolean => part.every(({ from, to }, i) => {
   const [edge, room = 0] = [edges[i], spare[i]];
   return edge !== undefined && from >= edge.from - room && to <= edge.to + room;
 });
 
-async function leftInSight(locator: Locator, found: Words, edges: Window): Promise<Words | null> {
+async function leftInSight(locator: Locator, found: Words, edges: VisibleArea): Promise<Words | null> {
   if (found.where !== 'stylesheet') return found;
   const { takes, start, spare } = await locator.evaluate(extentOf, CUT);
   if (fits(takes, edges, spare)) return found;
@@ -103,7 +103,7 @@ export async function styledWith(page: Page | Frame, text: string): Promise<Loca
 
 export async function unwritten(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
   for (const { found, locator } of await saying(page, text)) {
-    const edges = (await locator.evaluateAll(windowsInSight, { ...SIGHT, text: '', measured: '*' }))[0];
+    const [edges] = visibleAreas(await locator.evaluateAll(takeSnapshot, { ...SNAPSHOT, text: '', asBox: '*' }));
     const left = edges && await leftInSight(locator, found, edges);
     if (left && places.includes(left.where) && says(spelled(text), left)) return { locator, where: left.where };
   }
