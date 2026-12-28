@@ -1,6 +1,6 @@
 import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
 import { button, el, icon, type IconName } from './dom.ts';
-import { pagesNode } from './pages.ts';
+import { endNode, pagesNode } from './pages.ts';
 import { takesNode } from './takes.ts';
 import { textNodes } from './text.ts';
 
@@ -15,7 +15,7 @@ const blank = (name: IconName, title: string, children: (Node | string)[]): HTML
 const flash = (verdict: Verdict, text: string): HTMLElement => el('p', { className: `flash ${verdict}` }, [icon(verdict), el('span', { textContent: text })]);
 
 function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack): HTMLElement {
-  const { title, options, verdict, reason } = criterion;
+  const { title, options, verdict, reason, end } = criterion;
   const comment = button('comment', [icon('comment')], () => sendBack(title));
   comment.ariaLabel = `Send back about: ${title}`;
   comment.title = 'Send back about this';
@@ -27,6 +27,7 @@ function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack)
       comment,
     ]),
     reason ? flash(verdict, reason) : null,
+    end?.look === 'unchecked' && end.reason ? flash('unchecked', end.reason) : null,
     takesNode(criterion, card),
   ]);
 }
@@ -37,7 +38,7 @@ function criteriaNodes(card: Card, sendBack: SendBack): HTMLElement[] {
   return [
     ...[...problems, ...missing].map((problem) => flash('fail', problem)),
     ...(note ? [blank('pass', 'No visible change', [note.replace(/^./u, (first) => first.toUpperCase())])] : []),
-    ...criteria.map((criterion) => criterionNode(card, criterion, sendBack)),
+    ...criteria.flatMap((criterion) => [criterionNode(card, criterion, sendBack), endNode(criterion, card)]).filter((node) => node !== null),
   ];
 }
 

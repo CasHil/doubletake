@@ -43,7 +43,7 @@ second `Given`.
 | `go to "/pricing"` | Opens another page. |
 | `click "Copy"` | Clicks what says it. |
 | `hover "Copy"` | Moves the mouse onto it. |
-| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
+| `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the field, unless a plain text on the page says exactly "Search". It never presses a button or a link. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+k"`. Write the letter small. With Shift it is `press "Control+Shift+K"`. |
 | `scroll to "Contact"` | Scrolls it into view. |
@@ -98,6 +98,8 @@ Text counts as seen when it has a place on the page and isn't at `opacity: 0`. T
 with a colour, a filter or a clip path alone, counts too. Text in a box of 1 pixel, only there for
 screen readers (such as `sr-only`), doesn't count. Text that only fades or slides in when you scroll to it does,
 as long as it is one of the first five places with that text on the page, or in a frame.
+When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
+In a text of several lines that ends in "…", the last letters just before the dots can still count.
 
 They look at the whole page, so `see` can't say in which row or card the text has to be, and
 `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
@@ -105,22 +107,23 @@ the text, such as a list filtered to one item.
 
 Some text is there for a visitor, but not for a step. Examples are the choices of a closed drop-down,
 text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
-text in a frame that only loads when you scroll to it, and text that a
-stylesheet adds and also moves or clips, such as a badge in a corner, or numbers with `counter()`. In a box that cuts off its text, the text added at the end is not counted; the text added at the start is, when the line reads from the left. So
-`not see` holds while it is there. Watch the clip, or list the
-page under [`pages`](recorder.md#see-what-else-changed). `not see` does look at what a form field
-shows, such as what is typed in it (not a password) or its grey hint. `see` only looks at what a text
-area holds now, and in no other field.
+text in a frame that only loads when you scroll to it, a field that only fades in when you scroll to it,
+numbers with `counter()`, and text that a stylesheet adds and also moves, clips or hides, such as a badge
+in a corner, or adds at the end of a text that its box cuts off. So `not see` holds while it is there.
+Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed). `not see` does look
+at what a form field shows, such as what is typed in it (not a password) or its grey hint. `see` only
+looks at what a text area holds now, and in no other field.
 
 ## What no step can do
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
-- **Click or type inside a frame.**
+- **Click or type inside a frame.** `see` and `not see` do look there.
 - **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
-- **Choose between two things with the same name.** `click` takes the first one. When nothing
-  is called exactly "All", `click "All"` takes a longer name: one with "All" as a whole word, such
-  as "Select all", before one with it inside a word, such as "Installed". Give them different names
-  for screen readers, which helps your visitors too, or open a page with only one of them.
+- **Choose between two things with the same name.** `click` takes the first one that a
+  visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
+  with "All" as a whole word, such as "Select all", before one with it inside a word, such as
+  "Installed". Give them different names for screen readers, which helps your visitors too, or open
+  a page with only one of them.
 
 ## At most three
 

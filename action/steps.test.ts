@@ -60,7 +60,7 @@ await test('"choose" and "type" only do what a visitor can do', () =>
 await test('a "type" step that ends up nowhere fails', () =>
   onPage(true, async ({ page, play }) => {
     await page.setContent('<a href="#x">Comments</a><p>Notes</p><textarea></textarea><label>Code <input readonly value="old"></label>');
-    await assert.rejects(play('type "hello" into "Comment"'), /a click on "Comment" doesn't lead to one/);
+    await assert.rejects(play('type "hello" into "Comment"'), /"Comment" is a button or a link/);
     await assert.rejects(play('type "hello" into "Notes"'), /a click on "Notes" doesn't lead to one/);
     await assert.rejects(play('type "new" into "Code"'), /"Code" is read-only/);
     await page.setContent('<div contenteditable><p>Old words</p></div>');

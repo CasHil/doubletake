@@ -45,6 +45,10 @@ await test('a line does what the step does, or the step is refused', async () =>
     assert.equal(await line('type "New" into "Note"'), "await page.getByLabel('Note').fill('New');");
     await page.setContent('<label>Username <input></label><label>Name * <input></label>');
     assert.equal(await line('type "Ann" into "Name"'), String.raw`await page.getByLabel(/^[^\p{L}\p{N}]*Name[^\p{L}\p{N}]*$/iu).fill('Ann');`);
+    await page.setContent('<button>Save</button><dialog><button>Save</button></dialog><script>document.querySelector("dialog").showModal()</script>');
+    assert.equal(await line('click "Save"'), "await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).nth(1).click();");
+    await page.setContent('<label for="b">Search</label><button id="b">…</button>');
+    await assert.rejects(line('type "tea" into "Search"'), /"Search" is a button or a link/);
     await page.setContent('<p>Loading…</p><iframe srcdoc="<p>Deep</p>"></iframe>');
     assert.equal(await line('see "Loading..."'), String.raw`await expect(page.getByText(/Loading(?:\u2026|\.{3})/iu)).toBeVisible();`);
     await assert.rejects(line('see "Deep"'), /it is inside a frame/);

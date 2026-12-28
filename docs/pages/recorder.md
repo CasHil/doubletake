@@ -130,6 +130,11 @@ close-up: first the one with the largest difference in colour and size, then the
 top, then the rest from large to small. The comment shows the first 3 and says how many more
 there are.
 
+- When every criterion passes, but a page looks different and no new criterion covers it, the
+  headline of the comment says "but more looks different" and names it. A new criterion covers the
+  page of its `Given` and those of its `go to` steps, not a page it reaches with a click.
+- The headline also names a `kept` criterion that ends with a different picture, unless a new
+  criterion covers the page that the `kept` one opened last, with its `Given` or a `go to` step.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
 - Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
@@ -182,5 +187,6 @@ These make a criterion [unchecked](verdicts.md): the build fails, the app isn't 
 time, a page answers with a server error, stays empty or sends the browser to another site, the
 setup script fails, or a take runs over two minutes. A criterion is also unchecked when its page
 answers with an error such as 404 and no step sees anything there, and when the app stops answering during the steps. So is
-a `not see` when a request is still open after 25 seconds, and a `click` whose page still loads after 30. The comment says which, and the log of the
-job has the details.
+a `not see` when a request is still open after 25 seconds, a `click` whose page still loads after 30,
+and a step that never gets to act because the app keeps opening other pages. The comment says which,
+and the log of the job has the details.
