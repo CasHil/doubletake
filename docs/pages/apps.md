@@ -246,7 +246,6 @@ Doubletake checks out each branch without its submodules. Fetch them at the star
   with:
     build: git submodule update --init && npm ci && npm run build
     start: npm run preview -- --port "$PORT"
-    start: npm run preview -- --port "$PORT"
 ```
 
 This works for public submodules.
