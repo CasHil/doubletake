@@ -7,7 +7,6 @@
 :root {
   color-scheme: light dark;
   --text: light-dark(#17150f, #f7f5ee);
-  --quiet: light-dark(#6a675e, #aaa698);
   --page: light-dark(#fff, #17150f);
 }
 
@@ -38,11 +37,6 @@ h1 {
   font-weight: 700;
 }
 
-p {
-  margin: 0;
-  color: var(--quiet);
-}
-
 strong {
   grid-column: 1 / -1;
   margin-left: -0.03em;
@@ -54,10 +48,8 @@ strong {
 }
 
 .whole {
-  position: relative;
   grid-column: 1 / -1;
   height: 6rem;
   margin: 0.25rem 0;
-  overflow: hidden;
   background: #ffc629;
 }

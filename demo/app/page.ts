@@ -12,7 +12,6 @@ export const page = (): string => `<!doctype html>
   <body>
     <main>
       <h1>The bill</h1>
-      <p>Tip not included</p>
       <strong>€${total}</strong>
       <div class="whole"></div>
     </main>

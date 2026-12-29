@@ -55,12 +55,12 @@ await test('"split" makes its criteria hold, and escapes what was typed', async 
   await withApp(readChange('split').patch, async (origin) => {
     assert.match(await read(`${origin}/?people=4`), /€20 each/);
     assert.match(await read(`${origin}/?people=3`), /€26\.67 each/);
-    const cutsFor = async (people: number): Promise<number> => (await read(`${origin}/?people=${people}`)).match(/class="cut" style/g)?.length ?? 0;
-    assert.deepEqual([await cutsFor(1), await cutsFor(4), await cutsFor(1000)], [0, 3, 19]);
+    const piecesFor = async (people: number): Promise<number> => (await read(`${origin}/?people=${people}`)).match(/<i style/g)?.length ?? 0;
+    assert.deepEqual([await piecesFor(1), await piecesFor(4), await piecesFor(1000)], [1, 4, 20]);
     for (const people of ['0', '-2', '1.5', 'four']) assert.match(await read(`${origin}/?people=${people}`), /Enter 1 or more people/);
     const untouched = await read(`${origin}/`);
     assert.match(untouched, /€80/);
-    assert.doesNotMatch(untouched, /each|Enter 1 or more|class="cut" style/);
+    assert.doesNotMatch(untouched, /each|Enter 1 or more|<i style/);
     assert.match(await read(`${origin}/?people=%22%3E%3Cb%3E`), /value="&quot;&gt;&lt;b&gt;"/);
   });
 });
@@ -68,7 +68,7 @@ await test('"split" makes its criteria hold, and escapes what was typed', async 
 await test('"tip" works, but its criterion already holds on the base app', async () => {
   const { patch, description } = readChange('tip');
   const looksFor = parseCriteria(description).criteria[0]?.steps[0]?.args[0];
-  assert.equal(looksFor, 'Tip');
+  assert.equal(looksFor, '€8');
   await withApp(null, async (origin) => {
     const base = await read(origin);
     assert.ok(base.includes(looksFor));

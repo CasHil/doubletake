@@ -1,23 +1,52 @@
 diff --git a/bill.ts b/bill.ts
-index b019eac..76a7f85 100644
+index b019eac..3834c03 100644
 --- a/bill.ts
 +++ b/bill.ts
 @@ -1 +1,4 @@
 -export const total = 80;
 +const food = 80;
-+const tip = food / 10;
++export const tip = food / 10;
 +
 +export const total = food + tip;
 diff --git a/page.ts b/page.ts
-index 85d8151..b2bd298 100644
+index ff526da..fb90a9b 100644
 --- a/page.ts
 +++ b/page.ts
-@@ -12,7 +12,7 @@ export const page = (): string => `<!doctype html>
+@@ -1,4 +1,4 @@
+-import { total } from './bill.ts';
++import { tip, total } from './bill.ts';
+ 
+ export const page = (): string => `<!doctype html>
+ <html lang="en">
+@@ -12,6 +12,7 @@ export const page = (): string => `<!doctype html>
    <body>
      <main>
        <h1>The bill</h1>
--      <p>Tip not included</p>
-+      <p>10% tip included</p>
++      <p>€${tip} tip included</p>
        <strong>€${total}</strong>
        <div class="whole"></div>
      </main>
+diff --git a/style.css b/style.css
+index 92b648b..893d5f4 100644
+--- a/style.css
++++ b/style.css
+@@ -7,6 +7,7 @@
+ :root {
+   color-scheme: light dark;
+   --text: light-dark(#17150f, #f7f5ee);
++  --quiet: light-dark(#6a675e, #aaa698);
+   --page: light-dark(#fff, #17150f);
+ }
+ 
+@@ -37,6 +38,11 @@ h1 {
+   font-weight: 700;
+ }
+ 
++p {
++  margin: 0;
++  color: var(--quiet);
++}
++
+ strong {
+   grid-column: 1 / -1;
+   margin-left: -0.03em;
