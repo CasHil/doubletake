@@ -123,7 +123,9 @@ ${shortcuts(page)}
 </header>
 <div class="page">
 <nav id="menu" popover aria-label="Pages">
+<div class="entries">
 ${menu(groups, page)}
+</div>
 </nav>
 <main id="content">
 <div class="opening">
