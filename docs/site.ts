@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
-import { codeBlock } from './code.ts';
+import { codeBlock, inlineCode } from './code.ts';
 import { addressOf, layout, type Assets, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -62,6 +62,7 @@ const markdown = new Marked({
       return `<h${depth} id="${anchor(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
     code: ({ text, lang }) => codeBlock(text, lang),
+    codespan: ({ text }) => inlineCode(text),
   },
 });
 
@@ -69,6 +70,14 @@ const toSiteLinks = (html: string): string =>
   html
     .replaceAll('"../images/', '"images/')
     .replace(/ href="([a-z-]+)\.md(#[^"]*)?"/g, (_, slug: string, id = '') => ` href="${addressOf(slug)}${id}"`);
+
+const TAKES = /<figure class="takes">\n(<figcaption>.*?<\/figcaption>)\n(.*? width="(\d+)" height="(\d+)".*?)\n(<figcaption>.*?<\/figcaption>)\n<\/figure>/g;
+
+const nextToEachOther = (html: string): string =>
+  html.replace(TAKES, (...[, before = '', clip = '', width = '', height = '', after = '']: string[]) => `<div class="takes" style="--shape: ${width} / ${Number(height) / 2}; --ratio: ${(2 * Number(width) / Number(height)).toFixed(3)}">
+<figure>${before}${clip}</figure>
+<figure>${after}${clip.replace(/ alt="[^"]*"/, ' alt=""')}</figure>
+</div>`);
 
 const headingsIn = (html: string): Heading[] =>
   [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text }));
@@ -78,7 +87,7 @@ const withSteps = (html: string): string => html.replace(/(<h2 id="[^"]+">)(\d+)
 function render(page: Page, text: string, assets: Assets): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
   if (title === undefined) throw new Error(`docs/pages/${page.slug}.md needs a "# title".`);
-  const content = toSiteLinks(markdown.parse(text, { async: false }))
+  const content = nextToEachOther(toSiteLinks(markdown.parse(text, { async: false })))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
   const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
@@ -115,5 +124,5 @@ export function build(out: string): void {
   writeFileSync(join(out, '_headers'), HEADERS);
   const assets = writeAssets(out);
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8'), assets));
-  writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n', assets).replace('<head>', '<head>\n<base href="/">'));
+  writeFileSync(join(out, '404.html'), render(missing, '# Page not found\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n', assets).replace('<head>', '<head>\n<base href="/">'));
 }

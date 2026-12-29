@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { codeBlock } from './code.ts';
+import { codeBlock, inlineCode } from './code.ts';
 import { build, pages } from './site.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'doubletake-docs-'));
@@ -74,4 +74,34 @@ await test('code gets colours, and its text stays as it was written', () => {
   assert.match(codeBlock('name: "a"\n\nb: 1', 'yaml'), /name<\/span>.*"a".*\n\n<span/);
   assert.match(codeBlock('## Criteria\n\nNone: only tests', 'md'), /class="title">## Criteria</);
   assert.match(codeBlock('<b>', 'text'), /<code class="language-text">&lt;b&gt;<\/code>/);
+});
+
+await test('short code in a sentence stays on one line, and long code may break', () => {
+  assert.equal(inlineCode('a < b'), '<code class="whole">a &lt; b</code>');
+  assert.equal(inlineCode('.github/workflows/doubletake.yml'), '<code>.github/workflows/doubletake.yml</code>');
+});
+
+await test('the menus at the sides end where the page ends, above the footer', () => {
+  for (const file of files) assert.match(html(file), /<\/main>\n<\/div>\n<footer/, file);
+});
+
+await test('before and after are two halves of one clip, so they stay in step', () => {
+  for (const file of ['index.html', 'demos.html', 'verdicts.html']) {
+    const pairs = html(file).split('<div class="takes"').slice(1);
+    assert.ok(pairs.length > 0, file);
+    for (const pair of pairs) {
+      const [before, after, ...rest] = [...(pair.split('\n</div>')[0] ?? '').matchAll(/<img src="([^"]+)"/g)].map(([, address]) => address);
+      assert.deepEqual([after, rest], [before, []], file);
+    }
+    assert.doesNotMatch(html(file), /<figure class="takes">/);
+  }
+});
+
+await test('a moving picture has a still one for people who asked for less motion', () => {
+  const moving = [...built].filter(([path, content]) => path.endsWith('.webp') && content.includes('ANIM')).map(([path]) => path);
+  assert.ok(moving.length > 0);
+  for (const file of files) {
+    const withoutStills = html(file).replace(/<picture><source media="\(prefers-reduced-motion: reduce\)"[^>]*>.*?<\/picture>/g, '');
+    assert.deepEqual(moving.filter((path) => withoutStills.includes(`src="${path}"`)), [], file);
+  }
 });
