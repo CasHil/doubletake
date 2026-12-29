@@ -1,10 +1,23 @@
+@font-face {
+  font-family: Parkinsans;
+  font-weight: 300 800;
+  src: url("/display.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-weight: 100 900;
+  src: url("/text.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
-  --text: light-dark(#2e2118, #f6ece1);
-  --quiet: light-dark(#75614f, #c0ac99);
-  --table: light-dark(#f6d9a6, #171210);
-  --paper: light-dark(#fffdf9, #2c241f);
-  --line: light-dark(#cdb99f, #6b5a4d);
+  --text: light-dark(#17263f, #e6edf8);
+  --page: light-dark(#f5f8fd, #0c1526);
+  --brand: light-dark(#1d4f91, #1f5196);
+  --card: light-dark(#fff, #17243b);
+  --line: light-dark(#d0dcee, #2a3a57);
+  --display: Parkinsans, system-ui, sans-serif;
 }
 
 * {
@@ -13,69 +26,40 @@
 
 body {
   margin: 0;
-  padding: 0 1rem 0.75rem;
-  background: var(--table);
+  background: var(--page);
   color: var(--text);
-  font: 1.0625rem/1.5 system-ui, sans-serif;
+  font: 500 1.125rem/1.35 "Hanken Grotesk", system-ui, sans-serif;
 }
 
 main {
-  max-width: 24rem;
-  margin: 0 auto;
-  padding: 1rem 1.75rem 1.75rem;
-  background: var(--paper);
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 1rem 100%;
+  max-width: 29.5rem;
+  margin: 1.5rem auto;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 32rem) {
+  main {
+    margin-inline: 1rem;
+  }
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding: 1rem 1.5rem;
+  font: 700 1.75rem/1.2 var(--display);
 }
 
 h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-dl {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  font: inherit;
 }
 
-dl div {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.125rem 0;
-}
-
-dt {
-  display: flex;
-  flex: 1;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-dt::after {
-  flex: 1;
-  border-bottom: 2px dotted var(--line);
-  content: "";
-}
-
-dd {
-  margin: 0;
-}
-
-dl div:last-child {
-  margin-top: 0.5rem;
-  padding-top: 0.375rem;
-  border-top: 2px dashed var(--line);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-dl div:last-child dt::after {
-  content: none;
-}
-
-p {
-  margin: 0;
-  color: var(--quiet);
-  font-size: 0.9375rem;
+header strong {
+  margin-left: auto;
 }

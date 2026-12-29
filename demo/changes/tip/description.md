@@ -2,10 +2,10 @@
 
 ## Summary
 
-Adds a tip of 10% to the bill, and the total with that tip.
+Adds a tip of 10% to the bill.
 
 ## Criteria
 
 1. **The bill has a tip of 10%**
    Given /
-   - Then see "Tip"
+   - Then see "€8"
