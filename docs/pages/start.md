@@ -110,12 +110,28 @@ Put the files in a pull request, and quote a text from your home page in the des
 
 Doubletake answers with a comment, a clip with before next to after, and a green check. `kept` means that this already
 worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so.
+
+## 5. Show your first change
+
+From now on, write what is new. This is how you normally use Doubletake: say that your app shows a bill, and a
+pull request adds a way to split it. Its description then has:
+
+```md
+## Criteria
+
+1. **Splitting the bill shows what each person pays**
+   Given /
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
+```
+
+Without `kept`, a criterion has to fail before the change and hold after it. That proves that the pull request
+made the difference. [Writing criteria](criteria.md) has all the steps. Expect one to two minutes for a small app.
+
 A comment looks like this one, about a new search field:
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1048" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the page without a search field next to the page with one."></picture>
-
-From the next pull request on, write [criteria](criteria.md) for what changes. Those have
-to fail on the base branch, before the change. Expect one to two minutes for a small app.
 
 ## After that
 
