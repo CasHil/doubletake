@@ -1,0 +1,42 @@
+diff --git a/bill.ts b/bill.ts
+index b019eac..c737e0d 100644
+--- a/bill.ts
++++ b/bill.ts
+@@ -1 +1,4 @@
+-export const total = 80;
++const food = 80;
++
++export const tip = food / 10;
++export const total = food + tip;
+diff --git a/page.ts b/page.ts
+index b833f50..025dad5 100644
+--- a/page.ts
++++ b/page.ts
+@@ -1,4 +1,4 @@
+-import { total } from './bill.ts';
++import { tip, total } from './bill.ts';
+ 
+ export const page = (): string => `<!doctype html>
+ <html lang="en">
+@@ -14,6 +14,7 @@ export const page = (): string => `<!doctype html>
+     <main>
+       <header>
+         <h1>The bill</h1>
++        <p>€${tip} tip included</p>
+         <strong>€${total}</strong>
+       </header>
+     </main>
+diff --git a/style.css b/style.css
+index bf6e81e..b1c27c8 100644
+--- a/style.css
++++ b/style.css
+@@ -63,3 +63,9 @@ h1 {
+ header strong {
+   margin-left: auto;
+ }
++
++p {
++  margin: 0;
++  color: light-dark(#51617c, #9fb0ca);
++  font: 500 1.125rem/1.35 "Hanken Grotesk", system-ui, sans-serif;
++}

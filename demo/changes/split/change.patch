@@ -1,0 +1,171 @@
+diff --git a/page.ts b/page.ts
+index b833f50..d1c3320 100644
+--- a/page.ts
++++ b/page.ts
+@@ -1,6 +1,24 @@
+ import { total } from './bill.ts';
+ 
+-export const page = (): string => `<!doctype html>
++const MOST_EYES = 8;
++const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
++const escape = (text: string): string => text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? '');
++
++const euros = (amount: number): string => `€${amount.toFixed(2).replace('.00', '')}`;
++
++const eyes = (_: unknown, seat: number): string =>
++  `<svg viewBox="0 0 68 36" style="--seat: ${seat}"><rect width="32" height="48" rx="12"/><rect x="36" width="32" height="48" rx="12"/><circle cx="21" cy="22" r="7"/><circle cx="57" cy="22" r="7"/></svg>`;
++
++const everyone = (count: number): string => Array.from({ length: count }, eyes).join('');
++
++const split = (people: number): string => `<section>
++        <strong>${euros(total / people)} each</strong>
++        <div aria-hidden="true">${everyone(Math.min(people, MOST_EYES))}</div>
++      </section>`;
++
++const peopleIn = (typed: string): number => (/^[1-9]\d*$/.test(typed) ? Number(typed) : 0);
++
++export const page = (typed: string): string => `<!doctype html>
+ <html lang="en">
+   <head>
+     <meta charset="utf-8">
+@@ -16,6 +34,13 @@ export const page = (): string => `<!doctype html>
+         <h1>The bill</h1>
+         <strong>€${total}</strong>
+       </header>
++      <form>
++        <label for="people">How many people?</label>
++        <input id="people" name="people" inputmode="numeric" autocomplete="off" value="${escape(typed)}">
++        <button>Split the bill</button>
++        ${typed !== '' && peopleIn(typed) === 0 ? '<p role="alert">Enter 1 or more people</p>' : ''}
++      </form>
++      ${peopleIn(typed) > 0 ? split(peopleIn(typed)) : ''}
+     </main>
+   </body>
+ </html>
+diff --git a/server.ts b/server.ts
+index ba77823..229c70f 100644
+--- a/server.ts
++++ b/server.ts
+@@ -14,7 +14,7 @@ const server = createServer((request, response) => {
+   if (type !== undefined) {
+     response.writeHead(200, { 'content-type': type }).end(readFileSync(new URL(`.${url.pathname}`, import.meta.url)));
+   } else if (url.pathname === '/') {
+-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page());
++    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page(url.searchParams.get('people')?.trim() ?? ''));
+   } else {
+     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
+   }
+diff --git a/style.css b/style.css
+index bf6e81e..8f0324d 100644
+--- a/style.css
++++ b/style.css
+@@ -63,3 +63,109 @@ h1 {
+ header strong {
+   margin-left: auto;
+ }
++
++form {
++  display: grid;
++  grid-template-columns: auto 4rem 1fr;
++  gap: 0.5rem 0.75rem;
++  align-items: center;
++  padding: 0 1.5rem 1.5rem;
++}
++
++@media (max-width: 26rem) {
++  form {
++    grid-template-columns: 4rem 1fr;
++  }
++
++  label {
++    grid-column: 1 / -1;
++  }
++}
++
++input,
++button {
++  height: 3rem;
++  border: 1px solid light-dark(#7e8fab, #5d7196);
++  border-radius: 0.5rem;
++  font: 600 1.125rem var(--display);
++}
++
++input {
++  width: 100%;
++  background: light-dark(#fff, #0c1526);
++  color: inherit;
++  text-align: center;
++}
++
++button {
++  background: var(--brand);
++  border: 0;
++  color: #fff;
++  cursor: pointer;
++}
++
++:focus-visible {
++  outline: 2px solid light-dark(#1a5bb5, #86b6ff);
++  outline-offset: 2px;
++}
++
++[role="alert"] {
++  grid-column: 1 / -1;
++  margin: 0;
++  color: light-dark(#b3261e, #ffaaa2);
++}
++
++section {
++  padding: 1.25rem 1.5rem 0;
++  overflow: hidden;
++  background: var(--brand);
++  color: #fff;
++}
++
++section strong {
++  display: block;
++  font: 700 min(4rem, 12.5vw)/1.1 var(--display);
++  letter-spacing: -0.03em;
++  white-space: nowrap;
++}
++
++section div {
++  display: flex;
++  gap: 1rem;
++  align-items: flex-end;
++  height: 4.5rem;
++}
++
++section svg {
++  flex: 1;
++  min-width: 0;
++  max-width: 5.875rem;
++  overflow: visible;
++  fill: #fff;
++}
++
++section circle {
++  fill: var(--brand);
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  section {
++    animation: open 0.3s cubic-bezier(0.32, 0.08, 0.24, 1);
++  }
++
++  section svg {
++    animation: peek 0.4s calc(0.15s + var(--seat) * 0.05s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
++  }
++
++  @keyframes peek {
++    from {
++      transform: translateY(105%);
++    }
++  }
++
++  @keyframes open {
++    from {
++      clip-path: inset(0 0 100%);
++    }
++  }
++}

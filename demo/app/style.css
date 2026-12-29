@@ -1,9 +1,23 @@
+@font-face {
+  font-family: Parkinsans;
+  font-weight: 300 800;
+  src: url("/display.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-weight: 100 900;
+  src: url("/text.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
-  --text: light-dark(#22251f, #eceee8);
-  --quiet: light-dark(#5a6153, #a9b0a1);
-  --page: light-dark(#fbfbf8, #191b17);
-  --line: light-dark(#d5d9ce, #3b4036);
+  --text: light-dark(#17263f, #e6edf8);
+  --page: light-dark(#f5f8fd, #0c1526);
+  --brand: light-dark(#1d4f91, #1f5196);
+  --card: light-dark(#fff, #17243b);
+  --line: light-dark(#d0dcee, #2a3a57);
+  --display: Parkinsans, system-ui, sans-serif;
 }
 
 * {
@@ -14,45 +28,38 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--text);
-  font: 1.0625rem/1.5 system-ui, sans-serif;
+  font: 500 1.125rem/1.35 "Hanken Grotesk", system-ui, sans-serif;
 }
 
 main {
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: 2.5rem 1.25rem;
+  max-width: 29.5rem;
+  margin: 1.5rem auto;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 32rem) {
+  main {
+    margin-inline: 1rem;
+  }
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding: 1rem 1.5rem;
+  font: 700 1.75rem/1.2 var(--display);
 }
 
 h1 {
   margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
+  font: inherit;
 }
 
-h1 + p {
-  margin: 0.5rem 0 2rem;
-}
-
-ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-  gap: 0 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  padding: 1rem 0;
-  border-top: 1px solid var(--line);
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-li p {
-  margin: 0.125rem 0 0;
-  color: var(--quiet);
+header strong {
+  margin-left: auto;
 }

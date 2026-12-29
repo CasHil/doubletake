@@ -1,5 +1,5 @@
 ## Criteria
 
-1. **The tea list still opens**
+1. **The demo app still opens**
    Given / (kept)
-   - Then see "Assam"
+   - Then see "The"
