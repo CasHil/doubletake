@@ -88,6 +88,17 @@ ${fonts.map((font) => `<link rel="preload" href="${font}" as="font" type="font/w
 <script type="module" src="${script}"></script>`;
 }
 
+const marked = (current: boolean): string => (current ? ' aria-current="true"' : '');
+
+function shortcuts({ slug }: Page): string {
+  const isGuide = !['index', 'demos', '404'].includes(slug);
+  return `<div class="shortcuts">
+<a href="start"${marked(isGuide)}>Docs</a>
+<a href="demos"${marked(slug === 'demos')}>Demos</a>
+<a href="${REPOSITORY}">GitHub</a>
+</div>`;
+}
+
 export const layout = ({ assets, page, groups, title, opening, content, headings }: Layout): string => `<!doctype html>
 <html lang="en">
 <head>
@@ -97,12 +108,8 @@ ${head(page, title, assets)}
 <a class="skip" href="#content">Skip to content</a>
 <header>
 <a class="name" href="./">${LOGO}Doubletake</a>
-<div class="shortcuts">
-<a href="start">Docs</a>
-<a href="demos">Demos</a>
-<a href="${REPOSITORY}">GitHub</a>
-</div>
-<button type="button" popovertarget="menu"><span class="closed">Menu</span><span class="open">Close</span></button>
+${shortcuts(page)}
+<button type="button" popovertarget="menu"><span class="label"><span class="closed">Menu</span><span class="open">Close</span></span><span class="bars"></span></button>
 </header>
 <nav id="menu" popover aria-label="Pages">
 ${menu(groups, page)}
