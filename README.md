@@ -73,12 +73,11 @@ Or do it yourself:
              start: npm run preview -- --port "$PORT"
    ```
 
-2. If an agent writes your pull requests, give it the skill for writing criteria:
+2. If an agent writes your pull requests, give it the skill for writing criteria. This works for
+   Claude Code, Codex, Cursor, GitHub Copilot and [others](https://github.com/vercel-labs/skills/blob/main/docs/agents.md):
 
    ```sh
-   mkdir -p .claude/skills/doubletake
-   curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-     https://raw.githubusercontent.com/CasHil/doubletake/v0.4.0/skills/doubletake/SKILL.md
+   npx skills add CasHil/doubletake#v0.4.0
    ```
 
 3. Open a pull request with that, and see your first clip. Quote a text from your home page
@@ -124,7 +123,7 @@ merge one, or send it back with a reason. You host it [on your own Cloudflare
 account](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/review.md).
 
 <p align="center">
-  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/af31b9777376dd902a181e765d4256aa24f73d92/docs/images/review-phone.webp">
+  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/b0470d62975f3b4b9ec92606f43ee4b9e3b49fc3/docs/images/review-phone.webp">
 </p>
 
 ## Documentation
