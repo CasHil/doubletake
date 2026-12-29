@@ -22,9 +22,9 @@ It plays the steps in the description of the pull request:
    - Then see "€20 each"
 ```
 
-It passes only when the steps **fail before the change and work after it**. For something that
+It passes only when the steps **hold after the change, and not before**. For something that
 should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
-that only has to work after the change.
+that only has to hold after the change.
 
 See it on a small app: [a pull request that passes](https://github.com/cashil-dev/doubletake-demo/pull/1), and
 [one that fails](https://github.com/cashil-dev/doubletake-demo/pull/2).

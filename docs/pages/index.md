@@ -7,7 +7,7 @@ the change and after it, and puts one clip with before next to after in a commen
 
 <figure class="takes">
 <figcaption><b>Before.</b> You can't split the bill yet, so the steps fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="1904" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="2084" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> It says "€20 each", so they work.</figcaption>
 </figure>
 
@@ -36,7 +36,7 @@ says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
 This is the comment that Doubletake puts under the pull request:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1180" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1238" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
 
 Watch the clip, and merge the pull request or ask for a change. You can also do that from your phone, with [the review app](review.md) on your own Cloudflare account.
 

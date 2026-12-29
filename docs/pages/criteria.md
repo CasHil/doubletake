@@ -68,8 +68,8 @@ step that runs code, so a criterion can only do what a visitor could.
 ### It has to fail on the base branch
 
 A criterion that already holds on the base branch doesn't show the change, so it fails.
-Name what is new. If a page already says "Tip not included" and you add a tip of
-€8 to a bill of €80, `see "Tip"` proves nothing, and `see "€88"` does.
+Name what is new. If you add a tip of €8 to a bill of €80, `see "€8"` proves nothing,
+because "€80" already has those characters in it. `see "€88"` does.
 
 Use `kept` for behaviour that the change could break. It only has to hold on this branch, and
 Doubletake still films both. When it holds on both, the [last pictures are

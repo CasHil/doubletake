@@ -131,7 +131,7 @@ made the difference. [Writing criteria](criteria.md) has all the steps. Expect o
 
 Its comment looks like this:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1180" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1238" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
 
 ## After that
 
