@@ -5,7 +5,8 @@ already [runs at a URL](recorder.md#use-an-app-that-already-runs) for every pull
 
 ## 1. Add the workflow
 
-Save this as `.github/workflows/doubletake.yml`, and change `build` and `start` to the
+Save this as `.github/workflows/doubletake.yml`. On GitHub itself, choose Add file, Create new file,
+and type that whole name. Change `build` and `start` to the
 commands of your app. The app has to listen on the port in `PORT`. For Python, Ruby, plain HTML,
 a monorepo, a database server, or a website with its own API, see [your kind of app](apps.md):
 
@@ -42,7 +43,7 @@ jobs:
 - `edited` plays the steps again when you change the description.
 - `contents: write` is for storing the clips, and `pull-requests: write` is for
   the comment.
-- The `if` line skips pull requests from forks, which are [not supported](security.md).
+- The `if` line skips pull requests from forks, which are [not supported](security.md#pull-requests-from-forks-aren-t-supported).
 - `node-version` is also the Node that builds your app. Use yours, from 22.18 up.
 - You don't need a checkout step, unless another step reads your files, such as the one that
   [installs pnpm](apps.md#monorepos-and-pnpm). If you add one, set `persist-credentials: false`.
@@ -52,7 +53,8 @@ An app with [environment variables or a database](apps.md#environment-variables)
 
 ## 2. Give your coding agent the skill
 
-It teaches the agent to write criteria before the code. For Claude Code, run this in your
+[The skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md) teaches the agent
+to write criteria before the code. For Claude Code, run this in your
 repository:
 
 ```sh
@@ -102,6 +104,9 @@ Put the files in a pull request, and quote a text from your home page in the des
 
 Doubletake answers with a comment, a clip with before next to after, and a green check. `kept` means that this already
 worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so.
+A comment looks like this one, about a new search field:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1048" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the page without a search field next to the page with one."></picture>
 
 From the next pull request on, write [criteria](criteria.md) for what changes. Those have
 to fail on the base branch, before the change. Expect one to two minutes for a small app.

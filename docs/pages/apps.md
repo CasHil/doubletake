@@ -1,10 +1,11 @@
 # Settings for your kind of app
 
 The workflow in [get started](start.md) is for a Node app with one `package.json`. For another
-kind, change only the lines shown here. Each one was tried on a small new app.
+kind, find it here. Each one was tried on a small new app.
 
-Keep `setup-node` in the workflow, also when your app doesn't use Node: Doubletake itself runs
-on it.
+- The Doubletake step shown here replaces the one in that workflow.
+- When there are steps above it, put them before it too.
+- Keep `setup-node` in the workflow, also when your app doesn't use Node: Doubletake itself runs on it.
 
 ## A static site
 
@@ -71,7 +72,10 @@ repository.
     python-version: '3.13'
 - uses: CasHil/doubletake/action@v0.4.0
   with:
-    build: pip install -r requirements.txt && python manage.py migrate && python manage.py loaddata demo
+    build: >-
+      pip install -r requirements.txt
+      && python manage.py migrate
+      && python manage.py loaddata demo
     start: python manage.py runserver "$PORT"
 ```
 
@@ -116,7 +120,13 @@ For a Jekyll site without a `.ruby-version` file, name the version and the path 
     node-version: 22
 - uses: CasHil/doubletake/action@v0.4.0
   with:
-    build: composer install && cp .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --seed --force && npm ci && npm run build
+    build: >-
+      composer install
+      && cp .env.example .env
+      && php artisan key:generate
+      && touch database/database.sqlite
+      && php artisan migrate --seed --force
+      && npm ci && npm run build
     start: LOG_CHANNEL=stderr php artisan serve --port="$PORT"
 ```
 
@@ -199,8 +209,13 @@ Start both in one command, and give the API its own port. Otherwise it also list
 ```yaml
 - uses: CasHil/doubletake/action@v0.4.0
   with:
-    build: npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
-    start: PORT=3001 npm start --prefix server & npm run preview --prefix client -- --port "$PORT"
+    build: >-
+      npm ci --prefix server
+      && npm ci --prefix client
+      && npm run build --prefix client
+    start: >-
+      PORT=3001 npm start --prefix server
+      & npm run preview --prefix client -- --port "$PORT"
     ready-path: /api/todos
 ```
 

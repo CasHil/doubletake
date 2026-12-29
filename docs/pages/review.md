@@ -2,13 +2,10 @@
 
 The review app is a pull request page with proof where the code would be: each criterion is
 shown like a changed file, with the clip before the change next to the one after. It works
-on your phone and on a wide screen, which also lists what is ready. You host it yourself on Cloudflare. It's optional: the same clips are
-in the comment on the pull request.
+on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the
+pull request. You host it yourself on Cloudflare, and [setting it up](#set-it-up) takes about twenty minutes.
 
 <p class="phone"><img src="../images/review-phone.webp" width="780" height="1520" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it."></p>
-
-> A new hostname can show "Connection timed out" for the first few minutes after the first
-> deploy, while Cloudflare activates it.
 
 To look around first, clone the repository and run `pnpm install` and
 `pnpm run review:demo`.
@@ -131,7 +128,8 @@ can use its login.
    `.github/workflows`.
 6. **Watch it deploy** under Actions, Doubletake review. The second file starts it. It creates the
    project, the login and the storage, and deploys the app. The step "Set up and deploy" ends with
-   its address.
+   its address. A new hostname can show "Connection timed out" for the first few minutes, while
+   Cloudflare activates it.
 7. **Open the app on your phone**, log in, and add it to your home screen. It asks whether you
    want notifications.
 
