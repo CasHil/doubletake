@@ -53,19 +53,19 @@ index 117c575..e55354c 100644
      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
    }
 diff --git a/style.css b/style.css
-index 755577f..51efe19 100644
+index 19f3d48..4e74003 100644
 --- a/style.css
 +++ b/style.css
-@@ -54,3 +54,42 @@ p {
-   margin: 0;
+@@ -79,3 +79,43 @@ p {
    color: var(--quiet);
+   font-size: 0.9375rem;
  }
 +
 +form {
 +  display: flex;
 +  flex-wrap: wrap;
 +  gap: 0.375rem 0.5rem;
-+  margin: 1.25rem 0 0.75rem;
++  margin: 1rem 0 0.5rem;
 +}
 +
 +label {
@@ -76,10 +76,10 @@ index 755577f..51efe19 100644
 +input,
 +button {
 +  min-height: 2.75rem;
-+  padding: 0 0.875rem;
-+  border: 1px solid var(--quiet);
-+  border-radius: 0.25rem;
-+  background: var(--page);
++  padding: 0 1rem;
++  border: 2px solid var(--text);
++  border-radius: 0.5rem;
++  background: var(--paper);
 +  color: inherit;
 +  font: inherit;
 +}
@@ -90,12 +90,13 @@ index 755577f..51efe19 100644
 +}
 +
 +button {
-+  border-color: var(--text);
 +  background: var(--text);
-+  color: var(--page);
++  color: var(--paper);
++  font-weight: 600;
 +}
 +
 +output {
-+  font-size: 1.5rem;
++  font-size: 1.75rem;
 +  font-weight: 700;
++  letter-spacing: -0.02em;
 +}
