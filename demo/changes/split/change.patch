@@ -1,21 +1,32 @@
 diff --git a/page.ts b/page.ts
-index b833f50..d270623 100644
+index b833f50..67af42e 100644
 --- a/page.ts
 +++ b/page.ts
-@@ -1,6 +1,20 @@
+@@ -1,6 +1,31 @@
  import { total } from './bill.ts';
  
 -export const page = (): string => `<!doctype html>
 +const MOST_EYES = 8;
-+const EYES = '<svg viewBox="0 0 68 36"><rect width="32" height="48" rx="12"/><rect x="36" width="32" height="48" rx="12"/><g><circle cx="16" cy="20" r="7"/><circle cx="52" cy="20" r="7"/></g></svg>';
++const ROW = { width: 424, pair: 94, gap: 16 };
++const AMOUNT = { x: 145, above: 75 };
 +const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 +const escape = (text: string): string => text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? '');
 +
 +const euros = (amount: number): string => `€${amount.toFixed(2).replace('.00', '')}`;
 +
++const eyes = (seat: number, count: number): string => {
++  const pair = Math.min(ROW.pair, (ROW.width + ROW.gap) / count - ROW.gap);
++  const toAmount = AMOUNT.x - (seat * (pair + ROW.gap) + pair / 2);
++  const far = Math.hypot(toAmount, AMOUNT.above);
++  const look = `translate(${((8 * toAmount) / far).toFixed(1)}px, ${((-9 * AMOUNT.above) / far).toFixed(1)}px)`;
++  return `<svg viewBox="0 0 68 36" style="--seat: ${seat}; --look: ${look}"><rect width="32" height="48" rx="12"/><rect x="36" width="32" height="48" rx="12"/><g><circle cx="16" cy="20" r="7"/><circle cx="52" cy="20" r="7"/></g></svg>`;
++};
++
++const everyone = (count: number): string => Array.from({ length: count }, (_, seat) => eyes(seat, count)).join('');
++
 +const split = (people: number): string => `<section>
 +        <strong>${euros(total / people)} each</strong>
-+        <div aria-hidden="true">${EYES.repeat(Math.min(people, MOST_EYES))}</div>
++        <div aria-hidden="true">${everyone(Math.min(people, MOST_EYES))}</div>
 +      </section>`;
 +
 +const peopleIn = (typed: string): number => (/^[1-9]\d*$/.test(typed) ? Number(typed) : 0);
@@ -24,7 +35,7 @@ index b833f50..d270623 100644
  <html lang="en">
    <head>
      <meta charset="utf-8">
-@@ -16,6 +30,13 @@ export const page = (): string => `<!doctype html>
+@@ -16,6 +41,13 @@ export const page = (): string => `<!doctype html>
          <h1>The bill</h1>
          <strong>€${total}</strong>
        </header>
@@ -52,10 +63,10 @@ index ba77823..229c70f 100644
      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
    }
 diff --git a/style.css b/style.css
-index bf6e81e..8b92c55 100644
+index bf6e81e..bd35a06 100644
 --- a/style.css
 +++ b/style.css
-@@ -63,3 +63,161 @@ h1 {
+@@ -63,3 +63,120 @@ h1 {
  header strong {
    margin-left: auto;
  }
@@ -142,7 +153,7 @@ index bf6e81e..8b92c55 100644
 +
 +section g {
 +  fill: var(--brand);
-+  transform: translate(-5px, -7px);
++  transform: var(--look);
 +}
 +
 +@media (prefers-reduced-motion: no-preference) {
@@ -151,41 +162,11 @@ index bf6e81e..8b92c55 100644
 +  }
 +
 +  section svg {
-+    --turn: 0;
-+
-+    animation: peek 0.45s calc(0.15s + var(--turn) * 0.09s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
++    animation: peek 0.4s calc(0.15s + var(--seat) * 0.05s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 +  }
 +
 +  section g {
-+    animation: double-take 1.1s calc(0.5s + var(--turn) * 0.09s) ease-in-out backwards;
-+  }
-+
-+  section svg:nth-child(2) {
-+    --turn: 1;
-+  }
-+
-+  section svg:nth-child(3) {
-+    --turn: 2;
-+  }
-+
-+  section svg:nth-child(4) {
-+    --turn: 3;
-+  }
-+
-+  section svg:nth-child(5) {
-+    --turn: 4;
-+  }
-+
-+  section svg:nth-child(6) {
-+    --turn: 5;
-+  }
-+
-+  section svg:nth-child(7) {
-+    --turn: 6;
-+  }
-+
-+  section svg:nth-child(8) {
-+    --turn: 7;
++    animation: glance 0.25s 0.8s ease-in-out backwards;
 +  }
 +
 +  @keyframes peek {
@@ -194,20 +175,9 @@ index bf6e81e..8b92c55 100644
 +    }
 +  }
 +
-+  @keyframes double-take {
-+    0%,
-+    20% {
-+      transform: translate(0, -2px);
-+    }
-+
-+    35%,
-+    45% {
-+      transform: translate(-5px, -7px);
-+    }
-+
-+    58%,
-+    72% {
-+      transform: translate(6px, 0);
++  @keyframes glance {
++    from {
++      transform: none;
 +    }
 +  }
 +
