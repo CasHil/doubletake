@@ -113,14 +113,14 @@ None: this only changes how the tests run.
 
 ### It already holds on the base branch
 
-The page already says "Tip not included", so this proves nothing:
+The bill was €80 and gets a tip of €8. The page already says "€80", so this proves nothing:
 
 ```md
 ## Criteria
 
 1. **The bill has a tip of 10%**
    Given /
-   - Then see "Tip"
+   - Then see "€8"
 ```
 
 Quote enough to match only what is new:

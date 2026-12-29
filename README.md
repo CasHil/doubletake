@@ -7,7 +7,7 @@ in a comment. Read [the documentation](https://doubletake.cashil.dev).
 
 <table>
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
-<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/f44e931d19acfb9162fbdad5a1a598e111d9aa83/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
+<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/f7e4f3278a15da25a65960980d3444f27246a0b1/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
 </table>
 
 It plays the steps in the description of the pull request:
@@ -22,9 +22,9 @@ It plays the steps in the description of the pull request:
    - Then see "€20 each"
 ```
 
-It passes only when the steps **fail before the change and work after it**. For something that
+It passes only when the steps **hold after the change, and not before**. For something that
 should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
-that only has to work after the change.
+that only has to hold after the change.
 
 See it on a small app: [a pull request that passes](https://github.com/cashil-dev/doubletake-demo/pull/1), and
 [one that fails](https://github.com/cashil-dev/doubletake-demo/pull/2).

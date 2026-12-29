@@ -13,7 +13,7 @@ The pull request adds a way to split the bill.
 
 <figure class="takes">
 <figcaption><b>Before.</b> You can't split the bill, so this doesn't hold.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="1904" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="2084" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
 </figure>
 
@@ -23,18 +23,18 @@ The same change, with a mistake: it multiplies €80 by 4 instead of dividing it
 
 <figure class="takes">
 <figcaption><b>Before.</b> You can't split the bill, so this doesn't hold.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1280" height="1972" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €320 each. The clip ends on: &quot;€20 each&quot; isn't on the page."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1040" height="2084" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €320 each. The clip ends on: &quot;€20 each&quot; isn't on the page."></picture>
 <figcaption><b>After.</b> It says "€320 each", so it still doesn't hold.</figcaption>
 </figure>
 
 ## Fail: it already held before the change
 
-This pull request adds a tip of 10%, and its criterion looks for "Tip". The old bill already said
-"Tip not included", so both clips end on a tick. That says nothing about the change.
+This pull request adds a tip of 10% to the bill of €80, and its criterion looks for that "€8". The
+old page already said "€80", so both clips end on a tick. That says nothing about the change.
 
 <figure class="takes">
-<figcaption><b>Before.</b> The bill already says "Tip not included".</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-same-still.webp"><img src="../images/clip-same.webp" width="1040" height="1904" loading="lazy" alt="Before: A bill of €80 that says: Tip not included. The clip ends on a tick. After: The bill with a tip of €8 and a total of €88. The clip ends on a tick."></picture>
+<figcaption><b>Before.</b> The "€8" is already there, in "€80".</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-same-still.webp"><img src="../images/clip-same.webp" width="1040" height="1604" loading="lazy" alt="Before: A bill of €80. The clip ends on a tick. After: A bill of €88 that says €8 tip included. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> The tip is there, but the criterion would hold without it.</figcaption>
 </figure>
 

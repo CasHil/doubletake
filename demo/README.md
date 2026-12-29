@@ -7,7 +7,7 @@ rest is the description.
 | Change | Expected verdict | Why |
 | --- | --- | --- |
 | `split` | pass | Two criteria need the new field and button. The third is `kept`, so it only has to hold on the pull request. |
-| `tip` | fail | The change works, but its criterion looks for "Tip", and the base branch already says "Tip not included". |
+| `tip` | fail | The change works, but its criterion looks for the tip of "€8", and the base branch already says "€80". |
 
 `tip` passes once the criterion names what is new:
 

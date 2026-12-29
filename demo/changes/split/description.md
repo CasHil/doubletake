@@ -2,7 +2,7 @@
 
 ## Summary
 
-Adds a field for the number of people under the bill, and shows what each of them pays.
+Adds a field for the number of people, and shows what each of them pays.
 
 ## Criteria
 
@@ -20,5 +20,4 @@ Adds a field for the number of people under the bill, and shows what each of the
 
 3. **The bill still shows the total**
    Given / (kept)
-   - Then see "Total"
-   - And see "€80"
+   - Then see "€80"
