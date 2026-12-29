@@ -82,11 +82,13 @@ async function drawBars(app: App, folder: string, out: string): Promise<void> {
 
 function showOnPage(out: string, commit: string): void {
   let page = readFileSync(PAGE, 'utf8');
-  for (const { name } of APPS) {
+  for (const { name, fails } of APPS) {
+    const words = `${fails.replaceAll('"', '&quot;').replace(/\.$/, '')}.`;
     const { width, height } = sizeOf(readFileSync(join(out, `${name}.webp`)));
     page = page
       .replace(new RegExp(`[0-9a-f]{40}/[a-z-]+/${name}-still\\.webp"`), `${commit}/${SHOWN}/${name}-still.webp"`)
-      .replace(new RegExp(`[0-9a-f]{40}/[a-z-]+/${name}\\.webp" width="\\d+" height="\\d+"`), `${commit}/${SHOWN}/${name}.webp" width="${width}" height="${height}"`);
+      .replace(new RegExp(`[0-9a-f]{40}/[a-z-]+/${name}\\.webp" width="\\d+" height="\\d+"`), `${commit}/${SHOWN}/${name}.webp" width="${width}" height="${height}"`)
+      .replace(new RegExp(`(/${name}\\.webp" .*alt="Before: .* The clip ends on: ).*?( After: )`), (_, before: string, after: string) => `${before}${words}${after}`);
   }
   writeFileSync(PAGE, page);
 }
