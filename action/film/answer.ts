@@ -12,7 +12,7 @@ const FEWEST = 5;
 const PRESSED = 8;
 const LARGE = 0.5;
 const SOON = 1;
-const WAVE = 0.55;
+const WAVE = 0.5;
 
 export interface Filmed {
   folder: string;
@@ -41,9 +41,15 @@ function cellOf(i: number, across: number): [number, number] {
 
 const holds = ({ x, y, width, height }: Spot, left: number, top: number): boolean => left >= x && top >= y && left <= x + width && top <= y + height;
 
-function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spot | null): Pick<Change, 'inside' | 'outside'> {
+interface Area {
+  across: number;
+  own: Spot | null;
+  covered: Spot | null;
+}
+
+function changed(before: Uint8Array, after: Uint8Array, { across, own }: Area): Pick<Change, 'inside' | 'outside'> {
   const cells = { inside: 0, outside: 0 };
-  for (let i = 0; i < after.length; i++) {
+  for (const i of after.keys()) {
     if (!differs(before, after, i)) continue;
     const isInside = own !== null && holds(own, ...cellOf(i, across));
     if (isInside || !own) cells.inside++;
@@ -52,17 +58,19 @@ function changed(before: Uint8Array, after: Uint8Array, across: number, own: Spo
   return cells;
 }
 
-function lastingChange(pictures: Picture[], cue: number, across: number, own: Spot): number | null {
-  const [before, last] = [pictures.findLast(({ at }) => at <= cue), pictures.at(-1)];
-  if (!before || !last) return null;
-  const lasting = Array.from(last.small.keys()).filter((i) => differs(before.small, last.small, i) && holds(own, ...cellOf(i, across)));
+function lastingChange(pictures: Picture[], { cue, until, next }: { cue: number; until: number; next: number }, { across, own, covered }: Area): number | null {
+  const before = pictures.findLast(({ at }) => at < cue);
+  const last = pictures.findLast(({ at }) => at <= Math.max(until, cue + WAVE));
+  if (!own || !covered || !before || !last || next < cue + WAVE) return null;
+  const lasting = [...last.small.keys()].filter((i) => differs(before.small, last.small, i) && holds(own, ...cellOf(i, across)) && !holds(covered, ...cellOf(i, across)));
   if (lasting.length < FEWEST) return null;
-  return pictures.find(({ at, small }) => at > cue && lasting.filter((i) => !differs(small, last.small, i)).length >= lasting.length * LARGE)?.at ?? null;
+  const at = pictures.find((picture) => picture.at > cue && lasting.filter((i) => !differs(picture.small, last.small, i)).length >= lasting.length * LARGE)?.at ?? Infinity;
+  return at <= until ? at : null;
 }
 
 export interface Played {
   moment: Moment;
-  isClick: boolean;
+  covered: Spot | null;
   own: Spot | null;
   found: number;
   isSeen: boolean;
@@ -72,6 +80,13 @@ interface Change {
   at: number;
   inside: number;
   outside: number;
+}
+
+function changesIn(pictures: Picture[], cue: number, area: Area): Change[] {
+  return pictures.flatMap(({ at, small }, i) => {
+    const before = pictures[i - 1];
+    return before && at > cue ? [{ at, ...changed(before.small, small, area) }] : [];
+  });
 }
 
 const largeOnes = (changes: Change[]): Change[] => {
@@ -86,12 +101,29 @@ function answerOf({ end }: Moment, changes: Change[], isSeen: boolean): number |
   return (large.find(({ at }) => at > end) ?? large.at(-1))?.at ?? null;
 }
 
-function answered(moment: Moment, changes: Change[], { found, isSeen, onItself }: Pick<Played, 'found' | 'isSeen'> & { onItself: number | null }): Moment {
-  const cue = changes.find(({ at, inside, outside }) => Math.max(inside, outside) >= PRESSED && at < Math.min(moment.end, moment.cue + SOON))?.at ?? moment.cue;
-  if (moment.looks) return { ...moment, cue };
-  const elsewhere = answerOf(moment, changes, isSeen);
+function pressedAt({ cue, end }: Moment, changes: Change[]): number {
+  return changes.find(({ at, inside, outside }) => Math.max(inside, outside) >= PRESSED && at < Math.min(end, cue + SOON))?.at ?? cue;
+}
+
+function withAnswer(moment: Moment, { elsewhere, onItself }: Record<'elsewhere' | 'onItself', number | null>, found: number): Moment {
   const answer = elsewhere ?? onItself;
-  return { ...moment, cue, answer, isOnItself: elsewhere === null, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };
+  return { ...moment, answer, isOnItself: elsewhere === null, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };
+}
+
+type Next = Pick<Played, 'found' | 'isSeen'> & { moment: Pick<Moment, 'aim'> };
+
+const NO_NEXT: Next = { found: 0, isSeen: false, moment: { aim: Infinity } };
+
+function momentOf({ moment, own, covered }: Played, next: Next, pictures: Picture[], across: number): Moment {
+  if (moment.stopped) return moment;
+  const area = { across, own, covered };
+  const foundBy = Math.max(moment.end, moment.looks ? 0 : next.found);
+  const during = pictures.filter(({ at }) => at <= moment.end || at < foundBy);
+  const changes = changesIn(during, moment.cue, area);
+  const pressed = { ...moment, cue: pressedAt(moment, changes) };
+  if (moment.looks) return pressed;
+  const onItself = lastingChange(pictures, { cue: pressed.cue, until: during.at(-1)?.at ?? 0, next: next.moment.aim }, area);
+  return withAnswer(pressed, { elsewhere: answerOf(moment, changes, next.isSeen), onItself }, foundBy);
 }
 
 const startingAt = (start: number, moment: Moment): Moment => ({ ...moment, start, aim: Math.max(start, moment.aim), arrival: Math.max(start, moment.arrival) });
@@ -99,19 +131,6 @@ const startingAt = (start: number, moment: Moment): Moment => ({ ...moment, star
 export async function answersIn(filmed: Filmed, played: Played[]): Promise<Moment[]> {
   const [across, down] = [Math.ceil(filmed.window.width / CELL), Math.ceil(filmed.window.height / CELL)];
   const pictures = (await smallPictures(filmed, across, down)).flatMap((small, i) => (filmed.shots[i] ? [{ at: filmed.shots[i].at, small }] : []));
-  const moments = played.map(({ moment, own, isClick }, n) => {
-    if (moment.stopped) return moment;
-    const found = Math.max(moment.end, moment.looks ? 0 : played[n + 1]?.found ?? 0);
-    const during = pictures.filter(({ at }) => at <= moment.end || at < found);
-    const changes = during.flatMap(({ at, small }, i) => {
-      const before = during[i - 1];
-      return before && at > moment.cue ? [{ at, ...changed(before.small, small, across, own) }] : [];
-    });
-    const next = played[n + 1]?.moment.aim ?? Infinity;
-    const settled = pictures.filter(({ at }) => at <= Math.max(during.at(-1)?.at ?? 0, moment.cue + WAVE));
-    const lasting = isClick && own && next >= moment.cue + WAVE ? lastingChange(settled, moment.cue, across, own) : null;
-    const onItself = lasting !== null && during.some(({ at }) => at === lasting) ? lasting : null;
-    return answered(moment, changes, { found, isSeen: played[n + 1]?.isSeen ?? false, onItself });
-  });
+  const moments = played.map((step, n) => momentOf(step, played[n + 1] ?? NO_NEXT, pictures, across));
   return moments.map((moment, n) => startingAt(Math.max(moment.start, moments[n - 1]?.end ?? 0), moment));
 }
