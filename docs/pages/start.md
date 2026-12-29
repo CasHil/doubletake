@@ -131,7 +131,7 @@ made the difference. [Writing criteria](criteria.md) has all the steps. Expect o
 
 Its comment looks like this:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1238" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../images/comment-dark-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="../images/comment-light-still.webp"><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1238" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip: before, a bill of €80 with no way to split it. After, someone types 4 and clicks Split the bill, and the page says €20 each."></picture>
 
 ## After that
 
