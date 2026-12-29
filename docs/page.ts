@@ -74,7 +74,8 @@ const reachByKeyboard = new ResizeObserver((entries) => {
 for (const scroller of scrollers) reachByKeyboard.observe(scroller);
 
 const menu = document.getElementById('menu');
-menu?.addEventListener('toggle', () => {
+menu?.addEventListener('toggle', async () => {
+  await Promise.allSettled(menu.getAnimations({ subtree: true }).map(({ finished }) => finished));
   const isOpen = menu.matches(':popover-open');
   for (const behind of document.querySelectorAll('main, .onward')) behind.toggleAttribute('inert', isOpen);
 });

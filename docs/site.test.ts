@@ -97,11 +97,18 @@ await test('before and after are two halves of one clip, so they stay in step', 
   }
 });
 
+await test('the menu moves with transform and opacity only, which a phone does without painting the page again', () => {
+  const css = readFileSync(join(import.meta.dirname, 'site.css'), 'utf8');
+  const moves = [...css.matchAll(/^ {2,}nav[^{}]*\{[^}]*?transition: ([^;]+)/gm)].map(([, moved = '']) => moved.replaceAll(/\([^()]*(\([^()]*\))?[^()]*\)/g, ''));
+  const moved = new Set(moves.flatMap((each) => each.split(',').map((one) => one.trim().split(' ')[0])));
+  assert.deepEqual(moved, new Set(['display', 'overlay', 'none', 'transform', 'opacity']));
+});
+
 await test('a moving picture has a still one for people who asked for less motion', () => {
   const moving = [...built].filter(([path, content]) => path.endsWith('.webp') && content.includes('ANIM')).map(([path]) => path);
   assert.ok(moving.length > 0);
   for (const file of files) {
-    const withoutStills = html(file).replace(/<picture><source media="\(prefers-reduced-motion: reduce\)"[^>]*>.*?<\/picture>/g, '');
-    assert.deepEqual(moving.filter((path) => withoutStills.includes(`src="${path}"`)), [], file);
+    const withoutStills = html(file).replace(/<picture>(<source media="\(prefers-reduced-motion: reduce\) and [^>]*>)*<source media="\(prefers-reduced-motion: reduce\)"[^>]*>.*?<\/picture>/g, '');
+    assert.deepEqual(moving.filter((path) => withoutStills.includes(`"${path}"`)), [], file);
   }
 });
