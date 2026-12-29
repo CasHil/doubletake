@@ -49,8 +49,6 @@ await test('the README links to the docs of the version it installs, not to thos
   for (const before of linked) assert.match(before, new RegExp(`CasHil/doubletake/(blob/)?v${version.replaceAll('.', '\\.')}/$`));
 });
 
-const picturesOf = (text: string): string[] => [...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
-
 await test('the README shows a command that the version on npm has', () => {
   assert.match(read('../README.md'), /^npx @cashil\/doubletake to-playwright --check 1 --app http:\/\/localhost:3000$/m);
 });
