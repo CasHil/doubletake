@@ -3,8 +3,8 @@
 Each criterion is played twice: the before take runs on the base branch, and the after take on the
 pull request. A green tick means that the steps **failed before the change and worked after it**.
 
-These clips are recordings of [the demo app](https://github.com/CasHil/doubletake/tree/main/demo),
-a list of teas.
+These clips are recordings of an earlier version of
+[the demo app](https://github.com/CasHil/doubletake/tree/main/demo), a list of teas.
 
 ## Pass: it's new, and it works
 
