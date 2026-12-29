@@ -12,6 +12,7 @@ const FEWEST = 5;
 const PRESSED = 8;
 const LARGE = 0.5;
 const SOON = 1;
+const WAVE = 0.55;
 
 export interface Filmed {
   folder: string;
@@ -88,8 +89,9 @@ function answerOf({ end }: Moment, changes: Change[], isSeen: boolean): number |
 function answered(moment: Moment, changes: Change[], { found, isSeen, onItself }: Pick<Played, 'found' | 'isSeen'> & { onItself: number | null }): Moment {
   const cue = changes.find(({ at, inside, outside }) => Math.max(inside, outside) >= PRESSED && at < Math.min(moment.end, moment.cue + SOON))?.at ?? moment.cue;
   if (moment.looks) return { ...moment, cue };
-  const answer = answerOf(moment, changes, isSeen) ?? onItself;
-  return { ...moment, cue, answer, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };
+  const elsewhere = answerOf(moment, changes, isSeen);
+  const answer = elsewhere ?? onItself;
+  return { ...moment, cue, answer, isOnItself: elsewhere === null, end: answer !== null && answer > moment.end ? (answer + found) / 2 : moment.end };
 }
 
 const startingAt = (start: number, moment: Moment): Moment => ({ ...moment, start, aim: Math.max(start, moment.aim), arrival: Math.max(start, moment.arrival) });
@@ -105,7 +107,10 @@ export async function answersIn(filmed: Filmed, played: Played[]): Promise<Momen
       const before = during[i - 1];
       return before && at > moment.cue ? [{ at, ...changed(before.small, small, across, own) }] : [];
     });
-    const onItself = isClick && own ? lastingChange(during, moment.cue, across, own) : null;
+    const next = played[n + 1]?.moment.aim ?? Infinity;
+    const settled = pictures.filter(({ at }) => at <= Math.max(during.at(-1)?.at ?? 0, moment.cue + WAVE));
+    const lasting = isClick && own && next >= moment.cue + WAVE ? lastingChange(settled, moment.cue, across, own) : null;
+    const onItself = lasting !== null && during.some(({ at }) => at === lasting) ? lasting : null;
     return answered(moment, changes, { found, isSeen: played[n + 1]?.isSeen ?? false, onItself });
   });
   return moments.map((moment, n) => startingAt(Math.max(moment.start, moments[n - 1]?.end ?? 0), moment));

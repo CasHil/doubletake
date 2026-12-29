@@ -91,7 +91,8 @@ done first waits for the other. A side that can't do a step says so when the oth
 keeps its last picture until the end. While both sides do the same, they share one caption.
 
 What a click does also shows at the same moment, even when one side took longer or showed a loading
-picture first. That goes for a change on the button itself too, such as Add to Added.
+picture first. That goes for a change on the button itself too, such as Add to Added,
+when the next step waits for it.
 Each caption stays for at least 1.2 seconds before its step, and what the step did stays for at least
 two seconds. The clip ends on the result for 3.5 seconds.
 

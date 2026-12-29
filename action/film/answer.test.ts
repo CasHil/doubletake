@@ -47,6 +47,12 @@ await test('a click that changes only its own button has an answer, also while i
   assert.deepEqual([quick?.answer, slow?.answer], [1.3, 3.4]);
 });
 
+await test('a wave that still shows when the step ends is not a change of the button', async (t) => {
+  const filmed = film(t, [0, 'null'], [1.1, WAVE], [1.5, 'null'], [2.9, 'drawbox=30:30:60:40:green:fill']);
+  const [seen] = await answersIn(filmed, [played({ end: 1.3 }, 1.3), played({ start: 1.3, aim: 1.7, cue: 1.7, end: 2, looks: true }, 1.4)]);
+  assert.equal(seen?.answer, null);
+});
+
 await test('a key without a pointer on the page has an answer too', async (t) => {
   const [seen] = await answersIn(film(t, [0, 'null'], [1.6, RESULTS]), [{ ...played(), own: null, isClick: false }]);
   assert.equal(seen?.answer, 1.6);

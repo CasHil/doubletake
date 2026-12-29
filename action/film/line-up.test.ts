@@ -35,6 +35,13 @@ await test('an answer on one side alone keeps its own moment after the click', (
   assert.deepEqual([rounded(second?.(2.2)), rounded(second?.(2.5))], [2.2, 3.2]);
 });
 
+await test('a button that changes itself on one side only does not hold up the other', () => {
+  const later = [step(0, 1.2, 1.4), step(1.4, 1.6, 4, { looks: true })];
+  const quick = [step(0, 1.2, 1.4, { answer: 1.3, isOnItself: true }), step(1.4, 1.6, 4, { looks: true })];
+  const unchanged = inClip([side(later), side(later)]);
+  assert.deepEqual(inClip([side(later), side(quick)]), unchanged);
+});
+
 await test('two pointers travel together, however long each was filmed', () => {
   const [first, second] = lineUp([travelling(1, 1.4), travelling(0.5, 1.3)]);
   assert.deepEqual([1, 1.2, 1.4].map((at) => rounded(first?.(at))), [1.2, 1.6, 2]);
