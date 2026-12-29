@@ -28,7 +28,7 @@ async function decode(data: string): Promise<Seen> {
     const greens = (row: number): number[] => [...(context?.getImageData(0, row, canvas.width, 1).data ?? [])].filter((_, i) => i % 4 === 1);
     return {
       rows: Array.from({ length: canvas.height }, (_, row) => Math.min(...greens(row))),
-      corner: [...(context?.getImageData(8, canvas.height - 24, 1, 1).data ?? [])].slice(0, 3),
+      corner: [...(context?.getImageData(8, canvas.height - 100, 1, 1).data ?? [])].slice(0, 3),
     };
   };
   let time = 0;
