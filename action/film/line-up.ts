@@ -4,6 +4,7 @@ export interface Moment {
   arrival: number;
   cue: number;
   answer: number | null;
+  isOnItself?: boolean;
   end: number;
   stopped: boolean;
   looks: boolean;
@@ -50,7 +51,8 @@ const total = (stretches: Stretch[]): number => stretches.reduce((sum, { length 
 
 function togetherAt(n: number, sides: Side[]): Together {
   const going = sides.flatMap(({ moments }) => moments.slice(n, n + 1)).filter(({ stopped }) => !stopped);
-  return { answered: going.every(({ answer }) => answer !== null), looks: going.some(({ looks, answer }) => looks || answer !== null) };
+  const answered = going.every(({ answer }) => answer !== null);
+  return { answered, looks: answered || going.some(({ looks, answer, isOnItself }) => looks || (answer !== null && !isOnItself)) };
 }
 
 function partsOfStep({ start, aim, arrival, cue, answer, end, stopped }: Moment, { answered, looks }: Together): Part[] {

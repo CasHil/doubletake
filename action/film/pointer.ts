@@ -12,7 +12,9 @@ const TOUCH_PAUSE = 400;
 const REST = 250;
 const HAND = 72;
 const MARGIN = 8;
+const FINGER = 48;
 const last = new WeakMap<Page, Spot>();
+const touched = new WeakSet<Page>();
 
 const eased = (part: number): number => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
 
@@ -26,6 +28,13 @@ export function pointedAt(page: Page, part: 'hand' | 'field'): Spot | null {
   return part === 'hand' ? around(middleOf(target), HAND, HAND) : around(middleOf(target), Math.max(HAND, target.width + 2 * MARGIN), Math.max(HAND, target.height + 2 * MARGIN));
 }
 
+export function coveredAt(page: Page): Spot | null {
+  const target = last.get(page);
+  if (!target) return null;
+  const { x, y } = middleOf(target);
+  return touched.has(page) ? around({ x, y }, FINGER, FINGER) : { x: x - MARGIN, y: y - MARGIN, width: 34, height: 38 };
+}
+
 export async function moveTo(page: Page, target: Spot): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   const to = middleOf(target);
@@ -34,6 +43,7 @@ export async function moveTo(page: Page, target: Spot): Promise<void> {
   last.set(page, target);
   cue(page, 'aims');
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    touched.add(page);
     await page.mouse.move(to.x, to.y);
     await page.waitForTimeout(TOUCH_PAUSE);
     return;
