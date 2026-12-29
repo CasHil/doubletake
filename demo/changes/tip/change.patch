@@ -1,30 +1,23 @@
 diff --git a/bill.ts b/bill.ts
-index 6270087..3cacc07 100644
+index b019eac..76a7f85 100644
 --- a/bill.ts
 +++ b/bill.ts
-@@ -10,3 +10,4 @@ export const items: Item[] = [
- ];
- 
- export const total = items.reduce((sum, { euros }) => sum + euros, 0);
-+export const tip = total / 10;
+@@ -1 +1,4 @@
+-export const total = 80;
++const food = 80;
++const tip = food / 10;
++
++export const total = food + tip;
 diff --git a/page.ts b/page.ts
-index df10abf..4797cae 100644
+index 85d8151..b2bd298 100644
 --- a/page.ts
 +++ b/page.ts
-@@ -1,4 +1,4 @@
--import { items, total } from './bill.ts';
-+import { items, tip, total } from './bill.ts';
- 
- const row = (name: string, euros: number): string => `
-         <div>
-@@ -19,9 +19,8 @@ export const page = (): string => `<!doctype html>
+@@ -12,7 +12,7 @@ export const page = (): string => `<!doctype html>
    <body>
      <main>
        <h1>The bill</h1>
--      <dl>${bill()}${row('Total', total)}
-+      <dl>${bill()}${row('Tip (10%)', tip)}${row('Total', total + tip)}
-       </dl>
 -      <p>Tip not included</p>
++      <p>10% tip included</p>
+       <strong>€${total}</strong>
+       <div class="whole"></div>
      </main>
-   </body>
- </html>

@@ -44,8 +44,9 @@ for (const [name, count] of [['split', 3], ['tip', 1]] as const) {
 await test('the base app shows the total, and has no split and no tip', async () => {
   await withApp(null, async (origin) => {
     const html = await read(`${origin}/?people=4`);
-    assert.match(html, /Total[\s\S]*€80/);
+    assert.match(html, /€80/);
     assert.doesNotMatch(html, /Split the bill|each/);
+    assert.equal((await fetch(`${origin}/font.woff2`)).headers.get('content-type'), 'font/woff2');
     assert.equal((await fetch(`${origin}/missing`)).status, 404);
   });
 });
@@ -54,10 +55,12 @@ await test('"split" makes its criteria hold, and escapes what was typed', async 
   await withApp(readChange('split').patch, async (origin) => {
     assert.match(await read(`${origin}/?people=4`), /€20 each/);
     assert.match(await read(`${origin}/?people=3`), /€26\.67 each/);
+    const cutsFor = async (people: number): Promise<number> => (await read(`${origin}/?people=${people}`)).match(/class="cut" style/g)?.length ?? 0;
+    assert.deepEqual([await cutsFor(1), await cutsFor(4), await cutsFor(1000)], [0, 3, 19]);
     for (const people of ['0', '-2', '1.5', 'four']) assert.match(await read(`${origin}/?people=${people}`), /Enter 1 or more people/);
     const untouched = await read(`${origin}/`);
-    assert.match(untouched, /Total[\s\S]*€80/);
-    assert.doesNotMatch(untouched, /each|Enter 1 or more/);
+    assert.match(untouched, /€80/);
+    assert.doesNotMatch(untouched, /each|Enter 1 or more|class="cut" style/);
     assert.match(await read(`${origin}/?people=%22%3E%3Cb%3E`), /value="&quot;&gt;&lt;b&gt;"/);
   });
 });
@@ -71,5 +74,5 @@ await test('"tip" works, but its criterion already holds on the base app', async
     assert.ok(base.includes(looksFor));
     assert.doesNotMatch(base, /€88/);
   });
-  await withApp(patch, async (origin) => assert.match(await read(origin), /Tip \(10%\)[\s\S]*€88/));
+  await withApp(patch, async (origin) => assert.match(await read(origin), /€88/));
 });
