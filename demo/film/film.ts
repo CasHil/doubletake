@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { filmBill } from './bill.ts';
+import { filmRealApps } from './real-apps.ts';
 import { filmReviewClips, reviewClips } from './review.ts';
 import { filmReviewApp } from './review-app.ts';
 import { ROOT, stampOf, type Demo } from './stamps.ts';
@@ -35,6 +36,12 @@ export const demos: Record<string, Filmed> = {
     shows: ['review/app', 'review/demo'],
     makes: ['docs/images/review-phone.webp', 'docs/images/review-phone-still.webp'],
     film: filmReviewApp,
+  },
+  'real-apps': {
+    script: 'demo/film/real-apps.ts',
+    shows: [],
+    makes: ['docs/pages/demos.md'],
+    film: filmRealApps,
   },
 };
 
