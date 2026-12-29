@@ -1,0 +1,1785 @@
+{
+  "version": 5,
+  "sha": "1710ee4c3637a4f95d407637603a79887d72cd86",
+  "baseSha": "08c7b3c3e0c084ab1da468161e412679ca4111ec",
+  "preview": null,
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "What a green tick means says when a criterion passes",
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "Then see \"holds after the change, and not before\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see \"holds after the change, and not before\", but it isn't on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "Writing criteria opens with one simple criterion",
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "Then see \"Splitting the bill shows what each person pays\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see \"Splitting the bill shows what each person pays\", but it isn't on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "2-side-by-side.webp",
+        "stacked": "2-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-1-before.png",
+      "after": "page-1-after.png",
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        },
+        {
+          "before": "page-1-spot-2-before.png",
+          "after": "page-1-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill yet, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so they work."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill yet, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion passes only when it fails before the change and works after it. A check that was already true proves nothing about your change, so it fails. When something couldn't run, Doubletake says so, and never calls it a pass. What a green tick means"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion passes only when it holds after the change, and not before. One that already held says nothing about your change, so it fails. When something couldn't be played, Doubletake says so, and never calls it a pass. What a green tick means"
+        }
+      ],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-2-before.png",
+      "after": "page-2-after.png",
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        },
+        {
+          "before": "page-2-spot-2-before.png",
+          "after": "page-2-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Doubletake answers with a comment, a clip with before next to after, and a green check. kept means that this already worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so."
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake answers with a comment, a clip with before next to after, and a green check. kept means that this already held before the change, so it only has to hold after it. If your app doesn't start, the comment says so."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Without kept, a criterion has to fail before the change and hold after it. That proves that the pull request made the difference. Writing criteria has all the steps. Expect one to two minutes for a small app."
+        },
+        {
+          "kind": "added",
+          "text": "Without kept, a criterion has to hold after the change, and not before. That shows that the pull request made the difference. Writing criteria has all the steps. Expect one to two minutes for a small app."
+        }
+      ],
+      "path": "/start",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png",
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. There is no search field, so the criterion fails."
+        },
+        {
+          "kind": "added",
+          "text": "Before. There is no search field, so this doesn't hold."
+        }
+      ],
+      "path": "/demos",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        },
+        {
+          "before": "page-4-spot-2-before.png",
+          "after": "page-4-spot-2-after.png"
+        },
+        {
+          "before": "page-4-spot-3-before.png",
+          "after": "page-4-spot-3-after.png"
+        },
+        {
+          "before": "page-4-spot-4-before.png",
+          "after": "page-4-spot-4-after.png"
+        },
+        {
+          "before": "page-4-spot-5-before.png",
+          "after": "page-4-spot-5-after.png"
+        },
+        {
+          "before": "page-4-spot-6-before.png",
+          "after": "page-4-spot-6-after.png"
+        },
+        {
+          "before": "page-4-spot-7-before.png",
+          "after": "page-4-spot-7-after.png"
+        },
+        {
+          "before": "page-4-spot-8-before.png",
+          "after": "page-4-spot-8-after.png"
+        },
+        {
+          "before": "page-4-spot-9-before.png",
+          "after": "page-4-spot-9-after.png"
+        },
+        {
+          "before": "page-4-spot-10-before.png",
+          "after": "page-4-spot-10-after.png"
+        },
+        {
+          "before": "page-4-spot-11-before.png",
+          "after": "page-4-spot-11-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "A criterion is something the person who asked for the change would check once it is merged, written as steps in a browser. Write criteria before the code. They then say what \"done\" means while there is still no diff, and they fail until the change exists."
+        },
+        {
+          "kind": "added",
+          "text": "A criterion is something the person who asked for the change would check once it is merged, written as steps in a browser. Write criteria before the code. They then say what \"done\" means while there is still no diff, and they don't hold until the change exists."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "1. **The copy button confirms the copy**"
+        },
+        {
+          "kind": "added",
+          "text": "1. **Splitting the bill shows what each person pays**"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "- When click \"Copy\""
+        },
+        {
+          "kind": "removed",
+          "text": "- Then see \"Copied\""
+        },
+        {
+          "kind": "removed",
+          "text": "2. **The Dutch prices fit on a phone**"
+        },
+        {
+          "kind": "removed",
+          "text": "Given /pricing (phone, nl)"
+        },
+        {
+          "kind": "removed",
+          "text": "- When scroll to \"Per maand\""
+        },
+        {
+          "kind": "removed",
+          "text": "- Then see \"Kies een abonnement\""
+        },
+        {
+          "kind": "added",
+          "text": "- When type \"4\" into \"How many people?\""
+        },
+        {
+          "kind": "added",
+          "text": "- And click \"Split the bill\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20 each\""
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Options go in brackets after the page and a space, separated by commas. Without them it opens on a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks: Given `/wiki/Tea_(drink)` (phone). Anything else on the line stops the criterion, and so does a second Given."
+        },
+        {
+          "kind": "added",
+          "text": "A page opens on a desktop screen, in light mode. For anything else, put options in brackets after the page and a space, separated by commas. This one opens the prices on a phone, in Dutch:"
+        },
+        {
+          "kind": "added",
+          "text": "Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "## Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "1. **The Dutch prices fit on a phone**"
+        },
+        {
+          "kind": "added",
+          "text": "Given /pricing (phone, nl)"
+        },
+        {
+          "kind": "added",
+          "text": "- When scroll to \"Per maand\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"Kies een abonnement\""
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "When the path itself has brackets, put only the path in backticks: Given `/wiki/Tea_(drink)` (phone). Anything else on the line stops the criterion, and so does a second Given."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Put the text in quotes. It may hold quotes of its own, as in click \"Move to \"Ready\"\". There is no step that runs code, so a criterion can only do what a visitor could."
+        },
+        {
+          "kind": "added",
+          "text": "Put the text in quotes. It may have quotes of its own, as in click \"Move to \"Ready\"\". There is no step that runs code, so a criterion can only do what a visitor could."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "It has to fail on the base branch"
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion that already holds on the base branch doesn't show the change, so it fails. Name what is new. If you add a tip of €8 to a bill of €80, see \"€8\" proves nothing, because \"€80\" already has those characters in it. see \"€88\" does."
+        },
+        {
+          "kind": "removed",
+          "text": "Use kept for behaviour that the change could break. It only has to hold on this branch, and Doubletake still films both. When it holds on both, the last pictures are compared, so a menu that looks different after a click shows up:"
+        },
+        {
+          "kind": "added",
+          "text": "Quote what is new"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion that already holds before the change doesn't show what is new, so it fails. If you add a tip of €8 to a bill of €80, see \"€8\" proves nothing, because \"€80\" already has those characters in it. see \"€88\" does."
+        },
+        {
+          "kind": "added",
+          "text": "Use kept for behaviour that the change could break. It only has to hold after the change, and Doubletake still films both. When it holds in both, the last pictures are compared, so a menu that looks different after a click shows up:"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "see and not see ignore capitals and match part of a word. So not see \"Reserve\" fails on a page that says \"Reserved\"."
+        },
+        {
+          "kind": "removed",
+          "text": "They look at the whole page, so see can't say in which row or card the text has to be, and not see \"Webshop\" fails while a menu still says it. Open a page where only the right one can show the text, such as a list filtered to one item."
+        },
+        {
+          "kind": "added",
+          "text": "see and not see ignore capitals and match part of a word. So not see \"Reserve\" doesn't hold on a page that says \"Reserved\"."
+        },
+        {
+          "kind": "added",
+          "text": "They look at the whole page, so see can't say in which row or card the text has to be, and not see \"Webshop\" doesn't hold while a menu still says it. Open a page where only the right one can show the text, such as a list filtered to one item."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When a box cuts off a part of the text, such as \"Company Webs…\", see fails, and so does not see. In a text of several lines that ends in \"…\", the last letters just before the dots can still count."
+        },
+        {
+          "kind": "added",
+          "text": "When a box cuts off a part of the text, such as \"Company Webs…\", neither see nor not see holds. In a text of several lines that ends in \"…\", the last letters just before the dots can still count."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "not see does look at what a form field shows, such as what is typed in it (not a password) or its grey hint. see only looks at what a text area holds now, and in no other field."
+        },
+        {
+          "kind": "added",
+          "text": "not see does look at what a form field shows, such as what is typed in it (not a password) or its grey hint. see only looks at the text that is in a text area now, and in no other field."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "No box cuts off the text of that element. If one does, see fails, and not see only finds what is added in front of a text that reads from the left, when that start is in sight."
+        },
+        {
+          "kind": "added",
+          "text": "No box cuts off the text of that element. If one does, see doesn't hold, and not see only finds what is added in front of a text that reads from the left, when that start is in sight."
+        }
+      ],
+      "path": "/criteria",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png",
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        },
+        {
+          "before": "page-5-spot-2-before.png",
+          "after": "page-5-spot-2-after.png"
+        },
+        {
+          "before": "page-5-spot-3-before.png",
+          "after": "page-5-spot-3-after.png"
+        },
+        {
+          "before": "page-5-spot-4-before.png",
+          "after": "page-5-spot-4-after.png"
+        },
+        {
+          "before": "page-5-spot-5-before.png",
+          "after": "page-5-spot-5-after.png"
+        },
+        {
+          "before": "page-5-spot-6-before.png",
+          "after": "page-5-spot-6-after.png"
+        },
+        {
+          "before": "page-5-spot-7-before.png",
+          "after": "page-5-spot-7-after.png"
+        },
+        {
+          "before": "page-5-spot-8-before.png",
+          "after": "page-5-spot-8-after.png"
+        },
+        {
+          "before": "page-5-spot-9-before.png",
+          "after": "page-5-spot-9-after.png"
+        },
+        {
+          "before": "page-5-spot-10-before.png",
+          "after": "page-5-spot-10-after.png"
+        },
+        {
+          "before": "page-5-spot-11-before.png",
+          "after": "page-5-spot-11-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Each criterion is played twice: the before take runs on the base branch, and the after take on the pull request. A green tick means that the steps failed before the change and worked after it."
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake plays each criterion twice: on your app before the change, and after it. When every step can be done and finds what it looks for, the criterion holds. A green tick means that it holds after the change, and not before."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Pass: it's new, and it works"
+        },
+        {
+          "kind": "added",
+          "text": "Pass: it holds only after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so the steps work."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Fail: it doesn't work yet"
+        },
+        {
+          "kind": "added",
+          "text": "Fail: it doesn't hold after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€320 each\", so the steps still fail."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€320 each\", so it still doesn't hold."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Fail: it proves nothing"
+        },
+        {
+          "kind": "removed",
+          "text": "This pull request adds a tip of 10% to the bill of €80, and its criterion looks for that \"€8\". The old page already said \"€80\", so both clips end on a tick. That can't show that the change works."
+        },
+        {
+          "kind": "added",
+          "text": "Fail: it already held before the change"
+        },
+        {
+          "kind": "added",
+          "text": "This pull request adds a tip of 10% to the bill of €80, and its criterion looks for that \"€8\". The old page already said \"€80\", so both clips end on a tick. That says nothing about the change."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "After. The tip is there, but the steps would work without it."
+        },
+        {
+          "kind": "added",
+          "text": "After. The tip is there, but the criterion would hold without it."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Looking for \"€88\", the new total, fixes it. For something that has to keep working, write kept: it passes when it works on the pull request, and its before take is there to compare."
+        },
+        {
+          "kind": "added",
+          "text": "Looking for \"€88\", the new total, fixes it. For something that has to keep working, write kept: it passes when it holds after the change, and the clip before the change is there to compare."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A take can't run when, for example, the app doesn't start, or when the criterion has a mistake in it, such as an unknown step. That says nothing about the change, so Doubletake calls it unchecked and gives the reason."
+        },
+        {
+          "kind": "added",
+          "text": "Sometimes a criterion can't be played, for example because the app doesn't start, or because it has a mistake in it, such as an unknown step. That says nothing about the change, so Doubletake calls it unchecked and gives the reason."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Fails Works Pass"
+        },
+        {
+          "kind": "removed",
+          "text": "Works Works Fail, because it doesn't show this change"
+        },
+        {
+          "kind": "removed",
+          "text": "Any Fails Fail"
+        },
+        {
+          "kind": "removed",
+          "text": "Couldn't run Works Unchecked"
+        },
+        {
+          "kind": "removed",
+          "text": "Any Couldn't run Unchecked"
+        },
+        {
+          "kind": "removed",
+          "text": "A take fails when a step can't be done, for example because the button to click isn't there. That also happens before the change when you add a new page: its address then shows \"not found\"."
+        },
+        {
+          "kind": "added",
+          "text": "Doesn't hold Holds Pass"
+        },
+        {
+          "kind": "added",
+          "text": "Holds Holds Fail, because it doesn't show this change"
+        },
+        {
+          "kind": "added",
+          "text": "Any Doesn't hold Fail"
+        },
+        {
+          "kind": "added",
+          "text": "Couldn't be played Holds Unchecked"
+        },
+        {
+          "kind": "added",
+          "text": "Any Couldn't be played Unchecked"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion doesn't hold when a step can't be done, for example because the button to click isn't there. That also happens before the change when you add a new page: its address then shows \"not found\"."
+        }
+      ],
+      "path": "/verdicts",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/apps",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        },
+        {
+          "before": "page-7-spot-2-before.png",
+          "after": "page-7-spot-2-after.png"
+        },
+        {
+          "before": "page-7-spot-3-before.png",
+          "after": "page-7-spot-3-after.png"
+        },
+        {
+          "before": "page-7-spot-4-before.png",
+          "after": "page-7-spot-4-after.png"
+        },
+        {
+          "before": "page-7-spot-5-before.png",
+          "after": "page-7-spot-5-after.png"
+        },
+        {
+          "before": "page-7-spot-6-before.png",
+          "after": "page-7-spot-6-after.png"
+        },
+        {
+          "before": "page-7-spot-7-before.png",
+          "after": "page-7-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "The base address has to run the base branch. If it runs something older or newer, the before take shows that instead."
+        },
+        {
+          "kind": "added",
+          "text": "The base address has to run the base branch. If it runs something older or newer, the clip before the change shows that instead."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Every take then starts with the cookies, localStorage and IndexedDB that the script left behind. The login itself isn't filmed."
+        },
+        {
+          "kind": "added",
+          "text": "Every criterion then starts with the cookies, localStorage and IndexedDB that the script left behind. The login itself isn't filmed."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on the part that the steps touch, so you can read it on a phone. When a step touches something in a dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step fails there. When the steps are far apart, the clip shows more of the page."
+        },
+        {
+          "kind": "added",
+          "text": "On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on the part that the steps touch, so you can read it on a phone. When a step touches something in a dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step can't be done there. When the steps are far apart, the clip shows more of the page."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "a step fails after the change"
+        },
+        {
+          "kind": "added",
+          "text": "a step can't be done after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "To see what changed after a click, such as in an open menu, write a kept criterion that opens it. When a criterion holds on both branches, Doubletake also compares the window at its end, and shows each place that changed in the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and the comment says so. A picture that only moved by a pixel doesn't count, because the browser doesn't draw every letter the same way each time."
+        },
+        {
+          "kind": "added",
+          "text": "To see what changed after a click, such as in an open menu, write a kept criterion that opens it. When a criterion holds before and after the change, Doubletake also compares the window at its end, and shows each place that changed in the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and the comment says so. A picture that only moved by a pixel doesn't count, because the browser doesn't draw every letter the same way each time."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When a take can't run"
+        },
+        {
+          "kind": "added",
+          "text": "When a criterion can't be played"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A take runs over two minutes."
+        },
+        {
+          "kind": "added",
+          "text": "Playing it before or after the change takes over two minutes."
+        }
+      ],
+      "path": "/recorder",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/keep",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/review",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png",
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        },
+        {
+          "before": "page-10-spot-2-before.png",
+          "after": "page-10-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Change the app. The after take runs the code of the pull request, which can show the right text without doing the work."
+        },
+        {
+          "kind": "added",
+          "text": "Change the app. The clip after the change runs the code of the pull request, which can show the right text without doing the work."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "The after take runs the branch itself, not the result of merging it into the base."
+        },
+        {
+          "kind": "added",
+          "text": "What it plays after the change is the branch itself, not the result of merging it into the base."
+        }
+      ],
+      "path": "/security",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/new",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-12-before.png",
+      "after": "page-12-after.png",
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        },
+        {
+          "before": "page-12-spot-2-before.png",
+          "after": "page-12-spot-2-after.png"
+        },
+        {
+          "before": "page-12-spot-3-before.png",
+          "after": "page-12-spot-3-after.png"
+        },
+        {
+          "before": "page-12-spot-4-before.png",
+          "after": "page-12-spot-4-after.png"
+        },
+        {
+          "before": "page-12-spot-5-before.png",
+          "after": "page-12-spot-5-after.png"
+        },
+        {
+          "before": "page-12-spot-6-before.png",
+          "after": "page-12-spot-6-after.png"
+        },
+        {
+          "before": "page-12-spot-7-before.png",
+          "after": "page-12-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill yet, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so they work."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill yet, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion passes only when it fails before the change and works after it. A check that was already true proves nothing about your change, so it fails. When something couldn't run, Doubletake says so, and never calls it a pass. What a green tick means"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion passes only when it holds after the change, and not before. One that already held says nothing about your change, so it fails. When something couldn't be played, Doubletake says so, and never calls it a pass. What a green tick means"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-13-before.png",
+      "after": "page-13-after.png",
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        },
+        {
+          "before": "page-13-spot-2-before.png",
+          "after": "page-13-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill yet, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so they work."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill yet, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion passes only when it fails before the change and works after it. A check that was already true proves nothing about your change, so it fails. When something couldn't run, Doubletake says so, and never calls it a pass. What a green tick means"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion passes only when it holds after the change, and not before. One that already held says nothing about your change, so it fails. When something couldn't be played, Doubletake says so, and never calls it a pass. What a green tick means"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-14-before.png",
+      "after": "page-14-after.png",
+      "spots": [
+        {
+          "before": "page-14-spot-1-before.png",
+          "after": "page-14-spot-1-after.png"
+        },
+        {
+          "before": "page-14-spot-2-before.png",
+          "after": "page-14-spot-2-after.png"
+        },
+        {
+          "before": "page-14-spot-3-before.png",
+          "after": "page-14-spot-3-after.png"
+        },
+        {
+          "before": "page-14-spot-4-before.png",
+          "after": "page-14-spot-4-after.png"
+        },
+        {
+          "before": "page-14-spot-5-before.png",
+          "after": "page-14-spot-5-after.png"
+        },
+        {
+          "before": "page-14-spot-6-before.png",
+          "after": "page-14-spot-6-after.png"
+        },
+        {
+          "before": "page-14-spot-7-before.png",
+          "after": "page-14-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill yet, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so they work."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill yet, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion passes only when it fails before the change and works after it. A check that was already true proves nothing about your change, so it fails. When something couldn't run, Doubletake says so, and never calls it a pass. What a green tick means"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion passes only when it holds after the change, and not before. One that already held says nothing about your change, so it fails. When something couldn't be played, Doubletake says so, and never calls it a pass. What a green tick means"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png",
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        },
+        {
+          "before": "page-15-spot-2-before.png",
+          "after": "page-15-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Doubletake answers with a comment, a clip with before next to after, and a green check. kept means that this already worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so."
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake answers with a comment, a clip with before next to after, and a green check. kept means that this already held before the change, so it only has to hold after it. If your app doesn't start, the comment says so."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Without kept, a criterion has to fail before the change and hold after it. That proves that the pull request made the difference. Writing criteria has all the steps. Expect one to two minutes for a small app."
+        },
+        {
+          "kind": "added",
+          "text": "Without kept, a criterion has to hold after the change, and not before. That shows that the pull request made the difference. Writing criteria has all the steps. Expect one to two minutes for a small app."
+        }
+      ],
+      "path": "/start",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-16-before.png",
+      "after": "page-16-after.png",
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Before. There is no search field, so the criterion fails."
+        },
+        {
+          "kind": "added",
+          "text": "Before. There is no search field, so this doesn't hold."
+        }
+      ],
+      "path": "/demos",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png",
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        },
+        {
+          "before": "page-17-spot-3-before.png",
+          "after": "page-17-spot-3-after.png"
+        },
+        {
+          "before": "page-17-spot-4-before.png",
+          "after": "page-17-spot-4-after.png"
+        },
+        {
+          "before": "page-17-spot-5-before.png",
+          "after": "page-17-spot-5-after.png"
+        },
+        {
+          "before": "page-17-spot-6-before.png",
+          "after": "page-17-spot-6-after.png"
+        },
+        {
+          "before": "page-17-spot-7-before.png",
+          "after": "page-17-spot-7-after.png"
+        },
+        {
+          "before": "page-17-spot-8-before.png",
+          "after": "page-17-spot-8-after.png"
+        },
+        {
+          "before": "page-17-spot-9-before.png",
+          "after": "page-17-spot-9-after.png"
+        },
+        {
+          "before": "page-17-spot-10-before.png",
+          "after": "page-17-spot-10-after.png"
+        },
+        {
+          "before": "page-17-spot-11-before.png",
+          "after": "page-17-spot-11-after.png"
+        },
+        {
+          "before": "page-17-spot-12-before.png",
+          "after": "page-17-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 2,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "A criterion is something the person who asked for the change would check once it is merged, written as steps in a browser. Write criteria before the code. They then say what \"done\" means while there is still no diff, and they fail until the change exists."
+        },
+        {
+          "kind": "added",
+          "text": "A criterion is something the person who asked for the change would check once it is merged, written as steps in a browser. Write criteria before the code. They then say what \"done\" means while there is still no diff, and they don't hold until the change exists."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "1. **The copy button confirms the copy**"
+        },
+        {
+          "kind": "added",
+          "text": "1. **Splitting the bill shows what each person pays**"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "- When click \"Copy\""
+        },
+        {
+          "kind": "removed",
+          "text": "- Then see \"Copied\""
+        },
+        {
+          "kind": "removed",
+          "text": "2. **The Dutch prices fit on a phone**"
+        },
+        {
+          "kind": "removed",
+          "text": "Given /pricing (phone, nl)"
+        },
+        {
+          "kind": "removed",
+          "text": "- When scroll to \"Per maand\""
+        },
+        {
+          "kind": "removed",
+          "text": "- Then see \"Kies een abonnement\""
+        },
+        {
+          "kind": "added",
+          "text": "- When type \"4\" into \"How many people?\""
+        },
+        {
+          "kind": "added",
+          "text": "- And click \"Split the bill\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20 each\""
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Options go in brackets after the page and a space, separated by commas. Without them it opens on a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks: Given `/wiki/Tea_(drink)` (phone). Anything else on the line stops the criterion, and so does a second Given."
+        },
+        {
+          "kind": "added",
+          "text": "A page opens on a desktop screen, in light mode. For anything else, put options in brackets after the page and a space, separated by commas. This one opens the prices on a phone, in Dutch:"
+        },
+        {
+          "kind": "added",
+          "text": "Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "## Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "1. **The Dutch prices fit on a phone**"
+        },
+        {
+          "kind": "added",
+          "text": "Given /pricing (phone, nl)"
+        },
+        {
+          "kind": "added",
+          "text": "- When scroll to \"Per maand\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"Kies een abonnement\""
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "When the path itself has brackets, put only the path in backticks: Given `/wiki/Tea_(drink)` (phone). Anything else on the line stops the criterion, and so does a second Given."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Put the text in quotes. It may hold quotes of its own, as in click \"Move to \"Ready\"\". There is no step that runs code, so a criterion can only do what a visitor could."
+        },
+        {
+          "kind": "added",
+          "text": "Put the text in quotes. It may have quotes of its own, as in click \"Move to \"Ready\"\". There is no step that runs code, so a criterion can only do what a visitor could."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "It has to fail on the base branch"
+        },
+        {
+          "kind": "removed",
+          "text": "A criterion that already holds on the base branch doesn't show the change, so it fails. Name what is new. If you add a tip of €8 to a bill of €80, see \"€8\" proves nothing, because \"€80\" already has those characters in it. see \"€88\" does."
+        },
+        {
+          "kind": "removed",
+          "text": "Use kept for behaviour that the change could break. It only has to hold on this branch, and Doubletake still films both. When it holds on both, the last pictures are compared, so a menu that looks different after a click shows up:"
+        },
+        {
+          "kind": "added",
+          "text": "Quote what is new"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion that already holds before the change doesn't show what is new, so it fails. If you add a tip of €8 to a bill of €80, see \"€8\" proves nothing, because \"€80\" already has those characters in it. see \"€88\" does."
+        },
+        {
+          "kind": "added",
+          "text": "Use kept for behaviour that the change could break. It only has to hold after the change, and Doubletake still films both. When it holds in both, the last pictures are compared, so a menu that looks different after a click shows up:"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "see and not see ignore capitals and match part of a word. So not see \"Reserve\" fails on a page that says \"Reserved\"."
+        },
+        {
+          "kind": "removed",
+          "text": "They look at the whole page, so see can't say in which row or card the text has to be, and not see \"Webshop\" fails while a menu still says it. Open a page where only the right one can show the text, such as a list filtered to one item."
+        },
+        {
+          "kind": "added",
+          "text": "see and not see ignore capitals and match part of a word. So not see \"Reserve\" doesn't hold on a page that says \"Reserved\"."
+        },
+        {
+          "kind": "added",
+          "text": "They look at the whole page, so see can't say in which row or card the text has to be, and not see \"Webshop\" doesn't hold while a menu still says it. Open a page where only the right one can show the text, such as a list filtered to one item."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When a box cuts off a part of the text, such as \"Company Webs…\", see fails, and so does not see. In a text of several lines that ends in \"…\", the last letters just before the dots can still count."
+        },
+        {
+          "kind": "added",
+          "text": "When a box cuts off a part of the text, such as \"Company Webs…\", neither see nor not see holds. In a text of several lines that ends in \"…\", the last letters just before the dots can still count."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "not see does look at what a form field shows, such as what is typed in it (not a password) or its grey hint. see only looks at what a text area holds now, and in no other field."
+        },
+        {
+          "kind": "added",
+          "text": "not see does look at what a form field shows, such as what is typed in it (not a password) or its grey hint. see only looks at the text that is in a text area now, and in no other field."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "No box cuts off the text of that element. If one does, see fails, and not see only finds what is added in front of a text that reads from the left, when that start is in sight."
+        },
+        {
+          "kind": "added",
+          "text": "No box cuts off the text of that element. If one does, see doesn't hold, and not see only finds what is added in front of a text that reads from the left, when that start is in sight."
+        }
+      ],
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-18-before.png",
+      "after": "page-18-after.png",
+      "spots": [
+        {
+          "before": "page-18-spot-1-before.png",
+          "after": "page-18-spot-1-after.png"
+        },
+        {
+          "before": "page-18-spot-2-before.png",
+          "after": "page-18-spot-2-after.png"
+        },
+        {
+          "before": "page-18-spot-3-before.png",
+          "after": "page-18-spot-3-after.png"
+        },
+        {
+          "before": "page-18-spot-4-before.png",
+          "after": "page-18-spot-4-after.png"
+        },
+        {
+          "before": "page-18-spot-5-before.png",
+          "after": "page-18-spot-5-after.png"
+        },
+        {
+          "before": "page-18-spot-6-before.png",
+          "after": "page-18-spot-6-after.png"
+        },
+        {
+          "before": "page-18-spot-7-before.png",
+          "after": "page-18-spot-7-after.png"
+        },
+        {
+          "before": "page-18-spot-8-before.png",
+          "after": "page-18-spot-8-after.png"
+        },
+        {
+          "before": "page-18-spot-9-before.png",
+          "after": "page-18-spot-9-after.png"
+        },
+        {
+          "before": "page-18-spot-10-before.png",
+          "after": "page-18-spot-10-after.png"
+        },
+        {
+          "before": "page-18-spot-11-before.png",
+          "after": "page-18-spot-11-after.png"
+        },
+        {
+          "before": "page-18-spot-12-before.png",
+          "after": "page-18-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 4,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Each criterion is played twice: the before take runs on the base branch, and the after take on the pull request. A green tick means that the steps failed before the change and worked after it."
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake plays each criterion twice: on your app before the change, and after it. When every step can be done and finds what it looks for, the criterion holds. A green tick means that it holds after the change, and not before."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Pass: it's new, and it works"
+        },
+        {
+          "kind": "added",
+          "text": "Pass: it holds only after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€20 each\", so the steps work."
+        },
+        {
+          "kind": "removed",
+          "text": "Fail: it doesn't work yet"
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "added",
+          "text": "Fail: it doesn't hold after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Before. You can't split the bill, so the steps fail."
+        },
+        {
+          "kind": "removed",
+          "text": "After. It says \"€320 each\", so the steps still fail."
+        },
+        {
+          "kind": "removed",
+          "text": "Fail: it proves nothing"
+        },
+        {
+          "kind": "removed",
+          "text": "This pull request adds a tip of 10% to the bill of €80, and its criterion looks for that \"€8\". The old page already said \"€80\", so both clips end on a tick. That can't show that the change works."
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€320 each\", so it still doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "Fail: it already held before the change"
+        },
+        {
+          "kind": "added",
+          "text": "This pull request adds a tip of 10% to the bill of €80, and its criterion looks for that \"€8\". The old page already said \"€80\", so both clips end on a tick. That says nothing about the change."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "After. The tip is there, but the steps would work without it."
+        },
+        {
+          "kind": "removed",
+          "text": "Looking for \"€88\", the new total, fixes it. For something that has to keep working, write kept: it passes when it works on the pull request, and its before take is there to compare."
+        },
+        {
+          "kind": "added",
+          "text": "After. The tip is there, but the criterion would hold without it."
+        },
+        {
+          "kind": "added",
+          "text": "Looking for \"€88\", the new total, fixes it. For something that has to keep working, write kept: it passes when it holds after the change, and the clip before the change is there to compare."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A take can't run when, for example, the app doesn't start, or when the criterion has a mistake in it, such as an unknown step. That says nothing about the change, so Doubletake calls it unchecked and gives the reason."
+        },
+        {
+          "kind": "added",
+          "text": "Sometimes a criterion can't be played, for example because the app doesn't start, or because it has a mistake in it, such as an unknown step. That says nothing about the change, so Doubletake calls it unchecked and gives the reason."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Fails Works Pass"
+        },
+        {
+          "kind": "removed",
+          "text": "Works Works Fail, because it doesn't show this change"
+        },
+        {
+          "kind": "removed",
+          "text": "Any Fails Fail"
+        },
+        {
+          "kind": "removed",
+          "text": "Couldn't run Works Unchecked"
+        },
+        {
+          "kind": "removed",
+          "text": "Any Couldn't run Unchecked"
+        },
+        {
+          "kind": "removed",
+          "text": "A take fails when a step can't be done, for example because the button to click isn't there. That also happens before the change when you add a new page: its address then shows \"not found\"."
+        },
+        {
+          "kind": "added",
+          "text": "Doesn't hold Holds Pass"
+        },
+        {
+          "kind": "added",
+          "text": "Holds Holds Fail, because it doesn't show this change"
+        },
+        {
+          "kind": "added",
+          "text": "Any Doesn't hold Fail"
+        },
+        {
+          "kind": "added",
+          "text": "Couldn't be played Holds Unchecked"
+        },
+        {
+          "kind": "added",
+          "text": "Any Couldn't be played Unchecked"
+        },
+        {
+          "kind": "added",
+          "text": "A criterion doesn't hold when a step can't be done, for example because the button to click isn't there. That also happens before the change when you add a new page: its address then shows \"not found\"."
+        }
+      ],
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-19-before.png",
+      "after": "page-19-after.png",
+      "spots": [
+        {
+          "before": "page-19-spot-1-before.png",
+          "after": "page-19-spot-1-after.png"
+        },
+        {
+          "before": "page-19-spot-2-before.png",
+          "after": "page-19-spot-2-after.png"
+        },
+        {
+          "before": "page-19-spot-3-before.png",
+          "after": "page-19-spot-3-after.png"
+        },
+        {
+          "before": "page-19-spot-4-before.png",
+          "after": "page-19-spot-4-after.png"
+        },
+        {
+          "before": "page-19-spot-5-before.png",
+          "after": "page-19-spot-5-after.png"
+        },
+        {
+          "before": "page-19-spot-6-before.png",
+          "after": "page-19-spot-6-after.png"
+        },
+        {
+          "before": "page-19-spot-7-before.png",
+          "after": "page-19-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "The base address has to run the base branch. If it runs something older or newer, the before take shows that instead."
+        },
+        {
+          "kind": "added",
+          "text": "The base address has to run the base branch. If it runs something older or newer, the clip before the change shows that instead."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Every take then starts with the cookies, localStorage and IndexedDB that the script left behind. The login itself isn't filmed."
+        },
+        {
+          "kind": "added",
+          "text": "Every criterion then starts with the cookies, localStorage and IndexedDB that the script left behind. The login itself isn't filmed."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on the part that the steps touch, so you can read it on a phone. When a step touches something in a dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step fails there. When the steps are far apart, the clip shows more of the page."
+        },
+        {
+          "kind": "added",
+          "text": "On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on the part that the steps touch, so you can read it on a phone. When a step touches something in a dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step can't be done there. When the steps are far apart, the clip shows more of the page."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "a step fails after the change"
+        },
+        {
+          "kind": "added",
+          "text": "a step can't be done after the change"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "To see what changed after a click, such as in an open menu, write a kept criterion that opens it. When a criterion holds on both branches, Doubletake also compares the window at its end, and shows each place that changed in the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and the comment says so. A picture that only moved by a pixel doesn't count, because the browser doesn't draw every letter the same way each time."
+        },
+        {
+          "kind": "added",
+          "text": "To see what changed after a click, such as in an open menu, write a kept criterion that opens it. When a criterion holds before and after the change, Doubletake also compares the window at its end, and shows each place that changed in the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and the comment says so. A picture that only moved by a pixel doesn't count, because the browser doesn't draw every letter the same way each time."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When a take can't run"
+        },
+        {
+          "kind": "added",
+          "text": "When a criterion can't be played"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "A take runs over two minutes."
+        },
+        {
+          "kind": "added",
+          "text": "Playing it before or after the change takes over two minutes."
+        }
+      ],
+      "path": "/recorder",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/review",
+      "options": {
+        "phone": true
+      }
+    }
+  ]
+}
