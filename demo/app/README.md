@@ -1,4 +1,4 @@
-# The tea shelf
+# The bill
 
 A small app to try [Doubletake](https://github.com/CasHil/doubletake) on. It has no
 dependencies: Node 22.18 or newer runs it directly.

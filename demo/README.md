@@ -1,27 +1,27 @@
 # Demo
 
-`app/` is a tea list, and the root of [its own public repository](https://github.com/cashil-dev/doubletake-demo).
+`app/` is a restaurant bill, and the root of [its own public repository](https://github.com/cashil-dev/doubletake-demo).
 `changes/` holds its two pull requests. The first line of each `description.md` is the title, and the
 rest is the description.
 
 | Change | Expected verdict | Why |
 | --- | --- | --- |
-| `search` | pass | Two criteria need the new search field. The third is `kept`, so it only has to hold on the pull request. |
-| `brew-times` | fail | The change works, but its criterion looks for "3 minutes", and the introduction on the base branch already says that. |
+| `split` | pass | Two criteria need the new field and button. The third is `kept`, so it only has to hold on the pull request. |
+| `tip` | fail | The change works, but its criterion looks for "Tip", and the base branch already says "Tip not included". |
 
-`brew-times` passes once the criterion names what is new:
+`tip` passes once the criterion names what is new:
 
 ```md
 ## Criteria
 
-1. **Dragon Well shows its brewing time**
+1. **The bill has a tip of 10%**
    Given /
-   - Then see "Brew for 3 minutes"
+   - Then see "€88"
 ```
 
 To make a pull request from a change, run this in a checkout of the demo repository, on a
 new branch:
 
 ```sh
-git apply ../doubletake/demo/changes/search/change.patch
+git apply ../doubletake/demo/changes/split/change.patch
 ```

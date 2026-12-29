@@ -31,7 +31,7 @@ async function withApp(patch: string | null, visit: (origin: string) => Promise<
 
 const read = async (url: string): Promise<string> => (await fetch(url)).text();
 
-for (const [name, count] of [['search', 3], ['brew-times', 1]] as const) {
+for (const [name, count] of [['split', 3], ['tip', 1]] as const) {
   await test(`the description of "${name}" has a title and criteria that parse`, () => {
     const { description } = readChange(name);
     const { criteria, problems } = parseCriteria(description);
@@ -41,35 +41,35 @@ for (const [name, count] of [['search', 3], ['brew-times', 1]] as const) {
   });
 }
 
-await test('the base app lists every tea and has no search', async () => {
+await test('the base app shows the total, and has no split and no tip', async () => {
   await withApp(null, async (origin) => {
-    const html = await read(`${origin}/?q=green`);
-    assert.match(html, /Assam/);
-    assert.match(html, /Rooibos/);
-    assert.doesNotMatch(html, /Search teas/);
+    const html = await read(`${origin}/?people=4`);
+    assert.match(html, /Total[\s\S]*€80/);
+    assert.doesNotMatch(html, /Split the bill|each/);
     assert.equal((await fetch(`${origin}/missing`)).status, 404);
   });
 });
 
-await test('"search" makes its criteria hold, and escapes what was typed', async () => {
-  await withApp(readChange('search').patch, async (origin) => {
-    const green = await read(`${origin}/?q=green`);
-    assert.match(green, /Sencha/);
-    assert.doesNotMatch(green, /Assam/);
-    assert.match(await read(`${origin}/?q=coffee`), /No teas match/);
-    assert.match(await read(`${origin}/`), /Assam[\s\S]*Rooibos/);
-    assert.match(await read(`${origin}/?q=%22%3E%3Cb%3E`), /“&quot;&gt;&lt;b&gt;”/);
+await test('"split" makes its criteria hold, and escapes what was typed', async () => {
+  await withApp(readChange('split').patch, async (origin) => {
+    assert.match(await read(`${origin}/?people=4`), /€20 each/);
+    assert.match(await read(`${origin}/?people=3`), /€26\.67 each/);
+    for (const people of ['0', '-2', '1.5', 'four']) assert.match(await read(`${origin}/?people=${people}`), /Enter 1 or more people/);
+    const untouched = await read(`${origin}/`);
+    assert.match(untouched, /Total[\s\S]*€80/);
+    assert.doesNotMatch(untouched, /each|Enter 1 or more/);
+    assert.match(await read(`${origin}/?people=%22%3E%3Cb%3E`), /value="&quot;&gt;&lt;b&gt;"/);
   });
 });
 
-await test('"brew-times" works, but its criterion already holds on the base app', async () => {
-  const { patch, description } = readChange('brew-times');
+await test('"tip" works, but its criterion already holds on the base app', async () => {
+  const { patch, description } = readChange('tip');
   const looksFor = parseCriteria(description).criteria[0]?.steps[0]?.args[0];
-  assert.equal(looksFor, '3 minutes');
+  assert.equal(looksFor, 'Tip');
   await withApp(null, async (origin) => {
     const base = await read(origin);
     assert.ok(base.includes(looksFor));
-    assert.doesNotMatch(base, /Brew for/);
+    assert.doesNotMatch(base, /€88/);
   });
-  await withApp(patch, async (origin) => assert.match(await read(origin), /Brew for 3 minutes/));
+  await withApp(patch, async (origin) => assert.match(await read(origin), /Tip \(10%\)[\s\S]*€88/));
 });
