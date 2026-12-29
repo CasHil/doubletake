@@ -200,7 +200,14 @@ figcaption b { color: var(--text); font-weight: 700; }
 
 @media (min-width: 40rem) {
   .takes { grid-template-columns: 1fr 1fr; }
-  .enlarge { display: flex; }
+}
+
+@media (min-width: 48rem) and (min-height: 40rem) {
+  .guide .enlarge { display: flex; }
+}
+
+@media (min-width: 82rem) and (min-height: 40rem) {
+  .home .enlarge { display: flex; }
 }
 
 @media (min-width: 66.51rem) {
