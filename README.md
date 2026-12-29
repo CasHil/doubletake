@@ -7,7 +7,7 @@ in a comment. Read [the documentation](https://doubletake.cashil.dev).
 
 <table>
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
-<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/64c46991dd1336cc9de958ac8c269f2cef8204b3/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
+<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/main/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
 </table>
 
 It plays the steps in the description of the pull request:
@@ -123,7 +123,7 @@ merge one, or send it back with a reason. You host it [on your own Cloudflare
 account](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/review.md).
 
 <p align="center">
-  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/b0470d62975f3b4b9ec92606f43ee4b9e3b49fc3/docs/images/review-phone.webp">
+  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/main/docs/images/review-phone.webp">
 </p>
 
 ## Documentation

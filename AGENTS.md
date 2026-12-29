@@ -24,6 +24,9 @@ repository, not from forks.
   [criteria that Doubletake can play](docs/pages/criteria.md), or `None:` with the reason when every
   page stays the same. For a change in how something moves or looks, use `kept` steps that bring it
   into view.
+- **Every demo follows the recorder.** `pnpm run film` films the demos again whose code changed, and
+  `demo/film/film.test.ts` fails until you did. A new place that shows a clip links to the file on
+  `main`, never to a commit, a tag or a copy. So don't rename a file in `docs/images`: other sites show it.
 - **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
   `format/`, `review/` and `verify/` in small ways. One issue shows the score per file and links to
   the run, whose `mutation-report` lists the breaks no test caught. It is a guide, not a full count:

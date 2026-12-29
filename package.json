@@ -41,6 +41,7 @@
     "review:setup": "node review/setup.ts",
     "review:deploy": "node review/deploy.ts",
     "review:notify": "node review/notify.ts",
+    "film": "node demo/film/film.ts",
     "docs": "node docs/build.ts",
     "docs:deploy": "node docs/deploy.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test",
