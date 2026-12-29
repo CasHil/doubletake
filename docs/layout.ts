@@ -71,9 +71,9 @@ const listOf = (headings: Heading[]): string =>
 
 function contents(headings: Heading[]): string {
   if (headings.length < HEADINGS_WORTH_A_LIST) return '';
-  const kind = headings.some(({ under }) => under.length > 0) ? ' levels' : '';
-  return `<details class="contents${kind}"><summary>On this page</summary>\n${listOf(headings)}\n</details>
-<aside class="${kind.trim()}" aria-label="On this page">\n<h2>On this page</h2>\n${listOf(headings)}\n</aside>`;
+  const kind = headings.some(({ under }) => under.length > 0) ? 'levels' : 'flat';
+  return `<details class="contents ${kind}"><summary>On this page</summary>\n${listOf(headings)}\n</details>
+<aside class="${kind}" aria-label="On this page">\n<h2>On this page</h2>\n${listOf(headings)}\n</aside>`;
 }
 
 function head(page: Page, title: string, { fonts, style, script }: Assets): string {
