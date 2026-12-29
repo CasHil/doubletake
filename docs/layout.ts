@@ -111,6 +111,7 @@ ${head(page, title, assets)}
 ${shortcuts(page)}
 <button type="button" popovertarget="menu"><span class="label"><span class="closed">Menu</span><span class="open">Close</span></span><span class="bars"></span></button>
 </header>
+<div class="page">
 <nav id="menu" popover aria-label="Pages">
 ${menu(groups, page)}
 <p class="elsewhere"><a href="${REPOSITORY}">GitHub</a></p>
@@ -125,6 +126,7 @@ ${page.slug === 'index' ? '' : contents(headings)}
 ${content}
 </div>
 </main>
+</div>
 ${onward(page, groups)}
 </body>
 </html>

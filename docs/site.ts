@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
-import { codeBlock } from './code.ts';
+import { codeBlock, inlineCode } from './code.ts';
 import { addressOf, layout, type Assets, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -62,6 +62,7 @@ const markdown = new Marked({
       return `<h${depth} id="${anchor(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
     code: ({ text, lang }) => codeBlock(text, lang),
+    codespan: ({ text }) => inlineCode(text),
   },
 });
 
@@ -115,5 +116,5 @@ export function build(out: string): void {
   writeFileSync(join(out, '_headers'), HEADERS);
   const assets = writeAssets(out);
   for (const page of pages) writeFileSync(join(out, `${page.slug}.html`), render(page, readFileSync(join(here, 'pages', `${page.slug}.md`), 'utf8'), assets));
-  writeFileSync(join(out, '404.html'), render(missing, '# This page does not exist\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n', assets).replace('<head>', '<head>\n<base href="/">'));
+  writeFileSync(join(out, '404.html'), render(missing, '# Page not found\n\nThe address may have changed. Start at [the home page](index.md) or [get started](start.md).\n', assets).replace('<head>', '<head>\n<base href="/">'));
 }
