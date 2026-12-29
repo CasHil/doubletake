@@ -263,13 +263,14 @@ figcaption b { color: var(--text); font-weight: 700; }
   nav :focus-visible { outline-color: #fff; }
   nav a, nav a:hover { width: fit-content; -webkit-tap-highlight-color: transparent; min-height: 2.75rem; padding: 0 var(--edge) 0 var(--side); color: #fff; font: 600 1.25rem/2.75rem var(--display); letter-spacing: -0.02em; }
   nav a:not([aria-current]):active { background: var(--brand-line); border-radius: 0 0.75rem 0.75rem 0; }
-  nav a[aria-current] { background: #fff; border-radius: 0 0.75rem 0.75rem 0; color: #1d4f91; }
+  nav a[aria-current] { background: #fff; border-radius: 0 0.75rem 0.75rem 0; color: #1d4f91; animation: slide-in 0.28s cubic-bezier(0.2, 0, 0, 1); }
   .elsewhere { display: block; margin: 0.625rem var(--side) 0; padding-top: 0.375rem; }
   .elsewhere a { padding-left: 0; }
 }
 
 @media (max-width: 22.5rem) { .opening .eyes { display: none; } }
 
+@keyframes slide-in { from { transform: translateX(-100%); } }
 @keyframes double-take {
   0%, 40% { transform: translateX(-10px); }
   55%, 65% { transform: none; }
