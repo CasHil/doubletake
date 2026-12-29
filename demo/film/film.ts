@@ -10,11 +10,11 @@ interface Filmed extends Demo {
 }
 
 const STAMPS = join(ROOT, 'demo/film/stamps.json');
-const RECORDER = ['action/browser', 'action/film', 'action/sight', 'action/steps'];
 
 export const demos: Record<string, Filmed> = {
   bill: {
-    madeFrom: [...RECORDER, 'demo/app', 'demo/changes', 'demo/film/bill.ts', 'demo/film/pictures.ts'],
+    script: 'demo/film/bill.ts',
+    shows: ['demo/app', 'demo/changes', 'docs/icon.svg'],
     makes: [
       ...['split', 'broken', 'same'].flatMap((name) => [`docs/images/clip-${name}.webp`, `docs/images/clip-${name}-still.webp`]),
       'docs/images/split.webp',
