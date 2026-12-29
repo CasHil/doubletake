@@ -41,11 +41,17 @@ const PEEKING = eyes('16 26 68 34');
 
 export const addressOf = (slug: string): string => (slug === 'index' ? './' : slug);
 
-const link = (page: Page, current: Page): string =>
-  `<li><a href="${addressOf(page.slug)}"${page === current ? ' aria-current="page"' : ''}>${page.nav}</a></li>`;
+const link = (page: Page, current: Page, place: number): string =>
+  `<li style="--place: ${place}"><a href="${addressOf(page.slug)}"${page === current ? ' aria-current="page"' : ''}>${page.nav}</a></li>`;
 
-const menu = (groups: Group[], current: Page): string =>
-  groups.map(({ title, pages }) => `<h2>${title}</h2>\n<ul>\n${pages.map((page) => link(page, current)).join('\n')}\n</ul>`).join('\n');
+function menu(groups: Group[], current: Page): string {
+  let place = 0;
+  const lists = groups.map(({ title, pages }) => {
+    const heading = `<h2 style="--place: ${place++}">${title}</h2>`;
+    return `${heading}\n<ul>\n${pages.map((page) => link(page, current, place++)).join('\n')}\n</ul>`;
+  });
+  return `${lists.join('\n')}\n<p class="elsewhere" style="--place: ${place}"><a href="${REPOSITORY}">GitHub</a></p>`;
+}
 
 const elsewhere = `<p class="links"><a href="${REPOSITORY}">GitHub</a> <a href="new">What's new</a> <a href="security">Security and limits</a></p>`;
 
@@ -114,7 +120,6 @@ ${shortcuts(page)}
 <div class="page">
 <nav id="menu" popover aria-label="Pages">
 ${menu(groups, page)}
-<p class="elsewhere"><a href="${REPOSITORY}">GitHub</a></p>
 </nav>
 <main id="content">
 <div class="opening">
