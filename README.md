@@ -73,11 +73,12 @@ Or do it yourself:
              start: npm run preview -- --port "$PORT"
    ```
 
-2. If an agent writes your pull requests, give it the skill for writing criteria. This works for
-   Claude Code, Codex, Cursor, GitHub Copilot and [others](https://github.com/vercel-labs/skills#supported-agents):
+2. If an agent writes your pull requests, give it the skill for writing criteria:
 
    ```sh
-   npx skills add CasHil/doubletake#v0.4.0
+   mkdir -p .claude/skills/doubletake
+   curl -fsSL -o .claude/skills/doubletake/SKILL.md \
+     https://raw.githubusercontent.com/CasHil/doubletake/v0.4.0/skills/doubletake/SKILL.md
    ```
 
 3. Open a pull request with that, and see your first clip. Quote a text from your home page
