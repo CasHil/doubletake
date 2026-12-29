@@ -18,6 +18,12 @@ repository, not from forks.
 - Pull requests stay under 400 changed lines, lockfiles aside.
 - **Evidence shows the change** with pictures or real output, before and after. An agent that
   didn't write it tries out every pull request (`verify/prompt.md`) and fails it otherwise.
+- **A change to the docs is filmed.** `.github/workflows/docs.yml` plays the `## Criteria` of the
+  description on the docs before and after, and compares their pages. It leaves out a pull request that
+  also changes `README.md`, `action/`, `demo/` or `review/app/`. The others need
+  [criteria that Doubletake can play](docs/pages/criteria.md), or `None:` with the reason when every
+  page stays the same. For a change in how something moves or looks, use `kept` steps that bring it
+  into view.
 - **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
   `format/`, `review/` and `verify/` in small ways. One issue shows the score per file and links to
   the run, whose `mutation-report` lists the breaks no test caught. It is a guide, not a full count:
