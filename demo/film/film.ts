@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { filmBill } from './bill.ts';
+import { filmReviewClips, reviewClips } from './review.ts';
+import { filmReviewApp } from './review-app.ts';
 import { ROOT, stampOf, type Demo } from './stamps.ts';
 
 interface Filmed extends Demo {
@@ -21,6 +23,16 @@ export const demos: Record<string, Filmed> = {
       'docs/images/social.png',
     ],
     film: filmBill,
+  },
+  'review-clips': {
+    madeFrom: [...RECORDER, 'action/compare', 'demo/film/review.ts', 'demo/film/shop.ts'],
+    makes: reviewClips,
+    film: filmReviewClips,
+  },
+  'review-app': {
+    madeFrom: ['review/app', 'review/demo', 'demo/film/review-app.ts', 'demo/film/pictures.ts'],
+    makes: ['docs/images/review-phone.webp', 'docs/images/review-phone-still.webp'],
+    film: filmReviewApp,
   },
 };
 
