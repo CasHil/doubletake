@@ -1,0 +1,770 @@
+{
+  "version": 5,
+  "sha": "9e6751eda20ffe98a9af93949991be4845f4e354",
+  "baseSha": "5faa9e784b1abaa7b0b331af173c1b3477a45937",
+  "preview": null,
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The list of a long page shows its groups",
+      "path": "/apps",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When click \"On this page\"",
+        "Then see \"Languages and frameworks\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see \"Languages and frameworks\", but it isn't on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        },
+        {
+          "before": "page-4-spot-2-before.png",
+          "after": "page-4-spot-2-after.png"
+        },
+        {
+          "before": "page-4-spot-3-before.png",
+          "after": "page-4-spot-3-after.png"
+        },
+        {
+          "before": "page-4-spot-4-before.png",
+          "after": "page-4-spot-4-after.png"
+        },
+        {
+          "before": "page-4-spot-5-before.png",
+          "after": "page-4-spot-5-after.png"
+        },
+        {
+          "before": "page-4-spot-6-before.png",
+          "after": "page-4-spot-6-after.png"
+        },
+        {
+          "before": "page-4-spot-7-before.png",
+          "after": "page-4-spot-7-after.png"
+        },
+        {
+          "before": "page-4-spot-8-before.png",
+          "after": "page-4-spot-8-after.png"
+        },
+        {
+          "before": "page-4-spot-9-before.png",
+          "after": "page-4-spot-9-after.png"
+        },
+        {
+          "before": "page-4-spot-10-before.png",
+          "after": "page-4-spot-10-after.png"
+        },
+        {
+          "before": "page-4-spot-11-before.png",
+          "after": "page-4-spot-11-after.png"
+        },
+        {
+          "before": "page-4-spot-12-before.png",
+          "after": "page-4-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 1,
+      "words": [
+        {
+          "kind": "added",
+          "text": "The basics"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Rules for a good criterion"
+        }
+      ],
+      "path": "/criteria",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-6-before.png",
+      "after": "page-6-after.png",
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        },
+        {
+          "before": "page-6-spot-2-before.png",
+          "after": "page-6-spot-2-after.png"
+        },
+        {
+          "before": "page-6-spot-3-before.png",
+          "after": "page-6-spot-3-after.png"
+        },
+        {
+          "before": "page-6-spot-4-before.png",
+          "after": "page-6-spot-4-after.png"
+        },
+        {
+          "before": "page-6-spot-5-before.png",
+          "after": "page-6-spot-5-after.png"
+        },
+        {
+          "before": "page-6-spot-6-before.png",
+          "after": "page-6-spot-6-after.png"
+        },
+        {
+          "before": "page-6-spot-7-before.png",
+          "after": "page-6-spot-7-after.png"
+        },
+        {
+          "before": "page-6-spot-8-before.png",
+          "after": "page-6-spot-8-after.png"
+        },
+        {
+          "before": "page-6-spot-9-before.png",
+          "after": "page-6-spot-9-after.png"
+        },
+        {
+          "before": "page-6-spot-10-before.png",
+          "after": "page-6-spot-10-after.png"
+        },
+        {
+          "before": "page-6-spot-11-before.png",
+          "after": "page-6-spot-11-after.png"
+        },
+        {
+          "before": "page-6-spot-12-before.png",
+          "after": "page-6-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 7,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Static sites"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Monorepos and pnpm"
+        },
+        {
+          "kind": "removed",
+          "text": "The step that installs pnpm reads the version from your package.json, so it needs a checkout first:"
+        },
+        {
+          "kind": "removed",
+          "text": "YAML"
+        },
+        {
+          "kind": "removed",
+          "text": "- uses: actions/checkout@v7"
+        },
+        {
+          "kind": "removed",
+          "text": "with:"
+        },
+        {
+          "kind": "removed",
+          "text": "persist-credentials: false"
+        },
+        {
+          "kind": "removed",
+          "text": "- uses: pnpm/action-setup@v6"
+        },
+        {
+          "kind": "removed",
+          "text": "- uses: actions/setup-node@v7"
+        },
+        {
+          "kind": "removed",
+          "text": "with:"
+        },
+        {
+          "kind": "removed",
+          "text": "node-version: 22"
+        },
+        {
+          "kind": "removed",
+          "text": "- uses: CasHil/doubletake/action@v0.4.0"
+        },
+        {
+          "kind": "removed",
+          "text": "with:"
+        },
+        {
+          "kind": "removed",
+          "text": "working-directory: apps/web"
+        },
+        {
+          "kind": "removed",
+          "text": "build: pnpm install --frozen-lockfile && pnpm build"
+        },
+        {
+          "kind": "removed",
+          "text": "start: pnpm start"
+        },
+        {
+          "kind": "removed",
+          "text": "Copy"
+        },
+        {
+          "kind": "removed",
+          "text": "Copied"
+        },
+        {
+          "kind": "removed",
+          "text": "This is for Next.js, which reads PORT itself. pnpm finds the lockfile at the top of the repository."
+        },
+        {
+          "kind": "removed",
+          "text": "The version is the packageManager line in that package.json. Is it in a subfolder? Then add package_json_file: web/package.json to the pnpm step. Without such a line, write the version in the workflow, as version: 12 under the with of the pnpm step."
+        },
+        {
+          "kind": "removed",
+          "text": "For Vite, write pnpm preview --port \"$PORT\". With the extra -- that npm needs, the port is ignored."
+        },
+        {
+          "kind": "removed",
+          "text": "Doubletake shows one app per repository. If you run it for a second one, the last run to finish replaces the comment and the clips of the other, also in the review app. The check of each run still passes or fails on its own."
+        },
+        {
+          "kind": "added",
+          "text": "Languages and frameworks"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "More than one part"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Monorepos and pnpm"
+        },
+        {
+          "kind": "added",
+          "text": "The step that installs pnpm reads the version from your package.json, so it needs a checkout first:"
+        },
+        {
+          "kind": "added",
+          "text": "YAML"
+        },
+        {
+          "kind": "added",
+          "text": "- uses: actions/checkout@v7"
+        },
+        {
+          "kind": "added",
+          "text": "with:"
+        },
+        {
+          "kind": "added",
+          "text": "persist-credentials: false"
+        },
+        {
+          "kind": "added",
+          "text": "- uses: pnpm/action-setup@v6"
+        },
+        {
+          "kind": "added",
+          "text": "- uses: actions/setup-node@v7"
+        },
+        {
+          "kind": "added",
+          "text": "with:"
+        },
+        {
+          "kind": "added",
+          "text": "node-version: 22"
+        },
+        {
+          "kind": "added",
+          "text": "- uses: CasHil/doubletake/action@v0.4.0"
+        },
+        {
+          "kind": "added",
+          "text": "with:"
+        },
+        {
+          "kind": "added",
+          "text": "working-directory: apps/web"
+        },
+        {
+          "kind": "added",
+          "text": "build: pnpm install --frozen-lockfile && pnpm build"
+        },
+        {
+          "kind": "added",
+          "text": "start: pnpm start"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "This is for Next.js, which reads PORT itself. pnpm finds the lockfile at the top of the repository."
+        },
+        {
+          "kind": "added",
+          "text": "The version is the packageManager line in that package.json. Is it in a subfolder? Then add package_json_file: web/package.json to the pnpm step. Without such a line, write the version in the workflow, as version: 12 under the with of the pnpm step."
+        },
+        {
+          "kind": "added",
+          "text": "For Vite, write pnpm preview --port \"$PORT\". With the extra -- that npm needs, the port is ignored."
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake shows one app per repository. If you run it for a second one, the last run to finish replaces the comment and the clips of the other, also in the review app. The check of each run still passes or fails on its own."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Settings and data"
+        }
+      ],
+      "path": "/apps",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        },
+        {
+          "before": "page-7-spot-2-before.png",
+          "after": "page-7-spot-2-after.png"
+        },
+        {
+          "before": "page-7-spot-3-before.png",
+          "after": "page-7-spot-3-after.png"
+        },
+        {
+          "before": "page-7-spot-4-before.png",
+          "after": "page-7-spot-4-after.png"
+        },
+        {
+          "before": "page-7-spot-5-before.png",
+          "after": "page-7-spot-5-after.png"
+        },
+        {
+          "before": "page-7-spot-6-before.png",
+          "after": "page-7-spot-6-after.png"
+        },
+        {
+          "before": "page-7-spot-7-before.png",
+          "after": "page-7-spot-7-after.png"
+        },
+        {
+          "before": "page-7-spot-8-before.png",
+          "after": "page-7-spot-8-after.png"
+        },
+        {
+          "before": "page-7-spot-9-before.png",
+          "after": "page-7-spot-9-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Reach the app"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "What it films"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "After a run"
+        }
+      ],
+      "path": "/recorder",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/keep",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/review",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/security",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/new",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png",
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        },
+        {
+          "before": "page-17-spot-3-before.png",
+          "after": "page-17-spot-3-after.png"
+        },
+        {
+          "before": "page-17-spot-4-before.png",
+          "after": "page-17-spot-4-after.png"
+        },
+        {
+          "before": "page-17-spot-5-before.png",
+          "after": "page-17-spot-5-after.png"
+        },
+        {
+          "before": "page-17-spot-6-before.png",
+          "after": "page-17-spot-6-after.png"
+        },
+        {
+          "before": "page-17-spot-7-before.png",
+          "after": "page-17-spot-7-after.png"
+        },
+        {
+          "before": "page-17-spot-8-before.png",
+          "after": "page-17-spot-8-after.png"
+        },
+        {
+          "before": "page-17-spot-9-before.png",
+          "after": "page-17-spot-9-after.png"
+        },
+        {
+          "before": "page-17-spot-10-before.png",
+          "after": "page-17-spot-10-after.png"
+        },
+        {
+          "before": "page-17-spot-11-before.png",
+          "after": "page-17-spot-11-after.png"
+        },
+        {
+          "before": "page-17-spot-12-before.png",
+          "after": "page-17-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 2,
+      "words": [
+        {
+          "kind": "added",
+          "text": "The basics"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Rules for a good criterion"
+        }
+      ],
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-19-before.png",
+      "after": "page-19-after.png",
+      "spots": [
+        {
+          "before": "page-19-spot-1-before.png",
+          "after": "page-19-spot-1-after.png"
+        },
+        {
+          "before": "page-19-spot-2-before.png",
+          "after": "page-19-spot-2-after.png"
+        },
+        {
+          "before": "page-19-spot-3-before.png",
+          "after": "page-19-spot-3-after.png"
+        },
+        {
+          "before": "page-19-spot-4-before.png",
+          "after": "page-19-spot-4-after.png"
+        },
+        {
+          "before": "page-19-spot-5-before.png",
+          "after": "page-19-spot-5-after.png"
+        },
+        {
+          "before": "page-19-spot-6-before.png",
+          "after": "page-19-spot-6-after.png"
+        },
+        {
+          "before": "page-19-spot-7-before.png",
+          "after": "page-19-spot-7-after.png"
+        },
+        {
+          "before": "page-19-spot-8-before.png",
+          "after": "page-19-spot-8-after.png"
+        },
+        {
+          "before": "page-19-spot-9-before.png",
+          "after": "page-19-spot-9-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Reach the app"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "What it films"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "After a run"
+        }
+      ],
+      "path": "/recorder",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/review",
+      "options": {
+        "phone": true
+      }
+    }
+  ]
+}
