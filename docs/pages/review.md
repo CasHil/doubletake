@@ -5,7 +5,7 @@ shown like a changed file, with the clip before the change next to the one after
 on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the
 pull request. You host it yourself on Cloudflare, and [setting it up](#set-it-up) takes about twenty minutes.
 
-<p class="phone"><img src="../images/review-phone.webp" width="780" height="1520" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it."></p>
+<p class="phone"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/review-phone-still.webp"><img src="../images/review-phone.webp" width="780" height="1520" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it."></picture></p>
 
 To look around first, clone the repository and run `pnpm install` and
 `pnpm run review:demo`.
