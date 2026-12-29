@@ -288,4 +288,7 @@ figcaption b { color: var(--text); font-weight: 700; }
   80%, 100% { transform: translateX(-10px); }
 }
 
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  ::details-content { transition: none !important; }
+}
