@@ -11,8 +11,10 @@ import { saveFrame } from './pictures.ts';
 const FPS = 20;
 const PORT = 4890;
 const PHONE = { width: 390, height: 760 };
+const NEXT = [330, 560] as const;
 const PULL_REQUEST = 'Filter chairs by colour';
-const LONGEST_PROOF = 40_000;
+const LONGEST_WAIT = 10_000;
+const BEFORE_IT_REPEATS = 1500;
 const FINGER = `.finger { position: fixed; z-index: 9999; width: 44px; height: 44px; margin: -22px; border: 2px solid #ffffffcc; border-radius: 50%; background: #1f242855; box-shadow: 0 2px 10px #0004; pointer-events: none; opacity: 0; transform: scale(1.35); transition: opacity .16s, transform .16s }
 .finger.on { opacity: 1; transform: scale(1) }`;
 
@@ -36,12 +38,15 @@ async function tapButton(page: Page, name: string): Promise<void> {
   throw new Error(`No "${name}" button is in view.`);
 }
 
+function isSeen([title, wanted]: readonly [string, string]): boolean {
+  const node = [...document.querySelectorAll('.card')].find(({ textContent }) => textContent.includes(title))?.querySelector(wanted);
+  if (!node?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+  const { left, right } = node.getBoundingClientRect();
+  return left >= 0 && right <= innerWidth;
+}
+
 const untilSeen = (page: Page, card: string, selector: string): Promise<unknown> =>
-  page.waitForFunction(([title, wanted]) => {
-    const node = [...document.querySelectorAll('.card')].find(({ textContent }) => textContent.includes(title))?.querySelector(wanted);
-    const { left = -1, right = -1, width = 0 } = node?.getBoundingClientRect() ?? {};
-    return width > 0 && left >= 0 && right <= innerWidth && node?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  }, [card, selector] as const, { timeout: LONGEST_PROOF });
+  page.waitForFunction(isSeen, [card, selector] as const, { timeout: LONGEST_WAIT });
 
 async function openPullRequest(page: Page): Promise<void> {
   await page.goto(`http://127.0.0.1:${PORT}/`);
@@ -55,10 +60,13 @@ async function openPullRequest(page: Page): Promise<void> {
 
 async function mergeIt(page: Page): Promise<{ proven: number }> {
   await page.waitForTimeout(2200);
-  await tap(page, 330, 560);
+  await tap(page, ...NEXT);
   await untilSeen(page, PULL_REQUEST, '.criterion.clips');
+  const proofLasts = await page.locator('.card', { hasText: PULL_REQUEST }).locator('.steps [data-running]').evaluate((mark) => parseFloat(getComputedStyle(mark).getPropertyValue('--time')));
+  await page.waitForTimeout(proofLasts - BEFORE_IT_REPEATS);
+  const proven = Date.now() / 1000;
+  await tap(page, ...NEXT);
   await untilSeen(page, PULL_REQUEST, '.criterion.page');
-  const proven = Date.now() / 1000 - 1;
   await page.waitForTimeout(1200);
   await tapButton(page, 'Merge');
   await page.waitForTimeout(3400);
@@ -99,7 +107,7 @@ export async function filmReviewApp(folder: string): Promise<void> {
       const { proven: at } = await mergeIt(page);
       await film.stop();
       return { shots: film.shots, proven: at };
-    }, SHARP);
+    }, [...SHARP, '--run-all-compositor-stages-before-draw']);
     const clip = join(ROOT, 'docs/images/review-phone.webp');
     await encode(shots, folder, clip);
     await saveFrame(clip, join(ROOT, 'docs/images/review-phone-still.webp'), proven - (shots[0]?.at ?? proven));
