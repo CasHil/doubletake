@@ -84,3 +84,15 @@ await test('short code in a sentence stays on one line, and long code may break'
 await test('the menus at the sides end where the page ends, above the footer', () => {
   for (const file of files) assert.match(html(file), /<\/main>\n<\/div>\n<footer/, file);
 });
+
+await test('before and after are two halves of one clip, so they stay in step', () => {
+  for (const file of ['index.html', 'demos.html', 'verdicts.html']) {
+    const pairs = html(file).split('<div class="takes"').slice(1);
+    assert.ok(pairs.length > 0, file);
+    for (const pair of pairs) {
+      const [before, after, ...rest] = [...pair.matchAll(/<img src="([^"]+)"/g)].map(([, address]) => address);
+      assert.deepEqual([after, rest], [before, []], file);
+    }
+    assert.doesNotMatch(html(file), /<figure class="takes">/);
+  }
+});
