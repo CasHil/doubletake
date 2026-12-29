@@ -1,7 +1,7 @@
 # The review app
 
 The review app is a pull request page with proof where the code would be: each criterion is
-shown like a changed file, with the clip before the change next to the one after. It works
+shown like a changed file, with the clip before the change above the one after. It works
 on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the
 pull request. You host it yourself on Cloudflare, and [setting it up](#set-it-up) takes about twenty minutes.
 
