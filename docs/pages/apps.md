@@ -245,6 +245,7 @@ Doubletake checks out each branch without its submodules. Fetch them at the star
 - uses: CasHil/doubletake/action@v0.4.0
   with:
     build: git submodule update --init && npm ci && npm run build
+    start: npm run preview -- --port "$PORT"
 ```
 
 This works for public submodules.
