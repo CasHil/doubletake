@@ -9,5 +9,5 @@ node server.ts
 
 It listens on port 3000, or on the port in `PORT`.
 
-The font is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), under the license in
-`font-license.txt`.
+The fonts are [Parkinsans](https://github.com/redstonedesign/parkinsans) and
+[Hanken Grotesk](https://github.com/marcologous/hanken-grotesk), under the license in `font-license.txt`.

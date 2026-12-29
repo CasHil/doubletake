@@ -2,7 +2,7 @@
 
 ## Summary
 
-Adds a field for the number of people. The bill is cut into as many pieces, with what each of them pays.
+Adds a field for the number of people, and shows what each of them pays.
 
 ## Criteria
 

@@ -46,7 +46,7 @@ await test('the base app shows the total, and has no split and no tip', async ()
     const html = await read(`${origin}/?people=4`);
     assert.match(html, /€80/);
     assert.doesNotMatch(html, /Split the bill|each/);
-    assert.equal((await fetch(`${origin}/font.woff2`)).headers.get('content-type'), 'font/woff2');
+    assert.equal((await fetch(`${origin}/text.woff2`)).headers.get('content-type'), 'font/woff2');
     assert.equal((await fetch(`${origin}/missing`)).status, 404);
   });
 });
@@ -55,12 +55,12 @@ await test('"split" makes its criteria hold, and escapes what was typed', async 
   await withApp(readChange('split').patch, async (origin) => {
     assert.match(await read(`${origin}/?people=4`), /€20 each/);
     assert.match(await read(`${origin}/?people=3`), /€26\.67 each/);
-    const piecesFor = async (people: number): Promise<number> => (await read(`${origin}/?people=${people}`)).match(/<i style/g)?.length ?? 0;
-    assert.deepEqual([await piecesFor(1), await piecesFor(4), await piecesFor(1000)], [1, 4, 20]);
+    const eyesFor = async (people: number): Promise<number> => (await read(`${origin}/?people=${people}`)).match(/<svg/g)?.length ?? 0;
+    assert.deepEqual([await eyesFor(1), await eyesFor(4), await eyesFor(1000)], [1, 4, 8]);
     for (const people of ['0', '-2', '1.5', 'four']) assert.match(await read(`${origin}/?people=${people}`), /Enter 1 or more people/);
     const untouched = await read(`${origin}/`);
     assert.match(untouched, /€80/);
-    assert.doesNotMatch(untouched, /each|Enter 1 or more|<i style/);
+    assert.doesNotMatch(untouched, /each|Enter 1 or more|<svg/);
     assert.match(await read(`${origin}/?people=%22%3E%3Cb%3E`), /value="&quot;&gt;&lt;b&gt;"/);
   });
 });

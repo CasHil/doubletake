@@ -4,7 +4,8 @@ import { page } from './page.ts';
 
 const FILES = new Map([
   ['/style.css', 'text/css; charset=utf-8'],
-  ['/font.woff2', 'font/woff2'],
+  ['/display.woff2', 'font/woff2'],
+  ['/text.woff2', 'font/woff2'],
 ]);
 
 const server = createServer((request, response) => {
