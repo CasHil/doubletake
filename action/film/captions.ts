@@ -15,6 +15,7 @@ interface Line {
 
 export interface Bar {
   width: number;
+  gap: number;
   scale: number;
 }
 
@@ -29,25 +30,33 @@ export interface Captions extends Script {
 
 export const BAR_HEIGHT = 118;
 const ENTER = 320;
+const SAME = 0.02;
 const FONT = fileURLToPath(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'));
 
 const MARKUP = `<style>
-  body { margin: 0; height: 100vh; position: relative; overflow: hidden; background: #0d1117; color: #fff; font: 500 22px/1.27 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
-  .wash { position: absolute; inset: 0 0 24px }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: 100%; overflow: hidden; background: #30363d; color: #fff; font: 500 22px/1.27 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
+  body > * { grid-row: 1; min-width: 0; min-height: 0; box-sizing: border-box }
+  .side, .wash { background: #0d1117 }
+  .wash { margin-bottom: 24px }
   .wash.holds { background: #166534 }
-  .wash.fails { background: #b91c1c }
-  .words { position: absolute; inset: 14px 72px 38px 20px; display: grid; align-content: center }
+  .wash.fails { background: #a51a1a }
+  .words { height: 66px; margin: 14px 20px; display: flex; align-items: center; gap: 16px }
+  .words.shared { justify-content: center; font-size: 28px }
+  .shared:not(:has(svg)) { text-align: center }
   p { margin: 0; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
   .step p, .aside p { color: #b1bac4 }
   b { color: #fff; font-weight: 650 }
   .holds p { font-weight: 650 }
-  .small p { font-size: 18px; line-height: 1.2; -webkit-line-clamp: 3 }
-  .smaller p { font-size: 14px; line-height: 1.17; -webkit-line-clamp: 4 }
-  svg { position: absolute; right: 18px; top: 26px; width: 42px; height: 42px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
-  svg path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--late)); stroke-opacity: min(1, 9 * var(--late)) }
-  .wash, .new p { opacity: var(--late) }
-  .old p { opacity: calc(1 - var(--early)) }
-  .parts { position: absolute; inset: auto 20px 9px; display: flex; gap: 4px; height: 6px }
+  .words.small { font-size: 18px; line-height: 1.2 }
+  .small p { -webkit-line-clamp: 3 }
+  .words.smaller { font-size: 14px; line-height: 1.17 }
+  .smaller p { -webkit-line-clamp: 4 }
+  svg { flex: none; width: 40px; height: 40px; margin-left: -6px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+  .new path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--late)); stroke-opacity: min(1, 9 * var(--late)) }
+  .wash.new, .new p { opacity: var(--late) }
+  .wash.old { opacity: calc(1 - var(--late)) }
+  .words.old { opacity: calc(1 - var(--early)) }
+  .parts { display: flex; gap: 4px; height: 6px; margin: 103px 20px 0 }
   .parts i { flex: 1; border-radius: 2px; background: #6e7681 }
   .parts i.done { background: #fff }
   .parts i.next { background: color-mix(in srgb, #fff calc(100% * var(--late)), #6e7681) }
@@ -58,21 +67,53 @@ const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4
 const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const emphasized = (text: string): string => text.split(/"([^"]*)"/).map((part, i) => (i % 2 ? `<b>“${escaped(part)}”</b>` : escaped(part))).join('');
 
-const stepsUntil = (lines: Line[], line: Line): number => lines.slice(0, lines.indexOf(line) + 1).filter(({ tone }) => tone === 'step').length;
+const isVerdict = ({ tone }: Line): boolean => tone === 'holds' || tone === 'fails';
 
-const wordsHtml = ({ text, tone }: Line, when: string): string => `<div class="words ${tone} ${when}"><p>${emphasized(text)}</p></div>`;
-
-function partsHtml({ lines, steps }: Script, line: Line): string {
-  const now = stepsUntil(lines, line);
-  const next = line.tone === 'step' ? now : 0;
-  return Array.from({ length: steps }, (_, n) => `<i class="${n < now ? 'done' : ''} ${n + 1 === next ? 'next' : ''}"></i>`).join('');
+export function changeTogether(lines: Line[], others: Line[]): Line[] {
+  return lines.map((line) => (isVerdict(line) ? { ...line, at: others.find(({ at }) => at >= line.at)?.at ?? line.at } : line));
 }
 
-function barHtml(script: Script, line: Line): string {
-  const past = script.lines[script.lines.indexOf(line) - 1];
-  const words = `${past ? wordsHtml(past, 'old') : ''}${wordsHtml(line, 'new')}`;
-  const sign = SIGNS[line.tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[line.tone]}"/></svg>`;
-  return `<div class="wash ${line.tone}"></div>${words}${sign}<div class="parts">${partsHtml(script, line)}</div>`;
+interface Said {
+  line: Line;
+  place: string;
+}
+
+const SHARED = '1 / -1';
+
+export function saidAt(scripts: Script[], at: number): Said[] {
+  const said = scripts.flatMap(({ lines }, side) => {
+    const line = lines.findLast((one) => one.at <= at + SAME) ?? lines[0];
+    return line ? [{ line, place: String(side + 1) }] : [];
+  });
+  const [first, ...others] = said;
+  const agree = first && others.length > 0 && others.every(({ line }) => line.text === first.line.text && line.tone === first.line.tone);
+  return agree ? [{ line: first.line, place: SHARED }] : said;
+}
+
+const washHtml = ({ line, place }: Said, when: string): string => `<div class="wash ${line.tone} ${when}" style="grid-column: ${place}"></div>`;
+
+function wordsHtml({ line: { text, tone }, place }: Said, when: string): string {
+  const sign = SIGNS[tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[tone]}"/></svg>`;
+  return `<div class="words ${tone} ${place === SHARED ? 'shared' : ''} ${when}" style="grid-column: ${place}">${sign}<p>${emphasized(text)}</p></div>`;
+}
+
+function partsHtml({ lines, steps }: Script, at: number): string {
+  const begun = lines.filter((line) => line.tone === 'step' && line.at <= at + SAME);
+  const next = (begun.at(-1)?.at ?? -Infinity) >= at - SAME ? begun.length : 0;
+  return Array.from({ length: steps }, (_, n) => `<i class="${n + 1 === next ? 'next' : ''} ${n < begun.length ? 'done' : ''}"></i>`).join('');
+}
+
+function barHtml(scripts: Script[], at: number, before: Said[]): string {
+  const now = saidAt(scripts, at);
+  const isIn = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && line.text === one.line.text && line.tone === one.line.tone);
+  const isColoured = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && SIGNS[line.tone] === SIGNS[one.line.tone]);
+  return [
+    ...scripts.map((script, side) => `<div class="side" style="grid-column: ${side + 1}"><div class="parts">${partsHtml(script, at)}</div></div>`),
+    ...now.map((one) => washHtml(one, isColoured(before, one) ? '' : 'new')),
+    ...before.filter((one) => !isColoured(now, one)).map((one) => washHtml(one, 'old')),
+    ...before.filter((one) => !isIn(now, one)).map((one) => wordsHtml(one, 'old')),
+    ...now.map((one) => wordsHtml(one, isIn(before, one) ? '' : 'new')),
+  ].join('');
 }
 
 function draw(html: string): void {
@@ -88,21 +129,25 @@ function moveTo(part: number): void {
   document.body.style.setProperty('--late', String(Math.max(0, part * 1.5 - 0.5)));
 }
 
-export async function drawCaptions(browser: Browser, script: Script, { width, scale }: Bar, folder: string): Promise<Shot[]> {
-  const page = await browser.newPage({ viewport: { width, height: BAR_HEIGHT }, deviceScaleFactor: scale });
-  await page.setContent(MARKUP);
+const timesIn = (scripts: Script[]): number[] =>
+  scripts.flatMap(({ lines }) => lines.map(({ at }) => at)).toSorted((a, b) => a - b).filter((at, i, all) => i === 0 || at - (all[i - 1] ?? 0) > SAME);
+
+export async function drawCaptions(browser: Browser, scripts: Script[], { width, gap, scale }: Bar, folder: string): Promise<Shot[]> {
+  const page = await browser.newPage({ viewport: { width: Math.ceil(scripts.length * width + (scripts.length - 1) * gap), height: BAR_HEIGHT }, deviceScaleFactor: scale });
+  await page.setContent(`${MARKUP}<style>body { grid-template-columns: repeat(${scripts.length}, ${width}px); column-gap: ${gap}px }</style>`);
   await page.evaluate(async (font) => {
     document.fonts.add(await new FontFace('Inter', `url(data:font/woff2;base64,${font})`, { weight: '100 900' }).load());
   }, await fs.readFile(FONT, 'base64'));
   const shots: Shot[] = [];
-  for (const [i, line] of script.lines.entries()) {
-    await page.evaluate(draw, barHtml(script, line));
+  const times = timesIn(scripts);
+  for (const [i, at] of times.entries()) {
+    await page.evaluate(draw, barHtml(scripts, at, i === 0 ? [] : saidAt(scripts, times[i - 1] ?? at)));
     const steps = Math.ceil((ENTER * FPS) / 1000);
     for (let step = i === 0 ? steps : 0; step <= steps; step++) {
       await page.evaluate(moveTo, step / steps);
-      const file = path.join(folder, `caption-${i}-${step}.png`);
+      const file = path.join(folder, `caption-${scripts.length}-${i}-${step}.png`);
       await takePicture(page, { path: file });
-      shots.push({ file, at: line.at + (i === 0 ? 0 : step / FPS) });
+      shots.push({ file, at: at + (i === 0 ? 0 : step / FPS) });
     }
   }
   await page.close();

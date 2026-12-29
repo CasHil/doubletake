@@ -31,7 +31,8 @@ const widthOf = (view: Spot): number => Math.min(view.width, MAX_WIDTH) * SHARPN
 
 export function barOf(view: Spot): Bar {
   const width = Math.min(view.width, BAR_WIDE);
-  return { width, scale: widthOf(view) / width };
+  const scale = widthOf(view) / width;
+  return { width, gap: GAP / scale, scale };
 }
 
 const placed = (at: number, length: number, most: number): number => Math.max(0, Math.min(most - length, at));
@@ -70,7 +71,9 @@ function bothFilter(view: Spot): string {
     '[top][bottom]vstack[stacked]',
     `[left]pad=iw+${GAP}:color=${GAP_COLOUR}[padded]`,
     '[padded][right]hstack[pair]',
-    `[pair]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
+    `[4:v]scale=${wide}:${barTall(view)}[shared]`,
+    '[pair][shared]overlay=0:H-h:shortest=1[said]',
+    `[said]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
   ].join(';');
 }
 
@@ -113,8 +116,8 @@ export async function makeClip(footage: Footage, file: string): Promise<void> {
   await encode(inputs, [sideFilter(footage, 0)], { side0: file });
 }
 
-export async function makeBoth([before, after]: [Footage, Footage], files: Both): Promise<void> {
-  const inputs = await reelsOf([before.shots, before.captions, after.shots, after.captions], lengthOf(before));
+export async function makeBoth([before, after]: [Footage, Footage], captions: Shot[], files: Both): Promise<void> {
+  const inputs = await reelsOf([before.shots, before.captions, after.shots, after.captions, captions], lengthOf(before));
   await encode(inputs, [sideFilter(before, 0), sideFilter(after, 1), bothFilter(before.view)], { ...files });
 }
 
