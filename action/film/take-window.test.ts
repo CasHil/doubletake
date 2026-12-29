@@ -74,3 +74,10 @@ await test('a clip holds the whole dialog, and the start of the row that a step 
   assert.ok(first && last && first.x === 42 && last.x > 1100, JSON.stringify(row.spots));
   assert.ok(row.spots.every(({ y }) => y > 0 && y < 800), JSON.stringify(row.spots));
 });
+
+await test('a step that looks at something has no spot of its own, also after a click', async () => {
+  await withApp(true, async (origin) => {
+    const { reel } = await filmTake(criterion('/', 'click "Copy"', 'see "Copied"'), { origin, storageState: null, folder: clipAt('kept-own'), look: newFraming() });
+    assert.deepEqual(reel?.moments.map(({ own }) => own !== null), [true, false]);
+  });
+});

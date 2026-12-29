@@ -214,10 +214,11 @@ async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
 }
 
 async function pointAt(page: Page, { locator: target }: Match, seen: Seen): Promise<Locator> {
+  cue(page, 'finds');
   await scrollSmoothlyTo(target);
   const box = await target.boundingBox({ timeout: TIMEOUT });
   if (box) await notice(target, box, seen);
-  if (box) await moveTo(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  if (box) await moveTo(page, box);
   return target;
 }
 
@@ -228,6 +229,7 @@ async function actOn(page: Page, text: string, { findIt = findToPoint, seen, may
       acts(false);
       const force = (await clickGoesThrough(target)) && (await target.isEnabled());
       acts(true);
+      cue(page);
       await by({ force, timeout: TIMEOUT });
     }).catch(async (error: unknown) => {
       if (!beforeClick(error)) throw error;
@@ -267,7 +269,10 @@ async function scrollToSeen(locator: Locator): Promise<void> {
 
 async function showInClip(locator: Locator, seen: Seen, measure: () => Promise<Spot | null>): Promise<void> {
   const inView = await placeInView(locator);
-  if (!inView) await scrollToSeen(locator);
+  if (!inView) {
+    cue(locator.page(), 'finds');
+    await scrollToSeen(locator);
+  }
   const now = inView ? await standStill(locator, GONE).then(measure).catch((error: unknown) => {
     if (!isGone(error)) throw error;
     return null;

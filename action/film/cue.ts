@@ -1,7 +1,9 @@
 import type { Page } from 'playwright';
 
-const heardOn = new WeakMap<Page, () => void>();
+type Cue = 'finds' | 'aims' | 'arrives' | 'acts';
 
-export const onCue = (page: Page, heard: () => void): void => { heardOn.set(page, heard); };
+const heardOn = new WeakMap<Page, (cue: Cue) => void>();
 
-export const cue = (page: Page): void => heardOn.get(page)?.();
+export const onCue = (page: Page, heard: (cue: Cue) => void): void => { heardOn.set(page, heard); };
+
+export const cue = (page: Page, which: Cue = 'acts'): void => heardOn.get(page)?.(which);

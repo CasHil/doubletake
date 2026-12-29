@@ -10,7 +10,7 @@ import type { Spot } from './close-up.ts';
 
 const MAX_WIDTH = 640;
 const PHONE_WIDE = 440;
-const LAST_CAPTION = 2.4;
+const LAST_CAPTION = 3.5;
 const ZOOM = { at: 0.3, lasts: 0.9, least: 1.15 };
 const FAINT = 16;
 const GAP = 16;
