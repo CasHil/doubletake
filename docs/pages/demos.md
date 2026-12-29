@@ -23,7 +23,7 @@ small pretend one runs next to it.
 
 <figure class="takes">
 <figcaption><b>Before.</b> The poll shows the result, but not your own vote.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/elk-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/elk.webp" width="1176" height="2336" loading="lazy" alt="Before: Someone votes for Spaces and sees the result. The clip ends on: Expected to see &quot;Your vote&quot;, but it isn't on the page. After: Someone votes for Spaces, and that option now says Your vote. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/elk-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/elk.webp" width="1176" height="2336" loading="lazy" alt="Before: Someone votes for Spaces and sees the result. The clip ends on: &quot;Your vote&quot; isn't on the page. After: Someone votes for Spaces, and that option now says Your vote. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> A mark says which option was yours.</figcaption>
 </figure>
 
@@ -105,7 +105,7 @@ Go, [on GitHub](https://github.com/go-gitea/gitea).
 
 <figure class="takes">
 <figcaption><b>Before.</b> Typing a name changes nothing else on the form.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/gitea-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/gitea.webp" width="1040" height="2248" loading="lazy" alt="Before: Someone types tea-list as the repository name. The clip ends on: Expected to see &quot;Your repository will be available at&quot;, but it isn't on the page. After: Someone types tea-list, and the form says: Your repository will be available at demo-admin/tea-list. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/gitea-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/a0efbbe1e48a22253b2026e03dbefae1dfbdcbf7/shown/gitea.webp" width="1040" height="2248" loading="lazy" alt="Before: Someone types tea-list as the repository name. The clip ends on: &quot;Your repository will be available at&quot; isn't on the page. After: Someone types tea-list, and the form says: Your repository will be available at demo-admin/tea-list. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> The address appears under the name.</figcaption>
 </figure>
 
