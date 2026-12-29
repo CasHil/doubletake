@@ -1,0 +1,429 @@
+{
+  "version": 5,
+  "sha": "0fb4b5025ee8393694e1855704ee39e4c9bffc6b",
+  "baseSha": "69d054b5adcff5469d4cc4351c7363936f2f82da",
+  "preview": null,
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The demos still show their clips",
+      "path": "/demos",
+      "options": {
+        "kept": true
+      },
+      "steps": [
+        "When scroll to \"Healthchecks\"",
+        "Then see \"Healthchecks\""
+      ],
+      "before": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": {
+        "look": "unchecked",
+        "reason": "It kept moving, so the end could not be compared.",
+        "before": null,
+        "after": null,
+        "spots": [],
+        "moreSpots": 0
+      },
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png",
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        },
+        {
+          "before": "page-3-spot-2-before.png",
+          "after": "page-3-spot-2-after.png"
+        },
+        {
+          "before": "page-3-spot-3-before.png",
+          "after": "page-3-spot-3-after.png"
+        },
+        {
+          "before": "page-3-spot-4-before.png",
+          "after": "page-3-spot-4-after.png"
+        },
+        {
+          "before": "page-3-spot-5-before.png",
+          "after": "page-3-spot-5-after.png"
+        },
+        {
+          "before": "page-3-spot-6-before.png",
+          "after": "page-3-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/criteria",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/apps",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/recorder",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/keep",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-9-before.png",
+      "after": "page-9-after.png",
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        },
+        {
+          "before": "page-9-spot-2-before.png",
+          "after": "page-9-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "The review app is a pull request page with proof where the code would be: each criterion is shown like a changed file, with the clip before the change next to the one after. It works on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the pull request. You host it yourself on Cloudflare, and setting it up takes about twenty minutes."
+        },
+        {
+          "kind": "added",
+          "text": "The review app is a pull request page with proof where the code would be: each criterion is shown like a changed file, with the clip before the change above the one after. It works on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the pull request. You host it yourself on Cloudflare, and setting it up takes about twenty minutes."
+        }
+      ],
+      "path": "/review",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/security",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/new",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-16-before.png",
+      "after": "page-16-after.png",
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        },
+        {
+          "before": "page-16-spot-2-before.png",
+          "after": "page-16-spot-2-after.png"
+        },
+        {
+          "before": "page-16-spot-3-before.png",
+          "after": "page-16-spot-3-after.png"
+        },
+        {
+          "before": "page-16-spot-4-before.png",
+          "after": "page-16-spot-4-after.png"
+        },
+        {
+          "before": "page-16-spot-5-before.png",
+          "after": "page-16-spot-5-after.png"
+        },
+        {
+          "before": "page-16-spot-6-before.png",
+          "after": "page-16-spot-6-after.png"
+        },
+        {
+          "before": "page-16-spot-7-before.png",
+          "after": "page-16-spot-7-after.png"
+        },
+        {
+          "before": "page-16-spot-8-before.png",
+          "after": "page-16-spot-8-after.png"
+        },
+        {
+          "before": "page-16-spot-9-before.png",
+          "after": "page-16-spot-9-after.png"
+        },
+        {
+          "before": "page-16-spot-10-before.png",
+          "after": "page-16-spot-10-after.png"
+        },
+        {
+          "before": "page-16-spot-11-before.png",
+          "after": "page-16-spot-11-after.png"
+        },
+        {
+          "before": "page-16-spot-12-before.png",
+          "after": "page-16-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 1,
+      "words": [],
+      "path": "/demos",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/recorder",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-20-before.png",
+      "after": "page-20-after.png",
+      "spots": [
+        {
+          "before": "page-20-spot-1-before.png",
+          "after": "page-20-spot-1-after.png"
+        },
+        {
+          "before": "page-20-spot-2-before.png",
+          "after": "page-20-spot-2-after.png"
+        },
+        {
+          "before": "page-20-spot-3-before.png",
+          "after": "page-20-spot-3-after.png"
+        },
+        {
+          "before": "page-20-spot-4-before.png",
+          "after": "page-20-spot-4-after.png"
+        },
+        {
+          "before": "page-20-spot-5-before.png",
+          "after": "page-20-spot-5-after.png"
+        },
+        {
+          "before": "page-20-spot-6-before.png",
+          "after": "page-20-spot-6-after.png"
+        },
+        {
+          "before": "page-20-spot-7-before.png",
+          "after": "page-20-spot-7-after.png"
+        },
+        {
+          "before": "page-20-spot-8-before.png",
+          "after": "page-20-spot-8-after.png"
+        },
+        {
+          "before": "page-20-spot-9-before.png",
+          "after": "page-20-spot-9-after.png"
+        },
+        {
+          "before": "page-20-spot-10-before.png",
+          "after": "page-20-spot-10-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "The review app is a pull request page with proof where the code would be: each criterion is shown like a changed file, with the clip before the change next to the one after. It works on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the pull request. You host it yourself on Cloudflare, and setting it up takes about twenty minutes."
+        },
+        {
+          "kind": "added",
+          "text": "The review app is a pull request page with proof where the code would be: each criterion is shown like a changed file, with the clip before the change above the one after. It works on your phone and on a wide screen, which also lists what is ready. It's optional: the same clips are in the comment on the pull request. You host it yourself on Cloudflare, and setting it up takes about twenty minutes."
+        }
+      ],
+      "path": "/review",
+      "options": {
+        "phone": true
+      }
+    }
+  ]
+}
