@@ -58,7 +58,7 @@ index fab7a3c..c75d8b3 100644
      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
    }
 diff --git a/style.css b/style.css
-index 8ea5432..ff5cba3 100644
+index d594b6e..07ca894 100644
 --- a/style.css
 +++ b/style.css
 @@ -61,3 +61,69 @@ strong {
