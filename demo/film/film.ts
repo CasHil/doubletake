@@ -20,6 +20,7 @@ export const demos: Record<string, Filmed> = {
     shows: ['demo/app', 'demo/changes', 'docs/icon.svg'],
     makes: [
       ...['split', 'broken', 'same'].flatMap((name) => [`docs/images/clip-${name}.webp`, `docs/images/clip-${name}-still.webp`]),
+      ...['light', 'dark'].flatMap((scheme) => [`docs/images/comment-${scheme}.webp`, `docs/images/comment-${scheme}-still.webp`]),
       'docs/images/split.webp',
       'docs/images/social.png',
     ],

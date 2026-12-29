@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { appFrom, type StartApp } from '../../action/app/start.ts';
 import type { Size } from '../../action/film/take.ts';
 import { record } from '../../action/record.ts';
-import type { Verdict } from '../../format/results.ts';
+import type { Results, Verdict } from '../../format/results.ts';
+import { filmComment } from './comment.ts';
 import { ROOT } from './stamps.ts';
 import { makeSocialPicture, saveLastFrame } from './pictures.ts';
 
@@ -41,23 +42,27 @@ function copyApp(folder: string, { change, mistake }: Clip): Record<'base' | 'pr
 
 const firstCriterion = (change: string): string => readFileSync(join(ROOT, 'demo/changes', change, 'description.md'), 'utf8').split('\n2. ')[0] ?? '';
 
-async function film(clip: Clip, port: number, folder: string): Promise<string> {
+async function film(clip: Clip, port: number, folder: string): Promise<{ out: string; results: Results }> {
   mkdirSync(folder);
   const { base, pr } = copyApp(folder, clip);
   const out = join(folder, 'out');
   const sides = { base: startAt(base, port), pr: startAt(pr, port) };
-  const { criteria } = await record({ body: firstCriterion(clip.change), sha: '3f9c2ab', baseSha: '8d41c07', preview: null, ...sides, setup: null, pages: [], out, desktop: clip.desktop });
+  const results = await record({ body: firstCriterion(clip.change), sha: '3f9c2ab', baseSha: '8d41c07', preview: null, ...sides, setup: null, pages: [], out, desktop: clip.desktop });
+  const { criteria } = results;
   if (criteria.length !== 1 || criteria[0]?.verdict !== clip.verdict) throw new Error(`"${clip.name}" should ${clip.verdict}: ${JSON.stringify(criteria)}`);
-  return out;
+  return { out, results };
 }
 
 export async function filmBill(folder: string): Promise<void> {
   const images = join(ROOT, 'docs/images');
   await Promise.all(CLIPS.map(async (clip, i) => {
-    const out = await film(clip, FIRST_PORT + i, join(folder, clip.name));
+    const { out, results } = await film(clip, FIRST_PORT + i, join(folder, clip.name));
     copyFileSync(join(out, '1-stacked.webp'), join(images, `clip-${clip.name}.webp`));
     await saveLastFrame(join(out, '1-stacked.webp'), join(images, `clip-${clip.name}-still.webp`));
-    if (clip === SPLIT) copyFileSync(join(out, '1-side-by-side.webp'), join(images, 'split.webp'));
+    if (clip === SPLIT) {
+      copyFileSync(join(out, '1-side-by-side.webp'), join(images, 'split.webp'));
+      await filmComment(results, join(images, 'split.webp'), out);
+    }
   }));
   await makeSocialPicture(join(images, 'clip-split-still.webp'), join(images, 'social.png'));
 }
