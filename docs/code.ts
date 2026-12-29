@@ -36,3 +36,7 @@ export function codeBlock(text: string, language = 'text'): string {
   const name = isCriteria(text) ? 'Criteria' : (NAMES[language] ?? language);
   return `<div class="code"><p class="language">${name}</p><pre tabindex="0"><code class="language-${language}">${lines(text, language)}</code></pre></div>\n`;
 }
+
+const FITS_ON_A_LINE = 24;
+
+export const inlineCode = (text: string): string => `<code${text.length <= FITS_ON_A_LINE ? ' class="whole"' : ''}>${escape(text)}</code>`;
