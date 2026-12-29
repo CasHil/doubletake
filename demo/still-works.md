@@ -2,4 +2,4 @@
 
 1. **The demo app still opens**
    Given / (kept)
-   - Then see "The"
+   - Then see "The bill"
