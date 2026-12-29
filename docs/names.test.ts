@@ -3,15 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { z } from 'zod';
 import { parseSettings } from '../review/settings.ts';
+import { forGitHub, forNpm } from './readme.ts';
 
 const read = (file: string): string => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
 
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
-await test('the pictures in the README stay at one commit, because npm shows an old README with the files of today', () => {
-  const pictures = [...read('../README.md').matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
-  assert.ok(pictures.length > 0);
-  for (const picture of pictures) assert.match(picture, /^https:\/\/raw\.githubusercontent\.com\/CasHil\/doubletake\/[0-9a-f]{40}\/docs\/images\//);
+const picturesOf = (text: string): string[] => [...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+
+await test('the README shows the pictures of today on GitHub, and those of its own version on npm', () => {
+  const readme = read('../README.md');
+  const files = picturesOf(readme).map((address) => address.replace('https://raw.githubusercontent.com/CasHil/doubletake/main/docs/images/', ''));
+  assert.ok(files.length > 0);
+  for (const file of files) assert.ok(fs.existsSync(new URL(`images/${file}`, import.meta.url)), file);
+  assert.deepEqual(picturesOf(forNpm(readme, '9.8.7')), files.map((file) => `https://raw.githubusercontent.com/CasHil/doubletake/v9.8.7/docs/images/${file}`));
+  assert.equal(forGitHub(forNpm(readme, '9.8.7'), '9.8.7'), readme);
 });
 
 await test('the recorder page lists every input of the action, and no others', () => {

@@ -9,7 +9,7 @@ import { newFraming, type Framing } from './film/close-up.ts';
 import { editAlone, editTogether, type Reel } from './film/edit.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
-import { filmTake, notPlayed, type Filmed } from './film/take.ts';
+import { DESKTOP, filmTake, notPlayed, type Filmed, type Size } from './film/take.ts';
 import { removeFolder } from './remove.ts';
 
 const EDITED_AT_ONCE = 2;
@@ -24,6 +24,7 @@ interface Recording {
   setup: string | null;
   pages: AppPage[];
   out: string;
+  desktop?: Size;
 }
 
 interface Numbered {
@@ -37,6 +38,7 @@ interface Side {
   setup: string | null;
   pages: AppPage[];
   films: string;
+  desktop: Size;
   looks: Map<number, Framing>;
 }
 
@@ -54,7 +56,7 @@ type Stage = Omit<Played, 'shots'> & { origin: string; stateFor: StateFor };
 async function playOn({ n, criterion }: Numbered, side: Side, { origin, stateFor, ends }: Stage): Promise<Filmed> {
   try {
     const storageState = await stateFor(criterion.options);
-    return await filmTake(criterion, { origin, storageState, folder: path.join(side.films, `${n}-${side.name}`), look: side.looks.get(n) ?? newFraming(), atEnd: (end) => ends.set(n, end) });
+    return await filmTake(criterion, { origin, storageState, desktop: side.desktop, folder: path.join(side.films, `${n}-${side.name}`), look: side.looks.get(n) ?? newFraming(), atEnd: (end) => ends.set(n, end) });
   } catch (error) {
     return { take: notPlayed(reasonOf(error)), reel: null };
   }
@@ -147,14 +149,14 @@ async function editAll(looks: Side['looks'], played: Record<Side['name'], Played
 
 const endedOf = ({ takes, ends }: Played, n: number): Ended => ({ held: takes.get(n)?.held, end: ends.get(n) });
 
-export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out }: Recording): Promise<Results> {
+export async function record({ body, sha, baseSha, preview, base, pr, setup, pages, out, desktop = DESKTOP }: Recording): Promise<Results> {
   await fs.mkdir(out, { recursive: true });
   const { criteria, problems, none } = parseCriteria(body);
   const numbered = criteria.map((criterion, i) => ({ n: i + 1, criterion }));
   const playable = numbered.filter(({ criterion }) => criterion.error === null);
   const looks = new Map(playable.map(({ n }) => [n, newFraming()]));
   const films = await fs.mkdtemp(path.join(out, '.film-'));
-  const shared = { setup, pages, films, looks };
+  const shared = { setup, pages, films, desktop, looks };
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
   const clips = await editAll(looks, { before: befores, after: afters, out });

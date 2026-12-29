@@ -15,8 +15,13 @@ import { otherSite, open, sayOk, watchRequests } from '../browser/page.ts';
 import { coveredAt, pointedAt } from './pointer.ts';
 import { runStep } from '../steps/steps.ts';
 
-const DESKTOP = { width: 1280, height: 800 };
-export const PHONE = { width: 390, height: 844 };
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export const DESKTOP: Size = { width: 1280, height: 800 };
+export const PHONE: Size = { width: 390, height: 844 };
 const STEP_PAUSE = 500;
 const END_PAUSE = 1000;
 const TAKE_TIMEOUT = 120_000;
@@ -28,6 +33,7 @@ export interface Scene {
   storageState: StorageState | null;
   folder: string;
   timeout?: number;
+  desktop?: Size;
   look?: Framing;
   atEnd?: (end: End) => void;
 }
@@ -45,12 +51,12 @@ const now = (): number => Date.now() / 1000;
 
 export const notPlayed = (error: string): Take => ({ clip: null, held: null, error });
 
-const viewportOf = (options: PageOptions): { width: number; height: number } => (options.phone ? PHONE : DESKTOP);
+const viewportOf = (options: PageOptions, desktop: Size): Size => (options.phone ? PHONE : desktop);
 
-export function contextOptions(options: PageOptions): BrowserContextOptions {
+export function contextOptions(options: PageOptions, desktop = DESKTOP): BrowserContextOptions {
   const phone = options.phone === true;
   return {
-    viewport: viewportOf(options),
+    viewport: viewportOf(options, desktop),
     isMobile: phone,
     hasTouch: phone,
     colorScheme: options.dark ? 'dark' : 'light',
@@ -219,9 +225,10 @@ function answersOk(page: Page, captions: Captions): Answers {
 }
 
 async function film(browser: Browser, criterion: Criterion, scene: Scene): Promise<Filmed> {
-  const viewport = viewportOf(criterion.options);
+  const desktop = scene.desktop ?? DESKTOP;
+  const viewport = viewportOf(criterion.options, desktop);
   const context = await browser.newContext({
-    ...contextOptions(criterion.options),
+    ...contextOptions(criterion.options, desktop),
     ...(scene.storageState ? { storageState: scene.storageState } : {}),
     deviceScaleFactor: SHARPNESS,
   });
