@@ -53,20 +53,26 @@ An app with [environment variables or a database](apps.md#environment-variables)
 
 ## 2. Give your coding agent the skill
 
-[The skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md) teaches the agent
-to write criteria before the code. For Claude Code, run this in your
-repository:
+[The skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md) is one file that teaches
+your agent to write criteria before the code. Run this in your repository, whichever agent you use:
 
 ```sh
-mkdir -p .claude/skills/doubletake
-curl -fsSL -o .claude/skills/doubletake/SKILL.md \
-  https://raw.githubusercontent.com/CasHil/doubletake/v0.4.0/skills/doubletake/SKILL.md
+npx skills add CasHil/doubletake#v0.4.0
 ```
 
-If your `.gitignore` leaves out `.claude`, add the file with `git add -f`.
+[That tool](https://github.com/vercel-labs/skills) finds the agents on your computer, or asks which ones you
+use, and puts the file where they look for it. Commit the new files:
 
-Another agent reads the same file from its own skills folder. If you write your pull requests
-yourself, skip this step and read [writing criteria](criteria.md).
+| Your agent | Where the file goes |
+| --- | --- |
+| Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode | `.agents/skills/doubletake` |
+| Claude Code | `.claude/skills/doubletake`, a link to the folder above |
+| Another one | Name it with `--agent`, such as `--agent windsurf` |
+
+- If your `.gitignore` leaves out `.claude` or `.agents`, add the files with `git add -f`.
+- An agent without skills can read the same file. Put this in its instructions, such as `AGENTS.md`:
+  "Before you change something visible, read `.agents/skills/doubletake/SKILL.md`."
+- If you write your pull requests yourself, skip this step and read [writing criteria](criteria.md).
 
 ## 3. Add a pull request template
 
