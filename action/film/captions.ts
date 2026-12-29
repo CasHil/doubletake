@@ -11,6 +11,7 @@ interface Line {
   text: string;
   tone: Tone;
   at: number;
+  why?: string;
 }
 
 export interface Bar {
@@ -24,65 +25,96 @@ export interface Script {
 }
 
 export interface Captions extends Script {
-  say: (text: string, tone: Tone) => void;
+  say: (text: string, tone: Tone, why?: string) => void;
 }
 
-export const BAR_HEIGHT = 64;
-const ENTER = 440;
+export const BAR_HEIGHT = 88;
+const ENTER = 320;
 const FONT = fileURLToPath(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'));
 
 const MARKUP = `<style>
-  :root { --ease: cubic-bezier(.2,.7,.3,1) }
-  body { margin: 0; height: 100vh; position: relative; overflow: hidden; background: #0d1117; color: #fff; font: 500 17px/1.35 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
-  .wash, .line { position: absolute; inset: 0 }
-  .wash { animation: wash ${ENTER}ms var(--ease) both }
+  body { margin: 0; height: 100vh; position: relative; overflow: hidden; background: #0d1117; color: rgb(255 255 255 / .72); font: 500 17px/1.3 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
+  .wash { position: absolute; inset: 0 }
   .wash.holds { background: #166534 }
   .wash.fails { background: #b91c1c }
-  .line { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px 3px }
-  .line p { margin: 0; text-align: center; text-wrap: balance; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
-  .line.step p, .line.aside p { color: #9da7b3 }
-  .line.long p { font-size: 13px; line-height: 1.3; -webkit-line-clamp: 3 }
-  .line b { color: #fff; font-weight: 650 }
-  .line.holds p, .line.fails p { font-weight: 600 }
-  .now { animation: enter ${ENTER}ms var(--ease) both }
-  .past { animation: leave 160ms ease-in both }
-  svg { flex: none; width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
-  svg path { stroke-dasharray: 1; animation: sign 260ms 160ms ease-out both }
-  .parts { position: absolute; inset: auto 0 0; display: flex; gap: 3px; height: 3px }
-  .parts i { flex: 1; background: rgb(255 255 255 / .18) }
-  .parts i.done { background: rgb(255 255 255 / .85) }
-  .parts i.new { background: linear-gradient(rgb(255 255 255 / .85) 0 0) no-repeat rgb(255 255 255 / .18); animation: fill ${ENTER}ms var(--ease) both }
-  @keyframes wash { from { clip-path: circle(0) } to { clip-path: circle(75%) } }
-  @keyframes enter { from { opacity: 0; transform: translateY(10px) } 30% { opacity: 0; transform: translateY(10px) } }
-  @keyframes leave { to { opacity: 0; transform: translateY(-8px) } }
+  .words { position: absolute; inset: 7px 56px 15px 16px; display: grid; align-content: start; row-gap: 1px }
+  .words div { display: grid }
+  p { grid-area: 1 / 1; margin: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+  b { color: #fff; font-weight: 650 }
+  .count, .why { font-size: 13px }
+  .count, .why { color: rgb(255 255 255 / .85) }
+  .count { font-variant-numeric: tabular-nums }
+  .holds .what { color: #fff }
+  .fails .count.new, .holds .count.new { color: #fff; font-weight: 700 }
+  .what { text-wrap: balance }
+  .holds .what { font-weight: 600 }
+  .tight { font-size: 14px }
+  .tight .count, .tight .why { font-size: 12px }
+  .tightest .fails .what { -webkit-line-clamp: 1 }
+  .tightest .why { -webkit-line-clamp: 3 }
+  svg { position: absolute; right: 16px; top: 22px; width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  svg path { stroke-dasharray: 1; animation: sign 260ms 60ms ease-out both }
+  .new { animation: appear ${ENTER}ms ease-out both }
+  .old { animation: vanish 120ms ease-in both }
+  .parts { position: absolute; inset: auto 16px 8px; display: flex; gap: 3px; height: 4px }
+  .parts i { flex: 1; border-radius: 2px; background: rgb(255 255 255 / .22) }
+  .parts i.done { background: #fff }
+  .parts i.next { animation: fill ${ENTER}ms ease-out both }
+  @keyframes appear { from, 35% { opacity: 0 } }
+  @keyframes vanish { to { opacity: 0 } }
+  @keyframes fill { from { background: rgb(255 255 255 / .22) } }
   @keyframes sign { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
-  @keyframes fill { from { background-size: 0 100% } to { background-size: 100% 100% } }
 </style>`;
 
 const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
 
 const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-const partClass = (n: number, now: number): string => (n < now ? 'done' : ['new'][n - now] ?? '');
+const emphasized = (text: string): string => text.split(/"([^"]*)"/).map((part, i) => (i % 2 ? `<b>“${escaped(part)}”</b>` : escaped(part))).join('');
 
-function lineHtml({ text, tone }: Line, when: string): string {
-  const words = text.split(/"([^"]*)"/).map((part, i) => (i % 2 ? `<b>“${escaped(part)}”</b>` : escaped(part))).join('');
-  const sign = SIGNS[tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[tone]}"/></svg>`;
-  return `<div class="line ${tone} ${when}">${sign}<p>${words}</p></div>`;
+interface Said {
+  count: string;
+  what: string;
+  why: string;
 }
 
-function barHtml({ lines, steps }: Script, line: Line): string {
-  const at = lines.indexOf(line);
-  const now = lines.slice(0, at).filter(({ tone }) => tone !== 'aside').length;
-  const past = lines.slice(0, at).slice(-1).map((earlier) => lineHtml(earlier, 'past'));
-  const parts = Array.from({ length: line.tone === 'step' || line.tone === 'aside' ? steps : 0 }, (_, n) => `<i class="${line.tone === 'aside' && n >= now ? '' : partClass(n, now)}"></i>`);
-  return `<div class="wash ${line.tone}"></div>${past.join('')}${lineHtml(line, 'now')}<div class="parts">${parts.join('')}</div>`;
+function countOf(tone: Tone, now: number, steps: number): string {
+  if (tone === 'holds') return steps === 1 ? 'The step works' : `All ${steps} steps work`;
+  if (now === 0) return 'Before the first step';
+  return `${tone === 'fails' ? 'Failed at step' : 'Step'} ${now} of ${steps}`;
+}
+
+const stepsUntil = (lines: Line[], line: Line): number => lines.slice(0, lines.indexOf(line) + 1).filter(({ tone }) => tone === 'step').length;
+
+export function saidIn({ lines, steps }: Script, line: Line): Said {
+  return { count: countOf(line.tone, stepsUntil(lines, line), steps), what: emphasized(line.text), why: emphasized(line.why ?? '') };
+}
+
+function rowHtml(name: keyof Said, now: Said, past: Said | null): string {
+  if (!past || past[name] === now[name]) return `<div><p class="${name}">${now[name]}</p></div>`;
+  return `<div><p class="${name} old">${past[name]}</p><p class="${name} new">${now[name]}</p></div>`;
+}
+
+function partsHtml({ lines, steps }: Script, line: Line): string {
+  const now = stepsUntil(lines, line);
+  const next = line.tone === 'step' ? now : 0;
+  return Array.from({ length: steps }, (_, n) => `<i class="${n < now ? 'done' : ''} ${n + 1 === next ? 'next' : ''}"></i>`).join('');
+}
+
+function barHtml(script: Script, line: Line): string {
+  const past = script.lines[script.lines.indexOf(line) - 1];
+  const [now, before] = [saidIn(script, line), past ? saidIn(script, past) : null];
+  const sign = SIGNS[line.tone] && `<svg class="new" viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[line.tone]}"/></svg>`;
+  const rows = (['count', 'what', 'why'] as const).map((name) => rowHtml(name, now, before));
+  return `<div class="wash new ${line.tone}"></div><div class="${line.tone}"><div class="words">${rows.join('')}</div></div>${sign}<div class="parts">${partsHtml(script, line)}</div>`;
 }
 
 function draw(html: string): void {
   document.body.innerHTML = html;
-  for (const line of document.querySelectorAll('.line')) {
-    const words = line.querySelector('p');
-    line.classList.toggle('long', words !== null && words.scrollHeight > words.clientHeight + 1);
+  const words = document.querySelector('.words');
+  const isCut = (): boolean => words !== null && (words.scrollHeight > words.clientHeight + 1 || [...words.querySelectorAll('p')].some((row) => row.scrollHeight > row.clientHeight + 1));
+  for (const size of ['', 'tight', 'tight tightest']) {
+    document.body.className = size;
+    if (!isCut()) return;
   }
 }
 
@@ -116,5 +148,5 @@ export async function drawCaptions(browser: Browser, script: Script, { width, sc
 
 export function startCaptions(steps: number): Captions {
   const lines: Line[] = [];
-  return { lines, steps, say: (text, tone) => { lines.push({ text, tone, at: Date.now() / 1000 }); } };
+  return { lines, steps, say: (text, tone, why) => { lines.push({ text, tone, at: Date.now() / 1000, ...(why ? { why } : {}) }); } };
 }

@@ -27,21 +27,11 @@ export interface Footage {
   verdictAt: number;
 }
 
-export interface Shared {
-  captions: Shot[];
-  until: number;
-}
-
 const widthOf = (view: Spot): number => Math.min(view.width, MAX_WIDTH) * SHARPNESS;
 
 export function barOf(view: Spot): Bar {
   const width = Math.min(view.width, PHONE_WIDE);
   return { width, scale: widthOf(view) / width };
-}
-
-export function sharedBarOf(view: Spot): Bar {
-  const { scale } = barOf(view);
-  return { width: Math.round((2 * widthOf(view) + GAP) / scale), scale };
 }
 
 const placed = (at: number, length: number, most: number): number => Math.max(0, Math.min(most - length, at));
@@ -72,17 +62,15 @@ function sideFilter({ view, whole }: Footage, side: number): string {
   ].join(';');
 }
 
-function bothFilter(view: Spot, shared: { until: number } | null): string {
+function bothFilter(view: Spot): string {
   const wide = 2 * widthOf(view) + GAP;
-  const bar = shared ? [`[4:v]scale=${wide}:${barTall(view)}[shared]`, `[pair][shared]overlay=0:H-h:enable='lt(t+0.001,${shared.until})'[captioned]`] : ['[pair]null[captioned]'];
   return [
     '[side0]split[left][top]',
     '[side1]split[right][bottom]',
     '[top][bottom]vstack[stacked]',
     `[left]pad=iw+${GAP}:color=${GAP_COLOUR}[padded]`,
     '[padded][right]hstack[pair]',
-    ...bar,
-    `[captioned]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
+    `[pair]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
   ].join(';');
 }
 
@@ -125,11 +113,9 @@ export async function makeClip(footage: Footage, file: string): Promise<void> {
   await encode(inputs, [sideFilter(footage, 0)], { side0: file });
 }
 
-export async function makeBoth([before, after]: [Footage, Footage], shared: Shared | null, files: Both): Promise<void> {
-  const length = lengthOf(before);
-  const inputs = await reelsOf([before.shots, before.captions, after.shots, after.captions, ...(shared ? [shared.captions] : [])], length);
-  const filters = [sideFilter(before, 0), sideFilter(after, 1), bothFilter(before.view, shared && { until: length.opening + shared.until })];
-  await encode(inputs, filters, { ...files });
+export async function makeBoth([before, after]: [Footage, Footage], files: Both): Promise<void> {
+  const inputs = await reelsOf([before.shots, before.captions, after.shots, after.captions], lengthOf(before));
+  await encode(inputs, [sideFilter(before, 0), sideFilter(after, 1), bothFilter(before.view)], { ...files });
 }
 
 export async function isEmpty(shot: Shot | undefined, spot: Spot): Promise<boolean> {

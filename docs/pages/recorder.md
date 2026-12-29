@@ -125,7 +125,8 @@ behind. The login itself isn't filmed.
 Before and after play in one clip, so they start together and stay together. Each step starts at the
 same moment on both sides, and so does its click, its key or the ring around a text. The side that is
 done first waits for the other. A side that can't do a step says so when the other side does it, and
-keeps its last picture until the end. While both sides do the same, they share one caption.
+keeps its last picture until the end. The bar under each side counts the steps. When one fails, it says
+which one, what that step was, and what was wrong.
 
 What a click does also shows at the same moment when the next step waits for it, even if one side took
 longer or showed a loading picture first. That goes for a change on the button itself too, such as Add to

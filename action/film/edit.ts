@@ -1,11 +1,9 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import type { Browser } from 'playwright';
 import type { Both } from '../../format/results.ts';
 import { withBrowser } from '../browser/launch.ts';
 import { answersIn, type Filmed, type Played } from './answer.ts';
 import { drawCaptions, type Script } from './captions.ts';
-import { barOf, isEmpty, makeBoth, makeClip, sharedBarOf, type Footage } from './clip.ts';
+import { barOf, isEmpty, makeBoth, makeClip, type Footage } from './clip.ts';
 import { closeUpOf, type Framing, type Spot } from './close-up.ts';
 import { lineUp, type ClipTime, type Moment, type Side } from './line-up.ts';
 
@@ -26,14 +24,6 @@ async function viewOf(reels: Reel[], { spots, whole }: Framing, window: Reel['wi
 
 function inClipTime<T extends { at: number }>(timed: T[], clipTime: ClipTime): T[] {
   return timed.map((one) => ({ ...one, at: clipTime(one.at) }));
-}
-
-const isVerdict = ({ tone }: Script['lines'][number]): boolean => tone === 'holds' || tone === 'fails';
-
-export function sharedLines(before: Script['lines'], after: Script['lines']): { lines: Script['lines']; until: number } {
-  const differs = before.findIndex((line, i) => isVerdict(line) || line.text !== after[i]?.text || line.tone !== after[i]?.tone);
-  const count = differs === -1 ? before.length : differs;
-  return { lines: before.slice(0, count), until: Math.min(before[count]?.at ?? Infinity, after[count]?.at ?? Infinity) };
 }
 
 export const afterAnswers = (lines: Script['lines'], played: Pick<Played, 'moment'>[], answered: Pick<Moment, 'end'>[]): Script['lines'] =>
@@ -71,12 +61,6 @@ export async function editTogether(filmed: [Reel, Reel], look: Framing, files: B
   const view = await viewOf(filmed, look, filmed[0].window);
   const [before = filmed[0], after = filmed[1]] = await inOneTime(filmed);
   const framed = { view, verdictAt: verdictOf([before, after]) };
-  const { lines, until } = sharedLines(before.captions.lines, after.captions.lines);
-  const folder = path.join(before.folder, 'shared');
-  await fs.mkdir(folder);
-  const { sides, captions } = await withBrowser(async (browser) => ({
-    sides: [await footageOf(browser, before, framed), await footageOf(browser, after, framed)] satisfies [Footage, Footage],
-    captions: await drawCaptions(browser, { ...before.captions, lines }, sharedBarOf(view), folder),
-  }));
-  await makeBoth(sides, captions.length > 0 ? { captions, until } : null, files);
+  const sides = await withBrowser(async (browser) => [await footageOf(browser, before, framed), await footageOf(browser, after, framed)] satisfies [Footage, Footage]);
+  await makeBoth(sides, files);
 }

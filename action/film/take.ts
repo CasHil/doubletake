@@ -110,7 +110,7 @@ function watch(page: Page, origin: string): Watched {
   };
 }
 
-export const spoken = (step: Step): string => step.source.trim().replace(KEYWORD, '').replace(/^./u, (first) => first.toUpperCase());
+export const spoken = (step: Pick<Step, 'source'>): string => step.source.trim().replace(KEYWORD, '').replace(/^./u, (first) => first.toUpperCase());
 
 const UNSEEN = /^Expected (?:not )?to see (a picture named )?(".*"), but (.*?)\.?$/s;
 
@@ -185,7 +185,10 @@ async function perform(page: Page, criterion: Criterion, stage: Stage & { answer
   const outcome = await playSteps(page, criterion, stage, captions);
   await samePlace(page, outcome, stage.look).catch(() => undefined);
   if (outcome.held) captions.say(criterion.title, 'holds');
-  else captions.say(stage.watched.refused().trim() || shortly(outcome.error ?? criterion.title), 'fails');
+  else {
+    const step = spoken(criterion.steps[stage.moments.length - 1] ?? { source: criterion.title });
+    captions.say(step, 'fails', stage.watched.refused().trim() || shortly((outcome.error ?? '').replace(`${step}: `, '')));
+  }
   stage.answered.done();
   await page.waitForTimeout(END_PAUSE).catch(() => undefined);
   return outcome;
