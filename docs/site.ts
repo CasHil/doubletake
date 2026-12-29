@@ -79,8 +79,14 @@ const nextToEachOther = (html: string): string =>
 <figure>${after}${clip.replace(/ alt="[^"]*"/, ' alt=""')}</figure>
 </div>`);
 
-const headingsIn = (html: string): Heading[] =>
-  [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text }));
+function headingsIn(html: string): Heading[] {
+  const top: Heading[] = [];
+  for (const [, depth, id = '', text = ''] of html.matchAll(/<h([23]) id="([^"]+)">(.*?)<\/h\1>/g)) {
+    const siblings = depth === '3' ? (top.at(-1)?.under ?? top) : top;
+    siblings.push({ id, text, under: [] });
+  }
+  return top;
+}
 
 const withSteps = (html: string): string => html.replace(/(<h2 id="[^"]+">)(\d+)\. /g, '$1<span class="step">$2</span> ');
 
