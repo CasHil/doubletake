@@ -124,7 +124,7 @@ merge one, or send it back with a reason. You host it [on your own Cloudflare
 account](https://github.com/CasHil/doubletake/blob/v0.4.0/docs/pages/review.md).
 
 <p align="center">
-  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/b0470d62975f3b4b9ec92606f43ee4b9e3b49fc3/docs/images/review-phone.webp">
+  <img width="390" alt="The review app on a phone: someone opens a pull request, sees the page before and after with a filter for green chairs, and merges it" src="https://raw.githubusercontent.com/CasHil/doubletake/af31b9777376dd902a181e765d4256aa24f73d92/docs/images/review-phone.webp">
 </p>
 
 ## Documentation
