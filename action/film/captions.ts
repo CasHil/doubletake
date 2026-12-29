@@ -32,26 +32,21 @@ const ENTER = 320;
 const FONT = fileURLToPath(import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'));
 
 const MARKUP = `<style>
-  body { margin: 0; height: 100vh; position: relative; overflow: hidden; background: #0d1117; color: rgb(255 255 255 / .72); font: 500 20px/1.25 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
+  body { margin: 0; height: 100vh; position: relative; overflow: hidden; background: #0d1117; color: rgb(255 255 255 / .72); font: 500 25px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.015em; -webkit-font-smoothing: antialiased }
   .wash { position: absolute; inset: 0 }
   .wash.holds { background: #166534 }
   .wash.fails { background: #b91c1c }
   .words { position: absolute; inset: 7px 64px 13px 14px; display: grid; align-content: center }
-  p { margin: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1 }
+  p { margin: 0; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
   b { color: #fff; font-weight: 650 }
-  .count { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums }
-  .fails .count { color: #fff; font-weight: 750 }
-  .holds .what { color: #fff; font-size: 24px; line-height: 1.2; font-weight: 700; text-wrap: balance; -webkit-line-clamp: 2 }
-  .small .what { font-size: 18px }
-  .small.holds .what { font-size: 18px; -webkit-line-clamp: 3 }
-  .smaller .what { font-size: 14px; line-height: 1.2; -webkit-line-clamp: 2 }
-  .smaller.holds .what { font-size: 15px }
+  .holds p, .fails p { color: #fff }
+  .holds p, .fails b { font-weight: 700 }
+  .small p { font-size: 19px; line-height: 1.1; -webkit-line-clamp: 3 }
+  .smaller p { font-size: 14px; line-height: 1.12; -webkit-line-clamp: 4 }
   svg { position: absolute; right: 10px; top: 12px; width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
   svg path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--late)); stroke-opacity: min(1, 9 * var(--late)) }
   .wash, .new p { opacity: var(--late) }
   .old p { opacity: calc(1 - var(--early)) }
-  .new.stays .what { opacity: 1 }
-  .old.stays .what { opacity: 0 }
   .parts { position: absolute; inset: auto 14px 7px; display: flex; gap: 3px; height: 5px }
   .parts i { flex: 1; border-radius: 2px; background: rgb(255 255 255 / .22) }
   .parts i.done { background: #fff }
@@ -63,25 +58,9 @@ const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4
 const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const emphasized = (text: string): string => text.split(/"([^"]*)"/).map((part, i) => (i % 2 ? `<b>“${escaped(part)}”</b>` : escaped(part))).join('');
 
-interface Said {
-  count: string;
-  what: string;
-}
-
-function countOf(tone: Tone, now: number, steps: number): string {
-  if (now === 0) return 'Before the first step';
-  return `${tone === 'fails' ? 'Failed at step' : 'Step'} ${now} of ${steps}`;
-}
-
 const stepsUntil = (lines: Line[], line: Line): number => lines.slice(0, lines.indexOf(line) + 1).filter(({ tone }) => tone === 'step').length;
 
-export function saidIn({ lines, steps }: Script, line: Line): Said {
-  return { count: countOf(line.tone, stepsUntil(lines, line), steps), what: emphasized(line.text) };
-}
-
-function wordsHtml({ count, what }: Said, tone: Tone, when: string): string {
-  return `<div class="words ${tone} ${when}">${tone === 'holds' ? '' : `<p class="count">${count}</p>`}<p class="what">${what}</p></div>`;
-}
+const wordsHtml = ({ text, tone }: Line, when: string): string => `<div class="words ${tone} ${when}"><p>${emphasized(text)}</p></div>`;
 
 function partsHtml({ lines, steps }: Script, line: Line): string {
   const now = stepsUntil(lines, line);
@@ -91,10 +70,9 @@ function partsHtml({ lines, steps }: Script, line: Line): string {
 
 function barHtml(script: Script, line: Line): string {
   const past = script.lines[script.lines.indexOf(line) - 1];
-  const stays = line.tone === 'fails' && past?.text === line.text ? 'stays' : '';
-  const old = past ? wordsHtml(saidIn(script, past), past.tone, `old ${stays}`) : '';
+  const words = `${past ? wordsHtml(past, 'old') : ''}${wordsHtml(line, 'new')}`;
   const sign = SIGNS[line.tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[line.tone]}"/></svg>`;
-  return `<div class="wash ${line.tone}"></div>${old}${wordsHtml(saidIn(script, line), line.tone, `new ${stays}`)}${sign}<div class="parts">${partsHtml(script, line)}</div>`;
+  return `<div class="wash ${line.tone}"></div>${words}${sign}<div class="parts">${partsHtml(script, line)}</div>`;
 }
 
 function draw(html: string): void {
