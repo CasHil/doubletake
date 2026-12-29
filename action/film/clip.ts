@@ -9,7 +9,7 @@ import { FPS, SHARPNESS, type Shot } from './screencast.ts';
 import type { Spot } from './close-up.ts';
 
 const MAX_WIDTH = 640;
-const PHONE_WIDE = 440;
+const BAR_WIDE = 380;
 const LAST_CAPTION = 3.5;
 const ZOOM = { at: 0.3, lasts: 0.9, least: 1.15 };
 const FAINT = 16;
@@ -30,7 +30,7 @@ export interface Footage {
 const widthOf = (view: Spot): number => Math.min(view.width, MAX_WIDTH) * SHARPNESS;
 
 export function barOf(view: Spot): Bar {
-  const width = Math.min(view.width, PHONE_WIDE);
+  const width = Math.min(view.width, BAR_WIDE);
   return { width, scale: widthOf(view) / width };
 }
 

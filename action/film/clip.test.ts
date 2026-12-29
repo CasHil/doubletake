@@ -26,12 +26,12 @@ function studio(): { folder: string; draw: (name: string, source: string, at: nu
 await test('a clip starts at the first caption, closes in, and stays on the last caption', async () => {
   const { folder, draw } = studio();
   const shots = [draw('loading.jpg', page('red'), -2), draw('page.jpg', page('white'), -0.1), draw('later.jpg', page('0xeeeeee'), 1)];
-  const captions = [draw('step.png', 'color=0x0d1117:s=1040x208', 0), draw('holds.png', 'color=0x166534:s=1040x208', 2)];
+  const captions = [draw('step.png', 'color=0x0d1117:s=1040x230', 0), draw('holds.png', 'color=0x166534:s=1040x230', 2)];
   const file = path.join(folder, 'clip.webp');
   await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 }, whole: WINDOW, verdictAt: 2 }, file);
   const [clip] = await watchClips([file]);
   assert.ok(clip);
-  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 208, 67]);
+  assert.deepEqual([clip.width, clip.height, Math.round(clip.seconds * 10)], [1040, 800 + 230, 67]);
   assert.ok((clip.first.rows[0] ?? 255) < 60, 'the clip starts with the top of the window');
   assert.ok((clip.first.rows[400] ?? 0) > 245, 'the clip starts with the page as it is then');
   assert.ok((clip.last.rows[0] ?? 0) > 225, 'the clip closed in on a place without the top');
