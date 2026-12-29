@@ -2,22 +2,18 @@
 
 A criterion is something the person who asked for the change would check once it is
 merged, written as steps in a browser. Write criteria before the code. They then say what
-"done" means while there is still no diff, and they fail until the change exists.
+"done" means while there is still no diff, and they don't hold until the change exists.
 
 They go under a `## Criteria` heading in the description of the pull request:
 
 ```md
 ## Criteria
 
-1. **The copy button confirms the copy**
+1. **Splitting the bill shows what each person pays**
    Given /
-   - When click "Copy"
-   - Then see "Copied"
-
-2. **The Dutch prices fit on a phone**
-   Given /pricing (phone, nl)
-   - When scroll to "Per maand"
-   - Then see "Kies een abonnement"
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
 ```
 
 Each one has a number and a title, a `Given` line with the page to open, and at least one
@@ -28,8 +24,19 @@ optional and only help you read it.
 
 ### Page options
 
-Options go in brackets after the page and a space, separated by commas. Without them it opens on
-a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks:
+A page opens on a desktop screen, in light mode. For anything else, put options in brackets after the page and
+a space, separated by commas. This one opens the prices on a phone, in Dutch:
+
+```md
+## Criteria
+
+1. **The Dutch prices fit on a phone**
+   Given /pricing (phone, nl)
+   - When scroll to "Per maand"
+   - Then see "Kies een abonnement"
+```
+
+When the path itself has brackets, put only the path in backticks:
 ``Given `/wiki/Tea_(drink)` (phone)``. Anything else on the line stops the criterion, and so does a
 second `Given`.
 
@@ -60,19 +67,19 @@ a page has two things with the same name, or a field without a label.
 When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
 answers OK, and the clip says so.
 
-Put the text in quotes. It may hold quotes of its own, as in `click "Move to "Ready""`. There is no
+Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
 step that runs code, so a criterion can only do what a visitor could.
 
 ## Rules for a good criterion
 
-### It has to fail on the base branch
+### Quote what is new
 
-A criterion that already holds on the base branch doesn't show the change, so it fails.
-Name what is new. If you add a tip of €8 to a bill of €80, `see "€8"` proves nothing,
-because "€80" already has those characters in it. `see "€88"` does.
+A criterion that already holds before the change doesn't show what is new, so it fails.
+If you add a tip of €8 to a bill of €80, `see "€8"` proves nothing, because "€80" already has
+those characters in it. `see "€88"` does.
 
-Use `kept` for behaviour that the change could break. It only has to hold on this branch, and
-Doubletake still films both. When it holds on both, the [last pictures are
+Use `kept` for behaviour that the change could break. It only has to hold after the change, and
+Doubletake still films both. When it holds in both, the [last pictures are
 compared](recorder.md#see-what-else-changed), so a menu that looks different after a click shows up:
 
 ```md
@@ -195,10 +202,10 @@ Otherwise the step fails. Tie the label to its field, which helps your visitors 
 
 **Which text matches**
 
-- `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
+- `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` doesn't hold on a
   page that says "Reserved".
 - They look at the whole page, so `see` can't say in which row or card the text has to be, and
-  `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
+  `not see "Webshop"` doesn't hold while a menu still says it. Open a page where only the right one can show
   the text, such as a list filtered to one item.
 - They don't look at the order. When you change how a list is sorted, they hold in any order, so watch
   the clip.
@@ -210,7 +217,7 @@ Otherwise the step fails. Tie the label to its field, which helps your visitors 
 - Text in a box of 1 pixel, only there for screen readers (such as `sr-only`), doesn't count.
 - Text that only fades or slides in when you scroll to it counts, as long as it is one of the first five
   places with that text on the page, or in a frame.
-- When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
+- When a box cuts off a part of the text, such as "Company Webs…", neither `see` nor `not see` holds.
   In a text of several lines that ends in "…", the last letters just before the dots can still count.
 
 **Which text a step can't read**
@@ -228,7 +235,7 @@ the page under [`pages`](recorder.md#see-what-else-changed).
 **Text in a field**
 
 `not see` does look at what a form field shows, such as what is typed in it (not a password) or its
-grey hint. `see` only looks at what a text area holds now, and in no other field.
+grey hint. `see` only looks at the text that is in a text area now, and in no other field.
 
 ### Text from a stylesheet
 
@@ -239,7 +246,7 @@ grey hint. `see` only looks at what a text area holds now, and in no other field
 - The stylesheet doesn't move, clip, hide, filter, mask or colour the added text with a gradient. A badge in a
   corner is moved, so it doesn't count. Usual spacing is fine: less than 200 pixels, and for a negative margin
   less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
-- No box cuts off the text of that element. If one does, `see` fails, and `not see` only finds what is added in
+- No box cuts off the text of that element. If one does, `see` doesn't hold, and `not see` only finds what is added in
   front of a text that reads from the left, when that start is in sight.
 
 They read no other text from a stylesheet, so `not see` holds while it is there.

@@ -6,9 +6,9 @@ the change and after it, and puts one clip with before next to after in a commen
 <p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
 
 <figure class="takes">
-<figcaption><b>Before.</b> You can't split the bill yet, so the steps fail.</figcaption>
+<figcaption><b>Before.</b> You can't split the bill yet, so this doesn't hold.</figcaption>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="2084" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
-<figcaption><b>After.</b> It says "€20 each", so they work.</figcaption>
+<figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
 </figure>
 
 ## You write what should work
@@ -28,8 +28,8 @@ your coding agent does:
 
 ## A green tick has to be earned
 
-A criterion passes only when it **fails before the change and works after it**. A check that was
-already true proves nothing about your change, so it fails. When something couldn't run, Doubletake
+A criterion passes only when it **holds after the change, and not before**. One that already held
+says nothing about your change, so it fails. When something couldn't be played, Doubletake
 says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
 ## Then you decide

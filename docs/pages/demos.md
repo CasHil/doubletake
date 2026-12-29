@@ -42,7 +42,7 @@ C# with ASP.NET and Blazor, [on GitHub](https://github.com/NimblePros/eShopOnWeb
 ```
 
 <figure class="takes">
-<figcaption><b>Before.</b> There is no search field, so the criterion fails.</figcaption>
+<figcaption><b>Before.</b> There is no search field, so this doesn't hold.</figcaption>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d9ad3530243861823770f01e520b23906c1df2f7/line-up/eshop-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d9ad3530243861823770f01e520b23906c1df2f7/line-up/eshop.webp" width="1280" height="1972" loading="lazy" alt="Before: The product list in the admin area. The clip ends on: Nothing on the page says &quot;Search products&quot;. After: Someone types mug into the search field, and two mugs are left. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> Only the two mugs are left, so it holds.</figcaption>
 </figure>

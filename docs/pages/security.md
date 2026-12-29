@@ -27,7 +27,7 @@ from a person, or an agent, that sets out to fool you. There are three ways to d
 
 - **Change the clips.** Results and clips are files in your repository, without a
   signature. The review app believes what is there.
-- **Change the app.** The after take runs the code of the pull request, which can show the
+- **Change the app.** The clip after the change runs the code of the pull request, which can show the
   right text without doing the work.
 - **Change the check.** A pull request can edit the workflow that runs Doubletake. The review
   app lists that under "Before you merge", as a change to checks and deploys.
@@ -134,4 +134,4 @@ repository and are logged in to GitHub. They don't load in notification emails.
   phone.
 - Steps find text, labels and pictures. They can't check a colour, a size or a position.
 - It works with GitHub only.
-- The after take runs the branch itself, not the result of merging it into the base.
+- What it plays after the change is the branch itself, not the result of merging it into the base.
