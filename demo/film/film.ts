@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { filmBill } from './bill.ts';
+import { filmReviewClips, reviewClips } from './review.ts';
+import { filmReviewApp } from './review-app.ts';
 import { ROOT, stampOf, type Demo } from './stamps.ts';
 
 interface Filmed extends Demo {
@@ -22,6 +24,18 @@ export const demos: Record<string, Filmed> = {
     ],
     film: filmBill,
   },
+  'review-clips': {
+    script: 'demo/film/review.ts',
+    shows: [],
+    makes: reviewClips,
+    film: filmReviewClips,
+  },
+  'review-app': {
+    script: 'demo/film/review-app.ts',
+    shows: ['review/app', 'review/demo'],
+    makes: ['docs/images/review-phone.webp', 'docs/images/review-phone-still.webp'],
+    film: filmReviewApp,
+  },
 };
 
 const readStamps = (): Record<string, string> => z.record(z.string(), z.string()).parse(JSON.parse(readFileSync(STAMPS, 'utf8')));
@@ -30,24 +44,21 @@ export function outdated(stamps = readStamps()): string[] {
   return Object.entries(demos).filter(([name, demo]) => stamps[name] !== stampOf(demo)).map(([name]) => name);
 }
 
-async function filmAgain(names: string[]): Promise<void> {
-  for (const [name, demo] of Object.entries(demos).filter(([one]) => names.includes(one))) {
-    const folder = mkdtempSync(join(tmpdir(), `doubletake-${name}-`));
-    try {
-      await demo.film(folder);
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
-    writeFileSync(STAMPS, `${JSON.stringify({ ...readStamps(), [name]: stampOf(demo) }, null, 2)}\n`);
-    console.log(`Filmed again, look at them before you commit:\n${demo.makes.map((file) => `  ${file}`).join('\n')}`);
+async function filmAgain(name: string, demo: Filmed): Promise<void> {
+  const folder = mkdtempSync(join(tmpdir(), `doubletake-${name}-`));
+  try {
+    await demo.film(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
+  writeFileSync(STAMPS, `${JSON.stringify({ ...readStamps(), [name]: stampOf(demo) }, null, 2)}\n`);
+  console.log(`Filmed again, look at them before you commit:\n${demo.makes.map((file) => `  ${file}`).join('\n')}`);
 }
 
 if (import.meta.main) {
   const asked = process.argv.slice(2);
-  const names = asked.length > 0 ? asked : outdated();
-  const unknown = names.filter((name) => !(name in demos));
+  const unknown = asked.filter((name) => !(name in demos));
   if (unknown.length > 0) throw new Error(`No demo is called ${unknown.join(', ')}. There is ${Object.keys(demos).join(', ')}.`);
-  await filmAgain(names);
-  if (names.length === 0) console.log('Every clip and picture was made with the code as it is now.');
+  for (const [name, demo] of Object.entries(demos)) if (asked.includes(name) || (asked.length === 0 && outdated().includes(name))) await filmAgain(name, demo);
+  console.log(outdated().length === 0 ? 'Every clip and picture was made with the code as it is now.' : `Still to film: ${outdated().join(', ')}.`);
 }

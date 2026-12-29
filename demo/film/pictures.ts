@@ -6,26 +6,33 @@ import { ROOT } from './stamps.ts';
 const SECURE_PAGE = 'http://localhost/';
 const INTER = join(ROOT, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
 
-async function drawLastFrame(clip: string): Promise<string> {
+async function drawFrame([clip, seconds]: readonly [string, number]): Promise<string> {
   const data = await (await fetch(clip)).arrayBuffer();
   const decoder = new ImageDecoder({ data, type: 'image/webp' });
   await Promise.all([decoder.tracks.ready, decoder.completed]);
-  const { image } = await decoder.decode({ frameIndex: (decoder.tracks.selectedTrack?.frameCount ?? 1) - 1 });
+  const last = (decoder.tracks.selectedTrack?.frameCount ?? 1) - 1;
+  let { image } = await decoder.decode({ frameIndex: 0 });
+  for (let n = 1; n <= last && image.timestamp + (image.duration ?? 0) <= seconds * 1e6; n++) {
+    image.close();
+    ({ image } = await decoder.decode({ frameIndex: n }));
+  }
   const canvas = Object.assign(document.createElement('canvas'), { width: image.displayWidth, height: image.displayHeight });
   canvas.getContext('2d')?.drawImage(image, 0, 0);
   return canvas.toDataURL('image/webp', 0.9).split(',')[1] ?? '';
 }
 
-export async function saveLastFrame(clip: string, still: string): Promise<void> {
+export async function saveFrame(clip: string, still: string, seconds: number): Promise<void> {
   await withBrowser(async (browser) => {
     const page = await browser.newPage();
     await page.route(`${SECURE_PAGE}**`, (route) => route.fulfill(route.request().url().endsWith('.webp') ? { path: clip } : { body: '', contentType: 'text/html' }));
     await page.goto(SECURE_PAGE);
-    writeFileSync(still, Buffer.from(await page.evaluate(drawLastFrame, `${SECURE_PAGE}clip.webp`), 'base64'));
+    writeFileSync(still, Buffer.from(await page.evaluate(drawFrame, [`${SECURE_PAGE}clip.webp`, seconds] as const), 'base64'));
   });
 }
 
 const dataUrl = (file: string, type: string): string => `data:${type};base64,${readFileSync(file).toString('base64')}`;
+
+export const saveLastFrame = (clip: string, still: string): Promise<void> => saveFrame(clip, still, Number.MAX_SAFE_INTEGER);
 
 export async function makeSocialPicture(clip: string, picture: string): Promise<void> {
   const half = (position: string): string => `<i style="background-image:url(${dataUrl(clip, 'image/webp')});background-position:${position}"></i>`;
