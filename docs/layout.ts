@@ -12,6 +12,7 @@ export interface Group {
 export interface Heading {
   id: string;
   text: string;
+  under: Heading[];
 }
 
 export interface Assets {
@@ -65,11 +66,14 @@ function onward(page: Page, groups: Group[]): string {
   return `<footer class="onward">\n${forward}\n${back}\n${elsewhere}\n</footer>`;
 }
 
+const listOf = (headings: Heading[]): string =>
+  `<ul>\n${headings.map(({ id, text, under }) => `<li><a href="#${id}">${text}</a>${under.length > 0 ? `\n${listOf(under)}` : ''}</li>`).join('\n')}\n</ul>`;
+
 function contents(headings: Heading[]): string {
   if (headings.length < HEADINGS_WORTH_A_LIST) return '';
-  const links = headings.map(({ id, text }) => `<li><a href="#${id}">${text}</a></li>`).join('\n');
-  return `<details class="contents"><summary>On this page</summary>\n<ul>\n${links}\n</ul>\n</details>
-<aside aria-label="On this page">\n<h2>On this page</h2>\n<ul>\n${links}\n</ul>\n</aside>`;
+  const kind = headings.some(({ under }) => under.length > 0) ? 'levels' : 'flat';
+  return `<details class="contents ${kind}"><summary>On this page</summary>\n${listOf(headings)}\n</details>
+<aside class="${kind}" aria-label="On this page">\n<h2>On this page</h2>\n${listOf(headings)}\n</aside>`;
 }
 
 function head(page: Page, title: string, { fonts, style, script }: Assets): string {

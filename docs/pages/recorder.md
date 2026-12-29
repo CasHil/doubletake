@@ -23,7 +23,9 @@ These go under `with`. Most apps need only `build` and `start`.
 | `keep-days` | How many days the clips stay after their pull request closes. By default `90`. |
 | `token` | A token that can write contents and pull requests. By default, the token of the job. |
 
-## Start the app with a command
+## Reach the app
+
+### Start the app with a command
 
 Doubletake checks out both branches. In each one it runs `build`, then `start`, and plays
 the criteria once the app answers:
@@ -39,7 +41,7 @@ the criteria once the app answers:
 The app has to listen on the port in `PORT`. The branches run one after the other, so they
 can share a port, but they also share anything outside the checkout, such as a database.
 
-## Use an app that already runs
+### Use an app that already runs
 
 If your hosting makes a preview of every pull request, give both addresses. Nothing is
 built then:
@@ -60,7 +62,7 @@ built then:
 You can also combine them, for example `base-url` for production and `start` for the pull
 request.
 
-## Logins and stored settings
+### Logins and stored settings
 
 `setup` is the path of a TypeScript or JavaScript file in your repository that prepares the browser, such as
 `.github/doubletake-setup.ts`. It works for an app in any language. Its default export runs
@@ -120,7 +122,9 @@ behind. The login itself isn't filmed.
 - It can import only Node's own modules and files next to it. The `import type` line above
   is fine, because Node removes it.
 
-## Before and after in one clip
+## What it films
+
+### Before and after in one clip
 
 Before and after play in one clip, so they start together and stay together. Each step starts at the
 same moment on both sides, and so does its click, its key or the ring around a text. The side that is
@@ -137,7 +141,7 @@ This only moves the pictures in time, after filming. What a step finds doesn't c
 nothing moves is cut to a second, or to what the other side needs, so a clip doesn't show how long your app takes.
 When one side can't run, the other has a clip of its own.
 
-## Clips of a desktop page
+### Clips of a desktop page
 
 On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on
 the part that the steps touch, so you can read it on a phone. When a step touches something in a
@@ -153,7 +157,7 @@ You get the whole window in the cases where a close-up could hide something:
 
 A phone page is always shown whole.
 
-## See what else changed
+### See what else changed
 
 Criteria show what the pull request was meant to do. To see what it changed besides that,
 list the pages that matter most:
@@ -209,7 +213,9 @@ the same way. That doesn't change the verdict either. An end that keeps moving i
 the comment says so. A picture that only moved by a pixel doesn't count,
 because the browser doesn't draw every letter the same way each time.
 
-## The files it leaves behind
+## After a run
+
+### The files it leaves behind
 
 - **The clips.** They are animated WebP pictures without sound, in your own repository. Each
   criterion has two: before next to after for the comment, at most 1760 pixels wide, and before above
@@ -222,7 +228,7 @@ because the browser doesn't draw every letter the same way each time.
   clips. Its comment then shows no pictures.
 - **One comment.** Doubletake updates it on every run.
 
-## When a take can't run
+### When a take can't run
 
 These make a criterion [unchecked](verdicts.md):
 

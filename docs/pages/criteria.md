@@ -24,7 +24,9 @@ Each one has a number and a title, a `Given` line with the page to open, and at 
 step. The page is a path in your app, never another site. `When`, `Then`, `And` and `But` are
 optional and only help you read it.
 
-## Page options
+## The basics
+
+### Page options
 
 Options go in brackets after the page and a space, separated by commas. Without them it opens on
 a desktop screen, in light mode. When the path itself has brackets, put only the path in backticks:
@@ -36,7 +38,7 @@ second `Given`.
 - A language code, such as `nl` or `pt-BR`, sets the language of the browser.
 - `kept` marks behaviour that already works and has to keep working.
 
-## Steps
+### Steps
 
 | Step | What it does |
 | --- | --- |
@@ -61,7 +63,9 @@ answers OK, and the clip says so.
 Put the text in quotes. It may hold quotes of its own, as in `click "Move to "Ready""`. There is no
 step that runs code, so a criterion can only do what a visitor could.
 
-## It has to fail on the base branch
+## Rules for a good criterion
+
+### It has to fail on the base branch
 
 A criterion that already holds on the base branch doesn't show the change, so it fails.
 Name what is new. If a page already says "Most are ready in 3 minutes" and you add a
@@ -80,18 +84,18 @@ compared](recorder.md#see-what-else-changed), so a menu that looks different aft
    - Then see "Assam"
 ```
 
-## When only the look changes
+### When only the look changes
 
 Steps find text and pictures, not a colour, a size or a position. To show a button in another
 colour, list its page under [`pages`](recorder.md#see-what-else-changed), and the comment shows
 it before and after. In the description, write a `kept` criterion that brings the button into view.
 
-## Criteria share their data
+### Criteria share their data
 
 They play one after the other on the same app. What one adds or deletes, the next one finds. Use
 other data in each, or [make it one criterion](apps.md#test-data).
 
-## At most three
+### At most three
 
 More than three criteria usually means two changes, so Doubletake asks you to split the
 pull request. If it really is one change, add this line anywhere in the description:
@@ -100,7 +104,7 @@ pull request. If it really is one change, add this line anywhere in the descript
 <!-- doubletake: allow-more -->
 ```
 
-## When nothing visible changes
+### When nothing visible changes
 
 Some changes have nothing to film, such as a new CI setting. Give the reason instead of a
 list:
@@ -115,7 +119,7 @@ A description without a `## Criteria` heading fails, and so does an empty sectio
 `## Criteria` section, and `None:` next to a numbered list. An example in a comment or a code block
 doesn't count as either.
 
-## Mistakes that stop a criterion
+### Mistakes that stop a criterion
 
 Doubletake can't play a criterion that it can't read, so it stays unchecked. This one has
 no `Given` line, and its text isn't in quotes:
@@ -188,7 +192,7 @@ label, or the one in the box right after it, when all of this is true:
 
 Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
 
-## Limits of `see`
+### Limits of `see`
 
 **Which text matches**
 
@@ -227,7 +231,7 @@ the page under [`pages`](recorder.md#see-what-else-changed).
 `not see` does look at what a form field shows, such as what is typed in it (not a password) or its
 grey hint. `see` only looks at what a text area holds now, and in no other field.
 
-## Text from a stylesheet
+### Text from a stylesheet
 
 `see` and `not see` read text that a stylesheet adds with `content`, but only when all of this is true:
 
@@ -241,7 +245,7 @@ grey hint. `see` only looks at what a text area holds now, and in no other field
 
 They read no other text from a stylesheet, so `not see` holds while it is there.
 
-## What no step can do
+### What no step can do
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
 - **Click or type inside a frame.** `see` and `not see` do look there.
