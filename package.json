@@ -45,7 +45,9 @@
     "docs": "node docs/build.ts",
     "docs:deploy": "node docs/deploy.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test",
-    "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js"
+    "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js",
+    "prepack": "node docs/readme.ts npm",
+    "postpack": "node docs/readme.ts github"
   },
   "devDependencies": {
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
