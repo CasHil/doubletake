@@ -7,7 +7,7 @@ in a comment. Read [the documentation](https://doubletake.cashil.dev).
 
 <table>
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
-<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/f7e4f3278a15da25a65960980d3444f27246a0b1/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
+<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/64c46991dd1336cc9de958ac8c269f2cef8204b3/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
 </table>
 
 It plays the steps in the description of the pull request:
