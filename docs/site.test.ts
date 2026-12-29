@@ -96,3 +96,12 @@ await test('before and after are two halves of one clip, so they stay in step', 
     assert.doesNotMatch(html(file), /<figure class="takes">/);
   }
 });
+
+await test('a moving picture has a still one for people who asked for less motion', () => {
+  const moving = [...built].filter(([path, content]) => path.endsWith('.webp') && content.includes('ANIM')).map(([path]) => path);
+  assert.ok(moving.length > 0);
+  for (const file of files) {
+    const withoutStills = html(file).replace(/<picture><source media="\(prefers-reduced-motion: reduce\)"[^>]*>.*?<\/picture>/g, '');
+    assert.deepEqual(moving.filter((path) => withoutStills.includes(`src="${path}"`)), [], file);
+  }
+});
