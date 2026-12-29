@@ -63,7 +63,7 @@ index ba77823..229c70f 100644
      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
    }
 diff --git a/style.css b/style.css
-index bf6e81e..bd35a06 100644
+index bf6e81e..3525eac 100644
 --- a/style.css
 +++ b/style.css
 @@ -63,3 +63,120 @@ h1 {
@@ -166,7 +166,7 @@ index bf6e81e..bd35a06 100644
 +  }
 +
 +  section g {
-+    animation: glance 0.25s 0.8s ease-in-out backwards;
++    animation: glance 0.3s 0.45s ease-in-out backwards;
 +  }
 +
 +  @keyframes peek {
