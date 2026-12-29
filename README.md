@@ -74,7 +74,7 @@ Or do it yourself:
    ```
 
 2. If an agent writes your pull requests, give it the skill for writing criteria. This works for
-   Claude Code, Codex, Cursor, GitHub Copilot and [others](https://github.com/vercel-labs/skills#supported-agents):
+   Claude Code, Codex, Cursor, GitHub Copilot and [others](https://github.com/vercel-labs/skills/blob/main/docs/agents.md):
 
    ```sh
    npx skills add CasHil/doubletake#v0.4.0
