@@ -5,16 +5,11 @@ the change and after it, and puts one clip with before next to after in a commen
 
 <p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
 
-<div class="takes">
-<figure>
+<figure class="takes">
 <figcaption><b>Before.</b> There is no search field yet, so the steps fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-before-still.webp"><img src="../images/clip-before.webp" width="1280" height="906" alt="A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;."></picture>
-</figure>
-<figure>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-search-still.webp"><img src="../images/clip-search.webp" width="1280" height="1812" alt="Before: A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;. After: Someone types green into the search field, and Sencha and Dragon Well are left. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> Only the green teas are left, so they work.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-after-still.webp"><img src="../images/clip-after.webp" width="1280" height="906" alt="Someone types green into the search field, and Sencha and Dragon Well are left. The clip ends on a tick."></picture>
 </figure>
-</div>
 
 ## You write what should work
 

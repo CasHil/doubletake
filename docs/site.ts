@@ -71,6 +71,14 @@ const toSiteLinks = (html: string): string =>
     .replaceAll('"../images/', '"images/')
     .replace(/ href="([a-z-]+)\.md(#[^"]*)?"/g, (_, slug: string, id = '') => ` href="${addressOf(slug)}${id}"`);
 
+const TAKES = /<figure class="takes">\n(<figcaption>.*?<\/figcaption>)\n(.*? width="(\d+)" height="(\d+)".*?)\n(<figcaption>.*?<\/figcaption>)\n<\/figure>/g;
+
+const nextToEachOther = (html: string): string =>
+  html.replace(TAKES, (...[, before = '', clip = '', width = '', height = '', after = '']: string[]) => `<div class="takes" style="--shape: ${width} / ${Number(height) / 2}; --ratio: ${(2 * Number(width) / Number(height)).toFixed(3)}">
+<figure>${before}${clip}</figure>
+<figure>${after}${clip.replace(/ alt="[^"]*"/, ' alt=""')}</figure>
+</div>`);
+
 const headingsIn = (html: string): Heading[] =>
   [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(([, id = '', text = '']) => ({ id, text }));
 
@@ -79,7 +87,7 @@ const withSteps = (html: string): string => html.replace(/(<h2 id="[^"]+">)(\d+)
 function render(page: Page, text: string, assets: Assets): string {
   const title = /^# (.+)$/m.exec(text)?.[1];
   if (title === undefined) throw new Error(`docs/pages/${page.slug}.md needs a "# title".`);
-  const content = toSiteLinks(markdown.parse(text, { async: false }))
+  const content = nextToEachOther(toSiteLinks(markdown.parse(text, { async: false })))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
   const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;

@@ -33,6 +33,37 @@ function copyButton(block: HTMLPreElement): HTMLButtonElement {
 
 for (const block of document.querySelectorAll('pre')) block.after(copyButton(block));
 
+const LARGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>View larger';
+const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close';
+
+function buttonOf(face: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = face;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function showLarge(takes: HTMLElement): void {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'large';
+  dialog.ariaLabel = 'Before and after';
+  const shown = document.createElement('div');
+  shown.className = 'takes';
+  shown.style.cssText = takes.style.cssText;
+  shown.append(...[...takes.querySelectorAll('figure')].map((figure) => figure.cloneNode(true)));
+  dialog.append(buttonOf(CLOSE, () => { dialog.close(); }), shown);
+  dialog.addEventListener('close', () => { dialog.remove(); });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+for (const takes of document.querySelectorAll<HTMLElement>('.takes')) {
+  const button = buttonOf(LARGER, () => { showLarge(takes); });
+  button.className = 'enlarge';
+  takes.append(button);
+}
+
 const scrollers = document.querySelectorAll<HTMLElement>('pre, .table');
 const reachByKeyboard = new ResizeObserver((entries) => {
   for (const { target } of entries) {
