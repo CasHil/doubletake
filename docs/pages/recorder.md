@@ -84,8 +84,9 @@ export default async function setup({ page, origin }: Setup) {
 }
 ```
 
-Name the script in the workflow, and give it the login as `env` on the job. Save both values under
-Settings, Secrets and variables, Actions first:
+Save the email address and the password on GitHub, under Settings, Secrets and variables, Actions. Then
+add two things to [your workflow](start.md#1-add-the-workflow): `env` to the job, and `setup` to the
+Doubletake step. The rest stays as it is:
 
 ```yaml
 jobs:
