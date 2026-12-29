@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Page } from 'playwright';
 import { withBrowser } from '../../action/browser/launch.ts';
+import type { Shot } from '../../action/film/screencast.ts';
 import { ROOT } from './stamps.ts';
 
 const SECURE_PAGE = 'http://localhost/';
@@ -21,13 +23,53 @@ async function drawFrame([clip, seconds]: readonly [string, number]): Promise<st
   return canvas.toDataURL('image/webp', 0.9).split(',')[1] ?? '';
 }
 
-export async function saveFrame(clip: string, still: string, seconds: number): Promise<void> {
-  await withBrowser(async (browser) => {
+async function withClip<T>(clip: string, use: (page: Page, address: string) => Promise<T>): Promise<T> {
+  return withBrowser(async (browser) => {
     const page = await browser.newPage();
     await page.route(`${SECURE_PAGE}**`, (route) => route.fulfill(route.request().url().endsWith('.webp') ? { path: clip } : { body: '', contentType: 'text/html' }));
     await page.goto(SECURE_PAGE);
-    writeFileSync(still, Buffer.from(await page.evaluate(drawFrame, [`${SECURE_PAGE}clip.webp`, seconds] as const), 'base64'));
+    return use(page, `${SECURE_PAGE}clip.webp`);
   });
+}
+
+export async function saveFrame(clip: string, still: string, seconds: number): Promise<void> {
+  writeFileSync(still, Buffer.from(await withClip(clip, (page, address) => page.evaluate(drawFrame, [address, seconds] as const)), 'base64'));
+}
+
+declare global {
+  interface Window {
+    saveHalf: (side: number, seconds: number, picture: string) => Promise<void>;
+  }
+}
+
+async function cutHalves([clip, bar]: readonly [string, number]): Promise<void> {
+  const data = await (await fetch(clip)).arrayBuffer();
+  const decoder = new ImageDecoder({ data, type: 'image/webp' });
+  await Promise.all([decoder.tracks.ready, decoder.completed]);
+  const frames = decoder.tracks.selectedTrack?.frameCount ?? 0;
+  for (let n = 0; n < frames; n++) {
+    const { image } = await decoder.decode({ frameIndex: n });
+    const half = image.displayHeight / 2;
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.displayWidth, height: half - bar });
+    for (const side of [0, 1]) {
+      canvas.getContext('2d')?.drawImage(image, 0, -side * half);
+      await window.saveHalf(side, image.timestamp / 1e6, canvas.toDataURL('image/png').split(',')[1] ?? '');
+    }
+    image.close();
+  }
+}
+
+export async function pagesWithoutBar(clip: string, bar: number, folder: string): Promise<[before: Shot[], after: Shot[]]> {
+  const sides: [Shot[], Shot[]] = [[], []];
+  await withClip(clip, async (page, address) => {
+    await page.exposeFunction('saveHalf', (side: 0 | 1, at: number, picture: string) => {
+      const file = join(folder, `${side}-${sides[side].length}.png`);
+      writeFileSync(file, Buffer.from(picture, 'base64'));
+      sides[side].push({ file, at });
+    });
+    await page.evaluate(cutHalves, [address, bar] as const);
+  });
+  return sides;
 }
 
 const dataUrl = (file: string, type: string): string => `data:${type};base64,${readFileSync(file).toString('base64')}`;
