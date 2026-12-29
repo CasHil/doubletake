@@ -1,0 +1,60 @@
+name: Docs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - docs/**
+      - '!docs/**/*.test.ts'
+      - '!docs/deploy.ts'
+      - .github/workflows/docs.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: docs before and after
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: CasHil/doubletake/action@fc3d19721645c5a1f78104078a66abe48d504a45 # 0.4.0 and later fixes, with before and after in one clip
+        with:
+          build: pnpm install --frozen-lockfile && pnpm run docs
+          start: pnpm exec wrangler pages dev docs/dist --port "$PORT"
+          pages: |
+            /
+            /start
+            /demos
+            /criteria
+            /verdicts
+            /apps
+            /recorder
+            /keep
+            /review
+            /security
+            /new
+            / (phone)
+            / (dark)
+            / (phone, dark)
+            /start (phone)
+            /demos (phone)
+            /criteria (phone)
+            /verdicts (phone)
+            /recorder (phone)
+            /review (phone)
