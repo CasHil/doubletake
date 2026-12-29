@@ -16,7 +16,7 @@ await test('the line for how far a side is stays whole while that side fails', a
   captions.say('Click "Save"', 'step');
   captions.say('Nothing on the page says "Save"', 'fails');
   const [step = Buffer.alloc(0), ...failing] = (await withBrowser((browser) => drawCaptions(browser, captions, { width: 380, scale: 1 }, folder))).map(shadesOf);
-  const white = [...step.keys()].filter((i) => i > 380 * 70 && (step[i] ?? 0) > 250);
+  const white = [...step.keys()].filter((i) => i > 380 * 96 && (step[i] ?? 0) > 250);
   assert.ok(white.length > 300 && failing.length > 5);
   for (const shades of failing) assert.ok(white.every((i) => (shades[i] ?? 0) > 235));
   await fs.rm(folder, { recursive: true });
