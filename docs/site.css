@@ -70,6 +70,7 @@ nav h2, aside h2 { margin: 0 0 0.375rem; color: var(--text); font: 600 0.9375rem
 nav ul, aside ul, .contents ul { margin: 0 0 1.75rem; padding: 0; list-style: none; }
 nav a, aside a { display: block; padding: 0.3125rem 0; color: var(--quiet); font-size: 0.9375rem; line-height: 1.5; text-decoration: none; }
 :is(nav, aside) a:hover { color: var(--text); }
+:is(nav, aside) { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 :is(nav, aside) a:focus-visible { outline-offset: -2px; }
 .elsewhere, aside { display: none; }
 aside a { font-size: 0.875rem; }
