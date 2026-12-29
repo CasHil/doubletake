@@ -127,10 +127,11 @@ same moment on both sides, and so does its click, its key or the ring around a t
 done first waits for the other. A side that can't do a step says so when the other side does it, and
 keeps its last picture until the end. While both sides do the same, they share one caption.
 
-What a click changes on the page also shows at the same moment when the next step waits for it, even if
-one side took longer or showed a loading picture first. That doesn't work for a small button's own change,
-such as Add to Added, or while something on the page keeps moving. A caption stays for at least 1.2 seconds
-before its step, what the step did for at least two, and the result at the end for 3.5.
+What a click does also shows at the same moment when the next step waits for it, even if one side took
+longer or showed a loading picture first. That goes for a change on the button itself too, such as Add to
+Added, unless the pointer or finger covers all of it, as on a small icon. It doesn't work while something on
+the page keeps moving. A caption stays for at least 1.2 seconds before its step, what the step did for at
+least two, and the result at the end for 3.5.
 
 This only moves the pictures in time, after filming. What a step finds doesn't change. A wait in which
 nothing moves is cut to a second, or to what the other side needs, so a clip doesn't show how long your app takes.
