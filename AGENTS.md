@@ -27,6 +27,9 @@ repository, not from forks.
 - **Every demo follows the recorder.** `pnpm run film` films the demos again whose code changed, and
   `demo/film/film.test.ts` fails until you did. A new place that shows a clip links to the file on
   `main`, never to a commit, a tag or a copy. So don't rename a file in `docs/images`: other sites show it.
+  The clips of the real apps are too large for `main`: the command commits them to your local branch
+  `demo-clips`, and they are online after `git push origin demo-clips`. Without push access, say in the
+  pull request that a maintainer has to film them.
 - **A test has to notice when the code breaks.** Every week `.github/workflows/mutation.yml` breaks
   `format/`, `review/` and `verify/` in small ways. One issue shows the score per file and links to
   the run, whose `mutation-report` lists the breaks no test caught. It is a guide, not a full count:

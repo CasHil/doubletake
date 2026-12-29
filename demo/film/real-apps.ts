@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { z } from 'zod';
 import { withBrowser } from '../../action/browser/launch.ts';
 import { changeTogether, drawCaptions, type Script } from '../../action/film/captions.ts';
 import { barOf, makeBoth, type Footage } from '../../action/film/clip.ts';
@@ -20,8 +22,11 @@ interface App {
 
 const FOOTAGE = 'd9ad3530243861823770f01e520b23906c1df2f7';
 const BRANCH = 'refs/heads/demo-clips';
+const { repository } = z.object({ repository: z.object({ url: z.string() }) }).parse(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')));
+const PUBLIC = repository.url.replace(/^git\+/, '');
 const SHOWN = 'shown';
 const AT_ONCE = 3;
+const TO_LOOK_AT = join(tmpdir(), 'doubletake-real-apps');
 const PAGE = join(ROOT, 'docs/pages/demos.md');
 
 const APPS: App[] = [
@@ -94,7 +99,7 @@ function showOnPage(out: string, commit: string): void {
 }
 
 export async function filmRealApps(folder: string): Promise<void> {
-  git(['fetch', '--quiet', 'origin', BRANCH]);
+  git(['fetch', '--quiet', PUBLIC, BRANCH]);
   const checkout = join(folder, 'demo-clips');
   git(['worktree', 'add', '--quiet', '--detach', checkout, 'FETCH_HEAD']);
   try {
@@ -103,8 +108,11 @@ export async function filmRealApps(folder: string): Promise<void> {
     for (let i = 0; i < APPS.length; i += AT_ONCE) await Promise.all(APPS.slice(i, i + AT_ONCE).map((app) => drawBars(app, join(folder, app.name), out)));
     git(['add', SHOWN], { cwd: checkout });
     git(['commit', '--quiet', '--allow-empty', '--message', 'Draw the bars of today under the six app clips'], { cwd: checkout });
-    git(['push', '--quiet', 'origin', `HEAD:${BRANCH}`], { cwd: checkout });
-    showOnPage(out, git(['rev-parse', 'HEAD'], { cwd: checkout }).toString().trim());
+    const commit = git(['rev-parse', 'HEAD'], { cwd: checkout }).toString().trim();
+    git(['update-ref', BRANCH, commit]);
+    showOnPage(out, commit);
+    cpSync(out, TO_LOOK_AT, { recursive: true });
+    console.log(`The clips are in ${TO_LOOK_AT}. They are only on this computer, in branch demo-clips. When they look right: git push origin demo-clips`);
   } finally {
     git(['worktree', 'remove', '--force', checkout]);
   }
