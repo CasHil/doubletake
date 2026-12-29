@@ -1,28 +1,21 @@
 diff --git a/page.ts b/page.ts
-index b833f50..67af42e 100644
+index b833f50..d1c3320 100644
 --- a/page.ts
 +++ b/page.ts
-@@ -1,6 +1,31 @@
+@@ -1,6 +1,24 @@
  import { total } from './bill.ts';
  
 -export const page = (): string => `<!doctype html>
 +const MOST_EYES = 8;
-+const ROW = { width: 424, pair: 94, gap: 16 };
-+const AMOUNT = { x: 145, above: 75 };
 +const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 +const escape = (text: string): string => text.replace(/[&<>"]/g, (character) => ESCAPES[character] ?? '');
 +
 +const euros = (amount: number): string => `€${amount.toFixed(2).replace('.00', '')}`;
 +
-+const eyes = (seat: number, count: number): string => {
-+  const pair = Math.min(ROW.pair, (ROW.width + ROW.gap) / count - ROW.gap);
-+  const toAmount = AMOUNT.x - (seat * (pair + ROW.gap) + pair / 2);
-+  const far = Math.hypot(toAmount, AMOUNT.above);
-+  const look = `translate(${((8 * toAmount) / far).toFixed(1)}px, ${((-9 * AMOUNT.above) / far).toFixed(1)}px)`;
-+  return `<svg viewBox="0 0 68 36" style="--seat: ${seat}; --look: ${look}"><rect width="32" height="48" rx="12"/><rect x="36" width="32" height="48" rx="12"/><g><circle cx="16" cy="20" r="7"/><circle cx="52" cy="20" r="7"/></g></svg>`;
-+};
++const eyes = (_: unknown, seat: number): string =>
++  `<svg viewBox="0 0 68 36" style="--seat: ${seat}"><rect width="32" height="48" rx="12"/><rect x="36" width="32" height="48" rx="12"/><circle cx="21" cy="22" r="7"/><circle cx="57" cy="22" r="7"/></svg>`;
 +
-+const everyone = (count: number): string => Array.from({ length: count }, (_, seat) => eyes(seat, count)).join('');
++const everyone = (count: number): string => Array.from({ length: count }, eyes).join('');
 +
 +const split = (people: number): string => `<section>
 +        <strong>${euros(total / people)} each</strong>
@@ -35,7 +28,7 @@ index b833f50..67af42e 100644
  <html lang="en">
    <head>
      <meta charset="utf-8">
-@@ -16,6 +41,13 @@ export const page = (): string => `<!doctype html>
+@@ -16,6 +34,13 @@ export const page = (): string => `<!doctype html>
          <h1>The bill</h1>
          <strong>€${total}</strong>
        </header>
@@ -63,10 +56,10 @@ index ba77823..229c70f 100644
      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
    }
 diff --git a/style.css b/style.css
-index bf6e81e..3525eac 100644
+index bf6e81e..8f0324d 100644
 --- a/style.css
 +++ b/style.css
-@@ -63,3 +63,120 @@ h1 {
+@@ -63,3 +63,109 @@ h1 {
  header strong {
    margin-left: auto;
  }
@@ -151,9 +144,8 @@ index bf6e81e..3525eac 100644
 +  fill: #fff;
 +}
 +
-+section g {
++section circle {
 +  fill: var(--brand);
-+  transform: var(--look);
 +}
 +
 +@media (prefers-reduced-motion: no-preference) {
@@ -165,19 +157,9 @@ index bf6e81e..3525eac 100644
 +    animation: peek 0.4s calc(0.15s + var(--seat) * 0.05s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 +  }
 +
-+  section g {
-+    animation: glance 0.3s 0.45s ease-in-out backwards;
-+  }
-+
 +  @keyframes peek {
 +    from {
 +      transform: translateY(105%);
-+    }
-+  }
-+
-+  @keyframes glance {
-+    from {
-+      transform: none;
 +    }
 +  }
 +
