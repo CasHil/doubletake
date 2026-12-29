@@ -35,8 +35,11 @@ says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
 ## Then you decide
 
-Watch the clips in the comment, and merge the pull request or ask for a change. You can also do
-that from your phone, with [the review app](review.md) on your own Cloudflare account.
+This is the comment that Doubletake puts under the pull request:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1048" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the page without a search field next to the page with one."></picture>
+
+Watch the clip, and merge the pull request or ask for a change. You can also do that from your phone, with [the review app](review.md) on your own Cloudflare account.
 
 ## When it fits
 

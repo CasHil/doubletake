@@ -90,7 +90,7 @@ await test('before and after are two halves of one clip, so they stay in step', 
     const pairs = html(file).split('<div class="takes"').slice(1);
     assert.ok(pairs.length > 0, file);
     for (const pair of pairs) {
-      const [before, after, ...rest] = [...pair.matchAll(/<img src="([^"]+)"/g)].map(([, address]) => address);
+      const [before, after, ...rest] = [...(pair.split('\n</div>')[0] ?? '').matchAll(/<img src="([^"]+)"/g)].map(([, address]) => address);
       assert.deepEqual([after, rest], [before, []], file);
     }
     assert.doesNotMatch(html(file), /<figure class="takes">/);

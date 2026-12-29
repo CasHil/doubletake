@@ -3,6 +3,26 @@
 The recorder is a GitHub Action. It opens your app in Chromium, plays the criteria on both
 branches, and publishes the clips. It needs to know where to find the app.
 
+## All inputs
+
+These go under `with`. Most apps need only `build` and `start`.
+
+| Input | What it is |
+| --- | --- |
+| `start` | [The command that starts the app](#start-the-app-with-a-command). Required, unless both addresses are set. |
+| `build` | The command that installs and builds the app. |
+| `working-directory` | The folder of the app. By default `.`. |
+| `port` | The port the app listens on. By default `4173`. |
+| `ready-path` | A path that answers with a 2xx status once the app is ready. With `setup`, 401 and 403 count too. By default `/`. |
+| `build-timeout` | How many seconds `build` may take, for each branch. By default `600`. |
+| `start-timeout` | How many seconds the app gets to be ready. By default `60`. |
+| `base-url` | [The address where the base branch runs](#use-an-app-that-already-runs). |
+| `pr-url` | The address where the pull request runs. |
+| `setup` | [The path of the setup script](#logins-and-stored-settings), for an app with a login. |
+| `pages` | [The pages to compare on both branches](#see-what-else-changed), one per line. By default none. |
+| `keep-days` | How many days the clips stay after their pull request closes. By default `90`. |
+| `token` | A token that can write contents and pull requests. By default, the token of the job. |
+
 ## Start the app with a command
 
 Doubletake checks out both branches. In each one it runs `build`, then `start`, and plays
@@ -64,11 +84,28 @@ export default async function setup({ page, origin }: Setup) {
 }
 ```
 
+Save the email address and the password on GitHub, under Settings, Secrets and variables, Actions. Then
+add two things to [your workflow](start.md#1-add-the-workflow): `env` to the job, and `setup` to the
+Doubletake step. The rest stays as it is:
+
+```yaml
+jobs:
+  doubletake:
+    env:
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    steps:
+      - uses: CasHil/doubletake/action@v0.4.0
+        with:
+          build: npm ci && npm run build
+          start: npm run preview -- --port "$PORT"
+          setup: .github/doubletake-setup.ts
+```
+
 Every take then starts with the cookies, `localStorage` and IndexedDB that the script left
 behind. The login itself isn't filmed.
 
-- Pass secrets as `env` on the job. Use a test account, because the clips show whatever
-  that account sees.
+- Use a test account, because the clips show whatever that account sees.
 - The script comes from the pull request, and also runs for the base branch.
 - It also gets `context` and the `options` of the criterion.
 - With an empty database, it can make the first account itself. It runs more than once, so let it
@@ -172,41 +209,30 @@ the same way. That doesn't change the verdict either. An end that keeps moving i
 the comment says so. A picture that only moved by a pixel doesn't count,
 because the browser doesn't draw every letter the same way each time.
 
-## All inputs
-
-| Input | What it is |
-| --- | --- |
-| `start` | The command that starts the app. Not needed when both addresses are set. |
-| `build` | The command that installs and builds the app. |
-| `working-directory` | The folder of the app. By default `.`. |
-| `port` | The port the app listens on. By default `4173`. |
-| `ready-path` | A path that answers with a 2xx status once the app is ready. With `setup`, 401 and 403 count too. By default `/`. |
-| `build-timeout` | How many seconds `build` may take, for each branch. By default `600`. |
-| `start-timeout` | How many seconds the app gets to be ready. By default `60`. |
-| `base-url` | The address where the base branch runs. |
-| `pr-url` | The address where the pull request runs. |
-| `setup` | The path of the setup script. |
-| `pages` | The pages to compare on both branches, one per line. By default none. |
-| `keep-days` | How many days the clips stay after their pull request closes. By default `90`. |
-| `token` | A token that can write contents and pull requests. By default, the token of the job. |
-
 ## The files it leaves behind
 
 - **The clips.** They are animated WebP pictures without sound, in your own repository. Each
   criterion has two: before next to after for the comment, at most 1760 pixels wide, and before above
-  after for the review app, at most 1280 pixels wide. They aren't on a branch but on a ref for each pull request, such as
+  after for the review app, at most 1280 pixels wide.
+- **Where they are.** Not on a branch, but on a ref for each pull request, such as
   `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
-  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. A new recording
-  replaces the one before. When a pull request has been closed for 90 days, or for your `keep-days`,
-  the next run of Doubletake on any pull request deletes its clips. Its comment then shows no pictures.
+  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`.
+- **How long they stay.** A new recording replaces the one before. When a pull request has been closed
+  for 90 days, or for your `keep-days`, the next run of Doubletake on any pull request deletes its
+  clips. Its comment then shows no pictures.
 - **One comment.** Doubletake updates it on every run.
 
 ## When a take can't run
 
-These make a criterion [unchecked](verdicts.md): the build fails, the app isn't ready in
-time, a page answers with a server error, stays empty or sends the browser to another site, the
-setup script fails, or a take runs over two minutes. A criterion is also unchecked when its page
-answers with an error such as 404 and no step sees anything there, and when the app stops answering during the steps. So is
-a `not see` when a request is still open after 25 seconds, a `click` whose page still loads after 30,
-and a step that never gets to act because the app keeps opening other pages. The comment says which,
-and the log of the job has the details.
+These make a criterion [unchecked](verdicts.md):
+
+- The build fails, the app isn't ready in time, or the setup script fails.
+- A page answers with a server error, stays empty or sends the browser to another site.
+- The page answers with an error such as 404, and no step sees anything there.
+- The app stops answering during the steps.
+- A take runs over two minutes.
+- After a `click`, the page still loads after 30 seconds.
+- During a `not see`, a request is still open after 25 seconds.
+- A step never gets to act, because the app keeps opening other pages.
+
+The comment says which, and the log of the job has the details.

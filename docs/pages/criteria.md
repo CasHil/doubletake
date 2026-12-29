@@ -91,95 +91,6 @@ it before and after. In the description, write a `kept` criterion that brings th
 They play one after the other on the same app. What one adds or deletes, the next one finds. Use
 other data in each, or [make it one criterion](apps.md#test-data).
 
-## The steps in detail
-
-**`click`** takes a button or link with that `title` when nothing says the text. It passes over a
-disabled button when another has the same name.
-
-**`type`** replaces what is in the field.
-
-- Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the
-  field, unless a plain text on the page says exactly "Search".
-- It never presses a button or a link.
-- Write a date as `2026-12-31` and a time as `14:30`.
-
-**`choose`** starts with a drop-down whose whole label is that name.
-
-- It also takes a drop-down right after a field with that label, when the drop-down has no name of its own,
-  such as "days" behind a number.
-- If it isn't a `<select>`, use `click` twice.
-
-**`press`** takes more than two keys too, such as `press "Control+Shift+K"`.
-
-**`scroll to`** goes to a heading with that name before a link or a button.
-
-**`see`** leaves the page where it is when all of the text is in view and the browser is sure that nothing
-is over it. It isn't sure when the text is see-through (`opacity`), resized or filtered, or when another box
-overlaps it: then the page scrolls, as it does when the text is covered.
-
-**`see picture`** doesn't check whether a background picture has loaded.
-
-### A label without a field
-
-Some pages have a `<label>` that isn't tied to its field. `type` and `choose` then take the field right after that
-label, or the one in the box right after it, when all of this is true:
-
-- The label says the name and nothing more, apart from signs such as `*` or `:`.
-- That box has one field and no label of its own. A checkbox, a radio button, a file or a button doesn't count as a field.
-- The field has no name of its own: no other label, `aria-label`, `aria-labelledby` or `title`. A placeholder is fine.
-
-Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
-
-## Limits of `see`
-
-`see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
-page that says "Reserved". They don't look at the order either: when you change how a list is
-sorted, they hold in any order, so watch the clip.
-
-Text counts as seen when it has a place on the page and isn't at `opacity: 0`. Text behind something else, or hidden
-with a colour, a filter or a clip path alone, counts too. Text in a box of 1 pixel, only there for
-screen readers (such as `sr-only`), doesn't count. Text that only fades or slides in when you scroll to it does,
-as long as it is one of the first five places with that text on the page, or in a frame.
-When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
-In a text of several lines that ends in "…", the last letters just before the dots can still count.
-
-They look at the whole page, so `see` can't say in which row or card the text has to be, and
-`not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
-the text, such as a list filtered to one item.
-
-Some text is there for a visitor, but not for a step. Examples are the choices of a closed drop-down,
-text on a canvas or in a picture, a date or time in a field, which the browser writes its own way,
-text in a frame that only loads when you scroll to it, a field that only fades in when you scroll to it,
-and most [text from a stylesheet](#text-from-a-stylesheet). So `not see` holds while it is there.
-Watch the clip, or list the page under [`pages`](recorder.md#see-what-else-changed). `not see` does look
-at what a form field shows, such as what is typed in it (not a password) or its grey hint. `see` only
-looks at what a text area holds now, and in no other field.
-
-## Text from a stylesheet
-
-`see` and `not see` read text that a stylesheet adds with `content`, but only when all of this is true:
-
-- It is text or an `attr()` in a `::before` or `::after`. A `::marker`, a picture and a `counter()` don't count.
-- The element it belongs to has a box of its own, so no `display: contents`, and counts as seen by the rules above.
-- The stylesheet doesn't move, clip, hide, filter, mask or colour the added text with a gradient. A badge in a
-  corner is moved, so it doesn't count. Usual spacing is fine: less than 200 pixels, and for a negative margin
-  less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
-- No box cuts off the text of that element. If one does, `see` fails, and `not see` only finds what is added in
-  front of a text that reads from the left, when that start is in sight.
-
-They read no other text from a stylesheet, so `not see` holds while it is there.
-
-## What no step can do
-
-- **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
-- **Click or type inside a frame.** `see` and `not see` do look there.
-- **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
-- **Choose between two things with the same name.** `click` takes the first one that a
-  visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
-  with "All" as a whole word, such as "Select all", before one with it inside a word, such as
-  "Installed". Give them different names for screen readers, which helps your visitors too, or open
-  a page with only one of them.
-
 ## At most three
 
 More than three criteria usually means two changes, so Doubletake asks you to split the
@@ -237,3 +148,106 @@ a note: a line directly below a step belongs to that step, as it does on GitHub.
 If a coding agent writes your pull requests, give it the
 [Doubletake skill](https://github.com/CasHil/doubletake/blob/main/skills/doubletake/SKILL.md),
 which has these rules and more examples.
+
+## The steps in detail
+
+**`click`** takes a button or link with that `title` when nothing says the text. It passes over a
+disabled button when another has the same name.
+
+**`type`** replaces what is in the field.
+
+- Part of the name is enough: with a "Search" button beside a field "Search orders", it types into the
+  field, unless a plain text on the page says exactly "Search".
+- It never presses a button or a link.
+- Write a date as `2026-12-31` and a time as `14:30`.
+
+**`choose`** starts with a drop-down whose whole label is that name.
+
+- It also takes a drop-down right after a field with that label, when the drop-down has no name of its own,
+  such as "days" behind a number.
+- If it isn't a `<select>`, use `click` twice.
+
+**`press`** takes more than two keys too, such as `press "Control+Shift+K"`.
+
+**`scroll to`** goes to a heading with that name before a link or a button.
+
+**`see`** leaves the page where it is when all of the text is in view and the browser is sure that nothing
+is over it. It isn't sure when the text is see-through (`opacity`), resized or filtered, or when another box
+overlaps it: then the page scrolls, as it does when the text is covered.
+
+**`see picture`** doesn't check whether a background picture has loaded.
+
+### A label without a field
+
+Some pages have a `<label>` that isn't tied to its field. `type` and `choose` then take the field right after that
+label, or the one in the box right after it, when all of this is true:
+
+- The label says the name and nothing more, apart from signs such as `*` or `:`.
+- That box has one field and no label of its own. A checkbox, a radio button, a file or a button doesn't count as a field.
+- The field has no name of its own: no other label, `aria-label`, `aria-labelledby` or `title`. A placeholder is fine.
+
+Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
+
+## Limits of `see`
+
+**Which text matches**
+
+- `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` fails on a
+  page that says "Reserved".
+- They look at the whole page, so `see` can't say in which row or card the text has to be, and
+  `not see "Webshop"` fails while a menu still says it. Open a page where only the right one can show
+  the text, such as a list filtered to one item.
+- They don't look at the order. When you change how a list is sorted, they hold in any order, so watch
+  the clip.
+
+**Which text counts as seen**
+
+- Text that has a place on the page and isn't at `opacity: 0`.
+- Text behind something else, or hidden with a colour, a filter or a clip path alone, counts too.
+- Text in a box of 1 pixel, only there for screen readers (such as `sr-only`), doesn't count.
+- Text that only fades or slides in when you scroll to it counts, as long as it is one of the first five
+  places with that text on the page, or in a frame.
+- When a box cuts off a part of the text, such as "Company Webs…", `see` fails, and so does `not see`.
+  In a text of several lines that ends in "…", the last letters just before the dots can still count.
+
+**Which text a step can't read**
+
+A visitor sees these, but a step doesn't. So `not see` holds while they are there. Watch the clip, or list
+the page under [`pages`](recorder.md#see-what-else-changed).
+
+- the choices of a closed drop-down
+- text on a canvas or in a picture
+- a date or time in a field, which the browser writes its own way
+- text in a frame that only loads when you scroll to it
+- a field that only fades in when you scroll to it
+- most [text from a stylesheet](#text-from-a-stylesheet)
+
+**Text in a field**
+
+`not see` does look at what a form field shows, such as what is typed in it (not a password) or its
+grey hint. `see` only looks at what a text area holds now, and in no other field.
+
+## Text from a stylesheet
+
+`see` and `not see` read text that a stylesheet adds with `content`, but only when all of this is true:
+
+- It is text or an `attr()` in a `::before` or `::after`. A `::marker`, a picture and a `counter()` don't count.
+- The element it belongs to has a box of its own, so no `display: contents`, and counts as seen by the rules above.
+- The stylesheet doesn't move, clip, hide, filter, mask or colour the added text with a gradient. A badge in a
+  corner is moved, so it doesn't count. Usual spacing is fine: less than 200 pixels, and for a negative margin
+  less than 20, a negative `text-indent` less than 50 and a negative `letter-spacing` less than 5.
+- No box cuts off the text of that element. If one does, `see` fails, and `not see` only finds what is added in
+  front of a text that reads from the left, when that start is in sight.
+
+They read no other text from a stylesheet, so `not see` holds while it is there.
+
+## What no step can do
+
+- **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
+- **Click or type inside a frame.** `see` and `not see` do look there.
+- **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
+- **Choose between two things with the same name.** `click` takes the first one that a
+  visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
+  with "All" as a whole word, such as "Select all", before one with it inside a word, such as
+  "Installed". Give them different names for screen readers, which helps your visitors too, or open
+  a page with only one of them.

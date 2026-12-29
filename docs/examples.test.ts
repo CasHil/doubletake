@@ -20,3 +20,16 @@ for (const file of STEP_LISTS) {
     assert.deepEqual(stepsInTable(read(file)).map(verbOf).toSorted(), knownVerbs().toSorted());
   });
 }
+
+const doubletakeSteps = (markdown: string): string[] =>
+  [...markdown.matchAll(/^```yaml\n([\s\S]*?)^```/gm)]
+    .flatMap(([, code = '']) => code.split(/^ *- uses: /m))
+    .filter((step) => step.startsWith('CasHil/doubletake/action@'));
+
+for (const file of ['pages/start.md', 'pages/apps.md', 'pages/recorder.md']) {
+  await test(`every Doubletake step in ${file} says once how to reach the app`, () => {
+    const steps = doubletakeSteps(read(file));
+    assert.notEqual(steps.length, 0);
+    for (const step of steps) assert.equal(step.match(/^ +(start|pr-url):/gm)?.length, 1, step);
+  });
+}
