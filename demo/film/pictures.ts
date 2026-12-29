@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Page } from 'playwright';
+import type { BrowserContextOptions, Page } from 'playwright';
 import { withBrowser } from '../../action/browser/launch.ts';
 import type { Shot } from '../../action/film/screencast.ts';
 import { ROOT } from './stamps.ts';
 
 const SECURE_PAGE = 'http://localhost/';
-const INTER = join(ROOT, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+export const INTER = join(ROOT, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
 
 async function drawFrame([clip, seconds]: readonly [string, number]): Promise<string> {
   const data = await (await fetch(clip)).arrayBuffer();
@@ -23,9 +23,9 @@ async function drawFrame([clip, seconds]: readonly [string, number]): Promise<st
   return canvas.toDataURL('image/webp', 0.9).split(',')[1] ?? '';
 }
 
-async function withClip<T>(clip: string, use: (page: Page, address: string) => Promise<T>): Promise<T> {
+export async function withClip<T>(clip: string, use: (page: Page, address: string) => Promise<T>, options: BrowserContextOptions = {}): Promise<T> {
   return withBrowser(async (browser) => {
-    const page = await browser.newPage();
+    const page = await browser.newPage(options);
     await page.route(`${SECURE_PAGE}**`, (route) => route.fulfill(route.request().url().endsWith('.webp') ? { path: clip } : { body: '', contentType: 'text/html' }));
     await page.goto(SECURE_PAGE);
     return use(page, `${SECURE_PAGE}clip.webp`);
@@ -72,7 +72,7 @@ export async function pagesWithoutBar(clip: string, bar: number, folder: string)
   return sides;
 }
 
-const dataUrl = (file: string, type: string): string => `data:${type};base64,${readFileSync(file).toString('base64')}`;
+export const dataUrl = (file: string, type: string): string => `data:${type};base64,${readFileSync(file).toString('base64')}`;
 
 export const saveLastFrame = (clip: string, still: string): Promise<void> => saveFrame(clip, still, Number.MAX_SAFE_INTEGER);
 
