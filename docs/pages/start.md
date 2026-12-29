@@ -109,7 +109,7 @@ Put the files in a pull request, and quote a text from your home page in the des
 ```
 
 Doubletake answers with a comment, a clip with before next to after, and a green check. `kept` means that this already
-worked, so it only has to hold on the pull request. If your app doesn't start, the comment says so.
+held before the change, so it only has to hold after it. If your app doesn't start, the comment says so.
 
 ## 5. Show your first change
 
@@ -126,7 +126,7 @@ pull request adds a way to split it. Its description then has:
    - Then see "€20 each"
 ```
 
-Without `kept`, a criterion has to fail before the change and hold after it. That proves that the pull request
+Without `kept`, a criterion has to hold after the change, and not before. That shows that the pull request
 made the difference. [Writing criteria](criteria.md) has all the steps. Expect one to two minutes for a small app.
 
 Its comment looks like this:

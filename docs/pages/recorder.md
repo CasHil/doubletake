@@ -54,7 +54,7 @@ built then:
 ```
 
 - The base address has to run the base branch. If it runs something older or newer, the
-  before take shows that instead.
+  clip before the change shows that instead.
 - Run the action after the preview is deployed, in the same workflow. Doubletake waits 30
   seconds for the address to answer, but it can't tell an old preview from a new one.
 - Only the origin counts. A path in the address is ignored.
@@ -104,7 +104,7 @@ jobs:
           setup: .github/doubletake-setup.ts
 ```
 
-Every take then starts with the cookies, `localStorage` and IndexedDB that the script left
+Every criterion then starts with the cookies, `localStorage` and IndexedDB that the script left
 behind. The login itself isn't filmed.
 
 - Use a test account, because the clips show whatever that account sees.
@@ -145,12 +145,12 @@ When one side can't run, the other has a clip of its own.
 
 On a desktop page, a clip opens on as much of the window as fits its shape. Then it closes in on
 the part that the steps touch, so you can read it on a phone. When a step touches something in a
-dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step fails there.
+dialog, the clip shows the whole dialog, and in a table it includes the first cell of that row. The clip before the change shows the same place, also when the step can't be done there.
 When the steps are far apart, the clip shows more of the page.
 
 You get the whole window in the cases where a close-up could hide something:
 
-- a step fails after the change
+- a step can't be done after the change
 - that place was empty before the change
 - what the last step finds isn't on the screen
 - a step is `not see`, or the last step isn't `see` or `see picture`
@@ -207,8 +207,8 @@ there are.
 - Up to 20 pages. It opens a page but doesn't click anything on it.
 
 To see what changed after a click, such as in an open menu, write a [`kept`
-criterion](criteria.md#it-has-to-fail-on-the-base-branch) that opens it. When a criterion holds on
-both branches, Doubletake also compares the window at its end, and shows each place that changed in
+criterion](criteria.md#quote-what-is-new) that opens it. When a criterion holds before
+and after the change, Doubletake also compares the window at its end, and shows each place that changed in
 the same way. That doesn't change the verdict either. An end that keeps moving isn't compared, and
 the comment says so. A picture that only moved by a pixel doesn't count,
 because the browser doesn't draw every letter the same way each time.
@@ -228,7 +228,7 @@ because the browser doesn't draw every letter the same way each time.
   clips. Its comment then shows no pictures.
 - **One comment.** Doubletake updates it on every run.
 
-### When a take can't run
+### When a criterion can't be played
 
 These make a criterion [unchecked](verdicts.md):
 
@@ -236,7 +236,7 @@ These make a criterion [unchecked](verdicts.md):
 - A page answers with a server error, stays empty or sends the browser to another site.
 - The page answers with an error such as 404, and no step sees anything there.
 - The app stops answering during the steps.
-- A take runs over two minutes.
+- Playing it before or after the change takes over two minutes.
 - After a `click`, the page still loads after 30 seconds.
 - During a `not see`, a request is still open after 25 seconds.
 - A step never gets to act, because the app keeps opening other pages.
