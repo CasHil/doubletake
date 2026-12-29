@@ -5,21 +5,21 @@
 A GitHub Action that films your web app before and after a pull request, and puts both clips
 in a comment. Read [the documentation](https://doubletake.cashil.dev).
 
-| Before | After |
-| --- | --- |
-| ![The tea list without a search field. The clip ends on: Nothing on the page says "Search teas".](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-before.webp) | ![Someone types green into the search field, and only the two green teas are left. The clip ends on a tick.](https://raw.githubusercontent.com/CasHil/doubletake/3044aefd0830daf445a6287ae49d5556314112e9/docs/images/search-after.webp) |
+<table>
+<tr><th width="50%">Before</th><th width="50%">After</th></tr>
+<tr><td colspan="2"><img src="https://raw.githubusercontent.com/CasHil/doubletake/7c9417a1c9e7429eb0462254f1f4c258edc82459/docs/images/split.webp" width="880" alt="Before: A bill of €80, with no way to split it. After: Someone types 4 and clicks Split the bill, and the page says €20 each."></td></tr>
+</table>
 
 It plays the steps in the description of the pull request:
 
 ```md
 ## Criteria
 
-1. **Searching shows only the teas that match**
+1. **Splitting the bill shows what each person pays**
    Given /
-   - When type "green" into "Search teas"
-   - And press "Enter"
-   - Then see "Sencha"
-   - And not see "Assam"
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
 ```
 
 It passes only when the steps **fail before the change and work after it**. For something that

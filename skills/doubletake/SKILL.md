@@ -86,16 +86,15 @@ rescue a criterion that already holds: that criterion doesn't show your change.
 ```md
 ## Criteria
 
-1. **Searching shows only the teas that match**
+1. **Splitting the bill shows what each person pays**
    Given /
-   - When type "green" into "Search teas"
-   - And press "Enter"
-   - Then see "Sencha"
-   - And not see "Assam"
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
 
-2. **The full list still shows without a search**
+2. **The bill still shows the total**
    Given / (kept)
-   - Then see "Assam"
+   - Then see "€80"
 ```
 
 ## When to use `None:`
@@ -114,14 +113,14 @@ None: this only changes how the tests run.
 
 ### It already holds on the base branch
 
-The page already says "Most are ready in 3 minutes", so this proves nothing:
+The page already says "Tip not included", so this proves nothing:
 
 ```md
 ## Criteria
 
-1. **Dragon Well shows its brewing time**
+1. **The bill has a tip of 10%**
    Given /
-   - Then see "3 minutes"
+   - Then see "Tip"
 ```
 
 Quote enough to match only what is new:
@@ -129,9 +128,9 @@ Quote enough to match only what is new:
 ```md
 ## Criteria
 
-1. **Dragon Well shows its brewing time**
+1. **The bill has a tip of 10%**
    Given /
-   - Then see "Brew for 3 minutes"
+   - Then see "€88"
 ```
 
 ### It has a step that doesn't exist, or text without quotes

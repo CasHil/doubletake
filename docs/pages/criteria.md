@@ -68,9 +68,8 @@ step that runs code, so a criterion can only do what a visitor could.
 ### It has to fail on the base branch
 
 A criterion that already holds on the base branch doesn't show the change, so it fails.
-Name what is new. If a page already says "Most are ready in 3 minutes" and you add a
-brewing time to every tea, `see "3 minutes"` proves nothing, and
-`see "Brew for 3 minutes"` does.
+Name what is new. If a page already says "Tip not included" and you add a tip of
+€8 to a bill of €80, `see "Tip"` proves nothing, and `see "€88"` does.
 
 Use `kept` for behaviour that the change could break. It only has to hold on this branch, and
 Doubletake still films both. When it holds on both, the [last pictures are
@@ -79,9 +78,9 @@ compared](recorder.md#see-what-else-changed), so a menu that looks different aft
 ```md
 ## Criteria
 
-1. **The full list still shows without a search**
+1. **The bill still shows the total**
    Given / (kept)
-   - Then see "Assam"
+   - Then see "€80"
 ```
 
 ### When only the look changes

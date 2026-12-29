@@ -6,9 +6,9 @@ the change and after it, and puts one clip with before next to after in a commen
 <p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
 
 <figure class="takes">
-<figcaption><b>Before.</b> There is no search field yet, so the steps fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-search-still.webp"><img src="../images/clip-search.webp" width="1280" height="1812" alt="Before: A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;. After: Someone types green into the search field, and Sencha and Dragon Well are left. The clip ends on a tick."></picture>
-<figcaption><b>After.</b> Only the green teas are left, so they work.</figcaption>
+<figcaption><b>Before.</b> You can't split the bill yet, so the steps fail.</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="1904" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
+<figcaption><b>After.</b> It says "€20 each", so they work.</figcaption>
 </figure>
 
 ## You write what should work
@@ -19,12 +19,11 @@ your coding agent does:
 ```md
 ## Criteria
 
-1. **Searching shows only the teas that match**
+1. **Splitting the bill shows what each person pays**
    Given /
-   - When type "green" into "Search teas"
-   - And press "Enter"
-   - Then see "Sencha"
-   - And not see "Assam"
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
 ```
 
 ## A green tick has to be earned
@@ -37,7 +36,7 @@ says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
 This is the comment that Doubletake puts under the pull request:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1048" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the page without a search field next to the page with one."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1180" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
 
 Watch the clip, and merge the pull request or ask for a change. You can also do that from your phone, with [the review app](review.md) on your own Cloudflare account.
 

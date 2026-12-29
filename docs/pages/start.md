@@ -129,9 +129,9 @@ pull request adds a way to split it. Its description then has:
 Without `kept`, a criterion has to fail before the change and hold after it. That proves that the pull request
 made the difference. [Writing criteria](criteria.md) has all the steps. Expect one to two minutes for a small app.
 
-A comment looks like this one, about a new search field:
+Its comment looks like this:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1048" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the page without a search field next to the page with one."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1180" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip with the bill before next to the bill with a way to split it."></picture>
 
 ## After that
 

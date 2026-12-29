@@ -4,40 +4,40 @@ Each criterion is played twice: the before take runs on the base branch, and the
 pull request. A green tick means that the steps **failed before the change and worked after it**.
 
 These clips are recordings of [the demo app](https://github.com/CasHil/doubletake/tree/main/demo),
-a list of teas.
+a restaurant bill.
 
 ## Pass: it's new, and it works
 
-The pull request adds a search field.
+The pull request adds a way to split the bill.
 
 <figure class="takes">
-<figcaption><b>Before.</b> There is no search field, so the steps fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-search-still.webp"><img src="../images/clip-search.webp" width="1280" height="1812" loading="lazy" alt="Before: A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;. After: Someone types green into the search field, and Sencha and Dragon Well are left. The clip ends on a tick."></picture>
-<figcaption><b>After.</b> Only the green teas are left, so the steps work.</figcaption>
+<figcaption><b>Before.</b> You can't split the bill, so the steps fail.</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="1904" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
+<figcaption><b>After.</b> It says "€20 each", so the steps work.</figcaption>
 </figure>
 
 ## Fail: it doesn't work yet
 
-The same search field, with a mistake: it looks for "green", and the list says "Green".
+The same change, with a mistake: it multiplies €80 by 4 instead of dividing it.
 
 <figure class="takes">
-<figcaption><b>Before.</b> There is no search field, so the steps fail.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1280" height="1812" loading="lazy" alt="Before: A list of teas without a search field. The clip ends on: Nothing on the page says &quot;Search teas&quot;. After: Someone types green into the search field, and the page says that no teas match. The clip ends on: &quot;Sencha&quot; isn't on the page."></picture>
-<figcaption><b>After.</b> The search finds nothing, so the steps still fail.</figcaption>
+<figcaption><b>Before.</b> You can't split the bill, so the steps fail.</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-broken-still.webp"><img src="../images/clip-broken.webp" width="1280" height="1972" loading="lazy" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €320 each. The clip ends on: &quot;€20 each&quot; isn't on the page."></picture>
+<figcaption><b>After.</b> It says "€320 each", so the steps still fail.</figcaption>
 </figure>
 
 ## Fail: it proves nothing
 
-This pull request adds brewing times, and its criterion looks for "3 minutes". The introduction
-already said that, so both clips end on a tick. That can't show that the change works.
+This pull request adds a tip of 10%, and its criterion looks for "Tip". The old bill already said
+"Tip not included", so both clips end on a tick. That can't show that the change works.
 
 <figure class="takes">
-<figcaption><b>Before.</b> The introduction already says "3 minutes".</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-same-still.webp"><img src="../images/clip-same.webp" width="1040" height="1744" loading="lazy" alt="Before: The list of teas without brewing times. Its introduction says: Most are ready in 3 minutes. The clip ends on a tick. After: The list of teas, now with a brewing time for each. The clip ends on a tick."></picture>
-<figcaption><b>After.</b> The brewing times are there, but the steps don't look at them.</figcaption>
+<figcaption><b>Before.</b> The bill already says "Tip not included".</figcaption>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-same-still.webp"><img src="../images/clip-same.webp" width="1040" height="1904" loading="lazy" alt="Before: A bill of €80 that says: Tip not included. The clip ends on a tick. After: The bill with a tip of €8 and a total of €88. The clip ends on a tick."></picture>
+<figcaption><b>After.</b> The tip is there, but the steps would work without it.</figcaption>
 </figure>
 
-Looking for "Brew for 3 minutes" fixes it. For something that has to keep working, write
+Looking for "€88", the new total, fixes it. For something that has to keep working, write
 [`kept`](criteria.md#it-has-to-fail-on-the-base-branch): it passes when it works on the pull
 request, and its before take is there to compare.
 

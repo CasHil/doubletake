@@ -17,20 +17,17 @@ npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
 It uses the pull request of the branch you are on, and says which one that is. Without
 `--check` or `--app` it lists the checks of the pull request with their numbers.
 
-For the search in the [example](https://github.com/CasHil/doubletake/tree/main/demo/changes/search) it writes
-`tests/searching-shows-only-the-teas-that-match.spec.ts`:
+For splitting the bill in the [example](https://github.com/CasHil/doubletake/tree/main/demo/changes/split) it writes
+`tests/splitting-the-bill-shows-what-each-person-pays.spec.ts`:
 
 ```ts
 import { expect, test } from '@playwright/test';
 
-test('Searching shows only the teas that match', async ({ page }) => {
+test('Splitting the bill shows what each person pays', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Search teas').fill('green');
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Sencha')).toBeVisible();
-  await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);
-  await page.waitForTimeout(1000);
-  await expect(page.getByText('Assam')).toBeHidden();
+  await page.getByLabel('How many people?').fill('4');
+  await page.getByRole('button', { name: 'Split the bill' }).click();
+  await expect(page.getByText('€20 each')).toBeVisible();
 });
 ```
 
