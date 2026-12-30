@@ -51,7 +51,7 @@ GitHub, or another one when that is taken. Your own folder, branch and commits s
 - A branch you trust. It runs the commands of the project on your computer.
 
 It doesn't run the other steps in your workflow. If your app needs a database, start that first. A value that only
-GitHub has, such as a secret, is named when you run it. Set it in your terminal with the same name.
+GitHub has, such as a secret, is named when you run it, and how to give it. It stops when that is a setting it needs, such as `build`.
 
 ## Options
 
@@ -65,4 +65,4 @@ GitHub has, such as a secret, is named when you run it. Set it in your terminal 
 | `--base` | The branch or commit to compare with, instead of your main branch. |
 | `--out` | The folder for the clips. By default a new temporary folder. |
 
-It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked.
+It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or it couldn't start.
