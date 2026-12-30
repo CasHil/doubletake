@@ -36,15 +36,26 @@ const isGrey = (sides: Record<'before' | 'after', Picture>, x: number, y: number
 await test('covers the same part alike in both pictures, also when its text only moved on one branch', () => {
   const [clock, wider] = [box(60, 98, 140, 112), box(60, 98, 146, 112)];
   const both = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { moving: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
-  assert.deepEqual(both.before, both.after);
-  const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
-  assert.deepEqual(one.before, one.after);
+  assert.ok(both.before.pixels.equals(both.after.pixels));
+  const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [{ ...clock, text: 'At 12:03' }] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider], texts: [{ ...wider, text: 'At 12:04' }] }) });
+  assert.ok(one.before.pixels.equals(one.after.pixels));
+});
+
+await test('covers the word behind a number in both pictures, also when the number only got longer on one branch', () => {
+  const [number, longer, today, pushed] = [box(60, 98, 140, 112), box(60, 98, 200, 112), box(140, 98, 180, 112), box(152, 98, 200, 112)];
+  const { before, after } = coverBoth({
+    before: side(drawn([box(144, 100, 178, 110), 0]), { moving: [number], texts: [{ ...number, text: '9' }, { ...today, text: ' today' }] }),
+    after: side(drawn([box(156, 100, 196, 110), 0]), { moving: [longer], texts: [{ ...box(60, 98, 152, 112), text: '10' }, { ...pushed, text: ' today' }] }),
+  });
+  assert.ok(before.pixels.equals(after.pixels));
 });
 
 await test('never covers what came in the place of a part that moved away', () => {
   const [clock, lower] = [box(60, 98, 140, 112), box(60, 112, 140, 126)];
   const moved = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 140, 112), 90]), { moving: [lower] }) });
   assert.deepEqual([isGrey(moved, 100, 105), isGrey(moved, 100, 120)], [[true, false], [false, true]]);
+  const words = coverBoth({ before: side(drawn(), { moving: [clock], texts: [{ ...clock, text: '12:03' }] }), after: side(drawn(), { moving: [lower], texts: [{ ...clock, text: 'Down' }, { ...lower, text: '12:04' }] }) });
+  assert.deepEqual(isGrey(words, 100, 105), [true, false]);
   const beside = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 70, 112), 90]), { moving: [box(70, 98, 150, 112)] }) });
   assert.deepEqual([isGrey(beside, 65, 105), isGrey(beside, 145, 105)], [[true, false], [false, true]]);
 });
