@@ -31,7 +31,8 @@ Open that clip in your browser:
 <figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
 </figure>
 
-Without `--body` it plays the description of the pull request of the branch you are on.
+Without `--body` it plays the description of the pull request of the branch you are on. It reads that with the
+[GitHub CLI](https://cli.github.com), so install it and log in first.
 
 ## What it compares
 
