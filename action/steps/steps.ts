@@ -401,7 +401,7 @@ async function onceStill(page: Page, named: Named): Promise<Sight> {
 
 const WHERE_IT_IS: Partial<Record<Sight, string>> = { field: 'a field shows it', 'text area': 'a field shows it', 'no row': 'that row or card kept going away' };
 
-async function notSee(page: Page, named: Named): Promise<void> {
+async function notSee(page: Page, named: Named, seen: Seen): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
   const now = await until(async () => {
     const sight = await onceStill(page, named);
@@ -410,6 +410,7 @@ async function notSee(page: Page, named: Named): Promise<void> {
   if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');
   if (now === 'no row') await mustBeClearArea(page, named.row);
   if (now !== 'gone') throw new Error(`Expected not to see ${inRow(named)}, but ${WHERE_IT_IS[now] ?? (named.row === undefined ? 'it is on the page' : 'it is there')}.`);
+  await showRow(page, named, seen).catch(goneAgain(`the row or card with "${named.row}"`));
 }
 
 interface Inputs {
@@ -466,7 +467,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   },
   see: (page, { first: text, row, seen }) => see(page, { text, row }, seen),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
-  'not see': (page, { first: text, row }) => notSee(page, { text, row }),
+  'not see': (page, { first: text, row, seen }) => notSee(page, { text, row }, seen),
 };
 
 export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
