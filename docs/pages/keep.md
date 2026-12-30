@@ -61,9 +61,10 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
   that a stylesheet adds, or that was typed in a text area, gives a message, and no test.
 - **A row or card without a name of its own.** A step with [`in`](criteria.md#in-one-row-or-card) becomes a test when
   the row has a role, such as in a table or a list, or a class, and Playwright can tell it from the others by that text.
-  Otherwise it gives a message, and no test. So does a `not see` when the row has a frame in it.
+  Otherwise it gives a message, and no test. So does a `not see` with `in` when the page had a frame
+  at any time while the test was made.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
-  `not see` looks inside frames when the page had one while the test was made. It then also
+  `not see` without `in` looks inside frames when the page had one while the test was made. It then also
   counts text in a hidden frame. It misses a frame that only shows when something is broken.
 - **Text that is there but not in sight.** Playwright counts text beside the screen, at `opacity: 0`, in a
   closed panel with `overflow: hidden` or in a box of 1 pixel as visible, so a test for `not see` fails there.

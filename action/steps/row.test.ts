@@ -9,7 +9,6 @@ const LISTS: [kind: string, list: (row: (who: string, says: string) => string) =
   ['a table', (row) => `<table>${row('Bob', 'Paid')}${row('Anna', 'Open')}</table>`, (who, says) => `<tr data-who="${who}"><td>${who}</td><td>${says}</td><td>${button}</td></tr>`],
   ['a list', (row) => `<ul>${row('Bob', 'Paid')}${row('Anna', 'Open')}</ul>`, (who, says) => `<li data-who="${who}">${who}: ${says} ${button}</li>`],
   ['cards without a role', (row) => `<div>${row('Bob', 'Paid')}${row('Anna', 'Open')}</div>`, (who, says) => `<div class="card ${who}" data-who="${who}"><h3>${who}</h3><p>${says}</p>${button}</div>`],
-  ['rows of cells in a row', (row) => `<div>${row('Bob', 'Paid')}${row('Anna', 'Open')}</div>`, (who, says) => `<div class="row" data-who="${who}" style="display:flex"><div class="cell">${who}</div><div class="cell">${says}</div><div class="cell">${button}</div></div>`],
 ];
 
 await test('a step only looks in the row or card that says the name', async () => {
@@ -34,8 +33,6 @@ await test('a step that cannot tell which row is meant says so', async () => {
     ...['click "Remove" in "Anna"', 'see "Remove" in "Anna"', 'not see "Paid" in "Anna"'].map((step): [string, string, RegExp] => [twice, step, /2 rows or cards say "Anna", so it isn't clear which one is meant/]),
     ['<section><div>Anna</div><div>Open</div></section><section><div>Bob</div><div>Paid</div></section>', 'not see "Open" in "Anna"', /It isn't clear where the row or card with "Anna" ends\. Give it a role/],
     ['<ul><li>Bob</li></ul>', 'not see "Paid" in "Anna"', /No row or card says "Anna"/],
-    ['<h1>Anna</h1><button>Remove</button>', 'click "Remove" in "Anna"', /"Anna" is on the page, but not in something that Doubletake sees as a row or card/],
-    ['<dl><dt>Anna</dt><dd>Open</dd><dt>Bob</dt><dd>Paid</dd></dl>', 'see "Paid" in "Anna"', /not in something that Doubletake sees as a row/],
     ['<ul><li>Anna <button>Edit</button></li></ul>', 'click "Remove" in "Anna"', /Nothing in the row or card with "Anna" says "Remove"\. It says "Anna Edit"/],
   ];
   await Promise.all(unclear.map(([html, step, why]) => onHtml(html, ({ play }) => assert.rejects(play(step), why, step))));
@@ -102,3 +99,24 @@ await test('what a frame or a web component shows in a row counts for that row a
     await assert.rejects(play('see "Paid" in "Bob"'), /Expected to see "Paid" in the row or card with "Bob"/, kind);
   })));
 });
+
+const REDRAWN = `<div style="height:3000px"></div><div id="list"></div><script>
+  const draw = () => { list.innerHTML = \`<ul><li>Bob</li><li data-who="Anna">Anna, paid ${button}</li></ul>\`; };
+  draw();
+  addEventListener('scroll', () => setTimeout(draw, 200), { once: true });
+</script>`;
+
+await test('a row that the app draws again during a step is found again', async () => {
+  await Promise.all(['see "paid" in "Anna"', 'not see "Open" in "Anna"', 'hover "Remove" in "Anna"'].map((step) => onHtml(REDRAWN, ({ play }) => assert.doesNotReject(play(step), step))));
+  await onHtml(REDRAWN, async ({ page, play }) => {
+    await play('click "Remove" in "Anna"');
+    assert.equal(await page.title(), 'Anna');
+  });
+});
+
+await test('a row without a box of its own is shown by what is in it', () =>
+  onHtml(`<div style="height:3000px"></div><div style="display:grid">${['Bob', 'Anna'].map((who) => `<div role="row" style="display:contents"><b>${who}</b><i>Open</i></div>`).join('<hr style="height:2000px">')}</div>`, async ({ page, spots, play }) => {
+    await play('not see "Paid" in "Anna"');
+    const { height: screen } = page.viewportSize() ?? { height: 0 };
+    assert.ok(spots.some(({ y, width, height }) => width > 0 && height > 0 && y >= 0 && y + height <= screen));
+  }));

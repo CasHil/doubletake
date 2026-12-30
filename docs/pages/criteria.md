@@ -261,7 +261,8 @@ A text that is exactly the name goes before a longer one, so `in "Anna"` takes "
 counts when nothing else has the text.
 
 The step fails, and says why, when two rows or cards have the text, when none does, or when it isn't clear where a row
-ends. That also goes for `not see`: it never holds because the row itself is gone. Two cells that are built the same way
+ends. That also goes for `not see`. But when "Anna" is gone and "Anna Smith" or a menu with that text is left, it looks there:
+take a text that nothing else has. Two cells that are built the same way
 look like two cards, so watch where the clip draws the line. A web component that shows the name itself and gets the rest
 from the page around it isn't clear either.
 
