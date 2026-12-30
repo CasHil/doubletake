@@ -191,6 +191,8 @@ async function withoutMoving({ before, after }: Record<'before' | 'after', Movin
   return { before: await toPng(covered.before), after: await toPng(covered.after) };
 }
 
+const pointingAtGrey = (reason: string | null): string | null => reason && `${reason} It is grey in the pictures.`;
+
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
@@ -198,10 +200,11 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
   const moves = before.moving.length + after.moving.length > 0;
+  const reason = moves ? MOVES : null;
   const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
-  if (pictures.before.equals(pictures.after) && sameLines(before, after)) return { ...result, look: 'same', reason: moves ? MOVES : null };
+  if (pictures.before.equals(pictures.after) && sameLines(before, after)) return { ...result, look: 'same', reason };
   const cut = await comparePictures(`page-${n}`, pictures, out);
-  return { ...result, ...cut, reason: moves ? `${MOVES} It is grey in the pictures.` : null, words: changedWords(before.lines, after.lines) };
+  return { ...result, ...cut, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
