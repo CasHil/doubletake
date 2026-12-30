@@ -14,6 +14,7 @@ import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
 import { areaOf, ringRow, rowSays, whyNoRow } from './row.ts';
 import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
+import { markedRow } from './find-row.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
 import { elementsStyledWith, findUnwrittenText } from '../sight/unwritten-text.ts';
@@ -443,10 +444,23 @@ async function onceStill(page: Page, named: Named): Promise<Sight> {
 
 const WHERE_IT_IS: Partial<Record<Sight, string>> = { field: 'a field shows it', 'text area': 'a field shows it', 'no row': 'that row or card kept going away' };
 
+async function sightAtRow(page: Page, named: Named): Promise<Sight> {
+  const sight = await onceStill(page, named);
+  if (sight !== 'gone' || named.row === undefined) return sight;
+  try {
+    if (await isInView(markedRow(page), GONE)) return sight;
+    await scrollSmoothlyTo(markedRow(page));
+  } catch (error) {
+    if (pageChanged(error)) return 'moving';
+    throw error;
+  }
+  return onceStill(page, named);
+}
+
 async function notSee(page: Page, named: Named, seen: Seen): Promise<void> {
   await page.waitForTimeout(SETTLE_PAUSE);
   const now = await until(async () => {
-    const sight = await onceStill(page, named);
+    const sight = await sightAtRow(page, named).catch(goneAgain(`the row or card with "${named.row}"`));
     return sight === 'moving' ? null : sight;
   });
   if (now === null) throw new CouldNotRun('The app kept opening other pages, so what is missing says nothing.');

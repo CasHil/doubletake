@@ -4,6 +4,7 @@ import { onHtml } from '../fixture/play.ts';
 
 type Pair = [holds: string, not: string, step: string];
 
+const DIALOG = '<div role="dialog" tabindex="-1"><h2>Search</h2>';
 const PAIRS: Pair[] = [
   ['<button disabled>Send</button>', '<button>Send</button>', 'see "Send" disabled'],
   ['<h2>Send</h2><button aria-disabled="true"><b>Send</b></button>', '<h2>Send</h2><button><b>Send</b></button>', 'see "Send" disabled'],
@@ -15,6 +16,9 @@ const PAIRS: Pair[] = [
   ['<ul><li role="tab" aria-selected="true"><a href="#">Notes</a></li></ul>', '<ul><li role="tab" aria-selected="false"><a href="#">Notes</a></li></ul>', 'see "Notes" selected'],
   ['<select aria-label="Size"><option>S</option><option selected>L</option></select>', '<select aria-label="Size"><option>S</option><option>L</option></select>', 'see "L" selected'],
   ['<input placeholder="Search" autofocus>', '<input placeholder="Search">', 'see "Search" focused'],
+  ['<div tabindex="0" autofocus><b>Anna</b></div>', '<div tabindex="0"><b>Anna</b></div>', 'see "Anna" focused'],
+  ['<main tabindex="-1"><h2>Send</h2><button disabled>Send</button></main>', '<main tabindex="-1"><h2>Send</h2><button>Send</button></main>', 'see "Send" disabled'],
+  [`${DIALOG}<input aria-label="Search" autofocus></div>`, `${DIALOG.replace('>', ' autofocus>')}<input aria-label="Search"></div>`, 'see "Search" focused'],
   ['<ul><li>Bob <button>Pay</button></li><li>Anna <button disabled>Pay</button></li></ul>', '<ul><li>Bob <button disabled>Pay</button></li><li>Anna <button>Pay</button></li></ul>', 'see "Pay" disabled in "Anna"'],
 ];
 
@@ -28,6 +32,7 @@ await test('"see" with a state holds only in that state', async () => {
 await test('a state that nobody can tell is a failure that says so', async () => {
   const unclear: [html: string, step: string, why: RegExp][] = [
     ['<p class="disabled">Send</p>', 'see "Send" disabled', /"Send" is on the page, but it isn't a button, a field or another control/],
+    [`${DIALOG.replace('>', ' autofocus>')}<p>Tea</p></div>`, 'see "Search" focused', /it isn't a field, a button or something else that can have the focus/],
     ['<ul><li class="active">Notes</li></ul>', 'see "Notes" selected', /nothing there says whether it is selected/],
     ['<table><tr aria-selected="true"><td>Anna</td><td><button>Pay</button></td></tr></table>', 'see "Pay" selected', /nothing there says whether it is selected/],
     ['<button disabled>Pay</button><button>Pay</button>', 'see "Pay" disabled', /more than one thing says that, and only a part is disabled\. Say in which row or card/],

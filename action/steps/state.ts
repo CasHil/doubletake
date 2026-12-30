@@ -4,7 +4,8 @@ import { CONTROLS } from './clickable.ts';
 import { EDITABLE } from './fields.ts';
 
 const RULES = {
-  control: `${CONTROLS}, ${EDITABLE}, input, [aria-disabled], [tabindex]`,
+  control: `${CONTROLS}, ${EDITABLE}, input, [aria-disabled]`,
+  focusable: '[tabindex]',
   disabled: ':is(button, input, select, textarea, option):disabled, [aria-disabled=true]',
   ticks: 'input[type=checkbox], input[type=radio]',
   chosen: ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'],
@@ -12,12 +13,13 @@ const RULES = {
 
 export type Answer = 'yes' | 'no' | 'unknown';
 
-function readStates(elements: Element[], { state, control, disabled, ticks, chosen }: typeof RULES & { state: State }): Answer[] {
+function readStates(elements: Element[], { state, control, focusable, disabled, ticks, chosen }: typeof RULES & { state: State }): Answer[] {
+  const holdsOnly = (box: Element, el: Element): boolean => box === el || (box.textContent?.trim() === el.textContent?.trim() && !box.querySelector(control));
   const belongsTo = (el: Element): Element | null => {
     const label = el.closest('label');
-    return label?.control ?? el.closest(control);
+    const near = el.closest(`${control}, ${focusable}`);
+    return label?.control ?? (near && (near.matches(control) || holdsOnly(near, el)) ? near : el.closest(control));
   };
-  const hasFocus = (el: Element): boolean => (belongsTo(el) ?? el).matches(':focus');
   const holderOf = (el: Element, own: Element | null): Element | null => {
     const holder = (own ?? el).closest(chosen.map((name) => `[${name}]`).join(', '));
     const [all, part] = [holder, own].map((one) => (one?.textContent ?? '').replace(/\s+/g, ''));
@@ -31,11 +33,10 @@ function readStates(elements: Element[], { state, control, disabled, ticks, chos
     return chosen.some((name) => ![null, 'false', 'mixed'].includes(holder.getAttribute(name))) ? 'yes' : 'no';
   };
   return elements.map((el) => {
-    if (state === 'focused') return hasFocus(el) ? 'yes' : 'no';
     if (state === 'selected') return isChosen(el);
     const own = belongsTo(el);
     if (!own) return 'unknown';
-    return own.closest(disabled) ? 'yes' : 'no';
+    return (state === 'focused' ? own.matches(':focus') : own.closest(disabled)) ? 'yes' : 'no';
   });
 }
 
@@ -54,5 +55,5 @@ export const choicesOf = (dropDowns: Locator, wanted: RegExp): Promise<Answer[]>
 export const CANNOT_TELL: Record<State, string> = {
   disabled: "it isn't a button, a field or another control that can be disabled",
   selected: "nothing there says whether it is selected, such as a checkbox or aria-selected",
-  focused: "it can't have the focus",
+  focused: "it isn't a field, a button or something else that can have the focus",
 };
