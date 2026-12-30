@@ -131,7 +131,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
 const sameLines = (a: Pick<Seen, 'lines'>, b: Pick<Seen, 'lines'>): boolean => a.lines.join('\n') === b.lines.join('\n');
 
 const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
-const MOVES = 'A part of it looks different on every visit, so that part was not compared. It is grey in the pictures.';
+const MOVES = 'A part of it looks different on every visit, so that part was not compared.';
 
 async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
   if (shot.picture.equals(again.picture)) return [];
@@ -196,6 +196,8 @@ async function withoutMoving({ before, after }: Record<'before' | 'after', Movin
 const isAlike = async ({ before, after }: Record<'before' | 'after', Buffer>): Promise<boolean> =>
   before.equals(after) || looksAlike({ before: await readPicture(before), after: await readPicture(after) });
 
+const pointingAtGrey = (reason: string | null): string | null => reason && `${reason} It is grey in the pictures.`;
+
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
@@ -207,7 +209,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
   if (sameLines(before, after) && (await isAlike(pictures))) return { ...result, look: 'same', reason };
   const cut = await comparePictures(`page-${n}`, pictures, out);
-  return { ...result, ...cut, reason, words: changedWords(before.lines, after.lines) };
+  return { ...result, ...cut, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
