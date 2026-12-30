@@ -286,6 +286,8 @@ figcaption b { color: var(--text); font-weight: 700; }
   .elsewhere a { padding-left: 0; }
 }
 
+@media (max-width: 30rem) { .links { display: grid; grid-template-columns: max-content max-content; } }
+
 @media (max-width: 22.5rem) { .opening .eyes { display: none; } }
 
 @keyframes double-take {
