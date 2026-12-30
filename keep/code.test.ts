@@ -94,6 +94,11 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.match(await line('click "Remove" in "Anna\'s"'), /getByRole\('listitem'\)\.filter\({ has: page\.getByText\(\/\^.+\$\/u, { exact: true }\) }\)/);
     await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
     assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
+    const next = async (anna: string, other: string): Promise<string> => page.setContent(`<ul><li>${other}<button>Remove</button></li><li>${anna}<button>Remove</button></li></ul>`).then(() => line('click "Remove" in "Anna"'));
+    for (const other of ['Annabel', 'Joanna', 'Bob owes Anna']) assert.equal(await next('Anna', other), `await page.getByRole('listitem').locator('xpath=self::*[text()[normalize-space()="Anna"]]').getByRole('button', { name: 'Remove' }).click();`);
+    assert.match(await next('Anna, open ', 'Annabel'), /getByRole\('listitem'\)\.filter\({ hasText: \/.+Anna.+\/u }\)/);
+    await page.setContent('<ul><li>Bob</li><li>Anna <iframe srcdoc="Paid"></iframe></li></ul>');
+    await assert.rejects(line('not see "Open" in "Anna"'), /there is a frame in that row or card/);
     await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
     await assert.rejects(line('click "Remove" in "Anna"'), /no short way to find that row or card/);
   });

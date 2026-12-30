@@ -60,7 +60,8 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
   exception is the text that a text area started with, as long as it is still there. A `see` for text
   that a stylesheet adds, or that was typed in a text area, gives a message, and no test.
 - **A row or card without a name of its own.** A step with [`in`](criteria.md#in-one-row-or-card) becomes a test when
-  the row has a role, such as in a table or a list, or a class that Playwright can find it by. Otherwise it gives a message, and no test.
+  the row has a role, such as in a table or a list, or a class, and Playwright can tell it from the others by that text.
+  Otherwise it gives a message, and no test. So does a `not see` when the row has a frame in it.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
   `not see` looks inside frames when the page had one while the test was made. It then also
   counts text in a hidden frame. It misses a frame that only shows when something is broken.
