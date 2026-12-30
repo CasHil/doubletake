@@ -61,6 +61,9 @@ and gives the reason.
 A criterion doesn't hold when a step can't be done, for example because the button to click isn't there.
 That also happens before the change when you add a new page: its address then shows "not found".
 
+When a criterion holds before the change and not after it, the reason starts with "Worked before this
+change, broken now". So you see at once that the pull request broke it.
+
 ## The whole pull request
 
 - It fails when any criterion fails, or when the description has a problem, such as a
