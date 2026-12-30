@@ -33,12 +33,11 @@ await test('gives up when more than a tenth moved, or the page got another size'
 
 const isGrey = (sides: Record<'before' | 'after', Picture>, x: number, y: number): boolean[] => [greyAt(sides.before, x, y), greyAt(sides.after, x, y)];
 
-await test('covers the same part alike in both pictures, also when its text only moved on one branch', () => {
+await test('covers a clock alike in both pictures when it only ticked on one branch, and nothing in a picture that never moved', () => {
   const [clock, wider] = [box(60, 98, 140, 112), box(60, 98, 146, 112)];
-  const both = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { moving: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
-  assert.ok(both.before.pixels.equals(both.after.pixels));
   const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [{ ...clock, text: 'At 12:03' }] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider], texts: [{ ...wider, text: 'At 12:04' }] }) });
   assert.ok(one.before.pixels.equals(one.after.pixels));
+  assert.deepEqual(isGrey(coverBoth({ before: side(drawn()), after: side(drawn(), { moving: [clock] }) }), 100, 105), [false, true]);
 });
 
 await test('covers the word behind a number in both pictures, also when the number only got longer on one branch', () => {
@@ -52,12 +51,11 @@ await test('covers the word behind a number in both pictures, also when the numb
 
 await test('covers a line that gets another length on every visit alike, wherever it is anchored, unless something is beside it', () => {
   const short = box(200, 98, 240, 112);
-  for (const long of [box(200, 98, 400, 112), box(40, 98, 240, 112), box(100, 98, 340, 112)]) {
+  for (const [long, x] of [[box(200, 98, 400, 112), 300], [box(40, 98, 240, 112), 120], [box(100, 98, 340, 112), 120]] as const) {
     const { before, after } = coverBoth({ before: side(drawn(), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
     assert.ok(before.pixels.equals(after.pixels));
-    const beside = box(long.left === 200 ? 300 : 120, 100, long.left === 200 ? 310 : 130, 110);
-    const kept = coverBoth({ before: side(drawn([beside, 0]), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
-    assert.equal(greyAt(kept.before, beside.left + 1, 105), false);
+    const beside = coverBoth({ before: side(drawn([box(x, 100, x + 10, 110), 0]), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
+    assert.equal(greyAt(beside.before, x, 105), false);
   }
 });
 
@@ -69,9 +67,4 @@ await test('never covers what came in the place of a part that moved away', () =
   assert.deepEqual(isGrey(words, 100, 105), [true, false]);
   const beside = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 70, 112), 90]), { moving: [box(70, 98, 150, 112)] }) });
   assert.deepEqual([isGrey(beside, 65, 105), isGrey(beside, 145, 105)], [[true, false], [false, true]]);
-});
-
-await test('leaves a picture that never moved alone', () => {
-  const added = coverBoth({ before: side(drawn()), after: side(drawn(), { moving: [box(20, 20, 40, 40)] }) });
-  assert.deepEqual(isGrey(added, 30, 30), [false, true]);
 });
