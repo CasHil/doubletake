@@ -71,6 +71,27 @@ await test('a line does what the step does, or the step is refused', async () =>
   });
 });
 
+await test('a line for a step in a row or card finds that row', async () => {
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    const line = async (source: string): Promise<string> => {
+      const step = parseStep(source);
+      assert.ok(!('error' in step));
+      return (await translate(page, step, { origin: 'http://localhost', typing: 'fill' })).join('\n');
+    };
+    await page.setContent('<ul><li>Bob <button>Remove</button></li><li>Anna, open <button>Remove</button> <input aria-label="Amount"></li></ul>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByRole('button', { name: 'Remove' }).click();");
+    assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
+    assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' })).toContainText('Open', { ignoreCase: true, useInnerText: true });");
+    assert.match(await line('not see "Paid" in "Anna"'), /\nawait expect\(page\.getByRole\('listitem'\)\.filter\({ hasText: 'Anna' }\)\)\.toBeVisible\(\);\nawait expect\(.*\)\.not\.toContainText\('Paid', { ignoreCase: true, useInnerText: true }\);$/);
+    assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
+    await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
+    await assert.rejects(line('click "Remove" in "Anna"'), /no short way to find that row or card/);
+  });
+});
+
 await test('text from a pull request stays text', () => {
   for (const text of ["it's", 'say "hi"', 'back\\slash', "a\\'b", 'a\\"b', "'); process.exit(); ('", '${1}`', 'a\nb', '\u2028']) {
     assert.equal(runInNewContext(quote(text)), text);
