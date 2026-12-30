@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FORMAT_VERSION, results, type Results } from '../format/results.ts';
-import { reportOf } from './report.ts';
+import { exitCodeOf, reportOf } from './report.ts';
 
 const page = { path: '/', options: {}, look: 'different', reason: null, before: 'a.png', after: 'b.png' };
 const held = { clip: null, held: true, error: null };
@@ -20,6 +20,8 @@ await test('a page that could not be compared is named with its reason', () => {
 await test('a description that says nothing changes is only right when every page looks the same', () => {
   const none = { none: 'only tests', criteria: [] };
   assert.equal(reportOf(recorded({ ...none, pages: [{ ...page, look: 'same' }] }), '/out'), 'Nothing a visitor sees changes.');
+  assert.equal(exitCodeOf(recorded({ ...none, pages: [page] })), 1);
   assert.match(reportOf(recorded({ ...none, pages: [page] }), '/out'), /^The description says that nothing visible changes, but a page looks different\./);
+  assert.equal(exitCodeOf(recorded({ ...none, pages: [{ ...page, look: 'unchecked' }] })), 2);
   assert.match(reportOf(recorded({ ...none, pages: [{ ...page, look: 'unchecked' }] }), '/out'), /^Not every page could be compared/);
 });

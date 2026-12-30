@@ -17,6 +17,8 @@ import { originOf } from '../keep/choice.ts';
 import { checkOutBoth, rootOf } from './repository.ts';
 import { findWorkflow, type Workflow } from './workflow.ts';
 
+const TO_PLAY = ['working-directory', 'setup', 'pages'];
+const TO_START = ['base-url', 'build', 'port', 'ready-path', 'build-timeout', 'start-timeout'];
 const PORT_ON_GITHUB = 4173;
 const DEFAULTS = { 'ready-path': '/', 'build-timeout': '600', 'start-timeout': '60' };
 
@@ -56,16 +58,27 @@ async function checkTools(): Promise<void> {
 
 type Inputs = Record<string, string | undefined>;
 
+const runsAlready = (inputs: Inputs): boolean => inputs['pr-url'] !== undefined && inputs['base-url'] !== undefined;
+
 function mustStart(inputs: Inputs, workflow: Workflow | null): void {
-  if (inputs['start'] !== undefined || (inputs['pr-url'] !== undefined && inputs['base-url'] !== undefined)) return;
+  if (inputs['start'] !== undefined || runsAlready(inputs)) return;
   const why = workflow === null ? '' : `, because "start" isn't in ${workflow.file} or only has a value on GitHub`;
   throw new Error(`Doubletake doesn't know how to start your app${why}. Say how:\n  npx @cashil/doubletake try --build 'npm ci && npm run build' --start 'npm run preview -- --port "$PORT"'`);
 }
 
+const variableOf = (input: string): string => `DOUBLETAKE_${input.toUpperCase().replaceAll('-', '_')}`;
+
+function mustKnow(inputs: Inputs, { file, onlyOnGitHub }: Workflow): void {
+  const needed = runsAlready(inputs) ? TO_PLAY : [...TO_PLAY, ...TO_START];
+  const missing = onlyOnGitHub.inputs.filter((name) => needed.includes(name) && inputs[name] === undefined);
+  if (missing.length === 0) return;
+  throw new Error(`Only GitHub knows what ${missing.map((name) => `"${name}"`).join(', ')} is in ${file}. Say it here first:\n${missing.map((name) => `  export ${variableOf(name)}='...'`).join('\n')}`);
+}
+
 function inputsFor({ build, start, app, 'old-app': oldApp }: Asked, workflow: Workflow | null): Inputs {
-  const known = workflow?.inputs ?? {};
+  const known: Inputs = { ...workflow?.inputs };
+  for (const name of workflow?.onlyOnGitHub.inputs ?? []) known[name] = process.env[variableOf(name)];
   const inputs: Inputs = {
-    ...DEFAULTS,
     ...known,
     build: build ?? known['build'],
     start: start ?? known['start'],
@@ -73,19 +86,22 @@ function inputsFor({ build, start, app, 'old-app': oldApp }: Asked, workflow: Wo
     'base-url': oldApp === undefined ? known['base-url'] : originOf('--old-app', oldApp),
   };
   mustStart(inputs, workflow);
+  if (workflow !== null) mustKnow(inputs, workflow);
   return inputs;
 }
 
 async function settingsFor(inputs: Inputs, folders: { checkouts: string; out: string }): Promise<RecordSettings> {
+  const port = inputs['port'] ?? String(runsAlready(inputs) ? PORT_ON_GITHUB : await freePort());
   const named: Inputs = {};
-  for (const [name, value] of Object.entries({ ...inputs, port: inputs['port'] ?? String(await freePort()) })) named[`DOUBLETAKE_${name.toUpperCase().replaceAll('-', '_')}`] = value;
+  for (const [name, value] of Object.entries({ ...inputs, port })) named[variableOf(name)] = value;
+  for (const [name, value] of Object.entries(DEFAULTS)) named[variableOf(name)] ??= value;
   return readRecordSettings({ ...named, DOUBLETAKE_CHECKOUTS: folders.checkouts, DOUBLETAKE_OUT: folders.out });
 }
 
 function useEnvironment({ file, env, onlyOnGitHub }: Workflow): void {
   console.log(`Using the settings in ${file}.`);
   for (const [name, value] of Object.entries(env)) process.env[name] ??= value;
-  const missing = onlyOnGitHub.filter((name) => process.env[name] === undefined);
+  const missing = onlyOnGitHub.env.filter((name) => process.env[name] === undefined);
   if (missing.length > 0) console.log(`GitHub also sets ${missing.join(', ')} there. If your app needs that, set it here first.`);
 }
 
