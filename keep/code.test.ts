@@ -89,6 +89,9 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.equal(await line('see "Send" disabled'), "await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();");
     assert.equal(await line('see "Gift" selected'), "await expect(page.getByLabel('Gift')).toBeChecked();");
     assert.equal(await line('see "Notes" selected'), "await expect(page.getByText('Notes')).toHaveAttribute('aria-selected', 'true');");
+    await page.getByRole('tab').evaluate((tab) => { tab.innerHTML = '<span>Notes</span>'; tab.tabIndex = 0; tab.focus(); });
+    assert.equal(await line('see "Notes" selected'), `await expect(page.getByText('Notes').locator('xpath=ancestor-or-self::*[@aria-selected or @aria-checked or @aria-pressed or @aria-current][1]')).toHaveAttribute('aria-selected', 'true');`);
+    assert.match(await line('see "Notes" focused'), /getByText\('Notes'\)\.locator\('xpath=ancestor-or-self::.+\[1\]'\)\)\.toBeFocused\(\);$/);
     assert.match(await line('see "L" selected'), /^await expect\(page\.locator\('select'\)\.filter\(.*option:checked.*\)\.first\(\)\)\.toBeVisible\(\);$/);
     await page.getByLabel('Name').focus();
     assert.equal(await line('see "Name" focused'), "await expect(page.getByLabel('Name')).toBeFocused();");

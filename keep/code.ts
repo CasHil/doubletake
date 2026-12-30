@@ -116,6 +116,16 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
 
 const TICKED = 'input[type=checkbox], input[type=radio]';
 
+const CHOSEN = ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'];
+const NEAREST = (states: string[]): string => `xpath=ancestor-or-self::*[${states.join(' or ')}][1]`;
+const SAYS_CHOSEN = NEAREST(CHOSEN.map((name) => `@${name}`));
+const CAN_HAVE_FOCUS = NEAREST(['@tabindex', '@contenteditable', ...['a', 'button', 'summary', 'input', 'select', 'textarea'].map((tag) => `self::${tag}`)]);
+
+async function around({ code, locator }: Candidate, path: string): Promise<Candidate> {
+  const nearest = locator.locator(path);
+  return (await pointsAt(nearest, locator)) || (await nearest.count()) === 0 ? { code, locator } : { code: `${code}.locator(${quote(path)})`, locator: nearest };
+}
+
 async function seesState(page: Page, named: Named, state: State): Promise<string> {
   const match = await findInState(page, named, state);
   if (match.isChoice) {
@@ -124,11 +134,13 @@ async function seesState(page: Page, named: Named, state: State): Promise<string
   }
   const code = await shortest(page, named, match);
   if (state === 'disabled') return `await expect(${code}).toBeDisabled();`;
-  if (state === 'focused') return `await expect(${code}).toBeFocused();`;
+  const found = { code, locator: match.locator };
+  if (state === 'focused') return `await expect(${(await around(found, CAN_HAVE_FOCUS)).code}).toBeFocused();`;
   if (await match.locator.evaluate((el, ticked) => el.matches(ticked), TICKED)) return `await expect(${code}).toBeChecked();`;
-  const [name, value] = await match.locator.evaluate((el): string[] => ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'].filter((one) => ![null, 'false', 'mixed'].includes(el.getAttribute(one))).flatMap((one) => [one, el.getAttribute(one) ?? '']));
-  if (name === undefined || value === undefined) throw new Error(`Can't translate \`see "${named.text}" ${state}\`: something around that text says so, and Playwright has no short way to find it.`);
-  return `await expect(${code}).toHaveAttribute(${quote(name)}, ${quote(value)});`;
+  const holder = await around(found, SAYS_CHOSEN);
+  const [name, value] = await holder.locator.evaluate((el, names): string[] => names.filter((one) => ![null, 'false', 'mixed'].includes(el.getAttribute(one))).flatMap((one) => [one, el.getAttribute(one) ?? '']), CHOSEN);
+  if (name === undefined || value === undefined) throw new Error(`Can't translate \`see "${named.text}" ${state}\`: Playwright has no short way to find what says so.`);
+  return `await expect(${holder.code}).toHaveAttribute(${quote(name)}, ${quote(value)});`;
 }
 
 async function seesText(page: Page, { first: text, row, state }: Asked): Promise<string> {
