@@ -35,3 +35,12 @@ await test('says so when an unclosed code block or comment hides a version, or t
     assert.match(parseVersions(`${opening}\n${described(...three)}`)?.problems.join(' ') ?? '', /in or above the versions is never closed/);
   }
 });
+
+await test('leaves criteria alone next to a list of other versions, and says so when both can be played', () => {
+  const criteria = `## Criteria\n\n${version(1, 'Split the bill')}\n`;
+  for (const other of ['- zod 3.1.0 to 3.2.0', '1. zod 3.2.0\n2. knip 5.1.0', '| zod | 3.2.0 |']) {
+    assert.equal(parseVersions(`${criteria}\n## Versions\n\n${other}`), null);
+    assert.equal(parseVersions(`## Criteria\n\nNone: only packages.\n\n## Versions\n\n${other}`), null);
+  }
+  assert.match(parseVersions(`${criteria}\n${described(version(1, 'One'), version(2, 'Two'))}`)?.problems.join(' ') ?? '', /both "## Criteria" and "## Versions"/);
+});
