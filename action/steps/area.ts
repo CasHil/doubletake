@@ -4,4 +4,5 @@ export type Area = Pick<Page, 'getByLabel' | 'getByPlaceholder' | 'getByRole' | 
 
 export interface Named {
   text: string;
+  row?: string | undefined;
 }

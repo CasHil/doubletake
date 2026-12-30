@@ -25,6 +25,7 @@ const STYLE = `
   .down .finger { transform: scale(.78) }
   .wave, .ring { position: absolute; box-sizing: border-box; border: 2.5px solid #2f81f7 }
   .wave { width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50% }
+  .row { position: absolute; box-sizing: border-box; border: 2px dashed #2f81f7; border-radius: 10px }
   .ring { border-color: #1f9d4d; border-radius: 10px; box-shadow: 0 0 0 5px rgb(31 157 77 / .2) }`;
 
 function install(style: string): boolean {
@@ -83,17 +84,17 @@ function showHand(arrow: string): void {
   }, true);
 }
 
-export function ringAround(node: Element): Spot {
+export function ringAround(node: Element, kind: 'ring' | 'row' = 'ring'): Spot {
   const spot = (): Spot => {
     const box = node.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(node);
     const text = range.getBoundingClientRect();
-    const { x, y, width, height } = text.width > 0 && text.width < box.width ? text : box;
+    const { x, y, width, height } = kind === 'ring' && text.width > 0 && text.width < box.width ? text : box;
     return { x, y, width, height };
   };
   const shown = { transform: 'scale(1)', opacity: 1 };
-  const ring = window.doubletakeOverlay?.pass('ring', [{ transform: 'scale(1.12)', opacity: 0 }, { ...shown, offset: 0.2 }, { ...shown, offset: 0.85 }, { ...shown, opacity: 0 }], { duration: 1500 });
+  const ring = window.doubletakeOverlay?.pass(kind, [{ transform: 'scale(1.12)', opacity: 0 }, { ...shown, offset: 0.2 }, { ...shown, offset: 0.85 }, { ...shown, opacity: 0 }], { duration: 1500 });
   const follow = (): void => {
     if (!ring?.isConnected) return;
     const { x, y, width, height } = spot();
