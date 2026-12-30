@@ -18,6 +18,8 @@ function shade(picture: Picture, { y, height, value }: { y: number; height: numb
 
 const withText = (tint: number, text: number): Picture => [{ y: 100, height: 60, value: tint }, { y: 600, height: 60, value: tint }, { y: 1100, height: 20, value: text }].reduce(shade, drawn(1500, []));
 
+const faint = (places: number, value: number): Picture => Array.from({ length: places }, (_, i) => ({ y: 200 + i * 300, height: 4, value })).reduce(shade, drawn(1500, []));
+
 const has = ({ pixels }: Picture, colour: number[]): boolean => pixels.includes(Buffer.from(colour));
 
 const sizes = (before: Picture, after: Picture): number[][] => spotsIn({ before, after }).map((spot) => [spot.before.width, spot.before.height, spot.after.width, spot.after.height]);
@@ -73,4 +75,8 @@ await test('leaves out a place in a shade nobody can tell apart, next to one tha
   const before = shade(drawn(1500, [{ x: 100, y: 1000, w: 60, h: 12 }]), { ...dot, value: 200 });
   const after = shade(drawn(1500, [{ x: 101, y: 1000, w: 60, h: 12 }]), { ...dot, value: 203 });
   assert.equal(spotsIn({ before, after }).length, 1);
+});
+
+await test('shows places in a shade nobody can tell apart only when there are too many of them to ignore', () => {
+  assert.deepEqual([1, 3].map((places) => spotsIn({ before: faint(places, 200), after: faint(places, 203) }).length), [0, 3]);
 });
