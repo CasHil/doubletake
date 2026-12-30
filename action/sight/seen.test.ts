@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { forEach } from '../fixture/at-once.ts';
 import { isSeen, onHtml, onPage } from '../fixture/play.ts';
 
 const onTop = (html: string, how: string): string => `<h1>Cart</h1><div style="opacity:0;transform:translateZ(0);overflow:hidden;width:120px;height:40px">Card${html}</div><script>document.querySelector('#top').${how}()</script>`;
-
-const AT_ONCE = 4;
-
-async function forEach<Case>(cases: Case[], check: (one: Case) => Promise<void>): Promise<void> {
-  const waiting = cases.values();
-  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-    for (const one of waiting) await check(one);
-  }));
-}
 
 await test('text counts as seen only where a visitor can see it', async () => {
   const unseen = ['<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Saved</span>', '<p style="opacity:0">Saved</p>', '<div style="max-height:0;overflow:hidden"><p>Saved</p></div>', '<p>Sa<span hidden>ved</span></p>', '<div style="overflow:hidden;width:200px"><p style="margin-left:300px;width:90px">Saved</p></div>',
