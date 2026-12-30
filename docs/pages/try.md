@@ -65,4 +65,5 @@ GitHub has, such as a secret, is named when you run it, and how to give it. It s
 | `--base` | The branch or commit to compare with, instead of your main branch. |
 | `--out` | The folder for the clips. By default a new temporary folder. |
 
-It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or it couldn't start.
+It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or
+compared, or it couldn't start. When everything passes but more looks different, it says so and also ends with 0.
