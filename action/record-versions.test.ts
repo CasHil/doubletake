@@ -15,8 +15,6 @@ process.on('exit', () => { fs.rmSync(out, { recursive: true, force: true }); });
 const app = (branch: string, start = 'node server.ts'): StartApp =>
   appFrom({ directory: fileURLToPath(new URL(`fixture/${branch}`, import.meta.url)), build: null, start, port: 4394, ready: { path: '/', loginAllowed: false }, buildTimeout: 5000, startTimeout: 10_000 });
 
-const notStarted: StartApp = () => assert.fail('This app should not start.');
-
 async function recordIn(section: string, sides: Partial<Record<'base' | 'pr', StartApp>> = {}): Promise<Versions> {
   const asked = parseVersions(`## Versions\n\n${section}`);
   assert.ok(asked);
@@ -64,8 +62,21 @@ await test('leaves out a side that cannot run, and says why', async () => {
   assert.deepEqual(clipOf(recorded), { file: 'versions.webp', width: 600, height: 88 + height });
 });
 
+await test('says why there is nothing to see of now when the first version cannot be read', async () => {
+  const { now, versions: [first, second] } = await recordIn(`1. Copy\n   Given / (phone)\n   - dance "x"\n\n2. Prices\n   Given /pricing (phone)\n   - see "Prices"`);
+  assert.deepEqual([now.held, now.place, first?.held, second?.held], [null, null, null, true]);
+  assert.match(String(now.error), /Unknown step/);
+  assert.equal(now.error, first?.error);
+});
+
 await test('plays nothing while the versions cannot be read', async () => {
-  const recorded = await recordIn(COPY, { base: notStarted, pr: notStarted });
+  const started: string[] = [];
+  const noting = (branch: string): StartApp => () => {
+    started.push(branch);
+    return app(branch)();
+  };
+  const recorded = await recordIn(COPY, { base: noting('base'), pr: noting('pr') });
   assert.match(recorded.problems.join(), /has 1 numbered/);
   assert.equal(recorded.clip, null);
+  assert.deepEqual(started, []);
 });
