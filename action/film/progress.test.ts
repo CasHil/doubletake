@@ -19,7 +19,7 @@ await test('each part of the line lasts as long as its step, and the last one un
 
 function whiteAt(seconds: number[], captions: Pick<Drawn, 'scripts'>): number[][] {
   const wide = captions.scripts.length * WIDTH;
-  const line = fillLine({ ...captions, width: WIDTH, gap: 0, scale: 1, shots: [], full: '' }, { ...PLAYING, name: 'Test', firstSide: 0 });
+  const line = fillLine({ ...captions, width: WIDTH, gap: 0, scale: 1, shots: [], full: '' }, { ...PLAYING, name: 'Test', turn: 0 });
   const colour = (shade: string, name: string): string => `color=${shade}:s=${wide}x${TALL}:r=${FPS}:d=${PLAYING.seconds},format=gbrp[${name}Test]`;
   const pictures = execFileSync('ffmpeg', ['-loglevel', 'error', '-filter_complex', [colour('black', 'drawn'), colour('white', 'full'), line].join(';'), '-map', '[barTest]', '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'], { maxBuffer: Infinity });
   return seconds.map((second) => {

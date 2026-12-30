@@ -60,7 +60,7 @@ function barFilter(captions: Drawn, { input, wide, tall }: BarPlace, line: Line)
   return `[${input}:v]${sized}[drawn${name}];[${input + 1}:v]${sized}[full${name}];${fillLine(captions, line)}`;
 }
 
-function sideFilter(footage: Footage, side: number): string {
+function sideFilter(footage: Footage, side: 0 | 1): string {
   const { view, whole, captions } = footage;
   const from = startOf(view, whole);
   const wide = widthOf(view);
@@ -73,7 +73,7 @@ function sideFilter(footage: Footage, side: number): string {
     `color=0x0d1117:s=${wide}x${tall + bar}:r=${FPS},format=gbrp[stage${side}]`,
     `[${INPUTS * side}:v]format=gbrap,scale=w='2*round(${whole.width / 2}*${scale})':h='2*round(${whole.height / 2}*${scale})':eval=frame:flags=bicubic[page${side}]`,
     `[stage${side}][page${side}]overlay=x='-${between(from.x, view.x)}*${scale}':y='-${between(from.y, view.y)}*${scale}':format=gbrp:shortest=1[seen${side}]`,
-    barFilter(captions, { input: INPUTS * side + 1, wide, tall: bar }, { ...playingOf(footage), name: String(side), firstSide: side }),
+    barFilter(captions, { input: INPUTS * side + 1, wide, tall: bar }, { ...playingOf(footage), name: String(side), turn: side }),
     `[seen${side}][bar${side}]overlay=0:${tall}:format=gbrp:shortest=1[side${side}]`,
   ].join(';');
 }
@@ -86,7 +86,7 @@ function bothFilter({ view, ...footage }: Footage, captions: Drawn): string {
     '[top][bottom]vstack[stacked]',
     `[left]pad=iw+${GAP}:color=${GAP_COLOUR}[padded]`,
     '[padded][right]hstack[pair]',
-    barFilter(captions, { input: 2 * INPUTS, wide, tall: barTall(view) }, { ...playingOf({ view, ...footage }), name: 'Both', firstSide: 0 }),
+    barFilter(captions, { input: 2 * INPUTS, wide, tall: barTall(view) }, { ...playingOf({ view, ...footage }), name: 'Both', turn: 0 }),
     '[pair][barBoth]overlay=0:H-h:shortest=1[said]',
     `[said]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
   ].join(';');
