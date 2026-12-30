@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { checkOutBoth, rootOf } from './repository.ts';
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-repository-'));
@@ -53,6 +54,16 @@ await test('it takes the folder as it is, without what git ignores, and leaves t
   assert.deepEqual(now, { '.gitignore': 'secret\n', added: 'new', page: 'new', staged: 'new' });
   assert.equal(git('status', '--short'), status);
   assert.deepEqual(everythingIn(path.join(root, '.git')), inside);
+});
+
+await test('it takes an edit made in the same second as the last git add, also when the size stays the same', async () => {
+  const { root, git, write } = shop();
+  await setTimeout(1050 - (Date.now() % 1000));
+  write('page', 'mid');
+  git('add', 'page');
+  write('page', 'new');
+  await setTimeout(1100);
+  assert.equal((await both(root)).now['page'], 'new');
 });
 
 await test('it compares with where the branch began, not with what main got later', async () => {
