@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
 import { codeBlock, inlineCode } from './code.ts';
+import { gallery, withCriteriaOfChoice } from './gallery.ts';
 import { addressOf, layout, type Assets, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -97,8 +98,15 @@ function render(page: Page, text: string, assets: Assets): string {
   const content = nextToEachOther(toSiteLinks(markdown.parse(text, { async: false })))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
-  const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
-  return layout({ assets, page, groups, title, opening: content.slice(0, start), content: withSteps(content.slice(start)), headings: headingsIn(content) });
+  const isHome = page.slug === 'index';
+  const start = isHome ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
+  const [opening, rest] = [content.slice(0, start), withSteps(content.slice(start))];
+  return layout({
+    assets, page, groups, title,
+    opening: isHome ? `<div class="say">\n${opening}</div>\n${gallery}` : opening,
+    content: isHome ? withCriteriaOfChoice(rest) : rest,
+    headings: headingsIn(content),
+  });
 }
 
 function writeAsset(out: string, name: string, content: Buffer | string): string {
