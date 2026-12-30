@@ -74,3 +74,8 @@ await test('leaves out a place in a shade nobody can tell apart, next to one tha
   const after = shade(drawn(1500, [{ x: 101, y: 1000, w: 60, h: 12 }]), { ...dot, value: 203 });
   assert.equal(spotsIn({ before, after }).length, 1);
 });
+
+await test('shows places in a shade nobody can tell apart only when there are too many of them to ignore', () => {
+  const faint = (places: number, value: number): Picture => Array.from({ length: places }, (_, i) => ({ y: 200 + i * 300, height: 4, value })).reduce(shade, drawn(1500, []));
+  assert.deepEqual([1, 3].map((places) => spotsIn({ before: faint(places, 200), after: faint(places, 203) }).length), [0, 3]);
+});

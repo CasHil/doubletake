@@ -1,5 +1,5 @@
 import { changesIn, type Change } from './line-diff.ts';
-import { onlyShifted, tooFaintToSee } from './harmless-differences.ts';
+import { looksAlike, onlyShifted, tooFaintToSee } from './harmless-differences.ts';
 import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
@@ -151,6 +151,7 @@ function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
 }
 
 export function spotsIn(pictures: Pictures): Pictures[] {
+  if (looksAlike(pictures)) return [];
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
   const real = changes.filter((place) => !shorterPage(pictures, place) && !isFaint(pictures, place) && !onlyShifted(pictures, place));
   const seen = changes.filter((place) => !isFaint(pictures, place));
