@@ -85,6 +85,8 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/far': far,
   '/restless': () => layout(`<div style="height:3000px;background:rgb(${Math.floor(Math.random() * 256)}, 9, 9)">Restless</div>`),
   '/updated': (changed) => layout(`<p>Updated at <b>${Math.random()}</b> today</p><h1 style="color:${changed ? 'red' : 'blue'}">All systems work</h1>`),
+  '/chart': () => layout(`<h1>Costs</h1><div id="bar" style="width:40px;background:green"></div><script>const start = performance.now() + ${Math.random() * 200};
+    const grow = () => { const share = Math.min(1, Math.max(0, (performance.now() - start) / 2500)); bar.style.cssText += ';margin-top:' + (400 - 400 * share) + 'px;height:' + 400 * share + 'px'; if (share < 1) requestAnimationFrame(grow); }; grow();</script>`),
   '/updated-alone': () => layout(`<h1>All systems work</h1><p>Updated at ${Math.random()}</p>`),
   '/ticks': () => layout('<h1>Time</h1><p id="clock"></p><script>setInterval(() => { clock.textContent = performance.now(); }, 50)</script>'),
   '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),

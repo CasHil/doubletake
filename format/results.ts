@@ -78,6 +78,10 @@ const ALREADY_HOLDS =
   "Already holds on the base branch, so it doesn't show this change. Write the criterion from what should be new. " +
   'If it guards behaviour that must keep working, add "kept" to its page options.';
 
+const NOT_NOW = "Doesn't hold on this branch.";
+
+const failed = (before: Take | null, reason: string): Judgement => ({ verdict: 'fail', reason: before?.held === true ? `Worked before this change, broken now: ${reason}` : reason });
+
 const pass: Judgement = { verdict: 'pass', reason: null };
 const unchecked = (played: Take | null, branch: string): Judgement => ({ verdict: 'unchecked', reason: played?.error ?? `Couldn't play it on ${branch}.` });
 
@@ -87,7 +91,7 @@ function judgeBefore(before: Take | null): Judgement {
 }
 
 export function judge(before: Take | null, after: Take | null, kept: boolean): Judgement {
-  if (after?.held === false) return { verdict: 'fail', reason: after.error ?? "Doesn't hold on this branch." };
+  if (after?.held === false) return failed(before, after.error ?? NOT_NOW);
   if (after?.held !== true) return unchecked(after, 'this branch');
   return kept ? pass : judgeBefore(before);
 }

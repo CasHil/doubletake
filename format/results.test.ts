@@ -26,7 +26,15 @@ await test('a take that could not run is unchecked, never a pass', () => {
 await test('a kept criterion only has to hold on this branch', () => {
   assert.equal(judge(played(true), played(true), true).verdict, 'pass');
   assert.equal(judge(null, played(true), true).verdict, 'pass');
-  assert.equal(judge(played(true), played(false), true).verdict, 'fail');
+});
+
+await test('what held before the change and fails after it is called broken, and nothing else is', () => {
+  const broken = { verdict: 'fail', reason: 'Worked before this change, broken now: "€80" isn\'t on the page.' };
+  const after = played(false, '"€80" isn\'t on the page.');
+  for (const kept of [true, false]) {
+    assert.deepEqual(judge(played(true), after, kept), broken);
+    for (const before of [played(false), played(null), null]) assert.equal(judge(before, after, kept).reason, after.error);
+  }
 });
 
 await test('one failure or problem fails the PR, and one unchecked criterion keeps it from passing', () => {
