@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { messageOf } from '../action/errors.ts';
+import { TRY_USAGE, tryCommand } from '../try/command.ts';
 import { choiceFrom, originOf, plain } from './choice.ts';
 import { criteriaIn, keep } from './keep.ts';
 import { configFor, pullRequest, lookAt, type Project } from './project.ts';
@@ -66,12 +67,20 @@ async function toPlaywright(values: Values): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === 'try') {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => process.exit(1));
+    process.exitCode = await tryCommand(process.argv.slice(3)).catch((error: unknown) => {
+      console.error(messageOf(error));
+      return 2;
+    });
+    return;
+  }
   const { values, positionals: [command, ...others] } = read();
   if (command === 'to-playwright' && others.length === 0 && !values.help) {
     await toPlaywright(values);
     return;
   }
-  console.log(USAGE);
+  console.log(`${TRY_USAGE}\n\n\n${USAGE}`);
   process.exitCode = values.help ? 0 : 1;
 }
 

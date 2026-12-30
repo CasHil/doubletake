@@ -4,6 +4,7 @@ import { rowAt, type Picture } from './pixels.ts';
 const AROUND = 2;
 const FURTHEST = 2;
 const NEIGHBOURS = [-3, 0, 3];
+const FAINT = { most: 8, values: 1000 };
 const REDRAWN = { slack: 0.35, unbalance: 0.25 };
 
 interface Area {
@@ -37,6 +38,22 @@ function foundIn(one: Area, other: Area, { left, right, slack = 0 }: Columns & {
   }
   return true;
 }
+
+function faintValues(one: Buffer, other: Buffer): number {
+  if (one.length !== other.length) return Infinity;
+  if (one.equals(other)) return 0;
+  let count = 0;
+  for (const [at, value] of one.entries()) {
+    const difference = Math.abs(value - (other[at] ?? 0));
+    if (difference > FAINT.most) return Infinity;
+    if (difference > 0) count += 1;
+  }
+  return count;
+}
+
+export const tooFaintToSee = (pairs: (readonly [Buffer, Buffer])[]): boolean => pairs.reduce((sum, [one, other]) => sum + faintValues(one, other), 0) <= FAINT.values;
+
+export const looksAlike = ({ before, after }: Pictures): boolean => before.width === after.width && tooFaintToSee([[before.pixels, after.pixels]]);
 
 export function onlyShifted(pictures: Pictures, { before, after, ...columns }: Change & Columns): boolean {
   if (Math.abs(before.to - before.from - (after.to - after.from)) > FURTHEST) return false;
