@@ -36,7 +36,7 @@ async function makeClip([first, ...others]: ReturnType<typeof filmsOf>, out: str
   }
 }
 
-const played = ({ takes }: Sides['after'], n: number): Omit<Versions['now'], 'place'> => ({ held: takes.get(n)?.held ?? null, error: takes.get(n)?.error ?? null });
+const played = ({ takes }: Sides['after'], n: number, unread: string | null | undefined): Omit<Versions['now'], 'place'> => ({ held: takes.get(n)?.held ?? null, error: unread ?? takes.get(n)?.error ?? null });
 
 export async function recordVersions({ asked, sha, baseSha, preview, base, pr, setup, out, desktop = DESKTOP }: Asked): Promise<Versions> {
   await fs.mkdir(out, { recursive: true });
@@ -56,13 +56,13 @@ export async function recordVersions({ asked, sha, baseSha, preview, base, pr, s
     problems: [...asked.problems, ...problems],
     phone: asked.criteria[0]?.options.phone === true,
     clip,
-    now: { ...played(before, 1), place: places.get(NOW) ?? null },
+    now: { ...played(before, 1, asked.criteria[0]?.error), place: places.get(NOW) ?? null },
     versions: asked.criteria.map(({ title, path: page, options, steps, error }, i) => ({
       letter: LETTERS[i] ?? LETTERS[0],
       title,
       given: givenOf({ path: page, options }),
       steps: steps.map(({ source }) => source),
-      ...(error === null ? played(after, i + 1) : { held: null, error }),
+      ...played(after, i + 1, error),
       place: places.get(i + 1) ?? null,
     })),
   } satisfies Versions);
