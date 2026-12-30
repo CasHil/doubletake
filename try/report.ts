@@ -1,0 +1,45 @@
+import path from 'node:path';
+import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Verdict } from '../format/results.ts';
+import { plain } from '../keep/choice.ts';
+
+const SIGNS: Record<Verdict, string> = { pass: '✓', fail: '✗', unchecked: '?' };
+export const EXIT_CODES: Record<Verdict, number> = { pass: 0, fail: 1, unchecked: 2 };
+
+type Criterion = Results['criteria'][number];
+type FileAt = (file: string) => string;
+
+const picturesOf = ({ before, after }: Pick<Comparison, 'before' | 'after'>, at: FileAt): string[] =>
+  [...(before === null ? [] : [`   Before: ${at(before)}`]), ...(after === null ? [] : [`   After: ${at(after)}`])];
+
+function criterionLines({ n, title, verdict, reason, before, after, both, end }: Criterion, at: FileAt): string[] {
+  const clips = both ? [both.sideBySide] : [before?.clip, after?.clip].filter((clip) => typeof clip === 'string');
+  return [
+    `${SIGNS[verdict]} ${n}. ${plain(title)}: ${verdict}`,
+    ...(reason === null ? [] : [`   ${plain(reason)}`]),
+    ...clips.map((clip) => `   Clip: ${at(clip)}`),
+    ...(end?.look === 'different' ? ['   It holds before and after, but ends with a different picture.', ...picturesOf(end, at)] : []),
+    ...(end?.look === 'unchecked' ? [`   ${plain(end.reason ?? "The end couldn't be compared.")}`] : []),
+  ];
+}
+
+function pageLines({ path: page, look, reason, ...pictures }: Results['pages'][number], at: FileAt): string[] {
+  if (look === 'same') return [];
+  if (look === 'unchecked') return [`? ${page} couldn't be compared: ${plain(reason ?? 'no reason given')}`];
+  return [`! ${page} looks different.`, ...picturesOf(pictures, at)];
+}
+
+function headline(recorded: Results): string {
+  const { criteria, none, problems } = recorded;
+  if (contradicted(recorded)) return 'The description says that nothing visible changes, but a page looks different.';
+  if (none !== null) return overall(recorded) === 'pass' ? 'Nothing a visitor sees changes.' : "Not every page could be compared, so it isn't sure that nothing visible changes.";
+  if (problems.length > 0) return problems.map(plain).join('\n');
+  const also = alsoDifferent(recorded);
+  const more = overall(recorded) === 'pass' && also.pages.length + also.criteria.length > 0 ? ', but more looks different' : '';
+  return `${criteria.filter(({ verdict }) => verdict === 'pass').length} of ${criteria.length} criteria pass${more}.`;
+}
+
+export function reportOf(recorded: Results, out: string): string {
+  const at: FileAt = (file) => path.join(out, file);
+  const blocks = [...recorded.criteria.map((criterion) => criterionLines(criterion, at)), ...recorded.pages.map((page) => pageLines(page, at))];
+  return [headline(recorded), ...blocks.filter((lines) => lines.length > 0).map((lines) => lines.join('\n'))].join('\n\n');
+}

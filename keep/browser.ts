@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import { chromium, type Browser, type LaunchOptions } from 'playwright';
 import { z } from 'zod';
 
-const { version } = z.object({ version: z.string() }).parse(createRequire(import.meta.url)('playwright/package.json'));
-const MISSING = `No browser found. Install Chrome, or run: npx playwright@${version} install chromium`;
+export const { version: PLAYWRIGHT_VERSION } = z.object({ version: z.string() }).parse(createRequire(import.meta.url)('playwright/package.json'));
+const MISSING = `No browser found. Install Chrome, or run: npx playwright@${PLAYWRIGHT_VERSION} install chromium`;
 
 const launches = (): LaunchOptions[] => {
   const executablePath = process.env['CHROMIUM_PATH'];

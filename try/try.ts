@@ -1,0 +1,117 @@
+import { execFile } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { withBrowser } from '../action/browser/launch.ts';
+import { pagesFrom } from '../action/compare/pages.ts';
+import { record } from '../action/record.ts';
+import { readRecordSettings, setupFile, startFor, type RecordSettings } from '../action/settings.ts';
+import { parseCriteria } from '../format/criteria.ts';
+import type { Results } from '../format/results.ts';
+import { PLAYWRIGHT_VERSION } from '../keep/browser.ts';
+import { originOf } from '../keep/choice.ts';
+import { checkOutBoth, rootOf } from './repository.ts';
+import { findWorkflow, type Workflow } from './workflow.ts';
+
+const DEFAULTS = { 'ready-path': '/', 'build-timeout': '600', 'start-timeout': '60' };
+
+export interface Asked {
+  body: string;
+  build?: string | undefined;
+  start?: string | undefined;
+  app?: string | undefined;
+  'old-app'?: string | undefined;
+  base?: string | undefined;
+  out?: string | undefined;
+}
+
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, () => {
+      const address = server.address();
+      server.close(() => { resolve(typeof address === 'object' && address !== null ? address.port : 0); });
+    });
+  });
+
+function checkBody(body: string): void {
+  const { criteria, problems } = parseCriteria(body);
+  const unreadable = criteria.flatMap(({ error }, i) => (error === null ? [] : [`Criterion ${i + 1}: ${error}`]));
+  if (problems.length + unreadable.length > 0) throw new Error([...problems, ...unreadable].join('\n'));
+}
+
+async function checkTools(): Promise<void> {
+  const encoders = await promisify(execFile)('ffmpeg', ['-hide_banner', '-encoders']).then(({ stdout }) => stdout, () => null);
+  if (encoders === null) throw new Error('ffmpeg is missing. It makes the clips. Install it first, for example with "brew install ffmpeg" or "apt install ffmpeg".');
+  if (!encoders.includes('libwebp_anim')) throw new Error("This ffmpeg can't make animated WebP pictures. Install one that has libwebp.");
+  await withBrowser(() => Promise.resolve()).catch((error: unknown) => {
+    throw new Error(`The browser didn't start. Install it with: npx playwright@${PLAYWRIGHT_VERSION} install chromium`, { cause: error });
+  });
+}
+
+type Inputs = Record<string, string | undefined>;
+
+function mustStart(inputs: Inputs, workflow: Workflow | null): void {
+  if (inputs['start'] !== undefined || (inputs['pr-url'] !== undefined && inputs['base-url'] !== undefined)) return;
+  const why = workflow === null ? '' : `, because "start" isn't in ${workflow.file} or only has a value on GitHub`;
+  throw new Error(`Doubletake doesn't know how to start your app${why}. Say how:\n  npx @cashil/doubletake try --build 'npm ci && npm run build' --start 'npm run preview -- --port "$PORT"'`);
+}
+
+function inputsFor({ build, start, app, 'old-app': oldApp }: Asked, workflow: Workflow | null): Inputs {
+  const known = workflow?.inputs ?? {};
+  const inputs: Inputs = {
+    ...DEFAULTS,
+    ...known,
+    build: build ?? known['build'],
+    start: start ?? known['start'],
+    'pr-url': app === undefined ? undefined : originOf('--app', app),
+    'base-url': oldApp === undefined ? known['base-url'] : originOf('--old-app', oldApp),
+  };
+  mustStart(inputs, workflow);
+  return inputs;
+}
+
+async function settingsFor(inputs: Inputs, folders: { checkouts: string; out: string }): Promise<RecordSettings> {
+  const named: Inputs = {};
+  for (const [name, value] of Object.entries({ port: String(await freePort()), ...inputs })) named[`DOUBLETAKE_${name.toUpperCase().replaceAll('-', '_')}`] = value;
+  return readRecordSettings({ ...named, DOUBLETAKE_CHECKOUTS: folders.checkouts, DOUBLETAKE_OUT: folders.out });
+}
+
+function useEnvironment({ file, env, onlyOnGitHub }: Workflow): void {
+  console.log(`Using the settings in ${file}.`);
+  for (const [name, value] of Object.entries(env)) process.env[name] ??= value;
+  const missing = onlyOnGitHub.filter((name) => process.env[name] === undefined);
+  if (missing.length > 0) console.log(`GitHub also sets ${missing.join(', ')} there. If your app needs that, set it here first.`);
+}
+
+const temporary = async (name: string): Promise<string> => fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), `doubletake-${name}-`)));
+
+export async function tryChange(asked: Asked): Promise<{ recorded: Results; out: string }> {
+  checkBody(asked.body);
+  const root = await rootOf('.');
+  const workflow = await findWorkflow(root);
+  const inputs = inputsFor(asked, workflow);
+  await checkTools();
+  if (workflow !== null) useEnvironment(workflow);
+  const checkouts = await temporary('checkouts');
+  process.on('exit', () => { rmSync(checkouts, { recursive: true, force: true }); });
+  const { before, after } = await checkOutBoth(root, { checkouts, base: asked.base });
+  const out = asked.out === undefined ? await temporary('clips') : path.resolve(asked.out);
+  const settings = await settingsFor(inputs, { checkouts, out });
+  const recorded = await record({
+    body: asked.body,
+    sha: after,
+    baseSha: before,
+    preview: null,
+    base: startFor('base', settings),
+    pr: startFor('pr', settings),
+    setup: setupFile(settings),
+    pages: pagesFrom(settings.DOUBLETAKE_PAGES),
+    out,
+  });
+  return { recorded, out };
+}
