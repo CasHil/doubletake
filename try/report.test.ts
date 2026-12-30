@@ -13,6 +13,11 @@ await test('a pass names the clip, and says so when something else changed too',
   assert.match(reportOf(recorded({ pages: [page] }), '/out'), /^1 of 1 criteria pass, but more looks different\.[\s\S]*! \/ looks different\.\n {3}Before: \/out\/a\.png\n {3}After: \/out\/b\.png$/);
 });
 
+await test('a page that looks different is named with its options', () => {
+  const pages = [{ ...page, options: { phone: true, dark: true } }, { ...page, look: 'unchecked', reason: 'It kept moving.', options: { phone: true } }];
+  assert.match(reportOf(recorded({ pages }), '/out'), /! \/ \(phone, dark\) looks different\.[\s\S]*\? \/ \(phone\) couldn't be compared/);
+});
+
 await test('what could not be compared is named with its reason, and is no pass', () => {
   const ofPage = recorded({ pages: [{ ...page, look: 'unchecked', reason: 'It kept moving.' }] });
   assert.match(reportOf(ofPage, '/out'), /^1 of 1 criteria pass\. Not everything could be compared\.\n[\s\S]*\? \/ couldn't be compared: It kept moving\.$/);

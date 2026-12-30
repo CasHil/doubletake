@@ -14,7 +14,8 @@ export const TRY_USAGE = `Play the criteria on your folder as it is now, before 
   --start <command>   starts it on the port in $PORT; by default the "start" in your workflow
   --app <address>     where your app already runs with the change in it, instead of starting it
   --old-app <address> where it already runs without the change, instead of starting it
-  --base <branch>     what to compare with; by default the main branch, where yours left it
+  --base <branch>     what to compare with; by default the main branch, where yours left it,
+                      or the "base-url" in your workflow when that has one
   --out <folder>      where the clips go; by default a new temporary folder
 
 It ends with 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or compared.

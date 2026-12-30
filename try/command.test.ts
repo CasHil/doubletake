@@ -65,13 +65,37 @@ await test('it plays a change that is not committed, with the settings of the wo
   assert.deepEqual(fs.readdirSync(temporary).filter((name) => name.startsWith('doubletake-checkouts-')), []);
 });
 
-await test('another port when the usual one is taken, and it says so', async () => {
-  const taken = net.createServer().listen(4173);
-  await once(taken, 'listening');
-  const { stdout } = play(bill(null), criterion('Then see "€80"'), '--start', 'node server.ts');
-  taken.close();
-  assert.match(stdout, /^Port 4173 is taken, so your app starts on \d+\./);
-  assert.match(stdout, /1 of 1 criteria pass\./);
+for (const host of [undefined, 'localhost', '127.0.0.1']) {
+  await test(`another port when the usual one is taken on ${host ?? 'every address'}, and it says so`, async () => {
+    const taken = net.createServer().listen(4173, host);
+    await once(taken, 'listening');
+    const { stdout } = play(bill(null), criterion('Then see "€80"'), '--start', 'node server.ts');
+    taken.close();
+    assert.match(stdout, /^Port 4173 is taken, so your app starts on \d+\./);
+    assert.match(stdout, /1 of 1 criteria pass\./);
+  });
+}
+
+await test('"before" is the address in the workflow, and it says so, until --base asks for the commit', () => {
+  const folder = bill(WORKFLOW.replace('start:', 'base-url: http://localhost:9\n          start:'));
+  const live = play(folder, criterion('Then see "€80"'));
+  assert.match(live.stdout, /\n"Before" is http:\/\/localhost:9, the "base-url" in your workflow\. .* pass --base /);
+  const built = play(folder, criterion('Then see "€80"'), '--base', 'main');
+  assert.doesNotMatch(built.stdout, /"Before" is/);
+  assert.match(built.stdout, /1 of 1 criteria pass\./);
+  const unknown = play(bill(WORKFLOW.replace('start:', 'base-url: ${{ vars.LIVE }}\n          start:')), criterion('Then see "€80"'), '--base', 'main');
+  assert.match(unknown.stdout, /1 of 1 criteria pass\./);
+});
+
+await test('without an ffmpeg that writes WebP it says how to get one', () => {
+  const tools = fs.mkdtempSync(path.join(temporary, 'tools-'));
+  fs.writeFileSync(path.join(tools, 'ffmpeg'), '#!/bin/sh\necho libx264\n', { mode: 0o755 });
+  const usual = process.env['PATH'];
+  process.env['PATH'] = `${tools}:${usual}`;
+  const { status, stderr } = play(bill(null), criterion('Then see "€80"'), '--start', 'x');
+  process.env['PATH'] = usual;
+  assert.match(stderr, /can't make animated WebP pictures[\s\S]*brew install ffmpeg-full/);
+  assert.equal(status, 2);
 });
 
 await test('apps that already run need no port, build or start', async () => {

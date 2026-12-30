@@ -20,6 +20,10 @@ import { findWorkflow, type Workflow } from './workflow.ts';
 const TO_PLAY = ['working-directory', 'setup', 'pages'];
 const TO_START = ['base-url', 'build', 'port', 'ready-path', 'build-timeout', 'start-timeout'];
 const PORT_ON_GITHUB = 4173;
+const GET_FFMPEG = `Install one that has it:
+  On a Mac:            brew install ffmpeg-full
+                       export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"
+  On Ubuntu or Debian: sudo apt install ffmpeg`;
 const DEFAULTS = { 'ready-path': '/', 'build-timeout': '600', 'start-timeout': '60' };
 
 export type Asked = { body: string } & Partial<Record<'build' | 'start' | 'app' | 'old-app' | 'base' | 'out', string | undefined>>;
@@ -32,8 +36,15 @@ async function listenOn(port: number): Promise<number | null> {
   return listens && typeof address === 'object' ? (address?.port ?? null) : null;
 }
 
+async function answersOn(port: number): Promise<boolean> {
+  const socket = net.connect({ port, host: 'localhost' });
+  const answers = await once(socket, 'connect').then(() => true, () => false);
+  socket.destroy();
+  return answers;
+}
+
 async function freePort(): Promise<number> {
-  const usual = await listenOn(PORT_ON_GITHUB);
+  const usual = (await answersOn(PORT_ON_GITHUB)) ? null : await listenOn(PORT_ON_GITHUB);
   if (usual !== null) return usual;
   const other = await listenOn(0);
   if (other === null) throw new Error('Found no free port to start your app on.');
@@ -49,8 +60,8 @@ function checkBody(body: string): void {
 
 async function checkTools(): Promise<void> {
   const encoders = await promisify(execFile)('ffmpeg', ['-hide_banner', '-encoders']).then(({ stdout }) => stdout, () => null);
-  if (encoders === null) throw new Error('ffmpeg is missing. It makes the clips. Install it first, for example with "brew install ffmpeg" or "apt install ffmpeg".');
-  if (!encoders.includes('libwebp_anim')) throw new Error("This ffmpeg can't make animated WebP pictures. Install one that has libwebp.");
+  if (encoders === null) throw new Error(`ffmpeg is missing. It makes the clips, and needs WebP for that. ${GET_FFMPEG}`);
+  if (!encoders.includes('libwebp_anim')) throw new Error(`This ffmpeg can't make animated WebP pictures. ${GET_FFMPEG}`);
   await withBrowser(() => Promise.resolve()).catch((error: unknown) => {
     throw new Error(`The browser didn't start. Install it with: npx playwright@${PLAYWRIGHT_VERSION} install chromium`, { cause: error });
   });
@@ -98,6 +109,22 @@ async function settingsFor(inputs: Inputs, folders: { checkouts: string; out: st
   return readRecordSettings({ ...named, DOUBLETAKE_CHECKOUTS: folders.checkouts, DOUBLETAKE_OUT: folders.out });
 }
 
+function withoutAddress(workflow: Workflow): Workflow {
+  const { 'base-url': _address, ...inputs } = workflow.inputs;
+  const { onlyOnGitHub } = workflow;
+  return { ...workflow, inputs, onlyOnGitHub: { ...onlyOnGitHub, inputs: onlyOnGitHub.inputs.filter((name) => name !== 'base-url') } };
+}
+
+async function workflowFor(root: string, { base, 'old-app': oldApp }: Asked): Promise<Workflow | null> {
+  const workflow = await findWorkflow(root);
+  return workflow === null || (base === undefined && oldApp === undefined) ? workflow : withoutAddress(workflow);
+}
+
+function sayWhatBeforeIs(address: string | undefined, { 'old-app': oldApp }: Asked): void {
+  if (address === undefined || oldApp !== undefined) return;
+  console.log(`"Before" is ${address}, the "base-url" in your workflow. To build the commit where your branch began instead, pass --base with the name of your main branch.`);
+}
+
 function useEnvironment({ file, env, onlyOnGitHub }: Workflow): void {
   console.log(`Using the settings in ${file}.`);
   for (const [name, value] of Object.entries(env)) process.env[name] ??= value;
@@ -110,10 +137,11 @@ const temporary = async (name: string): Promise<string> => fs.realpath(await fs.
 export async function tryChange(asked: Asked): Promise<{ recorded: Results; out: string }> {
   checkBody(asked.body);
   const root = await rootOf('.');
-  const workflow = await findWorkflow(root);
+  const workflow = await workflowFor(root, asked);
   const inputs = inputsFor(asked, workflow);
   await checkTools();
   if (workflow !== null) useEnvironment(workflow);
+  sayWhatBeforeIs(inputs['base-url'], asked);
   const checkouts = await temporary('checkouts');
   process.on('exit', () => { rmSync(checkouts, { recursive: true, force: true }); });
   const { before, after } = await checkOutBoth(root, { checkouts, base: asked.base });
