@@ -39,6 +39,8 @@ const plan = (changed: boolean): string => Array.from({ length: 60 }, (_, i) => 
   return `${added}<p>Step ${i}, ${changed && i === 50 ? 'slides' : 'slide'} ${i + 3} to ${i + 5}</p>`;
 }).join('');
 
+let visits = 0;
+
 const beside = (changed: boolean): string => layout(`
   <main style="position:relative;overflow:clip">
     <h1>Work</h1><select><option>Dutch</option></select>
@@ -88,7 +90,7 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/chart': () => layout(`<h1>Costs</h1><div id="bar" style="width:40px;background:green"></div><script>const start = performance.now() + ${Math.random() * 200};
     const grow = () => { const share = Math.min(1, Math.max(0, (performance.now() - start) / 2500)); bar.style.cssText += ';margin-top:' + (400 - 400 * share) + 'px;height:' + 400 * share + 'px'; if (share < 1) requestAnimationFrame(grow); }; grow();</script>`),
   '/updated-lower': (changed) => layout(`<h1>All systems work</h1>${changed ? '<div style="margin-left:60px;width:70px;height:14px;background:red"></div>' : ''}<div style="font:14px/14px monospace">Updated at ${Math.random().toFixed(9)}</div>`),
-  '/updated-length': () => layout(`<h1>Tip</h1><p>${'x'.repeat(3 + Math.floor(Math.random() * 28))}</p><p>All systems work</p>`),
+  '/updated-length': (changed) => layout(`<h1>Tip</h1><p>${'x'.repeat(3 + ((visits += changed ? 3 : 5) % 28))}</p><p>All systems work</p>`),
   '/updated-alone': () => layout(`<h1>All systems work</h1><p>Updated at ${Math.random()}</p>`),
   '/ticks': () => layout('<h1>Time</h1><p id="clock"></p><script>setInterval(() => { clock.textContent = performance.now(); }, 50)</script>'),
   '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
