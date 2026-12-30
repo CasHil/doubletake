@@ -35,7 +35,7 @@ interface Seen {
   status: number;
 }
 
-export type Shot = (Omit<Seen, 'texts'> & { moving: Box[] }) | { problem: string };
+export type Shot = (Seen & { moving: Box[] }) | { problem: string };
 
 export interface Visit {
   origin: string;
@@ -142,9 +142,9 @@ async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
 async function shootTwice(browser: Browser, page: AppPage, visit: Look): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
-    const { texts, ...shot } = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
+    const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    const moving = await movingBetween({ ...shot, texts }, again);
+    const moving = await movingBetween(shot, again);
     if (moving === null || (moving.length > 0 && !visit.mayMove)) return { problem: DIFFERENT };
     return { ...shot, moving, lines: steadyLines(shot.lines, again.lines) };
   } catch (error) {
@@ -186,8 +186,10 @@ function changedWords(before: string[], after: string[]): PageResult['words'] {
   return words.length > MOST_LINES ? [] : words;
 }
 
-async function withoutMoving({ before, after }: Record<'before' | 'after', Pick<Seen, 'picture'> & { moving: Box[] }>): Promise<Record<'before' | 'after', Buffer>> {
-  const covered = coverBoth({ before: await readPicture(before.picture), after: await readPicture(after.picture) }, { before: before.moving, after: after.moving });
+type Moving = Pick<Seen, 'picture' | 'texts'> & { moving: Box[] };
+
+async function withoutMoving({ before, after }: Record<'before' | 'after', Moving>): Promise<Record<'before' | 'after', Buffer>> {
+  const covered = coverBoth({ before: { ...before, picture: await readPicture(before.picture) }, after: { ...after, picture: await readPicture(after.picture) } });
   return { before: await toPng(covered.before), after: await toPng(covered.after) };
 }
 

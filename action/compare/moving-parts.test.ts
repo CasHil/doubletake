@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coverBoth, movingParts } from './moving-parts.ts';
+import { coverBoth, movingParts, type Side } from './moving-parts.ts';
 import { rowAt, type Box, type Picture } from './pixels.ts';
 
 const [WIDTH, HEIGHT] = [480, 480];
@@ -12,6 +12,8 @@ function drawn(...marks: [Box, number][]): Picture {
   return { width: WIDTH, height: HEIGHT, pixels };
 }
 
+const side = (picture: Picture, { moving = [], texts = [] }: Partial<Side> = {}): Side => ({ picture, moving, texts });
+
 const greyAt = (picture: Picture, x: number, y: number): boolean => rowAt(picture, y).subarray(x * 3, x * 3 + 3).equals(Buffer.from([208, 215, 222]));
 
 await test('finds what moved, and takes the whole text it is in', () => {
@@ -19,7 +21,7 @@ await test('finds what moved, and takes the whole text it is in', () => {
   const clock = box(60, 98, 140, 114);
   const parts = movingParts(drawn([digit, 0]), drawn(), [clock, box(60, 200, 140, 214)]);
   assert.equal(parts?.length, 1);
-  const { before } = coverBoth({ before: drawn(), after: drawn() }, { before: parts, after: [] });
+  const { before } = coverBoth({ before: side(drawn(), { moving: parts }), after: side(drawn()) });
   assert.deepEqual([[61, 100], [139, 113], [61, 90], [61, 205]].map(([x = 0, y = 0]) => greyAt(before, x, y)), [true, true, false, false]);
 });
 
@@ -29,9 +31,25 @@ await test('gives up when more than a tenth moved, or the page got another size'
   assert.equal(movingParts({ ...drawn(), height: 400 }, drawn(), []), null);
 });
 
-await test('covers a part in both pictures, also when it only moved on one branch', () => {
-  const covered = coverBoth({ before: drawn(), after: drawn() }, { before: [], after: [box(20, 20, 40, 40)] });
-  assert.deepEqual([greyAt(covered.before, 30, 30), greyAt(covered.after, 30, 30)], [true, true]);
-  const longer = coverBoth({ before: { ...drawn(), height: 400 }, after: drawn() }, { before: [], after: [box(20, 20, 40, 40)] });
-  assert.deepEqual([greyAt(longer.before, 30, 30), greyAt(longer.after, 30, 30)], [false, true]);
+const isGrey = (sides: Record<'before' | 'after', Picture>, x: number, y: number): boolean[] => [greyAt(sides.before, x, y), greyAt(sides.after, x, y)];
+
+await test('covers the same part alike in both pictures, also when its text only moved on one branch', () => {
+  const [clock, wider] = [box(60, 98, 140, 112), box(60, 98, 146, 112)];
+  const both = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { moving: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
+  assert.deepEqual(both.before, both.after);
+  const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
+  assert.deepEqual(one.before, one.after);
+});
+
+await test('never covers what came in the place of a part that moved away', () => {
+  const [clock, lower] = [box(60, 98, 140, 112), box(60, 112, 140, 126)];
+  const moved = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 140, 112), 90]), { moving: [lower] }) });
+  assert.deepEqual([isGrey(moved, 100, 105), isGrey(moved, 100, 120)], [[true, false], [false, true]]);
+  const beside = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 70, 112), 90]), { moving: [box(70, 98, 150, 112)] }) });
+  assert.deepEqual([isGrey(beside, 65, 105), isGrey(beside, 145, 105)], [[true, false], [false, true]]);
+});
+
+await test('leaves a picture that never moved alone', () => {
+  const added = coverBoth({ before: side(drawn()), after: side(drawn(), { moving: [box(20, 20, 40, 40)] }) });
+  assert.deepEqual(isGrey(added, 30, 30), [false, true]);
 });
