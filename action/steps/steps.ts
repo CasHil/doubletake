@@ -237,14 +237,14 @@ export async function findText(page: Page, named: Named): Promise<Text> {
   throw new Error(`Expected to see ${inRow(named)}, but ${await whyNotSeen(page, named)}.`);
 }
 
-async function scrollSmoothlyTo(locator: Locator): Promise<void> {
-  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
+async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
+  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
-  await standStill(locator, TIMEOUT);
+  await standStill(locator, timeout);
 }
 
-async function notice(locator: Locator, box: Spot, seen: Seen): Promise<void> {
-  for (const near of await surroundingsOf(locator, TIMEOUT)) seen(near);
+async function notice(locator: Locator, box: Spot, seen: Seen, timeout: number): Promise<void> {
+  for (const near of await surroundingsOf(locator, timeout)) seen(near);
   seen(box);
 }
 
@@ -253,11 +253,12 @@ async function showRow(page: Page, { row }: Named, seen: Seen): Promise<void> {
 }
 
 async function pointAt(page: Page, { locator: target }: Match, seen: Seen, named: Named): Promise<Locator> {
+  const timeout = named.row === undefined ? TIMEOUT : GONE;
   cue(page, 'finds');
-  await scrollSmoothlyTo(target);
-  const box = await target.boundingBox({ timeout: TIMEOUT });
+  await scrollSmoothlyTo(target, timeout);
+  const box = await target.boundingBox({ timeout });
   await showRow(page, named, seen);
-  if (box) await notice(target, box, seen);
+  if (box) await notice(target, box, seen, timeout);
   if (box) await moveTo(page, box);
   return target;
 }
@@ -358,7 +359,7 @@ async function markPicture([name, mark]: readonly [string, string]): Promise<Fou
 }
 
 const goneAgain = (what: string) => (error: unknown): never => {
-  throw isGone(error) ? new Error(`Expected to see ${what}, but it was gone again before the clip could show it.`) : error;
+  throw isGone(error) ? new Error(`Expected to see ${what}, but it was gone again before the clip could show it.`, { cause: error }) : error;
 };
 
 async function see(page: Page, named: Named, seen: Seen): Promise<void> {
@@ -488,11 +489,24 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'not see': (page, { first: text, row, seen }) => notSee(page, { text, row }, seen),
 };
 
+async function untilRowStays(page: Page, act: () => Promise<void>): Promise<void> {
+  const deadline = Date.now() + PATIENCE;
+  for (;;) {
+    try {
+      return await act();
+    } catch (error) {
+      const wasLost = [error, error instanceof Error ? error.cause : null].some(beforeClick) && (await markedRow(page).count()) === 0;
+      if (!wasLost || Date.now() > deadline) throw error;
+    }
+  }
+}
+
 export async function runStep(page: Page, step: Step, origin: string, seen: Seen = () => undefined): Promise<void> {
   if (step.verb === 'wait') {
     await page.waitForTimeout(step.args[0]);
     return;
   }
   const [first = '', second = ''] = step.args;
-  await ACTIONS[step.verb](page, { first, second, row: step.row, origin, seen });
+  const act = (): Promise<void> => ACTIONS[step.verb](page, { first, second, row: step.row, origin, seen });
+  await (step.row === undefined ? act() : untilRowStays(page, act));
 }
