@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Browser } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { FPS, type Shot } from './screencast.ts';
 import { takePicture } from '../browser/screenshot.ts';
 
@@ -64,7 +64,7 @@ const MARKUP = `<style>
 
 const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
 
-const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+export const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const emphasized = (text: string): string => text.split(/"([^"]*)"/).map((part, i) => (i % 2 ? `<b>“${escaped(part)}”</b>` : escaped(part))).join('');
 
 const isVerdict = ({ tone }: Line): boolean => tone === 'holds' || tone === 'fails';
@@ -132,12 +132,16 @@ function moveTo(part: number): void {
 const timesIn = (scripts: Script[]): number[] =>
   scripts.flatMap(({ lines }) => lines.map(({ at }) => at)).toSorted((a, b) => a - b).filter((at, i, all) => i === 0 || at - (all[i - 1] ?? 0) > SAME);
 
-export async function drawCaptions(browser: Browser, scripts: Script[], { width, gap, scale }: Bar, folder: string): Promise<Shot[]> {
-  const page = await browser.newPage({ viewport: { width: Math.ceil(scripts.length * width + (scripts.length - 1) * gap), height: BAR_HEIGHT }, deviceScaleFactor: scale });
-  await page.setContent(`${MARKUP}<style>body { grid-template-columns: repeat(${scripts.length}, ${width}px); column-gap: ${gap}px }</style>`);
+export async function useInter(page: Page): Promise<void> {
   await page.evaluate(async (font) => {
     document.fonts.add(await new FontFace('Inter', `url(data:font/woff2;base64,${font})`, { weight: '100 900' }).load());
   }, await fs.readFile(FONT, 'base64'));
+}
+
+export async function drawCaptions(browser: Browser, scripts: Script[], { width, gap, scale }: Bar, folder: string): Promise<Shot[]> {
+  const page = await browser.newPage({ viewport: { width: Math.ceil(scripts.length * width + (scripts.length - 1) * gap), height: BAR_HEIGHT }, deviceScaleFactor: scale });
+  await page.setContent(`${MARKUP}<style>body { grid-template-columns: repeat(${scripts.length}, ${width}px); column-gap: ${gap}px }</style>`);
+  await useInter(page);
   const shots: Shot[] = [];
   const times = timesIn(scripts);
   for (const [i, at] of times.entries()) {
