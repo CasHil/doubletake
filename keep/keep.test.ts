@@ -140,10 +140,10 @@ const BOARD_THAT_MISSES_A_QUICK_DRAG = `<!doctype html><div style="display:flex"
   <div class="column" style="width:200px;height:300px"><h2>Paid</h2></div></div>
 <script>
   let held = null;
-  card.onpointerdown = (event) => { event.preventDefault(); held = { since: performance.now(), moves: 0 }; };
+  card.onpointerdown = (event) => { event.preventDefault(); held = { moves: 0 }; };
   addEventListener('pointermove', () => { if (held) held.moves++; });
   addEventListener('pointerup', ({ clientX, clientY }) => {
-    if (held && (held.moves < 4 || performance.now() - held.since > 400)) document.elementFromPoint(clientX, clientY).closest('.column')?.append(card);
+    if (held && (held.moves < 4 || held.moves > 15)) document.elementFromPoint(clientX, clientY).closest('.column')?.append(card);
     held = null;
   });
 </script>`;
@@ -155,7 +155,7 @@ await test('a drag in one go becomes the test when a drag in steps does not work
   assert.ok(address !== null && typeof address === 'object');
   try {
     const { code } = await keepOnBoth('1. A\n   Given /\n   - drag "Anna" to "Paid"\n   - see "Anna" in "Paid"\n', { url: `http://127.0.0.1:${address.port}`, baseUrl: null });
-    assert.match(code, /\.dragTo\(/);
+    assert.match(code, /\.dragTo\((?!.*steps:)/);
   } finally {
     server.close();
     server.closeAllConnections();

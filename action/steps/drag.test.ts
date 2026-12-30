@@ -47,13 +47,13 @@ await test('a heading goes before a card that says the same', () =>
 
 const REDRAWN = `<div id="board"></div><script>
   let held = '';
-  const draw = () => { board.innerHTML = \`${boardWith(card('Bob') + card('Anna'))}\`; };
-  draw();
-  addEventListener('mousemove', () => setTimeout(draw, 50), { once: true });
+  const draw = (cards) => { board.innerHTML = \`${boardWith('CARDS')}\`.replace('CARDS', cards); };
+  draw('${card('Bob') + card('Anna')}');
+  addEventListener('mousemove', () => setTimeout(() => draw('${card('Anna') + card('Bob')}'), 50), { once: true });
   addEventListener('dragstart', ({ target }) => { held = target.id; });
   addEventListener('dragover', (event) => event.preventDefault());
   addEventListener('drop', ({ target }) => { target.closest('.column')?.append(document.getElementById(held)); });
 </script>`;
 
 await test('a card that the app draws again on the way is found again', () =>
-  onHtml(REDRAWN, ({ play }) => play('drag "Anna" to "Paid"', 'see "Anna" in "Paid"')));
+  onHtml(REDRAWN, ({ play }) => play('drag "Anna" to "Paid"', 'see "Anna" in "Paid"', 'see "Bob" in "Open"')));
