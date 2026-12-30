@@ -7,7 +7,8 @@ const FOLDER = '.github/workflows';
 const ACTION = /\/doubletake\/action@/i;
 const FROM_GITHUB = '${{';
 
-const values = z.record(z.string(), z.coerce.string()).nullish().transform((given) => given ?? {});
+const value = z.union([z.string(), z.number(), z.boolean()]).nullable().transform((given) => String(given ?? ''));
+const values = z.record(z.string(), value).nullish().transform((given) => given ?? {});
 const step = z.object({ uses: z.string().optional(), with: values, env: values });
 const job = z.object({ steps: z.array(step).default([]), env: values });
 const workflow = z.object({ jobs: z.record(z.string(), job), env: values });
@@ -18,10 +19,12 @@ export interface Workflow {
   file: string;
   inputs: Values;
   env: Values;
-  onlyOnGitHub: string[];
+  onlyOnGitHub: { inputs: string[]; env: string[] };
 }
 
-const known = (all: Values): Values => Object.fromEntries(Object.entries(all).filter(([, value]) => !value.includes(FROM_GITHUB)));
+const known = (all: Values): Values => Object.fromEntries(Object.entries(all).filter(([, given]) => !given.includes(FROM_GITHUB)));
+const unknown = (all: Values): string[] => Object.keys(all).filter((name) => all[name]?.includes(FROM_GITHUB));
+const filled = (all: Values): Values => Object.fromEntries(Object.entries(all).filter(([, given]) => given.trim() !== ''));
 
 function workflowIn(file: string, text: string): Workflow | null {
   const read = workflow.safeParse(parse(text));
@@ -30,7 +33,7 @@ function workflowIn(file: string, text: string): Workflow | null {
     const found = steps.find(({ uses }) => uses !== undefined && ACTION.test(uses));
     if (found === undefined) continue;
     const env = { ...read.data.env, ...ofJob, ...found.env };
-    return { file, inputs: known(found.with), env: known(env), onlyOnGitHub: Object.keys(env).filter((name) => env[name]?.includes(FROM_GITHUB)) };
+    return { file, inputs: known(filled(found.with)), env: known(env), onlyOnGitHub: { inputs: unknown(found.with), env: unknown(env) } };
   }
   return null;
 }
