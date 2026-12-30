@@ -45,4 +45,7 @@ await test('versions to pick from name one clip, and what went wrong in any of t
   const [first = assert.fail('no version')] = filmed.versions;
   const ofAll = (second: boolean | null, clip = filmed.clip): number => versionsExitCode({ ...filmed, clip, versions: [first, { ...first, held: second }] });
   assert.deepEqual([ofAll(true), ofAll(false), ofAll(null), ofAll(true, null)], [0, 1, 2, 2]);
+  const withoutNow = { ...filmed, now: { held: null, error: 'The app did not start.', place: null }, versions: [first, first] };
+  assert.equal(versionsExitCode(withoutNow), 2);
+  assert.match(versionsReport(withoutNow, '/out'), /\n\n\? Now: The app did not start\.\n✓ A\. Type it/);
 });
