@@ -38,7 +38,6 @@ const HEADINGS_WORTH_A_LIST = 3;
 
 const eyes = (box: string): string => `<svg class="eyes" viewBox="${box}" aria-hidden="true"><rect x="16" y="26" width="32" height="48" rx="12"/><rect x="52" y="26" width="32" height="48" rx="12"/><g class="pupils"><circle cx="37" cy="50" r="7"/><circle cx="73" cy="50" r="7"/></g></svg>`;
 const LOGO = eyes('0 0 100 100');
-const WHOLE = eyes('16 26 68 48');
 const PEEKING = eyes('16 26 68 34');
 
 export const addressOf = (slug: string): string => (slug === 'index' ? './' : slug);
@@ -131,7 +130,7 @@ ${menu(groups, page)}
 <main id="content">
 <div class="opening">
 ${opening}
-${page.slug === 'index' ? WHOLE : PEEKING}
+${page.slug === 'index' ? '' : PEEKING}
 </div>
 ${page.slug === 'index' ? '' : contents(headings)}
 <div class="text">

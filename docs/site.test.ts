@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { codeBlock, inlineCode } from './code.ts';
+import { firstPageDemos } from './first-page.ts';
+import { withCriteriaOfChoice } from './gallery.ts';
 import { build, pages } from './site.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'doubletake-docs-'));
@@ -90,7 +92,7 @@ await test('every page links to the privacy statement in its footer', () => {
 });
 
 await test('before and after are two halves of one clip, so they stay in step', () => {
-  for (const file of ['index.html', 'demos.html', 'verdicts.html']) {
+  for (const file of ['demos.html', 'verdicts.html']) {
     const pairs = html(file).split('<div class="takes"').slice(1);
     assert.ok(pairs.length > 0, file);
     for (const pair of pairs) {
@@ -115,4 +117,15 @@ await test('a moving picture has a still one for people who asked for less motio
     const withoutStills = html(file).replace(/<picture>(<source media="\(prefers-reduced-motion: reduce\) and [^>]*>)*<source media="\(prefers-reduced-motion: reduce\)"[^>]*>.*?<\/picture>/g, '');
     assert.deepEqual(moving.filter((path) => withoutStills.includes(`"${path}"`)), [], file);
   }
+});
+
+await test('the first page shows one example, and has a preview, a clip and the criteria of every one', () => {
+  const home = html('index.html');
+  for (const [place, { slug, title }] of firstPageDemos.entries()) {
+    const parts = [...home.matchAll(new RegExp(`<div (?:class="comment" )?data-demo="${slug}"( hidden)?>`, 'g'))].map(([, hidden]) => hidden);
+    assert.deepEqual(parts, place === 0 ? [undefined, undefined] : [' hidden', ' hidden'], slug);
+    assert.match(home, new RegExp(`<button type="button" value="${slug}" aria-pressed="${place === 0}"><img src="images/${slug}-preview.webp"`));
+    assert.ok(home.includes(`<span class="title">1. **${title}**</span>`), title);
+  }
+  assert.throws(() => withCriteriaOfChoice('<p>Other criteria</p>'), /index\.md should show/);
 });

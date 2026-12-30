@@ -33,6 +33,17 @@ function copyButton(block: HTMLPreElement): HTMLButtonElement {
 
 for (const block of document.querySelectorAll('pre')) block.after(copyButton(block));
 
+function choose(choice: HTMLButtonElement): void {
+  for (const other of document.querySelectorAll<HTMLButtonElement>('.choices button')) other.ariaPressed = String(other === choice);
+  for (const part of document.querySelectorAll<HTMLElement>('[data-demo]')) {
+    part.hidden = part.dataset['demo'] !== choice.value;
+    const clip = part.hidden ? null : part.querySelector('template');
+    clip?.replaceWith(clip.content);
+  }
+}
+
+for (const choice of document.querySelectorAll<HTMLButtonElement>('.choices button')) choice.addEventListener('click', () => { choose(choice); });
+
 const LARGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>View larger';
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close';
 
