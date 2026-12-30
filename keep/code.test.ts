@@ -85,6 +85,18 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
     assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('Open').filter({ visible: true }).first()).toBeVisible();");
     assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<button disabled>Send</button><label><input type="checkbox" checked>Gift</label><div role="tab" aria-checked="" aria-selected="true">Notes</div><select><option>S</option><option selected>L</option></select><input aria-label="Name">');
+    assert.equal(await line('see "Send" disabled'), "await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();");
+    assert.equal(await line('see "Gift" selected'), "await expect(page.getByLabel('Gift')).toBeChecked();");
+    assert.equal(await line('see "Notes" selected'), "await expect(page.getByText('Notes')).toHaveAttribute('aria-selected', 'true');");
+    await page.getByRole('tab').evaluate((tab) => { tab.innerHTML = '<span>Notes</span>'; tab.tabIndex = 0; tab.focus(); });
+    assert.equal(await line('see "Notes" selected'), `await expect(page.getByText('Notes').locator('xpath=ancestor-or-self::*[@aria-selected or @aria-checked or @aria-pressed or @aria-current][1]')).toHaveAttribute('aria-selected', 'true');`);
+    assert.match(await line('see "Notes" focused'), /getByText\('Notes'\)\.locator\('xpath=ancestor-or-self::.+\[1\]'\)\)\.toBeFocused\(\);$/);
+    assert.match(await line('see "L" selected'), /^await expect\(page\.locator\('select'\)\.filter\(.*option:checked.*\)\.first\(\)\)\.toBeVisible\(\);$/);
+    await page.getByRole('tab').evaluate((tab) => { tab.ariaDisabled = 'true'; });
+    assert.equal(await line('see "Notes" disabled'), `await expect(page.getByText('Notes').locator('xpath=ancestor-or-self::*[@aria-disabled="true"][1]')).toHaveAttribute('aria-disabled', 'true');`);
+    await page.getByLabel('Name').focus();
+    assert.equal(await line('see "Name" focused'), "await expect(page.getByLabel('Name')).toBeFocused();");
     await page.setContent('<ul><li>Bob</li><li>Anna <textarea>Draft</textarea></li></ul>');
     await page.getByRole('textbox').fill('Final');
     assert.match(await line('not see "Draft" in "Anna"'), /getByText\('Draft'\)\.and\(page\.locator\(':not\(textarea\)'\)\)/);

@@ -1,5 +1,5 @@
 import { errors, type Frame, type Locator, type Page } from 'playwright';
-import type { Step } from '../../format/criteria.ts';
+import type { State, Step } from '../../format/criteria.ts';
 import { inAnySpelling } from './spellings.ts';
 import { CouldNotRun } from '../errors.ts';
 import { chooseFrom, type Field, dropDownsNamed, fieldsNamed, isField, offers, type Press, typeInto } from './fields.ts';
@@ -13,6 +13,7 @@ import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
 import { areaOf, framesInRow, ringRow, rowSays, whileRowIsMarked, whyNoRow } from './row.ts';
+import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
 import { markedRow } from './find-row.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
@@ -237,6 +238,47 @@ export async function findText(page: Page, named: Named): Promise<Text> {
   throw new Error(`Expected to see ${inRow(named)}, but ${await whyNotSeen(page, named)}.`);
 }
 
+interface InState extends Match {
+  answer: Answer;
+  isChoice: boolean;
+}
+
+const mayHaveState: FindMatches = (page, form) => [...fieldsNamed(page, form), ...byName(page, form), ...byTitle(page, form)];
+
+async function answersFor(area: Area, form: NameForm, state: State): Promise<InState[]> {
+  const ask = async ({ how, locator }: Omit<Match, 'form'>, answers: (visible: Locator) => Promise<Answer[]>, isChoice = false): Promise<InState[]> => {
+    const visible = locator.filter({ visible: true });
+    return (await answers(visible)).map((answer, i) => ({ how, form, answer, isChoice, locator: visible.nth(i) }));
+  };
+  const { whole } = form;
+  const dropDowns = state === 'selected' && whole ? [ask({ how: 'combobox', locator: area.locator('select') }, (all) => choicesOf(all, whole), true)] : [];
+  return (await Promise.all([...mayHaveState(area, form).map((match) => ask(match, (all) => statesOf(all, state))), ...dropDowns])).flat();
+}
+
+async function knownStates(area: Area, text: string, state: State): Promise<InState[]> {
+  for (const form of nameForms(text)) {
+    const known = (await answersFor(area, form, state)).filter(({ answer }) => answer !== 'unknown');
+    if (known.length > 0) return known;
+  }
+  return [];
+}
+
+export async function findInState(page: Page, named: Named, state: State): Promise<InState> {
+  let known: InState[] = [];
+  const found = await onceInArea(page, named, async (area) => {
+    known = await knownStates(area, named.text, state);
+    const isClear = state === 'focused' || known.every(({ answer }) => answer === 'yes');
+    return (isClear && known.find(({ answer }) => answer === 'yes')) || null;
+  });
+  if (found) return found;
+  if (known.length === 0) {
+    await mustExist(page, named, [mayHaveState]);
+    throw new Error(`"${named.text}" is on the page, but ${CANNOT_TELL[state]}.`);
+  }
+  const why = known.some(({ answer }) => answer === 'yes') ? `more than one thing says that, and only a part is ${state}. Say in which row or card it is, like see "${named.text}" ${state} in "Anna"` : `it isn't ${state}`;
+  throw new Error(`Expected to see ${inRow(named)} ${state}, but ${why}.`);
+}
+
 async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
   await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
@@ -362,8 +404,8 @@ const goneAgain = (what: string) => (error: unknown): never => {
   throw isGone(error) ? new Error(`Expected to see ${what}, but it was gone again before the clip could show it.`, { cause: error }) : error;
 };
 
-async function see(page: Page, named: Named, seen: Seen): Promise<void> {
-  const { locator, framed } = await findText(page, named);
+async function see(page: Page, named: Named, { state, seen }: Pick<Inputs, 'state' | 'seen'>): Promise<void> {
+  const { locator, framed } = state ? { ...(await findInState(page, named, state)), framed: false } : await findText(page, named);
   const show = async (): Promise<void> => {
     await (framed ? showFramed : showRing)(locator, seen);
     await showRow(page, named, seen);
@@ -436,6 +478,7 @@ interface Inputs {
   first: string;
   second: string;
   row: string | undefined;
+  state: State | undefined;
   origin: string;
   seen: Seen;
 }
@@ -484,7 +527,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
     cue(page);
     await scrollSmoothlyTo(locator);
   },
-  see: (page, { first: text, row, seen }) => see(page, { text, row }, seen),
+  see: (page, { first: text, row, state, seen }) => see(page, { text, row }, { state, seen }),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
   'not see': (page, { first: text, row, seen }) => notSee(page, { text, row }, seen),
 };
@@ -510,6 +553,6 @@ export async function runStep(page: Page, step: Step, origin: string, seen: Seen
     return;
   }
   const [first = '', second = ''] = step.args;
-  const act = (): Promise<void> => ACTIONS[step.verb](page, { first, second, row: step.row, origin, seen });
+  const act = (): Promise<void> => ACTIONS[step.verb](page, { first, second, row: step.row, state: step.state, origin, seen });
   await (step.row === undefined ? act() : untilRowStays(page, step.row, act));
 }

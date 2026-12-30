@@ -88,6 +88,30 @@ row or card has:
 This works for `click`, `hover`, `type`, `choose`, `see` and `not see`. The clip draws a dashed line around the
 row. [What counts as a row or card](#what-counts-as-a-row-or-card) says how Doubletake finds it.
 
+### Disabled, selected or focused
+
+End a `see` step with `disabled`, `selected` or `focused` when that is what changes:
+
+```md
+## Criteria
+
+1. **You can't split a bill between nobody**
+   Given /
+   - When type "0" into "How many people?"
+   - Then see "Split the bill" disabled
+```
+
+- `selected` is for a ticked checkbox or radio button, the open tab, the current page in a menu and the choice of a
+  drop-down.
+- With a row or card, the state comes first: `see "Pay" disabled in "Anna"`.
+- To show that a button works again, `click` it. That step fails on a disabled button.
+
+The step reads what the page tells the browser: `disabled`, `aria-disabled`, `checked`, `aria-selected`,
+`aria-checked`, `aria-pressed`, `aria-current`, the choice of a `<select>` and the focus. It never goes by
+a colour, so it fails on a button that only looks grey. When two things have the name and only one is disabled or selected,
+the step fails too. Only one thing can have the focus, so `focused` holds when that one has the name. It doesn't look
+inside frames.
+
 ## Rules for a good criterion
 
 ### Quote what is new

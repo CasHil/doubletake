@@ -176,6 +176,9 @@ export function parseCriteria(body = ''): ParsedCriteria {
 const QUOTED = /"((?:[^"]|(?<=[\s(]|\w[:=](?!"[,.;]))"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
 const NAMED = '(?:the )?(?:(?:button|link|tab|text|word|field) )?_(?: (?:button|link|tab|field|icon|key))?';
 
+const STATES = ['disabled', 'selected', 'focused'] as const;
+export type State = (typeof STATES)[number];
+
 const STEPS = {
   'go to': { args: 1, example: 'go to "/pricing"', shape: '(?:the )?(?:page )?_(?: page)?' },
   click: { args: 1, example: 'click "Copy"', shape: `(?:on )?${NAMED}` },
@@ -184,7 +187,7 @@ const STEPS = {
   choose: { args: 2, example: 'choose "Large" from "Size"', shape: `_ (?:from|in) ${NAMED}` },
   press: { args: 1, example: 'press "Enter"', shape: NAMED },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"', shape: NAMED },
-  see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page)?` },
+  see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page| (?:is )?(?:${STATES.join('|')}))?` },
   'see picture': { args: 1, example: 'see picture "hero-dark"', shape: '(?:named )?_' },
   'not see': { args: 1, example: 'not see "Copied"', shape: `${NAMED}(?: on the page)?` },
   wait: { args: 0, example: 'wait 1s', shape: '' },
@@ -201,7 +204,7 @@ function verbOf(step: string): Verb | null {
 
 export type Step =
   | { verb: 'wait'; args: [number]; source: string }
-  | { verb: Exclude<Verb, 'wait'>; args: string[]; row?: string; source: string };
+  | { verb: Exclude<Verb, 'wait'>; args: string[]; row?: string; state?: State; source: string };
 
 const IN_A_ROW: readonly Verb[] = ['click', 'hover', 'type', 'choose', 'see', 'not see'];
 const ROW = ' in (?:the )?(?:(?:row|card) (?:(?:of|with|for) )?)?_(?: (?:row|card))?';
@@ -220,10 +223,12 @@ function readQuoted(verb: Exclude<Verb, 'wait'>, said: string, source: string): 
     return { error: `"${source}": put the text in quotes, like ${example}.` };
   }
   const hasRow = args.length === wanted + 1 && IN_A_ROW.includes(verb);
-  if (!new RegExp(`^${shape}${hasRow ? ROW : ''}$`, 'i').test(said.replace(QUOTED, '_').replace(/\s+/g, ' '))) {
+  const around = said.replace(QUOTED, '_').replace(/\s+/g, ' ');
+  if (!new RegExp(`^${shape}${hasRow ? ROW : ''}$`, 'i').test(around)) {
     return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
   }
-  return hasRow ? { verb, args: args.slice(0, wanted), row: args[wanted] ?? '', source } : { verb, args, source };
+  const state = STATES.find((one) => around.toLowerCase().split(' ').includes(one));
+  return { verb, args: args.slice(0, wanted), ...(hasRow ? { row: args[wanted] ?? '' } : {}), ...(state ? { state } : {}), source };
 }
 
 export function parseStep(source: string): Step | { error: string } {

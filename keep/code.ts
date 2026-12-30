@@ -1,9 +1,10 @@
 import type { Locator, Page } from 'playwright';
-import { findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
+import { findInState, findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
 import { clickGoesThrough } from '../action/steps/clickable.ts';
+import { CHOSEN, NOT_CHOSEN, TICKED } from '../action/steps/state.ts';
 import type { Named } from '../action/steps/area.ts';
-import type { Step } from '../format/criteria.ts';
+import type { State, Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
 import { rowCandidate } from './row.ts';
 import { quote, written } from './quote.ts';
@@ -18,6 +19,7 @@ interface Asked {
   first: string;
   second: string;
   row: string | undefined;
+  state: State | undefined;
   typing: Typing;
 }
 
@@ -112,7 +114,35 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
   return plain;
 }
 
-async function seesText(page: Page, { first: text, row }: Asked): Promise<string> {
+const NEAREST = (states: string[]): string => `xpath=ancestor-or-self::*[${states.join(' or ')}][1]`;
+const SAYS_OFF = NEAREST(['@aria-disabled="true"']);
+const SAYS_CHOSEN = NEAREST(CHOSEN.map((name) => `@${name}`));
+const CAN_HAVE_FOCUS = NEAREST(['@tabindex', '@contenteditable', ...['a', 'button', 'summary', 'input', 'select', 'textarea'].map((tag) => `self::${tag}`)]);
+
+async function around({ code, locator }: Candidate, path: string): Promise<Candidate> {
+  const nearest = locator.locator(path);
+  return (await pointsAt(nearest, locator)) || (await nearest.count()) === 0 ? { code, locator } : { code: `${code}.locator(${quote(path)})`, locator: nearest };
+}
+
+async function seesState(page: Page, named: Named, state: State): Promise<string> {
+  const match = await findInState(page, named, state);
+  if (match.isChoice) {
+    const area = named.row === undefined ? { code: 'page' } : await rowCandidate(page, named.row);
+    return `await expect(${area.code}.locator('select').filter({ has: page.locator('option:checked', { hasText: ${written(match.form.whole ?? match.form.name)} }) }).first()).toBeVisible();`;
+  }
+  const code = await shortest(page, named, match);
+  const found = { code, locator: match.locator };
+  if (state === 'disabled') return (await match.locator.isDisabled()) ? `await expect(${code}).toBeDisabled();` : `await expect(${(await around(found, SAYS_OFF)).code}).toHaveAttribute('aria-disabled', 'true');`;
+  if (state === 'focused') return `await expect(${(await around(found, CAN_HAVE_FOCUS)).code}).toBeFocused();`;
+  if (await match.locator.evaluate((el, ticked) => el.matches(ticked), TICKED)) return `await expect(${code}).toBeChecked();`;
+  const holder = await around(found, SAYS_CHOSEN);
+  const [name, value] = await holder.locator.evaluate((el, { names, not }): string[] => names.map((one) => [one, el.getAttribute(one) ?? '']).find(([, says]) => says !== undefined && !not.includes(says)) ?? [], { names: CHOSEN, not: NOT_CHOSEN });
+  if (name === undefined || value === undefined) throw new Error(`Can't translate \`see "${named.text}" ${state}\`: Playwright has no short way to find what says so.`);
+  return `await expect(${holder.code}).toHaveAttribute(${quote(name)}, ${quote(value)});`;
+}
+
+async function seesText(page: Page, { first: text, row, state }: Asked): Promise<string> {
+  if (state) return seesState(page, { text, row }, state);
   const { locator: found, framed, where } = await findText(page, { text, row });
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
   if (where === 'stylesheet') throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
@@ -167,7 +197,8 @@ const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see pictur
 
 export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
-  const asked = { first, second, row: step.verb === 'wait' ? undefined : step.row, typing };
+  const { row, state } = step.verb === 'wait' ? {} : step;
+  const asked = { first, second, row, state, typing };
   const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);
   const played = before !== undefined && step.verb === 'type' ? await asReached(page, before, first) : before;

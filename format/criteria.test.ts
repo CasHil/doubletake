@@ -245,6 +245,12 @@ await test('a step can say in which row or card it looks', () => {
   assert.match(errorOf('see "Paid" in ""'), /in quotes/);
 });
 
+await test('"see" can name a state', () => {
+  const steps = ['see "Send" disabled', 'see the "Notes" tab selected', 'see "Search" is focused', 'see "Pay" disabled in "Anna"', 'see "disabled"'];
+  assert.deepEqual(steps.map((step) => stepOf(step)).map((step) => ['state' in step ? step.state : null, 'row' in step ? step.row : null]), [['disabled', null], ['selected', null], ['focused', null], ['disabled', 'Anna'], [null, null]]);
+  for (const step of ['see "Send" enabled', 'not see "Send" disabled', 'click "Send" disabled', 'see "Send" disabled focused']) assert.match(errorOf(step), /says more than this step can do/, step);
+});
+
 await test('a line under a step belongs to it, and a step without a dash is an error', () => {
   assert.deepEqual(first(`${one('/', 'click')}\n     "Save"`).steps.map((step) => step.args), [['Save']]);
   assert.match(first(`${one('/')}\n     and not see "Error"`).error ?? '', /says more/);

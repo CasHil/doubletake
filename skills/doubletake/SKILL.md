@@ -75,6 +75,9 @@ When several rows or cards have the same button or word, end `click`, `hover`, `
 `not see` with `in` and a text that only the right one has: `click "Remove" in "Anna"`, `see "Paid" in "Anna"`.
 Without it, `see "Paid"` also holds when the wrong row says it. The step fails when two rows have that text.
 
+`see` can end with a state: `see "Send" disabled`, `see "Notes" selected` (a checkbox, tab, menu item or choice), or
+`see "Search" focused`. It reads HTML and ARIA, not a colour or a class. There is no `enabled`: `click` it instead.
+
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.
 
 `see` waits a few seconds for the text by itself, so `wait` is rarely needed. It ignores
