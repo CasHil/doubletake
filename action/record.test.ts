@@ -117,7 +117,8 @@ await test('compares the rest of a page that has a part which changes on every v
   const recorded = await record({ ...defaults, pages: pagesFrom('/updated\n/updated-alone\n/updated-lower'), body: '## Criteria\n\nNone: only the build changes.' });
   const [changed, alone, lower] = recorded.pages;
   assert.deepEqual([changed?.look, changed?.spots.length, changed?.words, alone?.look, lower?.look], ['different', 1, [], 'same', 'different']);
-  for (const page of recorded.pages) assert.match(page.reason ?? '', /A part of it looks different on every visit/);
+  const reason = 'A part of it looks different on every visit, so that part was not compared.';
+  assert.deepEqual(recorded.pages.map((page) => [page.reason, page.after !== null]), [[`${reason} It is grey in the pictures.`, true], [reason, false], [`${reason} It is grey in the pictures.`, true]]);
   assert.equal(overall({ ...recorded, pages: alone ? [alone] : [] }), 'unchecked');
 });
 

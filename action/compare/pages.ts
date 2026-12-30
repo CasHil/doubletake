@@ -130,7 +130,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
 const sameLines = (a: Pick<Seen, 'lines'>, b: Pick<Seen, 'lines'>): boolean => a.lines.join('\n') === b.lines.join('\n');
 
 const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
-const MOVES = 'A part of it looks different on every visit, so that part was not compared. It is grey in the pictures.';
+const MOVES = 'A part of it looks different on every visit, so that part was not compared.';
 
 async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
   if (shot.picture.equals(again.picture)) return [];
@@ -198,11 +198,10 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
   const moves = before.moving.length + after.moving.length > 0;
-  const reason = moves ? MOVES : null;
   const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
-  if (pictures.before.equals(pictures.after) && sameLines(before, after)) return { ...result, look: 'same', reason };
+  if (pictures.before.equals(pictures.after) && sameLines(before, after)) return { ...result, look: 'same', reason: moves ? MOVES : null };
   const cut = await comparePictures(`page-${n}`, pictures, out);
-  return { ...result, ...cut, reason, words: changedWords(before.lines, after.lines) };
+  return { ...result, ...cut, reason: moves ? `${MOVES} It is grey in the pictures.` : null, words: changedWords(before.lines, after.lines) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
