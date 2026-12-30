@@ -57,14 +57,16 @@ await test('a test that is still running when the time is up neither passed nor 
 await test('when the time is up, what a test started stops too, and its temporary files are gone', async (t) => {
   const file = folderFor(t);
   const beat = file('beat.txt', '');
-  const child = file('child.ts', `import fs from 'node:fs'; setInterval(() => fs.appendFileSync(${JSON.stringify(beat)}, '.'), 50);`);
+  const leftFolder = file('left.txt', '');
+  file('child.ts', "import fs from 'node:fs'; setInterval(() => fs.appendFileSync(import.meta.dirname + '/beat.txt', '.'), 50);");
   const starts = file('starts.ts', `import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os';
-    fs.writeFileSync(${JSON.stringify(`${beat}.folder`)}, fs.mkdtempSync(os.tmpdir() + '/left-'));
-    spawn(process.execPath, [${JSON.stringify(child)}], { stdio: 'inherit', detached: true });`);
+    fs.writeFileSync(import.meta.dirname + '/left.txt', fs.mkdtempSync(os.tmpdir() + '/left-'));
+    spawn(process.execPath, [import.meta.dirname + '/child.ts'], { stdio: 'inherit', detached: true });`);
   assert.deepEqual((await runFor(3000, [starts], () => {})).unfinished, [starts]);
   const beats = fs.readFileSync(beat, 'utf8').length;
   assert.ok(beats > 0);
   await setTimeout(500);
   assert.equal(fs.readFileSync(beat, 'utf8').length, beats);
-  assert.equal(fs.existsSync(fs.readFileSync(`${beat}.folder`, 'utf8')), false);
+  assert.equal(fs.existsSync(fs.readFileSync(leftFolder, 'utf8')), false);
+  assert.notEqual(fs.readFileSync(leftFolder, 'utf8'), '');
 });
