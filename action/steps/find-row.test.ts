@@ -59,3 +59,18 @@ await test('a row with exactly that name goes before one with a longer name', ()
       assert.deepEqual(await markedRow(page).allInnerTexts(), [row]);
     }
   }));
+
+const inShadow = (html: string): string => `<div id="host"><template shadowrootmode="open">${html}</template></div>`;
+
+await test('a row in a web component is found, and let go of', () =>
+  onHtml('<main></main>', async ({ page }) => {
+    const lists = ['<ul><li>Bob Paid</li><li>Anna Open</li></ul>', '<div class="card"><h3>Bob</h3>Paid</div><div class="card"><h3>Anna</h3>Open</div>'];
+    for (const list of lists) {
+      await page.locator('main').evaluate((main, html) => { main.setHTMLUnsafe(html); }, inShadow(list));
+      for (const [name, rows] of [['Anna', 1], ['Bob', 1], ['Cas', 0]] as const) {
+        assert.equal(await findRows(page, name), rows, list);
+        assert.equal(await markedRow(page).count(), rows, list);
+        if (rows === 1) assert.match(await markedRow(page).innerText(), new RegExp(name));
+      }
+    }
+  }));
