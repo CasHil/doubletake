@@ -106,6 +106,7 @@ async function chooses(page: Page, { first: option, second, row }: Asked): Promi
 }
 
 type Point = Record<'x' | 'y', number>;
+const MOVES = 10;
 
 async function placeIn({ name }: End, point: Point): Promise<string> {
   const { x, y, width, height } = (await name.boundingBox()) ?? { ...point, width: 0, height: 0 };
@@ -121,7 +122,7 @@ async function drags(page: Page, { first, second }: Asked): Promise<string> {
   const path = await pathBetween(page, from, to);
   const places = path ? { sourcePosition: await placeIn(from, path.from), targetPosition: await placeIn(to, path.to) } : {};
   const options = Object.entries(places).flatMap(([name, place]) => (place === '' ? [] : [`${name}: ${place}`]));
-  return `await ${source}.dragTo(${target}${options.length === 0 ? '' : `, { ${options.join(', ')}, force: true }`});`;
+  return `await ${source}.dragTo(${target}, { ${[...options, `steps: ${MOVES}`, ...(options.length === 0 ? [] : ['force: true'])].join(', ')} });`;
 }
 
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
