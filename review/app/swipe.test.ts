@@ -37,7 +37,7 @@ async function openDemo(browser: Browser, width: number): Promise<Page> {
     await route.continue();
   });
   await page.goto(`http://127.0.0.1:${PORT}/`);
-  await page.locator('.card').nth(3).waitFor();
+  await page.locator('.card').nth(4).waitFor();
   return page;
 }
 
@@ -85,7 +85,7 @@ await test('tapping on quickly never presses Merge', async (t) => {
     await page.touchscreen.tap(320, 350);
     await page.waitForTimeout(60);
   }
-  assert.equal(await page.locator('.card').count(), 4);
+  assert.equal(await page.locator('.card').count(), 5);
   assert.equal(await page.locator('#toast').isVisible(), false);
 });
 
@@ -99,10 +99,10 @@ await test('a double tap on Merge leaves the next pull request alone, and a late
     await page.waitForTimeout(gap);
     await tap();
     await page.waitForTimeout(DOUBLE_TAP_MS);
-    assert.equal(await page.locator('.card').count(), 3, `${gap} ms`);
+    assert.equal(await page.locator('.card').count(), 4, `${gap} ms`);
     await tap();
     await page.waitForTimeout(DOUBLE_TAP_MS);
-    assert.equal(await page.locator('.card').count(), 2, `${gap} ms`);
+    assert.equal(await page.locator('.card').count(), 3, `${gap} ms`);
     await page.close();
   }
 });
@@ -132,7 +132,7 @@ await test('the Undo of a merge stays while an earlier merge reports back, and s
   await page.waitForTimeout(UNDO_MS);
   assert.equal(sent.length, 1);
   assert.ok(first.includes(sent[0] ?? 'nothing'), `${first} ${sent[0]}`);
-  assert.equal(await page.locator('.card').count(), 4);
+  assert.equal(await page.locator('.card').count(), 5);
 });
 
 await test('sending back a pull request that is just being merged is not possible', async (t) => {
@@ -213,7 +213,7 @@ await test('with reduced motion, "Tap to play" opens the clip, and a tap next to
   const page = await openDemo(browser, 390);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await page.locator('.card').nth(3).waitFor();
+  await page.locator('.card').nth(4).waitFor();
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   await page.locator('.play:visible').first().tap();
   await page.locator('#zoom[open]').waitFor();
@@ -266,7 +266,7 @@ await test('two separate clips of a phone page stay level on a narrow phone, wit
     const page = await openDemo(browser, width);
     await page.route(/\/api\/prs\/128\b/, async (route) => route.fulfill({ contentType: 'application/json', body: separate(await (await route.fetch()).text()) }));
     await page.reload();
-    await page.locator('.card').nth(3).waitFor();
+    await page.locator('.card').nth(4).waitFor();
     for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone']) await tapped(page, NEXT, wanted);
     assert.equal(await page.locator('.clips:visible .frame img:not(.half)').count(), 2);
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.clips .frame img')].filter((image) => image.checkVisibility()).every(({ complete, naturalWidth }) => complete && naturalWidth > 0));
@@ -345,16 +345,22 @@ await test('the next pull request waits under the one you swipe, and the last pa
   }), 'none');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await shows(page, FILTER);
-  const end = page.locator('.finished', { hasText: '5 approved' });
+  const end = page.locator('.finished', { hasText: '5 approved, 1 picked' });
+  const versions = page.locator('.card:first-child .cell').first();
   const merge = page.locator('.card[data-current]:not([data-leaving]) .action.primary');
   for (let i = 0; i < 8; i += 1) {
-    await end.or(merge).first().waitFor();
+    await end.or(merge).or(versions).first().waitFor();
     if (await end.isVisible()) break;
+    if (await versions.isVisible()) {
+      await versions.tap();
+      await page.getByRole('button', { name: 'Keep it' }).tap();
+      continue;
+    }
     await merge.tap();
     await page.locator('.card[data-leaving]').waitFor({ state: 'detached' });
     await page.waitForTimeout(DOUBLE_TAP_MS);
   }
-  assert.match(await end.innerText(), /That's everything\s+5 approved\./);
+  assert.match(await end.innerText(), /That's everything\s+5 approved, 1 picked\./);
   await end.locator('.shelf .result > *').nth(2).waitFor();
   await refused;
   assert.deepEqual(await end.locator('.lower-half').evaluateAll(showOnlyAfter), [true, true, true]);
@@ -425,4 +431,47 @@ await test('someone who asked for less motion sees the still icon while loading'
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
   arrive();
   await page.locator('.card').first().waitFor();
+});
+
+async function openVersions(browser: Browser, size = { width: 390, height: 700 }): Promise<Page> {
+  const page = await browser.newPage({ viewport: size });
+  await page.goto(`http://127.0.0.1:${PORT}/#acme/shop/138`);
+  await page.locator('.cells').waitFor();
+  return page;
+}
+
+await test('a link opens the app on the versions, all in view at once on a phone and a computer', async (t) => {
+  const browser = await demo(t);
+  for (const size of [{ width: 320, height: 560 }, { width: 390, height: 700 }, { width: 1200, height: 800 }]) {
+    const page = await openVersions(browser, size);
+    assert.deepEqual(await page.locator('.cell b').allInnerTexts(), ['Now', 'A', 'B', 'C']);
+    for (const cell of await page.locator('.cell').all()) {
+      const { x, y, width, height } = (await cell.boundingBox()) ?? assert.fail('no version');
+      assert.ok(x >= 0 && y >= 0 && x + width <= size.width && y + height <= size.height, `${size.width} wide: ${JSON.stringify({ x, y, width, height })}`);
+    }
+    await page.close();
+  }
+});
+
+await test('a link to something that is not waiting for you says so', async (t) => {
+  const page = await (await demo(t)).newPage();
+  await page.goto(`http://127.0.0.1:${PORT}/#acme/shop/99`);
+  await page.locator('#toast', { hasText: "acme/shop/99 isn't waiting for you." }).waitFor();
+});
+
+await test('one tap picks a version, Back shows them all again, and only the button below sends it', async (t) => {
+  const page = await openVersions(await demo(t));
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.postData() ?? ''); });
+  await page.getByRole('button', { name: 'C: Tap a number' }).click();
+  await page.getByRole('heading', { name: 'You picked C' }).waitFor();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'B: Count up' }).click();
+  await page.getByLabel('Anything to change?').fill('Use the big price from C.');
+  assert.deepEqual(sent, []);
+  await page.getByRole('button', { name: 'Build B' }).click();
+  await page.locator('#toast', { hasText: 'Picked B. It comes back here once it is built.' }).waitFor();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0] ?? '', /"action":"pick".*"letter":"B","remark":"Use the big price from C\."/);
+  assert.equal(await page.locator('.card .cells').count(), 0);
 });

@@ -32,6 +32,7 @@ let nodes = new Map<string, { made: string; node: HTMLElement }>();
 const refusals = new Map<string, Refusal>();
 const decided = new Map<string, Decided>();
 let drawn = 0;
+let linked = location.hash.slice(1);
 
 const { say, clear, offerUndo } = messages(toast);
 
@@ -89,9 +90,9 @@ function setAsideToMerge(node: HTMLElement, card: Card): (refused?: Refusal) => 
   };
 }
 
-function decideOn(card: Card, merged: boolean, setItAside: () => (refused?: Refusal) => void): () => (refused?: Refusal) => void {
+function decideOn(card: Card, how: Decided['how'], setItAside: () => (refused?: Refusal) => void): () => (refused?: Refusal) => void {
   return () => {
-    decided.set(keyOf(card), { card, merged });
+    decided.set(keyOf(card), { card, how });
     const bringBack = setItAside();
     return (refused) => {
       decided.delete(keyOf(card));
@@ -108,7 +109,7 @@ const actions: CardActions = {
     swiped,
     body: { action: 'merge', sha: card.sha, base: card.base, seen: card.seen },
     doing: `Merging ${shortName(card)}`,
-    setAside: decideOn(card, true, () => setAsideToMerge(node, card)),
+    setAside: decideOn(card, 'approved', () => setAsideToMerge(node, card)),
   }),
   sendBack: (node, card, about) => {
     if (decide.isDecided(card)) return;
@@ -116,9 +117,15 @@ const actions: CardActions = {
       pr: card,
       body: { action: 'sendback', sha: card.sha, reason },
       doing: `Sending ${shortName(card)} back`,
-      setAside: decideOn(card, false, () => setAside(node, 'left')),
+      setAside: decideOn(card, 'sent back', () => setAside(node, 'left')),
     }));
   },
+  pick: (node, card, picked) => void decide.now({
+    pr: card,
+    body: { action: 'pick', sha: card.sha, ...picked },
+    doing: 'Sending your pick',
+    setAside: decideOn(card, 'picked', () => setAside(node, 'right')),
+  }),
 };
 
 function askReason(card: Card, about: string | null, send: (reason: string) => void): void {
@@ -169,6 +176,13 @@ function fill(wanted: HTMLElement[]): void {
   wanted.forEach((node, i) => { if (feed.children[i] !== node) feed.insertBefore(node, feed.children[i] ?? null); });
 }
 
+function openLinked(): void {
+  const card = shown?.feed.ready.find(({ repo, number }) => `${repo}/${number}` === linked);
+  if (!card || decide.isDecided(card)) return;
+  linked = '';
+  nodeOf(card).scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 function draw(): void {
   const stay = seenSoFar();
   drawn += 1;
@@ -178,6 +192,7 @@ function draw(): void {
   entries.forEach(({ node }, i) => placeCard(node, `${i + 1} of ${entries.length}`));
   fill([...entries.map(({ node }) => node), ...endOfFeed(), ...(checking.length > 0 ? [checkingNode(checking)] : [])]);
   if (stay.length === 0) feed.scrollTop = 0;
+  openLinked();
   showList(feed, entries, count);
   showEmpty();
 }
@@ -196,6 +211,8 @@ async function loadNow(): Promise<string | null> {
   const { feed: { ready, checking }, missing } = loaded;
   show({ feed: { ready, checking }, missing, left: 0 });
   const still = new Set(ready.map(keyOf));
+  if (linked) say(`${linked} isn't waiting for you.`, 3 * UNDO_MS);
+  linked = '';
   nodes = new Map([...nodes].filter(([key]) => still.has(key)));
   return loaded.build;
 }
@@ -213,6 +230,11 @@ async function resume(): Promise<void> {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void resume();
+});
+
+window.addEventListener('hashchange', () => {
+  linked = location.hash.slice(1);
+  openLinked();
 });
 
 lookAround(feed);
