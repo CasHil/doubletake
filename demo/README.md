@@ -1,12 +1,13 @@
 # Demo
 
 `app/` is a restaurant bill, and the root of [its own public repository](https://github.com/cashil-dev/doubletake-demo).
-`changes/` holds its two pull requests. The first line of each `description.md` is the title, and the
+`changes/` holds pull requests for it. The first line of each `description.md` is the title, and the
 rest is the description.
 
 | Change | Expected verdict | Why |
 | --- | --- | --- |
 | `split` | pass | Two criteria need the new field and button. The third is `kept`, so it only has to hold on the pull request. |
+| `versions` | none yet | It asks which of three versions to build, so the check fails until someone picks one. |
 | `tip` | fail | The change works, but its criterion looks for the tip of "€8", and the base branch already says "€80". |
 
 `tip` passes once the criterion names what is new:
