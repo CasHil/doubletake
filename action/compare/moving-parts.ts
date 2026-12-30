@@ -2,21 +2,42 @@ import { BYTES, joinTouching, rowAt, touch, type Box, type Picture } from './pix
 
 const TILE = 12;
 const MOST_OF_PAGE = 0.1;
+const SAME_PLACE = 0.7;
 const GREY = Buffer.from([208, 215, 222]);
 
-function differingTiles(one: Picture, other: Picture): Box[] {
-  const tiles = new Map<string, Box>();
+interface Tile {
+  whole: Box;
+  changed: Box;
+}
+
+const around = (a: Box, b: Box): Box => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+
+function changedPart(a: Buffer, b: Buffer, { left, right, y }: { left: number; right: number; y: number }): Box | null {
+  const differs = (x: number): boolean => a.compare(b, x * BYTES, (x + 1) * BYTES, x * BYTES, (x + 1) * BYTES) !== 0;
+  let [from, to] = [left, right];
+  while (from < to && !differs(from)) from += 1;
+  while (to > from && !differs(to - 1)) to -= 1;
+  return from < to ? { left: from, top: y, right: to, bottom: y + 1 } : null;
+}
+
+function differingTiles(one: Picture, other: Picture): Tile[] {
+  const tiles = new Map<string, Tile>();
+  const lefts = Array.from({ length: Math.ceil(one.width / TILE) }, (_, i) => i * TILE);
   for (let y = 0; y < one.height; y += 1) {
     const [a, b] = [rowAt(one, y), rowAt(other, y)];
     if (a.equals(b)) continue;
     const top = y - (y % TILE);
-    for (let left = 0; left < one.width; left += TILE) {
+    for (const left of lefts) {
       const right = Math.min(one.width, left + TILE);
-      if (a.compare(b, left * BYTES, right * BYTES, left * BYTES, right * BYTES) !== 0) tiles.set(`${left} ${top}`, { left, top, right, bottom: Math.min(one.height, top + TILE) });
+      const changed = changedPart(a, b, { left, right, y });
+      const known = tiles.get(`${left} ${top}`)?.changed ?? changed;
+      if (changed && known) tiles.set(`${left} ${top}`, { whole: { left, top, right, bottom: Math.min(one.height, top + TILE) }, changed: around(known, changed) });
     }
   }
   return [...tiles.values()];
 }
+
+const holds = (text: Box, part: Box): boolean => part.left >= text.left - 1 && part.right <= text.right + 1 && part.top >= text.top - 1 && part.bottom <= text.bottom + 1;
 
 const areaOf = (boxes: Box[]): number => boxes.reduce((sum, { left, top, right, bottom }) => sum + (right - left) * (bottom - top), 0);
 
@@ -24,27 +45,56 @@ const sameSize = (one: Picture, other: Picture): boolean => one.width === other.
 
 export function movingParts(one: Picture, other: Picture, texts: Box[]): Box[] | null {
   if (!sameSize(one, other)) return null;
-  const tiles = joinTouching(differingTiles(one, other));
-  const lines = texts.filter((text) => tiles.some((tile) => touch(tile, text)));
-  const parts = joinTouching([...tiles, ...lines]);
+  const tiles = differingTiles(one, other);
+  const outsideText = joinTouching(tiles.filter(({ changed }) => !texts.some((text) => holds(text, changed))).map(({ whole }) => whole));
+  const moved = [...outsideText, ...tiles.map(({ changed }) => changed)];
+  const parts = joinTouching([...outsideText, ...texts.filter((text) => moved.some((box) => touch(box, text)))]);
   return areaOf(parts) > MOST_OF_PAGE * one.width * one.height ? null : parts;
 }
 
+const pixelsOf = ({ left, top, right, bottom }: Box, { width, height }: Picture): Box => ({ left: Math.max(0, Math.floor(left)), top: Math.max(0, Math.floor(top)), right: Math.min(width, Math.ceil(right)), bottom: Math.min(height, Math.ceil(bottom)) });
+
 function cover(picture: Picture, parts: Box[]): Picture {
   const pixels = Buffer.from(picture.pixels);
-  for (const { left, top, right, bottom } of parts) {
-    for (let y = Math.max(0, Math.floor(top)); y < Math.min(picture.height, Math.ceil(bottom)); y += 1) {
-      const row = y * picture.width;
-      pixels.fill(GREY, (row + Math.max(0, Math.floor(left))) * BYTES, (row + Math.min(picture.width, Math.ceil(right))) * BYTES);
-    }
+  for (const part of parts) {
+    const { left, top, right, bottom } = pixelsOf(part, picture);
+    for (let y = top; y < bottom; y += 1) pixels.fill(GREY, (y * picture.width + left) * BYTES, (y * picture.width + right) * BYTES);
   }
   return { ...picture, pixels };
 }
 
 type Sides<T> = Record<'before' | 'after', T>;
 
-export function coverBoth(pictures: Sides<Picture>, parts: Sides<Box[]>): Sides<Picture> {
-  const { before, after } = pictures;
-  const shared = sameSize(before, after) ? joinTouching([...parts.before, ...parts.after]) : null;
-  return { before: cover(before, shared ?? parts.before), after: cover(after, shared ?? parts.after) };
+export interface Side {
+  picture: Picture;
+  moving: Box[];
+  texts: Box[];
+}
+
+function samePlace(a: Box, b: Box): boolean {
+  const shared = { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
+  if (shared.left >= shared.right || shared.top >= shared.bottom) return false;
+  return areaOf([shared]) >= SAME_PLACE * areaOf([around(a, b)]);
+}
+
+function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {
+  const [inside, all] = [pixelsOf(part, picture), pixelsOf(whole, picture)];
+  const colourAt = (x: number, y: number): Buffer => rowAt(picture, y).subarray(x * BYTES, (x + 1) * BYTES);
+  const background = colourAt(inside.left, inside.top);
+  for (let y = all.top; y < all.bottom; y += 1) {
+    const isBeside = y < inside.top || y >= inside.bottom;
+    for (let x = all.left; x < all.right; x += 1) if ((isBeside || x < inside.left || x >= inside.right) && !colourAt(x, y).equals(background)) return false;
+  }
+  return true;
+}
+
+const alsoStill = (side: Side, other: Side): Box[] => side.texts.filter((text) => !side.moving.some((part) => touch(part, text)) && other.moving.some((part) => samePlace(part, text)));
+
+export function coverBoth({ before, after }: Sides<Side>): Sides<Picture> {
+  const parts = { before: [...before.moving, ...alsoStill(before, after)], after: [...after.moving, ...alsoStill(after, before)] };
+  const shared = parts.before.flatMap((one) => parts.after.filter((other) => {
+    const whole = around(one, other);
+    return samePlace(one, other) && emptyBeside(before.picture, one, whole) && emptyBeside(after.picture, other, whole);
+  }).map((other) => around(one, other)));
+  return { before: cover(before.picture, [...parts.before, ...shared]), after: cover(after.picture, [...parts.after, ...shared]) };
 }
