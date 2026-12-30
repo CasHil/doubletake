@@ -208,6 +208,24 @@ await test('the same text on several pages is shown once, and a tap on another p
   assert.deepEqual(await page.locator('.path:visible').allTextContents(), ['/']);
 });
 
+await test('a page whose change a clip already shows is no proof of its own, and stays one tap away', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true });
+  await page.route(/\/api\/prs\/131\b/, async (route) => {
+    const response = await route.fetch();
+    const text = (await response.text()).replaceAll(/(?<start>"look":"different".*?"watchedIn":)null/g, '$<start>1');
+    await route.fulfill({ response, body: text });
+  });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  const card = page.locator('.card', { hasText: 'Filter chairs by colour' });
+  const clips = card.locator('.clips');
+  await clips.waitFor({ state: 'attached' });
+  assert.equal(await card.locator('.page').count(), 0);
+  await clips.getByText('Same change on 2 pages').dispatchEvent('click');
+  assert.deepEqual([await clips.locator('.page h3').textContent(), await clips.locator('.takes.both').count()], ['Page /', 0]);
+  await clips.getByText('Back to the clip').dispatchEvent('click');
+  assert.deepEqual([await clips.locator('.page').count(), await clips.locator('.takes.both').count()], [0, 1]);
+});
+
 await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
   const browser = await demo(t);
   const page = await openDemo(browser, 390);

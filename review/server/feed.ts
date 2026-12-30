@@ -3,6 +3,7 @@ import { clipsFolder } from '../../format/clips.ts';
 import { withoutComments } from '../../format/comments.ts';
 import { overall, type Comparison as Ending, type Results, type Take } from '../../format/results.ts';
 import type { Versions } from '../../format/versions.ts';
+import { watchedIn } from '../../format/watched.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
 import type { Card, Comparison, CriterionCard, PageCard, VersionsCard } from '../shared/card.ts';
 import { approvalStands, changeOf, digestOf, promiseOf, type Standing } from './approval.ts';
@@ -89,7 +90,7 @@ const compared = ({ look, reason, before, after, spots, moreSpots }: Ending, com
   moreSpots,
 });
 
-const pageCard = ({ path, options, words, ...page }: Results['pages'][number], commit: Shown): PageCard => ({
+const pageCard = ({ path, options, words, ...page }: Results['pages'][number], commit: Shown): Omit<PageCard, 'watchedIn'> => ({
   ...compared(page, commit),
   path,
   options: namesOf(options),
@@ -120,7 +121,8 @@ function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   const versions = proof.kind === 'versions' ? versionsCard(proof.versions, commit) : null;
   if (proof.kind !== 'results') return { text, versions, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { text, versions, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
+  const watched = watchedIn(proof.results);
+  return { text, versions, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => ({ ...pageCard(p, commit), watchedIn: watched.get(p) ?? null })) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string; returned: string | null };

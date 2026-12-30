@@ -152,6 +152,7 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 @keyframes appear { from { opacity: 0; } }
 .page > header { flex-wrap: wrap; justify-content: space-between; padding: 10px 16px; }
 .page h3 { padding: 0; }
+.criterion .criterion { border: 0; border-radius: 0; }
 .alike { padding: 4px 16px 12px; font-size: 0.875rem; color: var(--muted); }
 .path { min-height: var(--control); padding: 0 10px 0 0; font-weight: 500; color: var(--accent); }
 .page h4 { margin: 0; padding: 4px 16px 8px; font-size: 0.875rem; font-weight: 600; }

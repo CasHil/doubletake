@@ -1,6 +1,6 @@
 import type { Card, CriterionCard, Verdict } from '../shared/card.ts';
 import { button, el, icon, type IconName } from './dom.ts';
-import { endNode, pagesNode } from './pages.ts';
+import { endNode, pagesNode, withPages } from './pages.ts';
 import { takesNode } from './takes.ts';
 import { textNodes } from './text.ts';
 
@@ -28,7 +28,7 @@ function criterionNode(card: Card, criterion: CriterionCard, sendBack: SendBack)
     ]),
     reason ? flash(verdict, reason) : null,
     end?.look === 'unchecked' && end.reason ? flash('unchecked', end.reason) : null,
-    takesNode(criterion, card),
+    ...withPages(takesNode(criterion, card), criterion, card),
   ]);
 }
 

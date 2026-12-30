@@ -92,7 +92,24 @@ function whatChanged(pages: PageCard[]): string {
   return [...new Set(pages.map(changeOf))].toSorted().join('\n');
 }
 
+const byPath = (pages: PageCard[]): Map<string, PageCard[]> => Map.groupBy(pages, ({ path }) => path);
+
 export function pagesNode(card: Card): HTMLElement[] {
-  const different = Map.groupBy(card.proof.pages.filter(({ look }) => look === 'different'), ({ path }) => path);
+  const different = byPath(card.proof.pages.filter(({ look, watchedIn }) => look === 'different' && watchedIn === null));
   return [...Map.groupBy(different, ([, pages]) => whatChanged(pages)).values()].map((alike) => pageNode(new Map(alike), card));
+}
+
+export function withPages(clip: HTMLElement, { n }: CriterionCard, card: Card): HTMLElement[] {
+  const alike = byPath(card.proof.pages.filter(({ watchedIn }) => watchedIn === n));
+  if (alike.size === 0) return [clip];
+  const name = alike.size === 1 ? 'See the whole page' : `Same change on ${alike.size} pages`;
+  let pages: HTMLElement | null = null;
+  const flip = button('more', [name], () => {
+    const showsClip = clip.isConnected;
+    pages ??= pageNode(alike, card);
+    (showsClip ? clip : pages).replaceWith(showsClip ? pages : clip);
+    flip.textContent = showsClip ? 'Back to the clip' : name;
+    if (showsClip) loadNow(pages);
+  });
+  return [clip, el('footer', { className: 'page-actions' }, [flip])];
 }
