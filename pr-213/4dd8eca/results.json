@@ -1,0 +1,881 @@
+{
+  "version": 5,
+  "sha": "4dd8ecaf4cf687b8cf7c77d535b46112be67a7b6",
+  "baseSha": "d1edf658e9317955d07b5999f96aebffcafcc54c",
+  "preview": null,
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The guide has a page about trying a change before you push",
+      "path": "/start",
+      "options": {},
+      "steps": [
+        "When click \"One command\"",
+        "Then see \"Play your criteria on your own computer\"",
+        "And see \"--body /tmp/pr.md\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Nothing on the page says \"One command\"."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "The page shows what it prints and what it needs, on a phone",
+      "path": "/try",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "Then see \"1 of 1 criteria pass.\"",
+        "And see \"On Windows, run it in WSL.\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see \"1 of 1 criteria pass.\", but it isn't on the page. /try answered 404."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "2-side-by-side.webp",
+        "stacked": "2-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-1-before.png",
+      "after": "page-1-after.png",
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        },
+        {
+          "before": "page-1-spot-2-before.png",
+          "after": "page-1-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-2-before.png",
+      "after": "page-2-after.png",
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        },
+        {
+          "before": "page-2-spot-2-before.png",
+          "after": "page-2-spot-2-after.png"
+        },
+        {
+          "before": "page-2-spot-3-before.png",
+          "after": "page-2-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Try a change before you push. One command plays the criteria on your own computer."
+        }
+      ],
+      "path": "/start",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png",
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/demos",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/criteria",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png",
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        },
+        {
+          "before": "page-5-spot-2-before.png",
+          "after": "page-5-spot-2-after.png"
+        },
+        {
+          "before": "page-5-spot-3-before.png",
+          "after": "page-5-spot-3-after.png"
+        },
+        {
+          "before": "page-5-spot-4-before.png",
+          "after": "page-5-spot-4-after.png"
+        },
+        {
+          "before": "page-5-spot-5-before.png",
+          "after": "page-5-spot-5-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When a criterion holds before the change and not after it, the reason starts with \"Worked before this change, broken now\". So you see at once that the pull request broke it."
+        }
+      ],
+      "path": "/verdicts",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-6-before.png",
+      "after": "page-6-after.png",
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/apps",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        },
+        {
+          "before": "page-7-spot-2-before.png",
+          "after": "page-7-spot-2-after.png"
+        },
+        {
+          "before": "page-7-spot-3-before.png",
+          "after": "page-7-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "When something new pushes the rest of the page down, only the new part counts. A place that moved by just a pixel is left out when something else changed too. A place with a handful of pixels in a shade nobody can tell apart is left out too, unless the page has nothing but such places and they add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up to 12 places get a close-up: first the one with the largest difference in colour and size, then the one nearest the top, then the rest from large to small. The comment shows the first 3 and says how many more there are."
+        },
+        {
+          "kind": "added",
+          "text": "When something new pushes the rest of the page down, only the new part counts. A place that moved by just a pixel is left out when something else changed too. Up to 12 places get a close-up: first the one with the largest difference in colour and size, then the one nearest the top, then the rest from large to small. The comment shows the first 3 and says how many more there are."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Make a Playwright test"
+        },
+        {
+          "kind": "removed",
+          "text": "Turn a criterion into a Playwright test that stays in your repository."
+        },
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "added",
+          "text": "Play your criteria on your own computer, before you commit or push anything."
+        }
+      ],
+      "path": "/recorder",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-8-before.png",
+      "after": "page-8-after.png",
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        },
+        {
+          "before": "page-8-spot-2-before.png",
+          "after": "page-8-spot-2-after.png"
+        },
+        {
+          "before": "page-8-spot-3-before.png",
+          "after": "page-8-spot-3-after.png"
+        },
+        {
+          "before": "page-8-spot-4-before.png",
+          "after": "page-8-spot-4-after.png"
+        },
+        {
+          "before": "page-8-spot-5-before.png",
+          "after": "page-8-spot-5-after.png"
+        },
+        {
+          "before": "page-8-spot-6-before.png",
+          "after": "page-8-spot-6-after.png"
+        },
+        {
+          "before": "page-8-spot-7-before.png",
+          "after": "page-8-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Page not found"
+        },
+        {
+          "kind": "removed",
+          "text": "The address may have changed. Start at the home page or get started."
+        },
+        {
+          "kind": "added",
+          "text": "Try a change before you push"
+        },
+        {
+          "kind": "added",
+          "text": "Play your criteria on your own computer, on the files as they are now. You don't need a commit or a pull request. This is new in version 0.5.0."
+        },
+        {
+          "kind": "added",
+          "text": "Run it"
+        },
+        {
+          "kind": "added",
+          "text": "Write the criteria in a file outside your repository, such as /tmp/pr.md, the way you write them in a pull request. Then run this in your repository:"
+        },
+        {
+          "kind": "added",
+          "text": "Terminal"
+        },
+        {
+          "kind": "added",
+          "text": "npx @cashil/doubletake try \\"
+        },
+        {
+          "kind": "added",
+          "text": "--body /tmp/pr.md"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "It takes build, start and the other settings from your workflow. For the first criterion of splitting the bill it says:"
+        },
+        {
+          "kind": "added",
+          "text": "Text"
+        },
+        {
+          "kind": "added",
+          "text": "1 of 1 criteria pass."
+        },
+        {
+          "kind": "added",
+          "text": "✓ 1. Splitting the bill shows what each person pays: pass"
+        },
+        {
+          "kind": "added",
+          "text": "Clip: /tmp/doubletake-clips-k5Kpaq/1-side-by-side.webp"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "Open that clip in your browser:"
+        },
+        {
+          "kind": "added",
+          "text": "Before. You can't split the bill, so this doesn't hold."
+        },
+        {
+          "kind": "added",
+          "text": "After. It says \"€20 each\", so it holds."
+        },
+        {
+          "kind": "added",
+          "text": "View larger"
+        },
+        {
+          "kind": "added",
+          "text": "Without --body it plays the description of the pull request of the branch you are on. That needs the GitHub CLI, logged in. Without it, use --body."
+        },
+        {
+          "kind": "added",
+          "text": "What it compares"
+        },
+        {
+          "kind": "added",
+          "text": "After is your folder with everything in it, also what you didn't commit. Files that git ignores, such as .env, are left out, as they are on GitHub."
+        },
+        {
+          "kind": "added",
+          "text": "Before is the commit where your branch left the main branch."
+        },
+        {
+          "kind": "added",
+          "text": "Both are built and started in temporary folders, which are gone afterwards. Your app gets port 4173, as on GitHub, or another one when that is taken. Your own folder, branch and commits stay as they are."
+        },
+        {
+          "kind": "added",
+          "text": "What you need"
+        },
+        {
+          "kind": "added",
+          "text": "Node 22.18 or newer, and what your app needs to build."
+        },
+        {
+          "kind": "added",
+          "text": "ffmpeg with WebP, which makes the clips."
+        },
+        {
+          "kind": "added",
+          "text": "The browser of Playwright. When it is missing, the message says how to install it."
+        },
+        {
+          "kind": "added",
+          "text": "The GitHub CLI, logged in, when you run it without --body."
+        },
+        {
+          "kind": "added",
+          "text": "On Windows, run it in WSL."
+        },
+        {
+          "kind": "added",
+          "text": "A branch you trust. It runs the commands of the project on your computer."
+        },
+        {
+          "kind": "added",
+          "text": "It doesn't run the other steps in your workflow. If your app needs a database, start that first. A value that only GitHub has, such as a secret, is named when you run it, and how to give it. It stops when that is a setting it needs, such as build."
+        },
+        {
+          "kind": "added",
+          "text": "Options"
+        },
+        {
+          "kind": "added",
+          "text": "Option What it is"
+        },
+        {
+          "kind": "added",
+          "text": "--body A file with the criteria, instead of the description of your pull request."
+        },
+        {
+          "kind": "added",
+          "text": "--build The command that installs and builds your app, instead of the one in your workflow."
+        },
+        {
+          "kind": "added",
+          "text": "--start The command that starts it on the port in PORT, instead of the one in your workflow."
+        },
+        {
+          "kind": "added",
+          "text": "--app Where your app already runs with the change in it, instead of starting it."
+        },
+        {
+          "kind": "added",
+          "text": "--old-app Where it already runs without the change, instead of starting it."
+        },
+        {
+          "kind": "added",
+          "text": "--base The branch or commit to compare with, instead of your main branch."
+        },
+        {
+          "kind": "added",
+          "text": "--out The folder for the clips. By default a new temporary folder."
+        },
+        {
+          "kind": "added",
+          "text": "It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or compared, or it couldn't start. When everything passes but more looks different, it says so and also ends with 0."
+        },
+        {
+          "kind": "added",
+          "text": "Next"
+        },
+        {
+          "kind": "added",
+          "text": "Make a Playwright test"
+        },
+        {
+          "kind": "added",
+          "text": "Turn a criterion into a Playwright test that stays in your repository."
+        },
+        {
+          "kind": "added",
+          "text": "Previous All settings"
+        }
+      ],
+      "path": "/try",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-9-before.png",
+      "after": "page-9-after.png",
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        },
+        {
+          "before": "page-9-spot-2-before.png",
+          "after": "page-9-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Previous All settings"
+        },
+        {
+          "kind": "added",
+          "text": "Previous Try it before you push"
+        }
+      ],
+      "path": "/keep",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png",
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/review",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-11-before.png",
+      "after": "page-11-after.png",
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/security",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-12-before.png",
+      "after": "page-12-after.png",
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        }
+      ],
+      "path": "/new",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-13-before.png",
+      "after": "page-13-after.png",
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        },
+        {
+          "before": "page-13-spot-2-before.png",
+          "after": "page-13-spot-2-after.png"
+        },
+        {
+          "before": "page-13-spot-3-before.png",
+          "after": "page-13-spot-3-after.png"
+        },
+        {
+          "before": "page-13-spot-4-before.png",
+          "after": "page-13-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-14-before.png",
+      "after": "page-14-after.png",
+      "spots": [
+        {
+          "before": "page-14-spot-1-before.png",
+          "after": "page-14-spot-1-after.png"
+        },
+        {
+          "before": "page-14-spot-2-before.png",
+          "after": "page-14-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png",
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        },
+        {
+          "before": "page-15-spot-2-before.png",
+          "after": "page-15-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Try a change before you push. One command plays the criteria on your own computer."
+        }
+      ],
+      "path": "/start",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-18-before.png",
+      "after": "page-18-after.png",
+      "spots": [
+        {
+          "before": "page-18-spot-1-before.png",
+          "after": "page-18-spot-1-after.png"
+        },
+        {
+          "before": "page-18-spot-2-before.png",
+          "after": "page-18-spot-2-after.png"
+        },
+        {
+          "before": "page-18-spot-3-before.png",
+          "after": "page-18-spot-3-after.png"
+        },
+        {
+          "before": "page-18-spot-4-before.png",
+          "after": "page-18-spot-4-after.png"
+        },
+        {
+          "before": "page-18-spot-5-before.png",
+          "after": "page-18-spot-5-after.png"
+        },
+        {
+          "before": "page-18-spot-6-before.png",
+          "after": "page-18-spot-6-after.png"
+        },
+        {
+          "before": "page-18-spot-7-before.png",
+          "after": "page-18-spot-7-after.png"
+        },
+        {
+          "before": "page-18-spot-8-before.png",
+          "after": "page-18-spot-8-after.png"
+        },
+        {
+          "before": "page-18-spot-9-before.png",
+          "after": "page-18-spot-9-after.png"
+        },
+        {
+          "before": "page-18-spot-10-before.png",
+          "after": "page-18-spot-10-after.png"
+        },
+        {
+          "before": "page-18-spot-11-before.png",
+          "after": "page-18-spot-11-after.png"
+        },
+        {
+          "before": "page-18-spot-12-before.png",
+          "after": "page-18-spot-12-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "When a criterion holds before the change and not after it, the reason starts with \"Worked before this change, broken now\". So you see at once that the pull request broke it."
+        }
+      ],
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-19-before.png",
+      "after": "page-19-after.png",
+      "spots": [
+        {
+          "before": "page-19-spot-1-before.png",
+          "after": "page-19-spot-1-after.png"
+        },
+        {
+          "before": "page-19-spot-2-before.png",
+          "after": "page-19-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "When something new pushes the rest of the page down, only the new part counts. A place that moved by just a pixel is left out when something else changed too. A place with a handful of pixels in a shade nobody can tell apart is left out too, unless the page has nothing but such places and they add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up to 12 places get a close-up: first the one with the largest difference in colour and size, then the one nearest the top, then the rest from large to small. The comment shows the first 3 and says how many more there are."
+        },
+        {
+          "kind": "added",
+          "text": "When something new pushes the rest of the page down, only the new part counts. A place that moved by just a pixel is left out when something else changed too. Up to 12 places get a close-up: first the one with the largest difference in colour and size, then the one nearest the top, then the rest from large to small. The comment shows the first 3 and says how many more there are."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Make a Playwright test"
+        },
+        {
+          "kind": "removed",
+          "text": "Turn a criterion into a Playwright test that stays in your repository."
+        },
+        {
+          "kind": "added",
+          "text": "Try it before you push"
+        },
+        {
+          "kind": "added",
+          "text": "Play your criteria on your own computer, before you commit or push anything."
+        }
+      ],
+      "path": "/recorder",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-20-before.png",
+      "after": "page-20-after.png",
+      "spots": [
+        {
+          "before": "page-20-spot-1-before.png",
+          "after": "page-20-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/review",
+      "options": {
+        "phone": true
+      }
+    }
+  ]
+}
