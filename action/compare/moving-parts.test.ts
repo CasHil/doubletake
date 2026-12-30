@@ -50,6 +50,17 @@ await test('covers the word behind a number in both pictures, also when the numb
   assert.ok(before.pixels.equals(after.pixels));
 });
 
+await test('covers a line that gets another length on every visit alike, wherever it is anchored, unless something is beside it', () => {
+  const short = box(200, 98, 240, 112);
+  for (const long of [box(200, 98, 400, 112), box(40, 98, 240, 112), box(100, 98, 340, 112)]) {
+    const { before, after } = coverBoth({ before: side(drawn(), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
+    assert.ok(before.pixels.equals(after.pixels));
+    const beside = box(long.left === 200 ? 300 : 120, 100, long.left === 200 ? 310 : 130, 110);
+    const kept = coverBoth({ before: side(drawn([beside, 0]), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
+    assert.equal(greyAt(kept.before, beside.left + 1, 105), false);
+  }
+});
+
 await test('never covers what came in the place of a part that moved away', () => {
   const [clock, lower] = [box(60, 98, 140, 112), box(60, 112, 140, 126)];
   const moved = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 140, 112), 90]), { moving: [lower] }) });

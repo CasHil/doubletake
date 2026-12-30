@@ -114,11 +114,11 @@ await test('compares the listed pages on both branches, and never guesses about 
 });
 
 await test('compares the rest of a page that has a part which changes on every visit, and says so', async () => {
-  const recorded = await record({ ...defaults, pages: pagesFrom('/updated\n/updated-alone\n/updated-lower'), body: '## Criteria\n\nNone: only the build changes.' });
-  const [changed, alone, lower] = recorded.pages;
-  assert.deepEqual([changed?.look, changed?.spots.length, changed?.words, alone?.look, lower?.look], ['different', 1, [], 'same', 'different']);
+  const recorded = await record({ ...defaults, pages: pagesFrom('/updated\n/updated-alone\n/updated-lower\n/updated-length'), body: '## Criteria\n\nNone: only the build changes.' });
+  const [changed, alone, lower, length] = recorded.pages;
+  assert.deepEqual([changed?.look, changed?.spots.length, changed?.words, alone?.look, lower?.look, length?.look], ['different', 1, [], 'same', 'different', 'same']);
   const reason = 'A part of it looks different on every visit, so that part was not compared.';
-  assert.deepEqual(recorded.pages.map((page) => [page.reason, page.after !== null]), [[`${reason} It is grey in the pictures.`, true], [reason, false], [`${reason} It is grey in the pictures.`, true]]);
+  assert.deepEqual(recorded.pages.map((page) => [page.reason, page.after !== null]), [[`${reason} It is grey in the pictures.`, true], [reason, false], [`${reason} It is grey in the pictures.`, true], [reason, false]]);
   assert.equal(overall({ ...recorded, pages: alone ? [alone] : [] }), 'unchecked');
 });
 
