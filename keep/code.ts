@@ -114,8 +114,6 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
   return plain;
 }
 
-const ALL_IT_SHOWS = '{ ignoreCase: true, useInnerText: true }';
-
 const TICKED = 'input[type=checkbox], input[type=radio]';
 
 async function seesState(page: Page, named: Named, state: State): Promise<string> {
@@ -139,7 +137,7 @@ async function seesText(page: Page, { first: text, row, state }: Asked): Promise
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
   if (where === 'stylesheet') throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (where === 'text area') throw new Error(`Can't translate \`see "${text}"\`: that text was typed in a text area, and Playwright only looks for the text it started with.`);
-  if (row !== undefined) return `await expect(${(await rowCandidate(page, row)).code}).toContainText(${written(inAnySpelling(text))}, ${ALL_IT_SHOWS});`;
+  if (row !== undefined) return `await expect(${(await rowCandidate(page, row)).code}.getByText(${written(inAnySpelling(text))})${ONLY_VISIBLE}.first()).toBeVisible();`;
   const { code, locator } = await textCandidate(page, text);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
@@ -150,8 +148,9 @@ const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).c
 async function seesNoText(page: Page, { first: text, row }: Asked): Promise<string> {
   const words = inAnySpelling(text);
   if (row !== undefined) {
-    const { code } = await rowCandidate(page, row);
-    return `${SETTLED}\nawait expect(${code}).toBeVisible();\nawait expect(${code}).not.toContainText(${written(words)}, ${ALL_IT_SHOWS});`;
+    const { code, locator } = await rowCandidate(page, row);
+    const notTyped = (await locator.locator('textarea').count()) > 0 ? `.and(page.locator(':not(textarea)'))` : '';
+    return `${SETTLED}\nawait expect(${code}).toBeVisible();\nawait expect(${code}.getByText(${written(words)})${notTyped}${ONLY_VISIBLE}).toHaveCount(0);`;
   }
   const old = await Promise.all(page.frames().map((frame) => frame.getByText(words).and(frame.locator('textarea')).count().catch(() => 0)));
   const from = (root: 'page' | 'frame'): string => `${root}.getByText(${written(words)})${old.some(Boolean) ? `.and(${root}.locator(':not(textarea)'))` : ''}`;

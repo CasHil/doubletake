@@ -57,15 +57,19 @@ await test('type and choose take the field in the row', () =>
 
 await test('the clip shows the whole row', () =>
   onHtml('<ul><li style="width:600px;height:80px">Anna <button>Remove</button></li></ul>', async ({ spots, play }) => {
-    for (const step of ['click "Remove" in "Anna"', 'see "Remove" in "Anna"']) {
+    for (const step of ['click "Remove" in "Anna"', 'see "Remove" in "Anna"', 'not see "Paid" in "Anna"']) {
       spots.length = 0;
       await play(step);
       assert.ok(spots.some(({ width, height }) => width === 600 && height === 80), step);
     }
   }));
 
-await test('a step in another row lets go of the one before', () =>
-  onHtml('<ul><li>Bob <button>Edit</button></li><li>Anna <button>Edit</button></li></ul>', async ({ page, play }) => {
-    await play('click "Edit" in "Anna"', 'click "Edit" in "Bob"');
-    assert.deepEqual(await markedRow(page).allInnerTexts(), ['Bob Edit']);
+await test('a step in another row lets go of the one before, also in a web component', () =>
+  onHtml('<main></main>', async ({ page, play }) => {
+    const list = '<ul><li>Bob <button>Edit</button></li><li>Anna, paid <button>Edit</button></li></ul>';
+    for (const html of [list, `<div><template shadowrootmode="open">${list}</template></div>`]) {
+      await page.locator('main').evaluate((main, inside) => { main.setHTMLUnsafe(inside); }, html);
+      await play('click "Edit" in "Anna"', 'not see "Paid" in "Bob"', 'click "Edit" in "Bob"');
+      assert.deepEqual(await markedRow(page).allInnerTexts(), ['Bob Edit']);
+    }
   }));
