@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -131,4 +133,31 @@ await test('nothing is written when the test would prove nothing, or a file is i
 await test('without an old version it says that the test was not tried there', async () => {
   const { notes } = await keepOnBoth(COPY, { baseUrl: null });
   assert.match(notes[1] ?? '', /^Not tried on the old version/);
+});
+
+const BOARD_THAT_MISSES_A_QUICK_DRAG = `<!doctype html><div style="display:flex">
+  <div class="column" style="width:200px;height:300px"><h2>Open</h2><p id="card">Anna</p></div>
+  <div class="column" style="width:200px;height:300px"><h2>Paid</h2></div></div>
+<script>
+  let held = null;
+  card.onpointerdown = (event) => { event.preventDefault(); held = { since: performance.now(), moves: 0 }; };
+  addEventListener('pointermove', () => { if (held) held.moves++; });
+  addEventListener('pointerup', ({ clientX, clientY }) => {
+    if (held && (held.moves < 4 || performance.now() - held.since > 400)) document.elementFromPoint(clientX, clientY).closest('.column')?.append(card);
+    held = null;
+  });
+</script>`;
+
+await test('a drag in one go becomes the test when a drag in steps does not work', async () => {
+  const server = createServer((_request, response) => { response.setHeader('content-type', 'text/html').end(BOARD_THAT_MISSES_A_QUICK_DRAG); }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  try {
+    const { code } = await keepOnBoth('1. A\n   Given /\n   - drag "Anna" to "Paid"\n   - see "Anna" in "Paid"\n', { url: `http://127.0.0.1:${address.port}`, baseUrl: null });
+    assert.match(code, /\.dragTo\(/);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
 });

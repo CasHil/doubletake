@@ -16,12 +16,16 @@ const ONLY_VISIBLE = '.filter({ visible: true })';
 
 export type Typing = 'fill' | 'keys';
 
-interface Asked {
+export interface Way {
+  typing: Typing;
+  drag?: 'in steps' | 'at once';
+}
+
+interface Asked extends Way {
   first: string;
   second: string;
   row: string | undefined;
   state: State | undefined;
-  typing: Typing;
 }
 
 type Words = Omit<Match['form'], 'whole'> & { whole?: Match['form']['whole'] };
@@ -114,7 +118,7 @@ async function placeIn({ name }: End, point: Point): Promise<string> {
   return Math.abs(across - width / 2) <= 1 && Math.abs(down - height / 2) <= 1 ? '' : `{ x: ${across}, y: ${down} }`;
 }
 
-async function drags(page: Page, { first, second }: Asked): Promise<string> {
+async function drags(page: Page, { first, second, drag = 'in steps' }: Asked): Promise<string> {
   const from = await findEnd(page, first);
   const source = await shortest(page, { text: first }, from.match);
   const to = await findToDragTo(page, second);
@@ -122,7 +126,8 @@ async function drags(page: Page, { first, second }: Asked): Promise<string> {
   const path = await pathBetween(page, from, to);
   const places = path ? { sourcePosition: await placeIn(from, path.from), targetPosition: await placeIn(to, path.to) } : {};
   const options = Object.entries(places).flatMap(([name, place]) => (place === '' ? [] : [`${name}: ${place}`]));
-  return `await ${source}.dragTo(${target}, { ${[...options, `steps: ${MOVES}`, ...(options.length === 0 ? [] : ['force: true'])].join(', ')} });`;
+  const all = [...options, ...(drag === 'in steps' ? [`steps: ${MOVES}`] : []), ...(options.length === 0 ? [] : ['force: true'])];
+  return `await ${source}.dragTo(${target}${all.length === 0 ? '' : `, { ${all.join(', ')} }`});`;
 }
 
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
@@ -219,10 +224,10 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
 
 const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see picture': seesPicture, 'not see': seesNoText };
 
-export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
+export async function translate(page: Page, step: Step, { origin, ...way }: Way & { origin: string }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
   const { row, state } = step.verb === 'wait' ? {} : step;
-  const asked = { first, second, row, state, typing };
+  const asked = { first, second, row, state, ...way };
   const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);
   const played = before !== undefined && step.verb === 'type' ? await asReached(page, before, first) : before;
