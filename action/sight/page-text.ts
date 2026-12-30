@@ -71,12 +71,7 @@ function sharedBy(one: string[], other: string[], instead: (one: string[], other
   return [...shared, ...one.slice(at)];
 }
 
-function steadyLine(one: string, other: string): string {
-  const [words, otherWords] = [one.split(' '), other.split(' ')];
-  const steady = sharedBy(words, otherWords, () => [EVERY_VISIT_ANOTHER]);
-  const shared = steady.filter((word) => word !== EVERY_VISIT_ANOTHER).length;
-  return shared * 2 < Math.max(words.length, otherWords.length) ? EVERY_VISIT_ANOTHER : steady.join(' ');
-}
+const steadyLine = (one: string, other: string): string => sharedBy(one.split(' '), other.split(' '), () => [EVERY_VISIT_ANOTHER]).join(' ');
 
 export const steadyLines = (one: string[], other: string[]): string[] =>
   sharedBy(one, other, (a, b) => (a.length === b.length ? a.map((line, i) => steadyLine(line, b[i] ?? '')) : [EVERY_VISIT_ANOTHER]));

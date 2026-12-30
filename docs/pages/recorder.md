@@ -176,21 +176,20 @@ list the pages that matter most:
 
 Doubletake opens each page on both branches, scrolls through it (again and again while it says
 that it is loading), and compares the whole page and its words, without the words that differ
-between two visits right after each other. When fewer than half the words of a line are the same on
-both visits, such as in a random tip, the whole line is left out, so a change in its other words
-isn't noticed.
+between two visits right after each other.
 For a page that looks different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change
 - a link to the whole page
 
-When something new pushes the rest of the page down, only the new part counts. A place that
-moved by just a pixel is left out when something else changed too. A handful of pixels that differ by a
-shade nobody can tell apart never counts: the browser doesn't draw every page exactly the same way twice. Up to 12 places get a
-close-up: first the one with the largest difference in colour and size, then the one nearest the
-top, then the rest from large to small. The comment shows the first 3 and says how many more
-there are.
+When something new pushes the rest of the page down, only the new part counts. A place that moved
+by just a pixel is left out when something else changed too. A place with a handful of pixels in a
+shade nobody can tell apart is left out too, unless the page has nothing but such places and they
+add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up
+to 12 places get a close-up: first the one with the largest difference in colour and size, then
+the one nearest the top, then the rest from large to small. The comment shows the first 3 and says
+how many more there are.
 
 - When every criterion passes, but a page looks different and no new criterion covers it, the
   headline of the comment says "but more looks different" and names it. A new criterion covers the
@@ -205,7 +204,7 @@ there are.
   isn't compared, and the comment says so. The rest is. When the rest looks different, the part is grey
   in the pictures. A page that looks the same has no pictures. When those parts take more than a tenth of
   the page, or change its length, the whole page is unchecked. A part that is sometimes the same twice,
-  such as a clock that shows minutes, or that changes size, such as a random tip, can look like a change.
+  such as a clock that shows minutes, or a random tip can look like a change.
 - A page is also unchecked when it fails to open, sends the browser to another site, such as a company
   login, or answers with an error on both branches.
 - A page that still says it is loading after 15 seconds is unchecked too. It says so with a line that

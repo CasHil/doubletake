@@ -49,7 +49,6 @@ await test('only the words that differ between two visits are left out', () => {
   const cases: [one: string[], other: string[], steady: string[]][] = [
     [['Costs $9', 'Terms'], ['Costs $9', 'Terms'], ['Costs $9', 'Terms']],
     [['Costs $9 at 12:31', 'Terms'], ['Costs $9 at 12:32', 'Terms'], ['Costs $9 at …', 'Terms']],
-    [['Tip: keep it as simple as you can', 'Terms'], ['Love what you make, it shows', 'Terms'], ['…', 'Terms']],
     [['Top', 'Ad one', 'Costs $9'], ['Top', 'Ad two', 'and more', 'Costs $9'], ['Top', '…', 'Costs $9']],
     [['Top', 'Costs $9'], ['Top', 'Ad', 'Costs $9'], ['Top', '…', 'Costs $9']],
   ];
