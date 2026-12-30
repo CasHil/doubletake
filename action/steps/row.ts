@@ -1,6 +1,11 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Frame, Page } from 'playwright';
+import { ringAround } from '../film/overlay.ts';
+import type { Spot } from '../film/close-up.ts';
 import type { Area } from './area.ts';
 import { findRows, markedRow } from './find-row.ts';
+
+const SAYS_AT_MOST = 60;
 
 function onlyInRow(page: Page): Area {
   const inside = markedRow(page).or(markedRow(page).locator('*'));
@@ -34,4 +39,31 @@ export async function whyNoRow(page: Page, row: string): Promise<string | null> 
   if (rows > 1) return `${rows} rows or cards say "${row}", so it isn't clear which one is meant. Use a text that only one of them has.`;
   const isThere = (await page.getByText(row).filter({ visible: true }).count()) > 0;
   return isThere ? `"${row}" is on the page, but not in something that Doubletake sees as a row or card.` : `No row or card says "${row}".`;
+}
+
+export async function rowSays(page: Page, timeout: number): Promise<string> {
+  const words = (await markedRow(page).innerText({ timeout })).replace(/\s+/g, ' ').trim();
+  return words.length > SAYS_AT_MOST ? `${words.slice(0, SAYS_AT_MOST)}…` : words;
+}
+
+export const ringRow = (page: Page, timeout: number): Promise<Spot> => markedRow(page).evaluate(ringAround, 'row' as const, { timeout });
+
+const LOOK_AGAIN = 50;
+
+export async function whileRowIsMarked<T>(page: Page, row: string, act: () => Promise<T>): Promise<T> {
+  const step = { isDone: false };
+  const markAgain = async (): Promise<void> => {
+    while (!step.isDone) {
+      const isLost = (await markedRow(page).count().catch(() => 1)) === 0;
+      if (isLost) await findRows(page, row).catch(() => 0);
+      await setTimeout(LOOK_AGAIN);
+    }
+  };
+  const marking = markAgain();
+  try {
+    return await act();
+  } finally {
+    step.isDone = true;
+    await marking;
+  }
 }

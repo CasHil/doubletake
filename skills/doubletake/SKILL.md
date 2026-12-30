@@ -71,6 +71,10 @@ These are all the steps. Don't invent others.
 | `not see "Copied"` | Holds when the text is gone within 5 seconds, and stays away for a second. Unchecked on another site, or when the app doesn't answer. |
 | `wait 1s` | Waits, for at most 5 seconds. |
 
+When several rows or cards have the same button or word, end `click`, `hover`, `type`, `choose`, `see` or
+`not see` with `in` and a text that only the right one has: `click "Remove" in "Anna"`, `see "Paid" in "Anna"`.
+Without it, `see "Paid"` also holds when the wrong row says it. The step fails when two rows have that text.
+
 A pop-up of the browser itself, such as `confirm()`, is answered with OK.
 
 `see` waits a few seconds for the text by itself, so `wait` is rarely needed. It ignores

@@ -155,6 +155,7 @@ const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see pictur
 
 export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
+  if ('row' in step) throw new Error(`Can't translate \`${step.source}\`: \`to-playwright\` can't write a test for one row or card yet.`);
   const asked = { first, second, typing };
   const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);

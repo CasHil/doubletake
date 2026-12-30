@@ -201,13 +201,29 @@ function verbOf(step: string): Verb | null {
 
 export type Step =
   | { verb: 'wait'; args: [number]; source: string }
-  | { verb: Exclude<Verb, 'wait'>; args: string[]; source: string };
+  | { verb: Exclude<Verb, 'wait'>; args: string[]; row?: string; source: string };
+
+const IN_A_ROW: readonly Verb[] = ['click', 'hover', 'type', 'choose', 'see', 'not see'];
+const ROW = ' in (?:the )?(?:(?:row|card) (?:(?:of|with|for) )?)?_(?: (?:row|card))?';
 
 function readWait(text: string, source: string): Step | { error: string } {
   const m = text.match(/^(?:for )?(\d+(?:\.\d+)?)\s*(ms|s)$/i);
   if (!m) return { error: `"${source}": write the wait as "wait 1s" or "wait 500ms".` };
   const ms = Math.min(5000, Number(m[1]) * ((m[2] ?? '').toLowerCase() === 's' ? 1000 : 1));
   return { verb: 'wait', args: [ms], source };
+}
+
+function readQuoted(verb: Exclude<Verb, 'wait'>, said: string, source: string): Step | { error: string } {
+  const { args: wanted, example, shape } = STEPS[verb];
+  const args = [...said.matchAll(QUOTED)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+  if (args.length < wanted || args.slice(verb === 'type' ? 1 : 0).includes('')) {
+    return { error: `"${source}": put the text in quotes, like ${example}.` };
+  }
+  const hasRow = args.length === wanted + 1 && IN_A_ROW.includes(verb);
+  if (!new RegExp(`^${shape}${hasRow ? ROW : ''}$`, 'i').test(said.replace(QUOTED, '_').replace(/\s+/g, ' '))) {
+    return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
+  }
+  return hasRow ? { verb, args: args.slice(0, wanted), row: args[wanted] ?? '', source } : { verb, args, source };
 }
 
 export function parseStep(source: string): Step | { error: string } {
@@ -218,13 +234,5 @@ export function parseStep(source: string): Step | { error: string } {
   }
   const said = s.slice(verb.length).trim().replace(/[.,;]$/, '');
   if (verb === 'wait') return readWait(said, source);
-  const { args: wanted, example, shape } = STEPS[verb];
-  const args = [...said.matchAll(QUOTED)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
-  if (args.length < wanted || args.slice(verb === 'type' ? 1 : 0).includes('')) {
-    return { error: `"${source}": put the text in quotes, like ${example}.` };
-  }
-  if (args.length > wanted || !new RegExp(`^${shape}$`, 'i').test(said.replace(QUOTED, '_').replace(/\s+/g, ' '))) {
-    return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
-  }
-  return { verb, args, source };
+  return readQuoted(verb, said, source);
 }

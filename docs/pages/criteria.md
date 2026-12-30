@@ -70,6 +70,24 @@ answers OK, and the clip says so.
 Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
 step that runs code, so a criterion can only do what a visitor could.
 
+### In one row or card
+
+When a page has the same button or word in every row, end the step with `in` and a text that only the right
+row or card has:
+
+```md
+## Criteria
+
+1. **Settling up marks only that friend as paid**
+   Given /friends
+   - When click "Settle" in "Anna"
+   - Then see "Paid" in "Anna"
+   - And not see "Paid" in "Bob"
+```
+
+This works for `click`, `hover`, `type`, `choose`, `see` and `not see`. The clip draws a dashed line around the
+row. [What counts as a row or card](#what-counts-as-a-row-or-card) says how Doubletake finds it.
+
 ## Rules for a good criterion
 
 ### Quote what is new
@@ -198,15 +216,32 @@ label, or the one in the box right after it, when all of this is true:
 
 Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
 
+### What counts as a row or card
+
+- A row of a table, an item of a list, an `<article>`, or something with the role of one of these.
+- Without those, a box with others like it beside or below it: the same tag, and about the same classes or the same
+  parts. The smallest one counts, so a card goes before the column it is in, but a cell with only the name doesn't:
+  then it is the whole line.
+
+A text that is exactly the name goes before a longer one, so `in "Anna"` takes "Anna" before "Anna Smith". A menu only
+counts when nothing else has the text.
+
+The step fails, and says why, when two rows or cards have the text, when none does, or when it isn't clear where a row
+ends. That also goes for `not see`. But when "Anna" is gone and "Anna Smith" or a menu with that text is left, it looks there:
+take a text that nothing else has. Two cells that are built the same way
+look like two cards, so watch where the clip draws the line. A web component that shows the name itself and gets the rest
+from the page around it isn't clear either.
+
+`see` and `not see` also read a frame inside the row. They don't look for a row inside a frame.
+
 ### Limits of `see`
 
 **Which text matches**
 
 - `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` doesn't hold on a
   page that says "Reserved".
-- They look at the whole page, so `see` can't say in which row or card the text has to be, and
-  `not see "Webshop"` doesn't hold while a menu still says it. Open a page where only the right one can show
-  the text, such as a list filtered to one item.
+- They look at the whole page, so `not see "Webshop"` doesn't hold while a menu still says it. To look in one
+  place, write [`in`](#in-one-row-or-card) and a text from that row or card.
 - They don't look at the order. When you change how a list is sorted, they hold in any order, so watch
   the clip.
 
@@ -259,5 +294,5 @@ They read no other text from a stylesheet, so `not see` holds while it is there.
 - **Choose between two things with the same name.** `click` takes the first one that a
   visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
   with "All" as a whole word, such as "Select all", before one with it inside a word, such as
-  "Installed". Give them different names for screen readers, which helps your visitors too, or open
-  a page with only one of them.
+  "Installed". When they are in different rows or cards, [say which one](#in-one-row-or-card). Otherwise give
+  them different names for screen readers, which helps your visitors too.
