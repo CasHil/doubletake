@@ -9,6 +9,9 @@ export type Imports = Record<string, string[]>;
 
 const MINUTE = 60_000;
 
+const lines = (command: string, ...args: string[]): string[] =>
+  execFileSync(command, args, { encoding: 'utf8' }).split('\n').filter((line) => line !== '');
+
 const isCode = (file: string): boolean => file.endsWith('.ts');
 
 export function namedIn(file: string): string[] {
@@ -48,10 +51,26 @@ export interface Outcome {
   unfinished: string[];
 }
 
+function startedBy(first: number): number[] {
+  const processes = lines('ps', '-A', '-o', 'pid=,ppid=').map((line) => line.trim().split(/\s+/).map(Number));
+  const found = new Set([first]);
+  for (const parent of found) for (const [pid = 0, ppid] of processes) if (ppid === parent) found.add(pid);
+  return [...found];
+}
+
+function kill(pid: number): void {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
+  }
+}
+
 export async function runFor(time: number, files: string[], say: (text: string) => void): Promise<Outcome> {
   const outcome: Outcome = { passed: [], failed: [], unfinished: [] };
   const timeIsUp = AbortSignal.timeout(time);
   const waiting = [...files];
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'touched-tests-'));
 
   async function runNext(): Promise<void> {
     const file = waiting.shift();
@@ -62,9 +81,9 @@ export async function runFor(time: number, files: string[], say: (text: string) 
   }
 
   async function runOne(file: string): Promise<void> {
-    const child = spawn(process.execPath, [file], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [file], { env: { ...process.env, TMPDIR: scratch }, stdio: ['ignore', 'pipe', 'pipe'] });
     const stop = (): void => {
-      child.kill('SIGKILL');
+      if (child.pid !== undefined && child.exitCode === null) startedBy(child.pid).forEach(kill);
       child.stdout.destroy();
       child.stderr.destroy();
     };
@@ -82,17 +101,15 @@ export async function runFor(time: number, files: string[], say: (text: string) 
   }
 
   await Promise.all(Array.from({ length: os.availableParallelism() }, runNext));
+  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
   return outcome;
 }
 
-const lines = (...args: string[]): string[] =>
-  execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter((line) => line !== '');
-
 async function main(): Promise<void> {
-  const base = lines('merge-base', 'origin/main', 'HEAD').join('');
-  const added = lines('ls-files', '--others', '--exclude-standard');
-  const changed = [...lines('diff', '--name-only', base), ...added];
-  const all = [...lines('ls-files'), ...added].filter((file) => file.endsWith('.test.ts') && fs.existsSync(file));
+  const base = lines('git', 'merge-base', 'origin/main', 'HEAD').join('');
+  const added = lines('git', 'ls-files', '--others', '--exclude-standard');
+  const changed = [...lines('git', 'diff', '--name-only', base), ...added];
+  const all = [...lines('git', 'ls-files'), ...added].filter((file) => file.endsWith('.test.ts') && fs.existsSync(file));
   const touched = touchedTests(changed, await importsOf(all), all);
   const { passed, failed, unfinished } = await runFor(MINUTE, touched, console.log);
 
