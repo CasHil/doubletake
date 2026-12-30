@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { onHtml } from '../fixture/play.ts';
+import { markedRow } from './row.ts';
 
 const DONE = `onclick="document.title = this.closest('[data-who]').dataset.who"`;
 const button = `<button ${DONE}>Remove</button>`;
@@ -67,4 +68,10 @@ await test('the clip shows the whole row', () =>
       await play(step);
       assert.ok(spots.some(({ width, height }) => width === 600 && height === 80), step);
     }
+  }));
+
+await test('a step in another row lets go of the one before', () =>
+  onHtml('<ul><li>Bob <button>Edit</button></li><li>Anna <button>Edit</button></li></ul>', async ({ page, play }) => {
+    await play('click "Edit" in "Anna"', 'click "Edit" in "Bob"');
+    assert.deepEqual(await markedRow(page).allInnerTexts(), ['Bob Edit']);
   }));
