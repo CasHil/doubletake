@@ -13,7 +13,8 @@ import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CL
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
-import { areaOf, countRows, markedRow, onlyInRow, ringRow, rowSays, whyNoRow } from './row.ts';
+import { areaOf, onlyInRow, ringRow, rowSays, whyNoRow } from './row.ts';
+import { findRows, markedRow } from './find-row.ts';
 import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
@@ -499,7 +500,8 @@ export interface DragEnd extends End {
 export async function findEnd(page: Page, text: string, first?: string): Promise<DragEnd> {
   let rows = 0;
   const found = await onceLoaded(page, async () => {
-    rows = await countRows(page, text, first);
+    const count = await findRows(page, text, first);
+    rows = count === 'unclear' ? 0 : count;
     return rows > 1 ? null : visibleMatch(rows === 1 ? onlyInRow(page) : page, text, [headingsFirst]);
   });
   if (rows > 1) throw isUnclear(rows, text);
