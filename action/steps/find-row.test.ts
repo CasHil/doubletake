@@ -12,6 +12,7 @@ const FOUND: [kind: string, list: List, item: Item][] = [
   ['a table', inA('<table>', '</table>'), (who, says) => `<tr data-who="${who}"><td>${who}</td><td>${says}</td><td>${button}</td></tr>`],
   ['a list', inA('<ul>', '</ul>'), (who, says) => `<li data-who="${who}">${who}: ${says} ${button}</li>`],
   ['one item with cells', (item) => `<ul>${item('Anna', 'Open')}</ul>`, (who, says) => `<li data-who="${who}" style="display:flex"><div>${who}</div><div><span>${says}</span> ${button}</div></li>`],
+  ['items with a line for each thing', inA('<ul>', '</ul>'), (who, says) => `<li data-who="${who}"><div>${who}</div><div>${says}</div></li>`],
   ['cards without a role', inA('<div>', '</div>'), (who, says) => `<div class="card ${who}" data-who="${who}"><h3>${who}</h3><p>${says}</p>${button}</div>`],
   ['rows of cells', inA('<div>', '</div>'), (who, says) => `<div class="row" data-who="${who}" style="display:flex"><div class="cell">${who}</div><div class="cell">${says}</div><div class="cell">${button}</div></div>`],
   ['rows of cells that hold two things', inA('<div>', '</div>'), (who, says) => `<div data-who="${who}" style="display:flex;gap:20px"><div>${who}</div><div><span>${says}</span> ${button}</div></div>`],
@@ -37,6 +38,10 @@ const UNCLEAR: [kind: string, html: string, rows: number | 'unclear'][] = [
   ['no row', '<h1>Anna</h1>', 0],
   ['terms with an explanation', '<dl><dt>Anna</dt><dd>Open</dd><dt>Bob</dt><dd>Paid</dd></dl>', 0],
   ['a card with a top and a bottom', ['Bob', 'Anna'].map((who) => `<div class="card">${part(`<b>${who}</b> <small>€20</small>`)}${part(`<span>Paid</span> ${button}`)}</div>`).join(''), 'unclear'],
+  ['a line that is the only one', `<div style="display:flex"><div>Anna</div><div><span>Paid</span> ${button}</div></div>`, 'unclear'],
+  ['a card that is the only one', `<div class="card">${part('<h3>Anna</h3>')}${part(`Paid ${button}`)}</div>`, 'unclear'],
+  ['a card with a heading in every part', ['Bob', 'Anna'].map((who) => `<div class="card">${part(`<h3>${who}</h3>`)}${part(`<h4>State</h4>Paid ${button}`)}</div>`).join(''), 'unclear'],
+  ['a board of items with plain cards', '<ul style="display:flex"><li><div>Bob</div><div>Anna</div></li><li><div>Cas</div></li></ul>', 'unclear'],
   ['a card whose top only says the name', ['Bob', 'Anna'].map((who) => `<div class="card">${part(who)}${part(`Paid ${button}`)}</div>`).join(''), 'unclear'],
 ];
 
