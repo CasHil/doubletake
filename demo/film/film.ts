@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { filmBill } from './bill.ts';
+import { filmFirstPage } from './first-page.ts';
 import { filmRealApps } from './real-apps.ts';
 import { filmReviewClips, reviewClips } from './review.ts';
 import { filmReviewApp } from './review-app.ts';
+import { firstPageDemos } from '../../docs/first-page.ts';
 import { ROOT, stampOf, type Demo } from './stamps.ts';
 
 interface Filmed extends Demo {
@@ -25,6 +27,12 @@ export const demos: Record<string, Filmed> = {
       'docs/images/social.png',
     ],
     film: filmBill,
+  },
+  'first-page': {
+    script: 'demo/film/first-page.ts',
+    shows: ['demo/app/display.woff2', 'demo/app/text.woff2'],
+    makes: firstPageDemos.flatMap(({ slug }) => ['', '-still', '-preview'].map((kind) => `docs/images/${slug}${kind}.webp`)),
+    film: filmFirstPage,
   },
   'review-clips': {
     script: 'demo/film/review.ts',
