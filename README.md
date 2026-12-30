@@ -23,7 +23,7 @@ It plays the steps in the description of the pull request:
 ```
 
 It passes only when the steps **hold after the change, and not before**. For something that
-should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/criteria.md#it-has-to-fail-on-the-base-branch):
+should keep working, write [`kept`](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/criteria.md#quote-what-is-new):
 that only has to hold after the change.
 
 See it on a small app: [a pull request that passes](https://github.com/cashil-dev/doubletake-demo/pull/1), and

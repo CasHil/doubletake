@@ -40,6 +40,17 @@ await test('every internal link and image goes somewhere', () => {
   assert.equal(isBroken('index.html', '#missing'), true);
 });
 
+await test('at a release, every link to a heading in the README and the changelog finds it in the docs of that version', (t) => {
+  const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  if (changelog.includes('\n## Next\n')) {
+    t.skip('Until the next release, the README links to the docs of the last one.');
+    return;
+  }
+  const links = [...`${readFileSync(new URL('../README.md', import.meta.url), 'utf8')}${changelog}`.matchAll(/docs\/pages\/([\w-]+)\.md#([\w-]+)\)/g)];
+  assert.ok(links.length > 0);
+  assert.deepEqual(links.filter(([, page = '', id = '']) => !html(`${page}.html`).includes(` id="${id}"`)).map(([link]) => link), []);
+});
+
 await test('files that browsers keep for a year have a hash of their content in their name', () => {
   const kept = [...built.keys()].filter((path) => path.startsWith('assets/'));
   assert.equal(kept.length, 5);
