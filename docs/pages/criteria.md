@@ -65,6 +65,12 @@ second `Given`.
 That is enough for most criteria. [The steps in detail](#the-steps-in-detail) says what a step does when
 a page has two things with the same name, or a field without a label.
 
+When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
+answers OK, and the clip says so.
+
+Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
+step that runs code, so a criterion can only do what a visitor could.
+
 ### In one row or card
 
 When a page has the same button or word in every row, end the step with `in` and a text that only the right
@@ -102,15 +108,10 @@ End a `see` step with `disabled`, `selected` or `focused` when that is what chan
 - To show that a button works again, `click` it. That step fails on a disabled button.
 
 The step reads what the page tells the browser: `disabled`, `aria-disabled`, `checked`, `aria-selected`,
-`aria-checked`, `aria-pressed`, `aria-current`, the choice of a `<select>` and the focus. When a button only looks grey
-or a tab only has another colour, the step fails and says that nothing there tells. It also fails when two things have
-the name and only one is in that state. It doesn't look inside frames.
-
-When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
-answers OK, and the clip says so.
-
-Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
-step that runs code, so a criterion can only do what a visitor could.
+`aria-checked`, `aria-pressed`, `aria-current`, the choice of a `<select>` and the focus. It never goes by
+a colour, so it fails on a button that only looks grey. When two things have the name and only one is disabled or selected,
+the step fails too. Only one thing can have the focus, so `focused` holds when that one has the name. It doesn't look
+inside frames.
 
 ## Rules for a good criterion
 
