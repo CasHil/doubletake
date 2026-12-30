@@ -1,4 +1,4 @@
-import type { Page } from 'playwright';
+import type { Frame, Page } from 'playwright';
 import { ringAround } from '../film/overlay.ts';
 import type { Spot } from '../film/close-up.ts';
 import type { Area } from './area.ts';
@@ -16,6 +16,14 @@ function onlyInRow(page: Page): Area {
     getByTitle: (...args) => page.getByTitle(...args).and(inside),
     locator: (...args) => page.locator(...args).and(inside),
   };
+}
+
+const withThoseInside = (frame: Frame): Frame[] => [frame, ...frame.childFrames().flatMap(withThoseInside)];
+
+export async function framesInRow(page: Page): Promise<Frame[]> {
+  const holders = await markedRow(page).locator('iframe, frame').elementHandles();
+  const frames = await Promise.all(holders.map((holder) => holder.contentFrame()));
+  return frames.flatMap((frame) => (frame ? withThoseInside(frame) : []));
 }
 
 export async function areaOf(page: Page, row: string | undefined): Promise<Area | null> {
