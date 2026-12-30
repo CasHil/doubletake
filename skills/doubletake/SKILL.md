@@ -208,7 +208,8 @@ outside the repository, with the heading `## Criteria`:
 npx @cashil/doubletake try --body /tmp/pr.md
 ```
 
-It needs ffmpeg and Playwright's browser, and says so when one is missing. When every criterion
+It needs version 0.5.0 or newer, ffmpeg and Playwright's browser. An older version prints how to use
+`to-playwright` instead. When every criterion
 passes, open the clips and look at them. Then push. If it can't run here, push and wait for the
 check. Say that you didn't try it.
 

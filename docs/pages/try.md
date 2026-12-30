@@ -1,7 +1,7 @@
 # Try a change before you push
 
 Play your criteria on your own computer, on the files as they are now. You don't need a commit
-or a pull request.
+or a pull request. This is new in version 0.5.0.
 
 ## Run it
 
@@ -38,7 +38,8 @@ Without `--body` it plays the description of the pull request of the branch you 
   such as `.env`, are left out, as they are on GitHub.
 - **Before** is the commit where your branch left the main branch.
 
-Both are built and started in temporary folders, which are gone afterwards. Your own folder, branch and commits stay as they are.
+Both are built and started in temporary folders, which are gone afterwards. Your app gets port 4173, as on
+GitHub, or another one when that is taken. Your own folder, branch and commits stay as they are.
 
 ## What you need
 
