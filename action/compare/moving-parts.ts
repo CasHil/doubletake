@@ -3,7 +3,7 @@ import { BYTES, joinTouching, rowAt, touch, type Box, type Picture } from './pix
 const TILE = 12;
 const MOST_OF_PAGE = 0.1;
 const SAME_PLACE = 0.7;
-const FRINGE = 1;
+const FRINGE = 2;
 const GREY = Buffer.from([208, 215, 222]);
 
 interface Tile {
@@ -38,7 +38,7 @@ function differingTiles(one: Picture, other: Picture): Tile[] {
   return [...tiles.values()];
 }
 
-const holds = (text: Box, part: Box): boolean => part.left >= text.left - 1 && part.right <= text.right + 1 && part.top >= text.top - 1 && part.bottom <= text.bottom + 1;
+const holds = (text: Box, part: Box): boolean => part.left >= text.left - FRINGE && part.right <= text.right + FRINGE && part.top >= text.top - FRINGE && part.bottom <= text.bottom + FRINGE;
 
 const withFringe = ({ left, top, right, bottom }: Box): Box => ({ left: left - FRINGE, top: top - FRINGE, right: right + FRINGE, bottom: bottom + FRINGE });
 
@@ -82,7 +82,7 @@ function samePlace(a: Box, b: Box): boolean {
   return areaOf([shared]) >= SAME_PLACE * areaOf([around(a, b)]);
 }
 
-const isOneRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 1 && touch(a, b);
+const isOneRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= FRINGE && Math.abs(a.bottom - b.bottom) <= FRINGE && touch(a, b);
 
 function anchoredAlike(a: Box, b: Box): boolean {
   const [left, right] = [b.left - a.left, b.right - a.right];
