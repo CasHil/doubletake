@@ -1,44 +1,52 @@
 import type { Locator } from 'playwright';
 import type { State } from '../../format/criteria.ts';
-import { CONTROLS } from './clickable.ts';
-import { EDITABLE } from './fields.ts';
 
 export const CHOSEN = ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'];
 export const NOT_CHOSEN = ['', 'undefined', 'false', 'mixed'];
+export const TICKED = 'input[type=checkbox], input[type=radio]';
+
+const ROLES = ['button', 'link', 'tab', 'option', 'switch', 'checkbox', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem', 'textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'];
+const CONTROL = `button, a, input, select, textarea, option, ${ROLES.map((role) => `[role=${role}]`).join(', ')}`;
 
 const RULES = {
-  control: `${CONTROLS}, ${EDITABLE}, input, [aria-disabled]`,
-  focusable: '[tabindex]',
+  control: CONTROL,
+  holds: { disabled: '[aria-disabled]', focused: 'summary, [contenteditable], [tabindex]', selected: CONTROL } satisfies Record<State, string>,
   disabled: ':is(button, input, select, textarea, option):disabled, [aria-disabled=true]',
-  ticks: 'input[type=checkbox], input[type=radio]',
+  ticks: TICKED,
   chosen: CHOSEN,
   notChosen: NOT_CHOSEN,
-} as const;
+};
 
 export type Answer = 'yes' | 'no' | 'unknown';
 
-function readStates(elements: Element[], { state, control, focusable, disabled, ticks, chosen, notChosen }: typeof RULES & { state: State }): Answer[] {
-  const holdsOnly = (box: Element, el: Element): boolean => box === el || (box.textContent?.trim() === el.textContent?.trim() && !box.querySelector(control));
-  const belongsTo = (el: Element): Element | null => {
-    const label = el.closest('label');
-    const near = el.closest(`${control}, ${focusable}`);
-    return label?.control ?? (near && (near.matches(control) || holdsOnly(near, el)) ? near : el.closest(control));
+function readStates(elements: Element[], { state, control, holds, disabled, ticks, chosen, notChosen }: typeof RULES & { state: State }): Answer[] {
+  const canHave = `${control}, ${holds[state]}`;
+  const nearest = (el: Element | null): Element | null => {
+    const near = el?.closest(`${canHave}, label`) ?? null;
+    return near instanceof HTMLLabelElement ? near.control ?? nearest(near.parentElement) : near;
   };
-  const holderOf = (el: Element, own: Element | null): Element | null => {
+  const isOnlyAround = (box: Element, el: Element): boolean => {
+    if (box.matches(control) || (state === 'focused' && box === el)) return false;
+    return box.querySelector(canHave) !== null || (state === 'focused' && box.textContent?.trim() !== el.textContent?.trim());
+  };
+  const saysChosen = (el: Element, own: Element | null): Element | null => {
     const holder = (own ?? el).closest(chosen.map((name) => `[${name}]`).join(', '));
     const [all, part] = [holder, own].map((one) => (one?.textContent ?? '').replace(/\s+/g, ''));
-    return !own || holder === own || all === part ? holder : null;
+    return !own || own === holder || all === part ? holder : null;
   };
-  const isChosen = (el: Element): Answer => {
-    const own = belongsTo(el);
+  const holderOf = (el: Element): Element | null => {
+    const near = nearest(el);
+    return near && isOnlyAround(near, el) ? null : near;
+  };
+  const isChosen = (el: Element, own: Element | null): Answer => {
     if (own instanceof HTMLInputElement && own.matches(ticks)) return own.checked && !own.indeterminate ? 'yes' : 'no';
-    const holder = holderOf(el, own);
+    const holder = saysChosen(el, own);
     if (!holder) return 'unknown';
     return chosen.some((name) => !notChosen.includes(holder.getAttribute(name) ?? '')) ? 'yes' : 'no';
   };
   return elements.map((el) => {
-    if (state === 'selected') return isChosen(el);
-    const own = belongsTo(el);
+    const own = holderOf(el);
+    if (state === 'selected') return isChosen(el, own);
     if (!own) return 'unknown';
     return (state === 'focused' ? own.matches(':focus') : own.closest(disabled)) ? 'yes' : 'no';
   });
