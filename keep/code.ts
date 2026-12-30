@@ -6,7 +6,7 @@ import type { Named } from '../action/steps/area.ts';
 import type { State, Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
 import { rowCandidate } from './row.ts';
-import { quote } from './quote.ts';
+import { quote, written } from './quote.ts';
 import { hadFrames } from '../action/browser/page.ts';
 import { inAnySpelling, spellings } from '../action/steps/spellings.ts';
 
@@ -24,7 +24,6 @@ interface Asked {
 
 type Words = Omit<Match['form'], 'whole'> & { whole?: Match['form']['whole'] };
 
-const written = (name: string | RegExp): string => (typeof name === 'string' ? quote(name) : name.toString());
 
 function after({ code, locator }: Candidate, path: string): Candidate {
   const xpath = `xpath=${path}`;
@@ -149,7 +148,7 @@ async function seesNoText(page: Page, { first: text, row }: Asked): Promise<stri
   const words = inAnySpelling(text);
   if (row !== undefined) {
     const { code, locator } = await rowCandidate(page, row);
-    const notTyped = (await locator.locator('textarea').count()) > 0 ? `.and(page.locator(':not(textarea)'))` : '';
+    const notTyped = (await locator.getByText(words).and(page.locator('textarea')).count()) > 0 ? `.and(page.locator(':not(textarea)'))` : '';
     return `${SETTLED}\nawait expect(${code}).toBeVisible();\nawait expect(${code}.getByText(${written(words)})${notTyped}${ONLY_VISIBLE}).toHaveCount(0);`;
   }
   const old = await Promise.all(page.frames().map((frame) => frame.getByText(words).and(frame.locator('textarea')).count().catch(() => 0)));
