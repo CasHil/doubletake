@@ -13,7 +13,7 @@ const out = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-versions-'));
 process.on('exit', () => { fs.rmSync(out, { recursive: true, force: true }); });
 
 const app = (branch: string, start = 'node server.ts'): StartApp =>
-  appFrom({ directory: fileURLToPath(new URL(`fixture/${branch}`, import.meta.url)), build: null, start, port: 4393, ready: { path: '/', loginAllowed: false }, buildTimeout: 5000, startTimeout: 10_000 });
+  appFrom({ directory: fileURLToPath(new URL(`fixture/${branch}`, import.meta.url)), build: null, start, port: 4394, ready: { path: '/', loginAllowed: false }, buildTimeout: 5000, startTimeout: 10_000 });
 
 const notStarted: StartApp = () => assert.fail('This app should not start.');
 
