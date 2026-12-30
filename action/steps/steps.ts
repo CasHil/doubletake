@@ -16,7 +16,6 @@ import type { Area, Named } from './area.ts';
 import { areaOf, onlyInRow, ringRow, rowSays, whyNoRow } from './row.ts';
 import { findRows, markedRow } from './find-row.ts';
 import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
-import { markedRow } from './find-row.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
 import { elementsStyledWith, findUnwrittenText } from '../sight/unwritten-text.ts';
