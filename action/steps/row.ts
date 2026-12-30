@@ -7,7 +7,7 @@ import { findRows, markedRow } from './find-row.ts';
 
 const SAYS_AT_MOST = 60;
 
-function onlyInRow(page: Page): Area {
+export function onlyInRow(page: Page): Area {
   const inside = markedRow(page).or(markedRow(page).locator('*'));
   return {
     getByLabel: (...args) => page.getByLabel(...args).and(inside),

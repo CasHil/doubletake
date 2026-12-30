@@ -185,6 +185,7 @@ const STEPS = {
   hover: { args: 1, example: 'hover "Copy"', shape: `(?:on |over )?${NAMED}` },
   type: { args: 2, example: 'type "hello" into "Search"', shape: `_ (?:into|in) ${NAMED}` },
   choose: { args: 2, example: 'choose "Large" from "Size"', shape: `_ (?:from|in) ${NAMED}` },
+  drag: { args: 2, example: 'drag "Anna" to "Paid"', shape: `${NAMED} (?:to|onto|into) ${NAMED}` },
   press: { args: 1, example: 'press "Enter"', shape: NAMED },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"', shape: NAMED },
   see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page| (?:is )?(?:${STATES.join('|')}))?` },

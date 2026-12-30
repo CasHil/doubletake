@@ -220,3 +220,31 @@ await test('a test for "not see" fails while a frame still shows the text, also 
   await withApp(true, async (origin) => assert.equal((await run(code, origin)).passed, true));
   await withApp(false, async (origin) => assert.match((await run(code, origin)).output, /getByText\('Old banner'\)/));
 });
+
+const COLUMNS = `<div style="display:flex">${['Open', 'Paid'].map((name) => `<div class="column" style="width:200px;height:300px"><h2>${name}</h2>${name === 'Open' ? '<div id="card" draggable="true" style="padding:30px"><a href="#">Anna</a></div>' : ''}</div>`).join('')}</div>`;
+const DROPS = `<script>for (const column of document.querySelectorAll('.column')) { column.ondragover = (event) => event.preventDefault(); column.ondrop = () => column.append(document.querySelector('#card')); }</script>`;
+const LIFTS_ON_THE_FIRST_MOVE = `<script>
+  const card = document.querySelector('#card');
+  let moves = null;
+  let over = null;
+  card.ondragstart = (event) => event.preventDefault();
+  card.onpointerdown = () => { moves = 0; };
+  addEventListener('pointermove', ({ clientX, clientY }) => { if (moves !== null && ++moves > 1) over = document.elementFromPoint(clientX, clientY)?.closest('.column'); });
+  addEventListener('pointerup', () => { over?.append(card); moves = null; });
+</script>`;
+
+await test('the line for a drag takes the same card to the same place', async () => {
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    await page.setContent(COLUMNS + DROPS);
+    const step = parseStep('drag "Anna" to "Paid"');
+    assert.ok(!('error' in step));
+    const [line = ''] = await translate(page, step, { origin: 'http://localhost', typing: 'fill' });
+    assert.match(line, /^await page\.getByRole\('link', { name: 'Anna' }\)\.dragTo\(page\.getByRole\('heading', { name: 'Paid' }\), { sourcePosition: { x: -?\d+, y: -?\d+ }, targetPosition: { x: \d+, y: \d+ }, steps: 10, force: true }\);$/);
+    await Promise.all([DROPS, LIFTS_ON_THE_FIRST_MOVE].map(async (script) => {
+      const code = `import { expect, test } from '@playwright/test';\n\ntest('x', async ({ page }) => {\n  await page.setContent(${JSON.stringify(COLUMNS + script)});\n  ${line}\n  await expect(page.locator('.column').nth(1)).toContainText('Anna');\n});\n`;
+      const { passed, output } = await run(code, 'http://localhost');
+      assert.ok(passed, output);
+    }));
+  });
+});

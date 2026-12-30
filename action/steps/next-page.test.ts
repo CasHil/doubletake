@@ -4,12 +4,12 @@ import { CouldNotRun } from '../errors.ts';
 import { onHtml } from '../fixture/play.ts';
 import { pageChanged, retryOnNewPage } from '../browser/page.ts';
 
-const FORM = '<button onclick="said.textContent += this.textContent">Save</button> <label>Name <input oninput="said.textContent = value"></label> <label>Size <select oninput="said.textContent = value"><option>S</option><option>L</option></select></label> <output id="said"></output>';
+const FORM = '<button onclick="said.textContent += this.textContent">Save</button> <label>Name <input oninput="said.textContent = value"></label> <label>Size <select oninput="said.textContent = value"><option>S</option><option>L</option></select></label> <b draggable="true" ondragend="said.textContent += this.textContent">Bill</b> <i>Paid</i> <output id="said"></output>';
 const leave = "location.href = '/next'; for (const start = Date.now(); Date.now() - start < 800;);";
 const MOMENTS: [name: string, isNow: string][] = [['while it is looked for', 'true'], ['while the page scrolls to it', "how.behavior === 'smooth'"], ['just before the click', "isSmooth && how.behavior === 'instant'"]];
 
 await test('a step starts over when the app opens another page before the step did anything', async () => {
-  for (const [name, isNow] of MOMENTS) for (const [step, said] of [['click "Save"', 'Save'], ['hover "Save"', ''], ['type "Ann" into "Name"', 'Ann'], ['choose "L" from "Size"', 'L']] as const) {
+  for (const [name, isNow] of MOMENTS) for (const [step, said] of [['click "Save"', 'Save'], ['hover "Save"', ''], ['type "Ann" into "Name"', 'Ann'], ['choose "L" from "Size"', 'L'], ['drag "Bill" to "Paid"', 'Bill']] as const) {
     await onHtml('', async ({ page, play }) => {
       await page.route('**/next', (route) => route.fulfill({ contentType: 'text/html', body: `<h1>Next page</h1>${FORM}` }));
       await page.setContent(`${FORM}<script>
@@ -26,6 +26,15 @@ await test('a step starts over when the app opens another page before the step d
     });
   }
 });
+
+await test('a drag starts over when the app opens another page before the mouse goes down', () =>
+  onHtml('', async ({ page, play }) => {
+    const BOARD = '<p id="card" style="padding:20px">Anna</p><h2>Paid</h2><output id="said"></output><script>addEventListener("mousedown", () => { said.textContent = "down"; });</script>';
+    await page.route('**/next', (route) => route.fulfill({ contentType: 'text/html', body: `<h1>Next page</h1>${BOARD}` }));
+    await page.setContent(`${BOARD}<script>addEventListener('mousemove', () => { ${leave} }, { once: true });</script>`);
+    await assert.doesNotReject(play('drag "Anna" to "Paid"'));
+    assert.equal(await page.locator('output').textContent(), 'down');
+  }));
 
 await test('a field is not pressed again when that already opened another page', () =>
   onHtml('', async ({ page, play }) => {

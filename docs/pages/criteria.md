@@ -54,6 +54,7 @@ second `Given`.
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder. |
 | `choose "Large" from "Size"` | Chooses from the drop-down with that label. |
+| `drag "Anna" to "Paid"` | Drags what says it to another place, such as a card to another column. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"`. |
 | `scroll to "Contact"` | Scrolls it to the middle of the screen. |
 | `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
@@ -219,6 +220,15 @@ disabled button when another has the same name.
   such as "days" behind a number.
 - If it isn't a `<select>`, use `click` twice.
 
+**`drag`** takes the card or row that says the first text, and lets go on what says the second.
+
+- To a column: just below its heading. To another card or row: on that one.
+- A heading goes before a card with the same text. When two cards say it, the step fails. Both have to fit on the
+  screen together.
+- It only moves the mouse. When nothing on the page listens to it, the step still holds, so end with what the drag
+  changed: `see "Anna" in "Paid"`.
+- On a page opened with `phone` it still drags with a mouse, so an app that only listens to touch doesn't notice.
+
 **`press`** takes more than two keys too, such as `press "Control+Shift+K"`.
 
 **`scroll to`** goes to a heading with that name before a link or a button.
@@ -314,7 +324,8 @@ They read no other text from a stylesheet, so `not see` holds while it is there.
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
 - **Click or type inside a frame.** `see` and `not see` do look there.
-- **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
+- **Draw, resize or move a slider.** `drag` only takes something with a text to something else with a text. Prove such a
+  change with what it leaves behind.
 - **Choose between two things with the same name.** `click` takes the first one that a
   visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
   with "All" as a whole word, such as "Select all", before one with it inside a word, such as

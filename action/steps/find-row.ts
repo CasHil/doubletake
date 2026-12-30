@@ -109,7 +109,7 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
   return { rowOf };
 }
 
-function markRows(names: Element[], { rows: { rowOf }, mark, menu, forms }: { rows: Rows; mark: string; menu: string; forms: RegExp[] }): number {
+function markRows(names: Element[], { rows: { rowOf }, mark, menu, first, forms }: { rows: Rows; mark: string; menu: string; first: string; forms: RegExp[] }): number {
   const formOf = (name: Element): number => {
     const own = [...name.childNodes].flatMap((node) => (node instanceof Text ? [node.data] : []));
     const texts = [name.textContent, ...own, name instanceof HTMLInputElement ? name.value : ''].map((text) => text.replace(/\s+/g, ' ').trim());
@@ -118,7 +118,7 @@ function markRows(names: Element[], { rows: { rowOf }, mark, menu, forms }: { ro
   };
   const all = names.flatMap((name) => {
     const found = rowOf(name, formOf(name) === 0);
-    return found ? [{ ...found, form: formOf(name) + (found.row.closest(menu) ? forms.length + 1 : 0) }] : [];
+    return found ? [{ ...found, form: formOf(name) + (name.closest(first) ? 0 : 0.5) + (found.row.closest(menu) ? forms.length + 1 : 0) }] : [];
   });
   const best = Math.min(...all.map(({ form }) => form));
   const likely = all.filter(({ form }) => form === best);
@@ -128,12 +128,12 @@ function markRows(names: Element[], { rows: { rowOf }, mark, menu, forms }: { ro
   return rows.size;
 }
 
-export async function findRows(page: Page, name: string): Promise<number | 'unclear'> {
+export async function findRows(page: Page, name: string, first = '*'): Promise<number | 'unclear'> {
   const forms = nameForms(name).flatMap(({ name: form }) => (form instanceof RegExp ? [form] : [])).slice(0, 2);
   const shapes = await page.evaluateHandle(readShapes, RULES);
   const rows: JSHandle<Rows> = await shapes.evaluateHandle(readRows, RULES);
   await markedRow(page).evaluateAll((old, mark) => { for (const row of old) row.removeAttribute(mark); }, MARK);
-  const count = await page.getByText(inAnySpelling(name)).filter({ visible: true }).evaluateAll(markRows, { rows, mark: MARK, menu: RULES.menu, forms });
+  const count = await page.getByText(inAnySpelling(name)).filter({ visible: true }).evaluateAll(markRows, { rows, mark: MARK, menu: RULES.menu, first, forms });
   return count === -1 ? 'unclear' : count;
 }
 

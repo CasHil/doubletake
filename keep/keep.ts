@@ -7,11 +7,12 @@ import { setupStates } from '../action/app/setup.ts';
 import { contextOptions } from '../action/film/take.ts';
 import { parseCriteria, type Criterion } from '../format/criteria.ts';
 import { withInstalledBrowser } from './browser.ts';
-import { translate, type Typing } from './code.ts';
+import { translate, type Way } from './code.ts';
 import { fileName, testFile, type Kept } from './file.ts';
 import { runTest, type Run } from './run.ts';
 
 const RUNS = 3;
+const WAYS = (['fill', 'keys'] as const).flatMap((typing): Way[] => [{ typing, drag: 'in steps' }, { typing, drag: 'at once' }]);
 
 export interface Wanted {
   body: string;
@@ -42,7 +43,7 @@ async function contextFor(browser: Browser, { options }: Criterion, { url: origi
   return browser.newContext({ ...contextOptions(options), ...(storageState ? { storageState } : {}) });
 }
 
-async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, typing: Typing): Promise<Pick<Kept, 'lines' | 'answersOk'>> {
+async function linesFor(browser: Browser, criterion: Criterion, { url: origin, setup }: Wanted, way: Way): Promise<Pick<Kept, 'lines' | 'answersOk'>> {
   const context = await contextFor(browser, criterion, { url: origin, setup });
   try {
     const page = await context.newPage();
@@ -52,7 +53,7 @@ async function linesFor(browser: Browser, criterion: Criterion, { url: origin, s
     watchFrames(page);
     await open(page, origin, criterion.path ?? '/');
     const lines: string[] = [];
-    for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, typing }));
+    for (const step of criterion.steps) lines.push(...await translate(page, step, { origin, ...way }));
     return { lines, answersOk: questions.length > 0 };
   } finally {
     await context.close();
@@ -83,12 +84,14 @@ async function checkBase(code: string, { baseUrl, setup }: Wanted, browser: { op
 async function workingTest(browser: { open: Browser; launch: object }, criterion: Criterion, wanted: Wanted): Promise<string> {
   const { directory, setup, url } = wanted;
   let problem = '';
-  for (const typing of ['fill', 'keys'] as const) {
-    const code = testFile({ criterion, ...await linesFor(browser.open, criterion, wanted, typing), directory, setup });
+  let last = '';
+  for (const way of WAYS) {
+    if (last !== '' && !last.includes(way.drag === 'at once' ? '.dragTo(' : '.fill(')) continue;
+    const code = testFile({ criterion, ...await linesFor(browser.open, criterion, wanted, way), directory, setup });
+    last = code;
     const run = await runTest(code, { baseURL: url, setup, times: RUNS, browser: browser.launch });
     if (run.passed) return code;
     problem = `${reasonIn(run)}\n\nThe test was:\n\n${code}`;
-    if (!code.includes('.fill(')) break;
   }
   throw new Error(`The steps hold, but not as a Playwright test, so nothing was written.\n${problem}`);
 }
