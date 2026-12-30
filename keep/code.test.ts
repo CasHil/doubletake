@@ -5,8 +5,9 @@ import { withBrowser } from '../action/browser/launch.ts';
 import { watchFrames } from '../action/browser/page.ts';
 import { withApp } from '../action/fixture/app.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
-import { quote, translate, type Typing } from './code.ts';
+import { translate, type Typing } from './code.ts';
 import { fileName, testFile } from './file.ts';
+import { quote } from './quote.ts';
 import { runTest } from './run.ts';
 
 await test('a line does what the step does, or the step is refused', async () => {

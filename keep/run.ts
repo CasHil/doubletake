@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { quote } from './code.ts';
+import { quote } from './quote.ts';
 
 const require = createRequire(import.meta.url);
 const PLAYWRIGHT = path.dirname(require.resolve('playwright/package.json'));
