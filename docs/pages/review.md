@@ -22,7 +22,8 @@ A pull request is in the app when you can decide on it, or while it waits for it
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 
 - a check failed, there is a conflict, or it is a draft
-- a criterion failed or couldn't be checked, or there is no proof
+- a criterion failed or couldn't be checked, or there is no proof. One that asks you to
+  [pick a version](#pick-a-version) is ready for you, although its check fails
 - it still needs a review from someone else
 - it builds on another open pull request. It shows up as soon as that one merges
 - you sent it back, and there is no new commit
@@ -42,6 +43,17 @@ commit. Any other new commit, title or description brings it back, and so does a
 GitHub refuses, unless your review went through and another rule blocks the merge: then the
 approval stays. You get a notification again when it comes back.
 A change of more than 100 files can't be compared, so then every new commit brings it back.
+
+## Pick a version
+
+A pull request can [ask which version to build](criteria.md#not-sure-how-it-should-look-yet). The app then
+shows the page as it is now and every version, all playing at once. Tap the one you want, say what you
+would change about it, and press Build. Tap "Now" to keep the page as it is.
+
+Your pick goes the same way as [a reason to send something back](#the-reason-you-give). The pull request
+comes back once that version is built, with its clips before and after.
+
+A link such as `https://review.example.com/#acme/shop/138` opens the app on that pull request.
 
 ## Merge or send back
 
@@ -204,7 +216,8 @@ even if there are new commits. When it would start the workflow instead, new com
 is sent or posted, and the app tells you so.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
-not delete or rename them. The workflow has fixed a test pull request on GitHub, with
+not delete or rename them. After you [pick a version](#pick-a-version), it also puts the criteria of that
+version in the description, which needs a token with Pull requests set to read and write. The workflow has fixed a test pull request on GitHub, with
 `claude_code_oauth_token` from a Claude subscription in place of the API key.
 
 ## Who can open it

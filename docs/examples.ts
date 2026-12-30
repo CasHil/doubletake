@@ -1,4 +1,5 @@
 import { parseCriteria, parseStep } from '../format/criteria.ts';
+import { parseVersions } from '../format/versions.ts';
 
 interface Example {
   code: string;
@@ -9,7 +10,7 @@ export const examples = (markdown: string): Example[] =>
   [...markdown.matchAll(/^```md( wrong)?\n([\s\S]*?)^```/gm)].map((match) => ({ code: match[2] ?? '', wrong: match[1] !== undefined }));
 
 export function complaints(code: string): string[] {
-  const { criteria, problems } = parseCriteria(code);
+  const { criteria, problems } = parseVersions(code) ?? parseCriteria(code);
   return [...problems, ...criteria.flatMap((criterion) => criterion.error ?? [])];
 }
 

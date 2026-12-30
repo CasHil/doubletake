@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FORMAT_VERSION, results, type Results } from '../format/results.ts';
-import { exitCodeOf, reportOf } from './report.ts';
+import { versions } from '../format/versions.ts';
+import { exitCodeOf, reportOf, versionsExitCode, versionsReport } from './report.ts';
 
 const page = { path: '/', options: {}, look: 'different', reason: null, before: 'a.png', after: 'b.png' };
 const held = { clip: null, held: true, error: null };
@@ -33,4 +34,15 @@ await test('a description that says nothing changes is only right when every pag
   assert.match(reportOf(recorded({ ...none, pages: [page] }), '/out'), /^The description says that nothing visible changes, but a page looks different\./);
   assert.equal(exitCodeOf(recorded({ ...none, pages: [{ ...page, look: 'unchecked' }] })), 2);
   assert.match(reportOf(recorded({ ...none, pages: [{ ...page, look: 'unchecked' }] }), '/out'), /^Not every page could be compared/);
+});
+
+await test('versions to pick from name one clip, and what went wrong in any of them', () => {
+  const version = { letter: 'A', title: 'Type it', given: '/', steps: [], held: true, error: null, place: null };
+  const broken = { ...version, letter: 'B', title: 'Count up', held: false, error: 'Nothing on the page says "€20".' };
+  const filmed = versions.parse({ version: 1, sha: 'a', baseSha: 'b', preview: null, problems: [], phone: true, clip: { file: 'versions.webp', width: 2, height: 2 }, now: { held: false, error: null, place: null }, versions: [version, broken] });
+  assert.equal(versionsReport(filmed, '/out'), '2 versions to pick from.\n\nClip: /out/versions.webp\n\n✓ A. Type it\n✗ B. Count up: Nothing on the page says "€20".');
+  assert.match(versionsReport({ ...filmed, clip: null, problems: ['No room.'] }, '/out'), /There is no clip of them\.\nNo room\./);
+  const [first = assert.fail('no version')] = filmed.versions;
+  const ofAll = (second: boolean | null, clip = filmed.clip): number => versionsExitCode({ ...filmed, clip, versions: [first, { ...first, held: second }] });
+  assert.deepEqual([ofAll(true), ofAll(false), ofAll(null), ofAll(true, null)], [0, 1, 2, 2]);
 });

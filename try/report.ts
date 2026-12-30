@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Verdict } from '../format/results.ts';
+import type { Versions } from '../format/versions.ts';
 import { plain } from '../keep/choice.ts';
 
 const SIGNS: Record<Verdict, string> = { pass: '✓', fail: '✗', unchecked: '?' };
@@ -57,4 +58,21 @@ export function reportOf(recorded: Results, out: string): string {
   const at: FileAt = (file) => path.join(out, file);
   const blocks = [...recorded.criteria.map((criterion) => criterionLines(criterion, at)), ...recorded.pages.map((page) => pageLines(page, at))];
   return [headline(recorded), ...blocks.filter((lines) => lines.length > 0).map((lines) => lines.join('\n'))].join('\n\n');
+}
+
+function verdictOf({ held }: Versions['versions'][number]): Verdict {
+  if (held === null) return 'unchecked';
+  return held ? 'pass' : 'fail';
+}
+
+export function versionsExitCode({ clip, versions }: Versions): number {
+  const verdicts = versions.map(verdictOf);
+  if (verdicts.includes('fail')) return EXIT_CODES.fail;
+  return EXIT_CODES[clip === null || verdicts.includes('unchecked') ? 'unchecked' : 'pass'];
+}
+
+export function versionsReport(recorded: Versions, out: string): string {
+  const { clip, problems, versions } = recorded;
+  const lines = versions.map((version) => `${SIGNS[verdictOf(version)]} ${version.letter}. ${plain(version.title)}${version.error === null ? '' : `: ${plain(version.error)}`}`);
+  return [`${versions.length} versions to pick from.`, clip === null ? ['There is no clip of them.', ...problems.map(plain)].join('\n') : `Clip: ${path.join(out, clip.file)}`, lines.join('\n')].join('\n\n');
 }

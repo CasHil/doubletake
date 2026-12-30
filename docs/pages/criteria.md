@@ -153,6 +153,34 @@ pull request. If it really is one change, add this line anywhere in the descript
 <!-- doubletake: allow-more -->
 ```
 
+### Not sure how it should look yet
+
+Give two or three versions to pick from, in place of the criteria. Build them all in the pull
+request, each at its own address, and write one criterion for each under a `## Versions` heading:
+
+```md
+## Versions
+
+1. Type it
+   Given /?variant=a (phone)
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
+
+2. Tap a number
+   Given /?variant=b (phone)
+   - When click "4"
+   - Then see "€20"
+```
+
+Doubletake films them doing their steps at the same time, next to how the page is now, in one clip:
+Now, A, B and C. The steps of version A are also played on the page as it is now. All
+versions use the same screen, so all or none have `phone`.
+
+Pick one [in the review app](review.md#pick-a-version), or answer with its letter wherever you see
+the clip. Whoever builds it then takes out the others, and replaces `## Versions` with `## Criteria`. Until
+then the check fails, so nobody merges three versions by accident.
+
 ### When nothing visible changes
 
 Some changes have nothing to film, such as a new CI setting. Give the reason instead of a
