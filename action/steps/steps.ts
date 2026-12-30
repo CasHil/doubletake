@@ -549,13 +549,15 @@ async function takeHold(page: Page, { first, second, seen }: Inputs): Promise<Po
 }
 
 async function drag(page: Page, inputs: Inputs): Promise<void> {
-  cue(page, 'finds');
-  const goal = await until(() => takeHold(page, inputs).catch((error: unknown) => {
-    if (isGone(error)) return null;
-    throw error;
-  }), PATIENCE);
-  if (!goal) throw new Error(`The app kept drawing "${inputs.first}" or "${inputs.second}" again before it could be dragged.`);
-  await dragTo(page, goal, () => { cue(page); });
+  await retryOnNewPage(async (acts) => {
+    cue(page, 'finds');
+    const goal = await until(() => takeHold(page, inputs).catch((error: unknown) => {
+      if (isGone(error)) return null;
+      throw error;
+    }), PATIENCE);
+    if (!goal) throw new Error(`The app kept drawing "${inputs.first}" or "${inputs.second}" again before it could be dragged.`);
+    await dragTo(page, goal, () => { cue(page); }, () => { acts(true); });
+  });
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;

@@ -37,10 +37,11 @@ export function coveredAt(page: Page): Spot | null {
 
 const DRAG = { moves: 36, hold: 250, wiggle: 3 };
 
-export async function dragTo(page: Page, to: Point, letsGo: () => void): Promise<void> {
+export async function dragTo(page: Page, to: Point, letsGo: () => void, holds: () => void = () => {}): Promise<void> {
   const target = last.get(page);
   if (!target) return;
   const from = middleOf(target);
+  holds();
   await page.mouse.down();
   try {
     await page.waitForTimeout(DRAG.hold);

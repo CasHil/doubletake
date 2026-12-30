@@ -47,9 +47,9 @@ await test('a heading goes before a card that says the same', () =>
 
 const REDRAWN = `<div id="board"></div><script>
   let held = '';
-  const draw = () => { board.innerHTML = \`${boardWith(card('Bob') + card('Anna'))}\`; };
-  draw();
-  addEventListener('mousemove', () => setTimeout(draw, 50), { once: true });
+  const draw = (html) => { board.innerHTML = html; };
+  draw(\`${boardWith(card('Bob') + card('Anna'))}\`);
+  addEventListener('mousemove', () => setTimeout(() => draw(\`${boardWith(card('Anna') + card('Bob'))}\`), 50), { once: true });
   addEventListener('dragstart', ({ target }) => { held = target.id; });
   addEventListener('dragover', (event) => event.preventDefault());
   addEventListener('drop', ({ target }) => { target.closest('.column')?.append(document.getElementById(held)); });

@@ -55,6 +55,8 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **Running the tests.** Install `@playwright/test`, start the app, and add both to your CI.
   Without a Playwright config you get a small one.
 - **Test data.** The test finds what was there when you made it.
+- **Playwright 1.57 or newer, for a `drag`.** The test moves the mouse in `steps`. On an older version
+  that option does nothing, and the card can stay put.
 - **A `wait`.** It becomes `waitForTimeout`. Look for something to wait for instead.
 - **Text in a field, or from a stylesheet.** The test for a `not see` doesn't look there. The one
   exception is the text that a text area started with, as long as it is still there. A `see` for text
