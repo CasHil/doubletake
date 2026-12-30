@@ -96,20 +96,20 @@ async function onceStill(tab: Page): Promise<Buffer> {
   return last;
 }
 
-async function photograph(tab: Page, mayMove: boolean): Promise<Omit<Seen, 'status'>> {
+async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
     await quiet(tab, QUIET_TIMEOUT);
   });
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
-  const picture = await (mayMove ? onceStill : takeWholePage)(tab);
+  const picture = await onceStill(tab);
   return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText) };
 }
 
 type Look = Visit & { mayMove: boolean };
 
-async function shoot(browser: Browser, page: AppPage, { origin, stateFor, mayMove }: Look): Promise<Seen> {
+async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
   try {
@@ -117,7 +117,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor, mayMov
     watchRequests(tab);
     const address = page.path ?? '/';
     const status = await open(tab, origin, address);
-    const seen = await photograph(tab, mayMove).catch((error: unknown) => ({ error }));
+    const seen = await photograph(tab).catch((error: unknown) => ({ error }));
     await quiet(tab, LEAVE_TIMEOUT);
     stayInApp(tab, origin, address);
     if ('error' in seen) throw seen.error;

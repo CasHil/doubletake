@@ -196,9 +196,10 @@ there are.
   criterion covers the page that the `kept` one opened last, with its `Given` or a `go to` step.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same, in all its parts.
-- Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
-  its own, which waits up to 5 seconds for the page to stand still, such as for a chart that still grows. A part that still looks different on every visit, such as a clock or an advertisement, isn't
-  compared: it is grey in the pictures, and the comment says so. The rest of the page is. When those parts
+- Every page is opened twice on each branch. Each time, Doubletake waits up to 5 seconds for the page to
+  stand still, such as for a chart that still grows. When the two pictures differ, the page gets one more
+  try on its own. A part that still looks different on every visit, such as a clock or an advertisement,
+  isn't compared: it is grey in the pictures, and the comment says so. The rest is. When those parts
   take more than a tenth of the page, or make it longer or shorter, the whole page is unchecked. A clock
   that shows minutes can look like a change.
 - A page is also unchecked when it fails to open, sends the browser to another site, such as a company
