@@ -24,8 +24,8 @@ await test('a step only looks in the row or card that says the name', async () =
 });
 
 await test('what another row says does not count, also when the row says nothing else', async () => {
-  const others = ['<ul><li>Anna</li><li>Bob <b>Paid</b></li></ul>', '<div><div class="row">Anna</div><div class="row"><i>Bob</i> <b>Paid</b></div></div>'];
-  await Promise.all(others.map((html) => onHtml(`<section>${html}</section><section>${html.replaceAll('Anna', 'Cas')}</section>`, ({ play }) => assert.rejects(play('see "Paid" in "Anna"'), /in the row or card with "Anna", but it isn't there, only "Anna/, html))));
+  const others = ['<section><ul><li>Anna</li><li>Bob <b>Paid</b></li></ul></section><section><ul><li>Cas</li></ul></section>', '<div><div class="row">Anna</div><div class="row"><i>Bob</i> <b>Paid</b></div></div>'];
+  await Promise.all(others.map((html) => onHtml(html, ({ play }) => assert.rejects(play('see "Paid" in "Anna"'), /in the row or card with "Anna", but it isn't there, only "Anna/, html))));
 });
 
 await test('a step that cannot tell which row is meant says so', async () => {
