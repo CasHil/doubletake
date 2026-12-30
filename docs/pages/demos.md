@@ -23,7 +23,7 @@ small pretend one runs next to it.
 
 <figure class="takes">
 <figcaption><b>Before.</b> The poll shows the result, but not your own vote.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/elk-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/elk.webp" width="1176" height="2336" loading="lazy" alt="Before: Someone votes for Spaces and sees the result. The clip ends on: &quot;Your vote&quot; isn't on the page. After: Someone votes for Spaces, and that option now says Your vote. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/elk-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/elk.webp" width="1176" height="2336" loading="lazy" alt="Before: Someone votes for Spaces and sees the result. The clip ends on: &quot;Your vote&quot; isn't on the page. After: Someone votes for Spaces, and that option now says Your vote. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> A mark says which option was yours.</figcaption>
 </figure>
 
@@ -43,7 +43,7 @@ C# with ASP.NET and Blazor, [on GitHub](https://github.com/NimblePros/eShopOnWeb
 
 <figure class="takes">
 <figcaption><b>Before.</b> There is no search field, so this doesn't hold.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/eshop-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/eshop.webp" width="1280" height="2400" loading="lazy" alt="Before: The product list in the admin area. The clip ends on: Nothing on the page says &quot;Search products&quot;. After: Someone types mug into the search field, and two mugs are left. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/eshop-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/eshop.webp" width="1280" height="2400" loading="lazy" alt="Before: The product list in the admin area. The clip ends on: Nothing on the page says &quot;Search products&quot;. After: Someone types mug into the search field, and two mugs are left. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> Only the two mugs are left, so it holds.</figcaption>
 </figure>
 
@@ -65,7 +65,7 @@ recording, so the numbers differ.
 
 <figure class="takes">
 <figcaption><b>Before.</b> The chart has no table.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/umami-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/umami.webp" width="1280" height="1816" loading="lazy" alt="Before: The statistics of a website with a bar chart. The clip ends on: Nothing on the page says &quot;Show as table&quot;. After: A click on Show as table turns the chart into a table with visitors and views per hour. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/umami-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/umami.webp" width="1280" height="1816" loading="lazy" alt="Before: The statistics of a website with a bar chart. The clip ends on: Nothing on the page says &quot;Show as table&quot;. After: A click on Show as table turns the chart into a table with visitors and views per hour. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> A button shows the same numbers as a table.</figcaption>
 </figure>
 
@@ -86,7 +86,7 @@ TypeScript with SvelteKit, [on GitHub](https://github.com/huntabyte/shadcn-svelt
 
 <figure class="takes">
 <figcaption><b>Before.</b> The button only flips between light and dark.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/shadcn-svelte-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/shadcn-svelte.webp" width="1280" height="1804" loading="lazy" alt="Before: A click on the theme button turns the page dark, without a menu. The clip ends on: Nothing on the page says &quot;Dark&quot;. After: The theme button opens a menu, and a click on Dark turns the page dark. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/shadcn-svelte-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/shadcn-svelte.webp" width="1280" height="1804" loading="lazy" alt="Before: A click on the theme button turns the page dark, without a menu. The clip ends on: Nothing on the page says &quot;Dark&quot;. After: The theme button opens a menu, and a click on Dark turns the page dark. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> The button opens a menu with Light, Dark and System.</figcaption>
 </figure>
 
@@ -105,7 +105,7 @@ Go, [on GitHub](https://github.com/go-gitea/gitea).
 
 <figure class="takes">
 <figcaption><b>Before.</b> Typing a name changes nothing else on the form.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/gitea-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/gitea.webp" width="1040" height="2248" loading="lazy" alt="Before: Someone types tea-list as the repository name. The clip ends on: &quot;Your repository will be available at&quot; isn't on the page. After: Someone types tea-list, and the form says: Your repository will be available at demo-admin/tea-list. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/gitea-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/gitea.webp" width="1040" height="2248" loading="lazy" alt="Before: Someone types tea-list as the repository name. The clip ends on: &quot;Your repository will be available at&quot; isn't on the page. After: Someone types tea-list, and the form says: Your repository will be available at demo-admin/tea-list. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> The address appears under the name.</figcaption>
 </figure>
 
@@ -130,7 +130,7 @@ Python with Django, [on GitHub](https://github.com/healthchecks/healthchecks). T
 
 <figure class="takes">
 <figcaption><b>Before.</b> Two filters leave an empty list, and nothing offers to clear them.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/healthchecks-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/867ae9956dee75852c41923bff31e5fb34c77e84/shown/healthchecks.webp" width="1280" height="2400" loading="lazy" alt="Before: Two filters are on and the page says: no matching checks found. The clip ends on: Nothing on the page says &quot;Clear Filters&quot;. After: A click on Clear Filters brings back the list with three checks. The clip ends on a tick."></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/healthchecks-still.webp"><img src="https://raw.githubusercontent.com/CasHil/doubletake/d63d2334facc69e50ff4f8c9baf3028312b79620/shown/healthchecks.webp" width="1280" height="2400" loading="lazy" alt="Before: Two filters are on and the page says: no matching checks found. The clip ends on: Nothing on the page says &quot;Clear Filters&quot;. After: A click on Clear Filters brings back the list with three checks. The clip ends on a tick."></picture>
 <figcaption><b>After.</b> One click brings all checks back.</figcaption>
 </figure>
 
