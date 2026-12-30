@@ -184,7 +184,8 @@ For a page that looks different, you see:
 - a link to the whole page
 
 When something new pushes the rest of the page down, only the new part counts. A place that
-moved by just a pixel is left out when something else changed too. Up to 12 places get a
+moved by just a pixel is left out when something else changed too. A handful of pixels that differ by a
+shade nobody can tell apart never counts: the browser doesn't draw every page exactly the same way twice. Up to 12 places get a
 close-up: first the one with the largest difference in colour and size, then the one nearest the
 top, then the rest from large to small. The comment shows the first 3 and says how many more
 there are.

@@ -4,6 +4,7 @@ import { parsePage, type AppPage } from '../../format/criteria.ts';
 import type { Results } from '../../format/results.ts';
 import { changesIn } from './line-diff.ts';
 import { withBrowser } from '../browser/launch.ts';
+import { looksAlike } from './harmless-differences.ts';
 import { coverBoth, movingParts } from './moving-parts.ts';
 import { readPicture, toPng, type Box } from './pixels.ts';
 import { comparePictures } from './save-differences.ts';
@@ -119,7 +120,8 @@ const MOVES = 'A part of it looks different on every visit, so that part was not
 
 async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
   if (shot.picture.equals(again.picture)) return [];
-  return movingParts(await readPicture(shot.picture), await readPicture(again.picture), [...shot.texts, ...again.texts]);
+  const [before, after] = [await readPicture(shot.picture), await readPicture(again.picture)];
+  return looksAlike({ before, after }) ? [] : movingParts(before, after, [...shot.texts, ...again.texts]);
 }
 
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit & { mayMove: boolean }): Promise<Shot> {
@@ -174,6 +176,9 @@ async function withoutMoving({ before, after }: Record<'before' | 'after', Pick<
   return { before: await toPng(covered.before), after: await toPng(covered.after) };
 }
 
+const isAlike = async ({ before, after }: Record<'before' | 'after', Buffer>): Promise<boolean> =>
+  before.equals(after) || looksAlike({ before: await readPicture(before), after: await readPicture(after) });
+
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
@@ -183,7 +188,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   const moves = before.moving.length + after.moving.length > 0;
   const reason = moves ? MOVES : null;
   const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
-  if (pictures.before.equals(pictures.after) && sameLines(before, after)) return { ...result, look: 'same', reason };
+  if (sameLines(before, after) && (await isAlike(pictures))) return { ...result, look: 'same', reason };
   const cut = await comparePictures(`page-${n}`, pictures, out);
   return { ...result, ...cut, reason, words: changedWords(before.lines, after.lines) };
 }

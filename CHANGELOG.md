@@ -20,6 +20,7 @@ description, so it gets clips in the new place.
 - `click` and `type` pass over a disabled button or field when another has the same name, and say that it is disabled when there is no other. `hover` still takes a disabled one.
 - `click` and `hover` also find a button, link or other control by its `title` when nothing else says the name, such as a button with only an icon. A word in a label is clicked although another part of that label lies over it. A button or link inside a label is not: `click` fails when the label gets the click instead.
 - A compared page with a clock, an advertisement or another part that looks different on every visit is no longer left out as a whole. Only [that part is](docs/pages/recorder.md#see-what-else-changed): it is grey in the pictures, and the comment and the review app say so. When those parts take more than a tenth of the page, or change its length, the page is still unchecked.
+- A compared page, or the end of a criterion, no longer counts as different, or as different on every visit, because of a handful of pixels in a shade that nobody can tell apart: at most 1,000 colour values, each at most 8 of 255 away. The browser doesn't draw every page exactly the same way twice.
 
 ## 0.4.0
 

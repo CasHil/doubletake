@@ -60,3 +60,10 @@ await test('text that loses its contrast comes before larger shapes that change 
   const heights = sizes(withText(100, 20), withText(110, 250)).map(([, height]) => (height ?? 0) - 96);
   assert.deepEqual(heights, [20, 60, 60]);
 });
+
+await test('leaves out a place in a shade nobody can tell apart, next to a real change', () => {
+  const [ink, dot] = [{ x: 100, y: 1000, w: 60, h: 12 }, { y: 400, height: 4 }];
+  const before = shade(drawn(1500, []), { ...dot, value: 200 });
+  assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 203 }) }).length, 1);
+  assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 220 }) }).length, 2);
+});

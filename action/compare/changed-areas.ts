@@ -1,5 +1,5 @@
 import { changesIn, type Change } from './line-diff.ts';
-import { onlyShifted } from './harmless-differences.ts';
+import { onlyShifted, tooFaintToSee } from './harmless-differences.ts';
 import { backgroundOf, columnsWhere, crop, isInk, joinTouching, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
@@ -115,6 +115,11 @@ function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
   return cut;
 }
 
+function isFaint({ before, after }: Pictures, { before: old, after: now }: Place): boolean {
+  const rows = old.to - old.from;
+  return rows === now.to - now.from && tooFaintToSee(Array.from({ length: rows }, (_, i) => [rowAt(before, old.from + i), rowAt(after, now.from + i)] as const));
+}
+
 const shorterPage = ({ before, after }: Pictures, place: Place): boolean => place.blank && place.before.to === before.height && place.after.to === after.height;
 
 function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
@@ -125,7 +130,7 @@ function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
 
 export function spotsIn(pictures: Pictures): Pictures[] {
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
-  const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyShifted(pictures, place));
+  const real = changes.filter((place) => !shorterPage(pictures, place) && !isFaint(pictures, place) && !onlyShifted(pictures, place));
   return mostTelling(nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place))), pictures)
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
 }
