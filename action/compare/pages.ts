@@ -20,6 +20,7 @@ const QUIET_TIMEOUT = 8000;
 const LEAVE_TIMEOUT = 2000;
 const MOST_STOPS = 60;
 const STOP_PAUSE = 50;
+const STILL_FOR = 300;
 const MOST = 20;
 const MOST_LINES = 200;
 const LONGEST_LINE = 1000;
@@ -69,6 +70,18 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
   root.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+async function onceStill(tab: Page): Promise<Buffer> {
+  let last = await takeWholePage(tab);
+  await until(async () => {
+    await tab.waitForTimeout(STILL_FOR);
+    const now = await takeWholePage(tab);
+    const isStill = now.equals(last);
+    last = now;
+    return isStill ? true : null;
+  });
+  return last;
+}
+
 async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
@@ -76,7 +89,7 @@ async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   });
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
-  const picture = await takeWholePage(tab);
+  const picture = await onceStill(tab);
   return { picture, lines: await readVisibleLines(tab) };
 }
 
