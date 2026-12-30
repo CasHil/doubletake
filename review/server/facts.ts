@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { alsoDifferent, type Results } from '../../format/results.ts';
+import { alsoDifferent, inPart, type Results } from '../../format/results.ts';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { GitHub } from './github.ts';
@@ -104,12 +104,14 @@ function pageFacts(proof: Proof): Fact[] {
   if (pages.length === 0) return criteria.length > 0 ? [...ends, unknown('Other pages not compared', 'Only the pages in the criteria were opened')] : [];
   const pathsOf = (found: typeof pages): string[] => [...new Set(found.map(({ path }) => path))];
   const paths = (wanted: (typeof pages)[number]['look']): string[] => pathsOf(pages.filter(({ look }) => look === wanted));
-  const [different, unchecked, same] = [paths('different'), paths('unchecked'), paths('same')];
+  const [different, unchecked, same] = [paths('different'), paths('unchecked'), pathsOf(pages.filter((page) => page.look === 'same' && !inPart(page)))];
+  const partly = pathsOf(pages.filter(inPart));
   const listed = (found: string[], fact: typeof good, label: string): Fact[] => (found.length > 0 ? [fact(`${counted(found.length, 'page')} ${label}`, found.join(', '))] : []);
   return [
     ...ends,
     ...(different.length > 0 ? [care(`${counted(different.length, 'page')} ${different.length === 1 ? 'looks' : 'look'} different`, differentPages(different, criteria.length > 0 ? pathsOf(also.pages) : []))] : []),
     ...listed(unchecked, unknown, 'not compared'),
+    ...listed(partly, unknown, 'compared in part, because something on it changes on every visit'),
     ...listed(same, good, same.length === 1 ? 'looks the same' : 'look the same'),
   ];
 }

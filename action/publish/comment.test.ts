@@ -104,6 +104,14 @@ await test('pages that look different are shown, also when the description says 
   assert.match(markdown, /<details open><summary><code>\/<pricing><\/code> \(phone\).*page-1-before\.png\?raw=true".*page-1-after\.png\?raw=true"/s);
 });
 
+await test('a page that was compared in part never looks like one that is the same', () => {
+  const reason = 'A part of it was not compared.';
+  const markdown = decoded(commentFor(recorded([criterion()], { pages: [{ ...different('/'), look: 'same' }, { ...different('/status'), look: 'same', reason }, { ...different('/menu'), reason }] }), null));
+  assert.match(markdown, /#### ⚠️ 1 of 3 compared pages look different, 1 the same except for a part that wasn't compared\n- <code>\/status<\/code>: A part of it was not compared\.\n/);
+  assert.match(markdown, /<code>\/menu<\/code>.*<\/summary>\n\nA part of it was not compared\./);
+  assert.match(decoded(headline(recorded([], { none: 'only CI', pages: [{ ...different('/'), look: 'same', reason }] }))), /⚠️ .*not every page could be compared/);
+});
+
 await test('a changed page shows its words and close-ups, once for the views that look alike', () => {
   const spots = Array.from({ length: 5 }, (_, i) => ({ before: `spot-${i}-before.png`, after: `spot-${i}-after.png` }));
   const words = [{ kind: 'removed' as const, text: 'slide 4 to 6' }, { kind: 'added' as const, text: 'slides 4 to 6 </pre>' }];

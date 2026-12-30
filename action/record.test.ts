@@ -113,6 +113,14 @@ await test('compares the listed pages on both branches, and never guesses about 
   assert.equal(overall({ ...recorded, pages: [] }), 'pass');
 });
 
+await test('compares the rest of a page that has a part which changes on every visit, and says so', async () => {
+  const recorded = await record({ ...defaults, pages: pagesFrom('/updated\n/updated-alone'), body: '## Criteria\n\nNone: only the build changes.' });
+  const [changed, alone] = recorded.pages;
+  assert.deepEqual([changed?.look, changed?.spots.length, changed?.words, alone?.look], ['different', 1, [], 'same']);
+  for (const page of recorded.pages) assert.match(page.reason ?? '', /A part of it looks different on every visit/);
+  assert.equal(overall({ ...recorded, pages: alone ? [alone] : [] }), 'unchecked');
+});
+
 await test('names only changed words that a visitor can see or scroll to', async () => {
   const [page] = (await record({ ...defaults, pages: pagesFrom('/beside'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
   assert.deepEqual(page?.words.map(({ text }) => text), ['Old terms', 'New terms', '', 'Contact', 'Privacy']);

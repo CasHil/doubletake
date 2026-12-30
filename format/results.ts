@@ -92,6 +92,8 @@ export function judge(before: Take | null, after: Take | null, kept: boolean): J
   return kept ? pass : judgeBefore(before);
 }
 
+export const inPart = ({ look, reason }: Pick<Comparison, 'look' | 'reason'>): boolean => look !== 'unchecked' && reason !== null;
+
 export const contradicted = ({ none, pages }: Pick<Results, 'none' | 'pages'>): boolean => none !== null && pages.some(({ look }) => look === 'different');
 
 export interface AlsoDifferent {
@@ -118,7 +120,7 @@ export function alsoDifferent({ criteria, pages }: Pick<Results, 'criteria' | 'p
 
 export function overall({ problems, none, criteria, pages }: Pick<Results, 'problems' | 'none' | 'criteria' | 'pages'>): Verdict {
   if (problems.length > 0 || criteria.some((c) => c.verdict === 'fail')) return 'fail';
-  if (none !== null) return pages.every(({ look }) => look === 'same') ? 'pass' : 'unchecked';
+  if (none !== null) return pages.every((page) => page.look === 'same' && !inPart(page)) ? 'pass' : 'unchecked';
   if (criteria.length === 0) return 'fail';
   return criteria.every((c) => c.verdict === 'pass') ? 'pass' : 'unchecked';
 }
