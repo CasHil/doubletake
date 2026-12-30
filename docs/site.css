@@ -71,13 +71,13 @@ nav h2, aside h2 { margin: 0 0 0.375rem; color: var(--text); font: 600 0.9375rem
 nav ul, aside ul, .contents ul { margin: 0 0 1.75rem; padding: 0; list-style: none; }
 nav a, aside a { display: block; padding: 0.3125rem 0; color: var(--quiet); font-size: 0.9375rem; line-height: 1.5; text-decoration: none; }
 :is(nav, aside) a:hover { color: var(--text); }
-:is(nav, aside) { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+nav { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 :is(nav, aside) a:focus-visible { outline-offset: -2px; }
 .elsewhere, aside { display: none; }
 aside a { font-size: 0.875rem; }
-.levels > ul > li > a { color: var(--text); font-weight: 600; }
+.levels > ul > li > a { color: var(--text); font-weight: 600; -webkit-text-stroke: 0; }
 .levels li ul { margin: 0 0 0.75rem; padding-left: 0.875rem; border-left: 1px solid var(--line); }
-aside a[data-here] { color: var(--link); font-weight: 600; }
+aside a[data-here] { color: var(--link); -webkit-text-stroke: 0.02em; }
 
 main { display: contents; }
 .opening { background: var(--brand); color: #fff; }
@@ -242,7 +242,7 @@ figcaption b { color: var(--text); font-weight: 700; }
   .home header { --side: max(var(--edge), (100vw - 75rem) / 2); }
   .guide { --wide: 75rem; }
   .guide .page { grid-template-columns: minmax(0, 1fr) 13rem minmax(0, 43rem) 12rem minmax(0, 1fr); }
-  aside { position: sticky; top: var(--bar); grid-area: 2 / 4; display: block; height: fit-content; max-height: calc(100vh - var(--bar)); padding: 2.25rem 0 2rem; overflow: auto; }
+  aside { position: sticky; top: var(--bar); grid-area: 2 / 4; display: block; height: fit-content; max-height: calc(100vh - var(--bar)); padding: 2.25rem 0 2rem; overflow: auto; scrollbar-width: none; }
 }
 
 @media (max-width: 66.5rem) {
