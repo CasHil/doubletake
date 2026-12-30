@@ -176,7 +176,9 @@ list the pages that matter most:
 
 Doubletake opens each page on both branches, scrolls through it (again and again while it says
 that it is loading), and compares the whole page and its words, without the words that differ
-between two visits right after each other.
+between two visits right after each other. When fewer than half the words of a line are the same on
+both visits, such as in a random tip, the whole line is left out, so a change in its other words
+isn't noticed.
 For a page that looks different, you see:
 
 - the words that changed
