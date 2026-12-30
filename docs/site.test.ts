@@ -85,6 +85,10 @@ await test('the menus at the sides end where the page ends, above the footer', (
   for (const file of files) assert.match(html(file), /<\/main>\n<\/div>\n<footer/, file);
 });
 
+await test('every page links to the privacy statement in its footer', () => {
+  for (const file of files) assert.match(html(file), /<footer[\s\S]*<a href="https:\/\/cashil\.dev\/privacy">Privacy<\/a>[\s\S]*<\/footer>/, file);
+});
+
 await test('before and after are two halves of one clip, so they stay in step', () => {
   for (const file of ['index.html', 'demos.html', 'verdicts.html']) {
     const pairs = html(file).split('<div class="takes"').slice(1);
