@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
 import { rmSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -16,27 +17,27 @@ import { originOf } from '../keep/choice.ts';
 import { checkOutBoth, rootOf } from './repository.ts';
 import { findWorkflow, type Workflow } from './workflow.ts';
 
+const PORT_ON_GITHUB = 4173;
 const DEFAULTS = { 'ready-path': '/', 'build-timeout': '600', 'start-timeout': '60' };
 
-export interface Asked {
-  body: string;
-  build?: string | undefined;
-  start?: string | undefined;
-  app?: string | undefined;
-  'old-app'?: string | undefined;
-  base?: string | undefined;
-  out?: string | undefined;
+export type Asked = { body: string } & Partial<Record<'build' | 'start' | 'app' | 'old-app' | 'base' | 'out', string | undefined>>;
+
+async function listenOn(port: number): Promise<number | null> {
+  const server = net.createServer().listen(port);
+  const listens = await once(server, 'listening').then(() => true, () => false);
+  const address = server.address();
+  server.close();
+  return listens && typeof address === 'object' ? (address?.port ?? null) : null;
 }
 
-const freePort = (): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.once('error', reject);
-    server.listen(0, () => {
-      const address = server.address();
-      server.close(() => { resolve(typeof address === 'object' && address !== null ? address.port : 0); });
-    });
-  });
+async function freePort(): Promise<number> {
+  const usual = await listenOn(PORT_ON_GITHUB);
+  if (usual !== null) return usual;
+  const other = await listenOn(0);
+  if (other === null) throw new Error('Found no free port to start your app on.');
+  console.log(`Port ${PORT_ON_GITHUB} is taken, so your app starts on ${other}. If it has to know its own address, free ${PORT_ON_GITHUB} first.`);
+  return other;
+}
 
 function checkBody(body: string): void {
   const { criteria, problems } = parseCriteria(body);
@@ -77,7 +78,7 @@ function inputsFor({ build, start, app, 'old-app': oldApp }: Asked, workflow: Wo
 
 async function settingsFor(inputs: Inputs, folders: { checkouts: string; out: string }): Promise<RecordSettings> {
   const named: Inputs = {};
-  for (const [name, value] of Object.entries({ port: String(await freePort()), ...inputs })) named[`DOUBLETAKE_${name.toUpperCase().replaceAll('-', '_')}`] = value;
+  for (const [name, value] of Object.entries({ ...inputs, port: inputs['port'] ?? String(await freePort()) })) named[`DOUBLETAKE_${name.toUpperCase().replaceAll('-', '_')}`] = value;
   return readRecordSettings({ ...named, DOUBLETAKE_CHECKOUTS: folders.checkouts, DOUBLETAKE_OUT: folders.out });
 }
 
