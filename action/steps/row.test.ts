@@ -114,6 +114,13 @@ await test('a row that the app draws again during a step is found again', async 
   });
 });
 
+await test('a row in a list that keeps refreshing is found again each time', async () => {
+  await Promise.all([500, 800].map((every) => onHtml(REDRAWN.replace(/addEventListener.*/, `setInterval(draw, ${every});`), async ({ page, play }) => {
+    await play('see "paid" in "Anna"', 'not see "Open" in "Anna"', 'hover "Remove" in "Anna"', 'click "Remove" in "Anna"');
+    assert.equal(await page.title(), 'Anna');
+  })));
+});
+
 await test('a row without a box of its own is shown by what is in it', () =>
   onHtml(`<div style="height:3000px"></div><div style="display:grid">${['Bob', 'Anna'].map((who) => `<div role="row" style="display:contents"><b>${who}</b><i>Open</i></div>`).join('<hr style="height:2000px">')}</div>`, async ({ page, spots, play }) => {
     await play('not see "Paid" in "Anna"');

@@ -13,7 +13,7 @@ import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CL
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
-import { areaOf, framesInRow, onlyInRow, ringRow, rowSays, whyNoRow } from './row.ts';
+import { areaOf, framesInRow, onlyInRow, ringRow, rowSays, whileRowIsMarked, whyNoRow } from './row.ts';
 import { findRows, markedRow } from './find-row.ts';
 import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
@@ -584,14 +584,17 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'not see': (page, { first: text, row, seen }) => notSee(page, { text, row }, seen),
 };
 
-async function untilRowStays(page: Page, act: () => Promise<void>): Promise<void> {
+const lostItsRow = async (page: Page, error: unknown): Promise<boolean> =>
+  [error, error instanceof Error ? error.cause : null].some(beforeClick) && (await markedRow(page).count()) === 0;
+
+async function untilRowStays(page: Page, row: string, act: () => Promise<void>): Promise<void> {
   const deadline = Date.now() + PATIENCE;
   for (;;) {
     try {
-      return await act();
+      return await whileRowIsMarked(page, row, act);
     } catch (error) {
-      const wasLost = [error, error instanceof Error ? error.cause : null].some(beforeClick) && (await markedRow(page).count()) === 0;
-      if (!wasLost || Date.now() > deadline) throw error;
+      if (!(await lostItsRow(page, error))) throw error;
+      if (Date.now() > deadline) throw new Error(`The app kept drawing the row or card with "${row}" again, so this step couldn't be done in it.`, { cause: error });
     }
   }
 }
@@ -603,5 +606,5 @@ export async function runStep(page: Page, step: Step, origin: string, seen: Seen
   }
   const [first = '', second = ''] = step.args;
   const act = (): Promise<void> => ACTIONS[step.verb](page, { first, second, row: step.row, state: step.state, origin, seen });
-  await (step.row === undefined ? act() : untilRowStays(page, act));
+  await (step.row === undefined ? act() : untilRowStays(page, step.row, act));
 }

@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Frame, Page } from 'playwright';
 import { ringAround } from '../film/overlay.ts';
 import type { Spot } from '../film/close-up.ts';
@@ -46,3 +47,23 @@ export async function rowSays(page: Page, timeout: number): Promise<string> {
 }
 
 export const ringRow = (page: Page, timeout: number): Promise<Spot> => markedRow(page).evaluate(ringAround, 'row' as const, { timeout });
+
+const LOOK_AGAIN = 50;
+
+export async function whileRowIsMarked<T>(page: Page, row: string, act: () => Promise<T>): Promise<T> {
+  const step = { isDone: false };
+  const markAgain = async (): Promise<void> => {
+    while (!step.isDone) {
+      const isLost = (await markedRow(page).count().catch(() => 1)) === 0;
+      if (isLost) await findRows(page, row).catch(() => 0);
+      await setTimeout(LOOK_AGAIN);
+    }
+  };
+  const marking = markAgain();
+  try {
+    return await act();
+  } finally {
+    step.isDone = true;
+    await marking;
+  }
+}
