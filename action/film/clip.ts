@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { Both } from '../../format/results.ts';
-import { BAR_HEIGHT, type Bar } from './captions.ts';
+import { BAR_HEIGHT, type Bar, type Drawn } from './captions.ts';
 import { CouldNotRun, messageOf } from '../errors.ts';
+import { fillLine, type Line } from './progress.ts';
 import { FPS, SHARPNESS, type Shot } from './screencast.ts';
 import type { Spot } from './close-up.ts';
 
@@ -13,6 +14,7 @@ const BAR_WIDE = 380;
 const LAST_CAPTION = 3.5;
 const ZOOM = { at: 0.3, lasts: 0.9, least: 1.15 };
 const FAINT = 16;
+const INPUTS = 3;
 export const GAP = 16;
 export const GAP_COLOUR = '0x30363d';
 const MAX_SIDE_BY_SIDE = 1760;
@@ -21,7 +23,7 @@ const run = promisify(execFile);
 
 export interface Footage {
   shots: Shot[];
-  captions: Shot[];
+  captions: Drawn;
   view: Spot;
   whole: { width: number; height: number };
   verdictAt: number;
@@ -46,7 +48,20 @@ export function startOf(view: Spot, whole: Footage['whole']): Spot {
 
 const barTall = (view: Spot): number => 2 * Math.round((BAR_HEIGHT * barOf(view).scale) / 2);
 
-function sideFilter({ view, whole }: Footage, side: number): string {
+interface BarPlace {
+  input: number;
+  wide: number;
+  tall: number;
+}
+
+function barFilter(captions: Drawn, { input, wide, tall }: BarPlace, line: Line): string {
+  const { name } = line;
+  const sized = `scale=${wide}:${tall},format=gbrp`;
+  return `[${input}:v]${sized}[drawn${name}];[${input + 1}:v]${sized}[full${name}];${fillLine(captions, line)}`;
+}
+
+function sideFilter(footage: Footage, side: number): string {
+  const { view, whole, captions } = footage;
   const from = startOf(view, whole);
   const wide = widthOf(view);
   const bar = barTall(view);
@@ -56,14 +71,14 @@ function sideFilter({ view, whole }: Footage, side: number): string {
   const scale = `(${wide}/${between(from.width, view.width)})`;
   return [
     `color=0x0d1117:s=${wide}x${tall + bar}:r=${FPS},format=gbrp[stage${side}]`,
-    `[${2 * side}:v]format=gbrap,scale=w='2*round(${whole.width / 2}*${scale})':h='2*round(${whole.height / 2}*${scale})':eval=frame:flags=bicubic[page${side}]`,
+    `[${INPUTS * side}:v]format=gbrap,scale=w='2*round(${whole.width / 2}*${scale})':h='2*round(${whole.height / 2}*${scale})':eval=frame:flags=bicubic[page${side}]`,
     `[stage${side}][page${side}]overlay=x='-${between(from.x, view.x)}*${scale}':y='-${between(from.y, view.y)}*${scale}':format=gbrp:shortest=1[seen${side}]`,
-    `[${2 * side + 1}:v]scale=${wide}:${bar},format=gbrap[bar${side}]`,
+    barFilter(captions, { input: INPUTS * side + 1, wide, tall: bar }, { ...playingOf(footage), name: String(side), firstSide: side }),
     `[seen${side}][bar${side}]overlay=0:${tall}:format=gbrp:shortest=1[side${side}]`,
   ].join(';');
 }
 
-function bothFilter(view: Spot): string {
+function bothFilter({ view, ...footage }: Footage, captions: Drawn): string {
   const wide = 2 * widthOf(view) + GAP;
   return [
     '[side0]split[left][top]',
@@ -71,8 +86,8 @@ function bothFilter(view: Spot): string {
     '[top][bottom]vstack[stacked]',
     `[left]pad=iw+${GAP}:color=${GAP_COLOUR}[padded]`,
     '[padded][right]hstack[pair]',
-    `[4:v]scale=${wide}:${barTall(view)}[shared]`,
-    '[pair][shared]overlay=0:H-h:shortest=1[said]',
+    barFilter(captions, { input: 2 * INPUTS, wide, tall: barTall(view) }, { ...playingOf({ view, ...footage }), name: 'Both', firstSide: 0 }),
+    '[pair][barBoth]overlay=0:H-h:shortest=1[said]',
     `[said]scale=${Math.min(wide, MAX_SIDE_BY_SIDE)}:-2:flags=lanczos[sideBySide]`,
   ].join(';');
 }
@@ -99,6 +114,11 @@ export function lengthOf({ view, whole, verdictAt }: Pick<Footage, 'view' | 'who
   return { opening, count: Math.ceil((opening + verdictAt + LAST_CAPTION) * FPS) };
 }
 
+function playingOf(footage: Pick<Footage, 'view' | 'whole' | 'verdictAt'>): Pick<Line, 'opening' | 'seconds'> {
+  const { opening, count } = lengthOf(footage);
+  return { opening, seconds: count / FPS };
+}
+
 export const reelsOf = (all: Shot[][], length: Length): Promise<string[][]> => Promise.all(all.map((shots) => reel(shots, length, `${shots[0]?.file}-reel`)));
 
 export async function encode(inputs: string[][], filters: string[], outputs: Record<string, string>): Promise<void> {
@@ -111,14 +131,19 @@ export async function encode(inputs: string[][], filters: string[], outputs: Rec
   }
 }
 
+async function inputsOf(all: (Shot[] | Drawn)[], length: Length): Promise<string[][]> {
+  const reels = await reelsOf(all.map((one) => ('full' in one ? one.shots : one)), length);
+  return all.flatMap((one, i) => [reels[i] ?? [], ...('full' in one ? [['-i', one.full]] : [])]);
+}
+
 export async function makeClip(footage: Footage, file: string): Promise<void> {
-  const inputs = await reelsOf([footage.shots, footage.captions], lengthOf(footage));
+  const inputs = await inputsOf([footage.shots, footage.captions], lengthOf(footage));
   await encode(inputs, [sideFilter(footage, 0)], { side0: file });
 }
 
-export async function makeBoth([before, after]: [Footage, Footage], captions: Shot[], files: Both): Promise<void> {
-  const inputs = await reelsOf([before.shots, before.captions, after.shots, after.captions, captions], lengthOf(before));
-  await encode(inputs, [sideFilter(before, 0), sideFilter(after, 1), bothFilter(before.view)], { ...files });
+export async function makeBoth([before, after]: [Footage, Footage], captions: Drawn, files: Both): Promise<void> {
+  const inputs = await inputsOf([before.shots, before.captions, after.shots, after.captions, captions], lengthOf(before));
+  await encode(inputs, [sideFilter(before, 0), sideFilter(after, 1), bothFilter(before, captions)], { ...files });
 }
 
 export async function isEmpty(shot: Shot | undefined, spot: Spot): Promise<boolean> {
