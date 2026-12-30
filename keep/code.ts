@@ -2,9 +2,11 @@ import type { Locator, Page } from 'playwright';
 import { findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
 import { clickGoesThrough } from '../action/steps/clickable.ts';
+import type { Named } from '../action/steps/area.ts';
 import type { Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
-import { quote } from './quote.ts';
+import { rowCandidate } from './row.ts';
+import { quote, written } from './quote.ts';
 import { hadFrames } from '../action/browser/page.ts';
 import { inAnySpelling, spellings } from '../action/steps/spellings.ts';
 
@@ -15,12 +17,12 @@ export type Typing = 'fill' | 'keys';
 interface Asked {
   first: string;
   second: string;
+  row: string | undefined;
   typing: Typing;
 }
 
 type Words = Omit<Match['form'], 'whole'> & { whole?: Match['form']['whole'] };
 
-const written = (name: string | RegExp): string => (typeof name === 'string' ? quote(name) : name.toString());
 
 function after({ code, locator }: Candidate, path: string): Candidate {
   const xpath = `xpath=${path}`;
@@ -48,35 +50,37 @@ function onlyFields(page: Page, { code, locator }: Candidate): Candidate {
   return { code: `${code}.and(page.locator(${quote(EDITABLE)}))`, locator: locator.and(page.locator(EDITABLE)) };
 }
 
-async function whichOf(visible: Locator, target: Locator): Promise<string> {
-  if ((await visible.count()) === 1) return '';
+async function whichOf(visible: Locator, target: Locator, { text, inRow }: { text: string; inRow: boolean }): Promise<string> {
+  if ((await visible.count()) === 1 && !inRow) return '';
   const at = await visible.evaluateAll((found, wanted) => found.findIndex((one) => one === wanted), await target.elementHandle());
+  if (at === -1 && inRow) throw new Error(`Can't translate \`${text}\` in a row or card: Playwright finds something else there.`);
   return at > 0 ? `.nth(${at})` : '.first()';
 }
 
-async function shortest(page: Page, text: string, { how, locator, form }: Match): Promise<string> {
-  const area = { code: 'page', locator: page };
+async function shortest(page: Page, { text, row }: Named, { how, locator, form }: Match): Promise<string> {
+  const area = row === undefined ? { code: 'page', locator: page } : await rowCandidate(page, row);
   const plain = [{ name: text, exact: false }, { name: text, exact: true }].map((words) => candidate(area, how, words));
   const named = candidate(area, how, form);
   const onlyField = isField(how) && how !== 'placeholder' ? onlyFields(page, named) : named;
   const all = [...plain, named, ...(onlyField === named ? [] : plain.map((one) => onlyFields(page, one))), onlyField];
   for (const { code, locator: found } of all) if (await pointsAt(found, locator)) return code;
   const best = onlyField;
-  return `${best.code}${ONLY_VISIBLE}${await whichOf(best.locator.filter({ visible: true }), locator)}`;
+  return `${best.code}${ONLY_VISIBLE}${await whichOf(best.locator.filter({ visible: true }), locator, { text, inRow: row !== undefined })}`;
 }
 
 const force = async (target: Locator): Promise<string> => ((await clickGoesThrough(target)) ? '{ force: true }' : '');
 
-async function pointed(page: Page, text: string, act: 'click' | 'hover'): Promise<string> {
-  const match = await (act === 'hover' ? findToHover : findToPoint)(page, { text });
-  return `await ${await shortest(page, text, match)}.${act}(${await force(match.locator)});`;
+async function pointed(page: Page, { first: text, row }: Asked, act: 'click' | 'hover'): Promise<string> {
+  const match = await (act === 'hover' ? findToHover : findToPoint)(page, { text, row });
+  return `await ${await shortest(page, { text, row }, match)}.${act}(${await force(match.locator)});`;
 }
 
 const takesFill = (field: Locator): Promise<boolean> =>
   field.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable));
 
-async function types(page: Page, { first: text, second: field, typing }: Asked): Promise<string> {
-  const match = await findToType(page, { text: field });
+async function types(page: Page, { first: text, second, row, typing }: Asked): Promise<string> {
+  const field = { text: second, row };
+  const match = await findToType(page, field);
   const code = await shortest(page, field, match);
   if ((await isPicker(match.locator)) || (typing === 'fill' && (await takesFill(match.locator)))) return `await ${code}.fill(${quote(text)});`;
   const entry = text === '' ? `await page.keyboard.press('Delete');` : `await page.keyboard.type(${quote(text)});`;
@@ -91,9 +95,10 @@ async function asReached(page: Page, code: string, text: string): Promise<string
   return picked ? `${click}\nawait page.locator(${quote(FOCUSED)}).fill(${quote(text)});` : code;
 }
 
-async function chooses(page: Page, { first: option, second: field }: Asked): Promise<string> {
-  const match = await findOffering(page, option, { text: field });
-  const choice = await choiceIn(match.locator, option, field);
+async function chooses(page: Page, { first: option, second, row }: Asked): Promise<string> {
+  const field = { text: second, row };
+  const match = await findOffering(page, option, field);
+  const choice = await choiceIn(match.locator, option, second);
   return `await ${await shortest(page, field, match)}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 
@@ -107,20 +112,27 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
   return plain;
 }
 
-async function seesText(page: Page, { first: text }: Asked): Promise<string> {
-  const { code, locator } = await textCandidate(page, text);
-  const { locator: found, framed, where } = await findText(page, { text });
+async function seesText(page: Page, { first: text, row }: Asked): Promise<string> {
+  const { locator: found, framed, where } = await findText(page, { text, row });
   if (framed) throw new Error(`Can't translate \`see "${text}"\`: it is inside a frame, and \`to-playwright\` doesn't write tests for those.`);
   if (where === 'stylesheet') throw new Error(`Can't translate \`see "${text}"\`: a stylesheet adds that text, and Playwright can't look for it.`);
   if (where === 'text area') throw new Error(`Can't translate \`see "${text}"\`: that text was typed in a text area, and Playwright only looks for the text it started with.`);
+  if (row !== undefined) return `await expect(${(await rowCandidate(page, row)).code}.getByText(${written(inAnySpelling(text))})${ONLY_VISIBLE}.first()).toBeVisible();`;
+  const { code, locator } = await textCandidate(page, text);
   if (await pointsAt(locator, found)) return `await expect(${code}).toBeVisible();`;
   return `await expect(${code}${ONLY_VISIBLE}.first()).toBeVisible();`;
 }
 
 const SETTLED = "await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => undefined);\nawait page.waitForTimeout(1000);";
 
-async function seesNoText(page: Page, { first: text }: Asked): Promise<string> {
+async function seesNoText(page: Page, { first: text, row }: Asked): Promise<string> {
   const words = inAnySpelling(text);
+  if (row !== undefined) {
+    const { code, locator } = await rowCandidate(page, row);
+    if (hadFrames(page)) throw new Error(`Can't translate \`not see "${text}" in "${row}"\`: the page had a frame, and that test wouldn't look in it.`);
+    const notTyped = (await locator.getByText(words).and(page.locator('textarea')).count()) > 0 ? `.and(page.locator(':not(textarea)'))` : '';
+    return `${SETTLED}\nawait expect(${code}).toBeVisible();\nawait expect(${code}.getByText(${written(words)})${notTyped}${ONLY_VISIBLE}).toHaveCount(0);`;
+  }
   const old = await Promise.all(page.frames().map((frame) => frame.getByText(words).and(frame.locator('textarea')).count().catch(() => 0)));
   const from = (root: 'page' | 'frame'): string => `${root}.getByText(${written(words)})${old.some(Boolean) ? `.and(${root}.locator(':not(textarea)'))` : ''}`;
   if (hadFrames(page)) return `${SETTLED}\nfor (const frame of page.frames().filter((one) => one.url())) await expect(${from('frame')}${ONLY_VISIBLE}).toHaveCount(0);`;
@@ -142,12 +154,12 @@ type Write = (page: Page, asked: Asked) => Promise<string> | string;
 
 const BEFORE: Partial<Record<Step['verb'], Write>> = {
   'go to': (_page, { first: path }) => `await page.goto(${quote(path)});`,
-  click: (page, { first: text }) => pointed(page, text, 'click'),
-  hover: (page, { first: text }) => pointed(page, text, 'hover'),
+  click: (page, asked) => pointed(page, asked, 'click'),
+  hover: (page, asked) => pointed(page, asked, 'hover'),
   type: types,
   choose: chooses,
   press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
-  'scroll to': async (page, { first: text }) => `await ${await shortest(page, text, await findToScrollTo(page, text))}.scrollIntoViewIfNeeded();`,
+  'scroll to': async (page, { first: text }) => `await ${await shortest(page, { text }, await findToScrollTo(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,
 };
 
@@ -155,8 +167,7 @@ const AFTER: Partial<Record<Step['verb'], Write>> = { see: seesText, 'see pictur
 
 export async function translate(page: Page, step: Step, { origin, typing }: { origin: string; typing: Typing }): Promise<string[]> {
   const [first = '', second = ''] = step.args.map(String);
-  if ('row' in step) throw new Error(`Can't translate \`${step.source}\`: \`to-playwright\` can't write a test for one row or card yet.`);
-  const asked = { first, second, typing };
+  const asked = { first, second, row: step.verb === 'wait' ? undefined : step.row, typing };
   const before = await BEFORE[step.verb]?.(page, asked);
   await runStep(page, step, origin);
   const played = before !== undefined && step.verb === 'type' ? await asReached(page, before, first) : before;

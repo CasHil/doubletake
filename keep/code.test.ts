@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { withBrowser } from '../action/browser/launch.ts';
@@ -71,6 +72,73 @@ await test('a line does what the step does, or the step is refused', async () =>
   });
 });
 
+await test('a line for a step in a row or card finds that row', async () => {
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    const line = async (source: string): Promise<string> => {
+      const step = parseStep(source);
+      assert.ok(!('error' in step));
+      return (await translate(page, step, { origin: 'http://localhost', typing: 'fill' })).join('\n');
+    };
+    await page.setContent('<ul><li>Bob <button>Remove</button></li><li>Anna, open <button>Remove</button> <input aria-label="Amount"></li></ul>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByRole('button', { name: 'Remove' }).click();");
+    assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
+    assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('Open').filter({ visible: true }).first()).toBeVisible();");
+    assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<ul><li>Bob</li><li>Anna <textarea>Draft</textarea></li></ul>');
+    await page.getByRole('textbox').fill('Final');
+    assert.match(await line('not see "Draft" in "Anna"'), /getByText\('Draft'\)\.and\(page\.locator\(':not\(textarea\)'\)\)/);
+    await page.setContent('<ul><li>Bob’s <button>Remove</button></li><li>Anna’s order <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s order"'), /getByRole\('listitem'\)\.filter\({ hasText: \/A.+\/iu }\)/);
+    await page.setContent('<ul><li><b>Anna’s</b> <button>Remove</button></li><li><b>Anna’s sister</b> <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s"'), /getByRole\('listitem'\)\.filter\({ has: page\.getByText\(\/\^.+\$\/u, { exact: true }\) }\)/);
+    await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
+    const next = async (anna: string, other: string): Promise<string> => page.setContent(`<ul><li>${other}<button>Remove</button></li><li>${anna}<button>Remove</button></li></ul>`).then(() => line('click "Remove" in "Anna"'));
+    for (const other of ['Annabel', 'Joanna', 'Bob owes Anna']) assert.equal(await next('Anna', other), `await page.getByRole('listitem').locator('xpath=self::*[text()[normalize-space()="Anna"]]').getByRole('button', { name: 'Remove' }).click();`);
+    assert.match(await next('Anna, open ', 'Annabel'), /getByRole\('listitem'\)\.filter\({ hasText: \/.+Anna.+\/u }\)/);
+    await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
+    await assert.rejects(line('click "Remove" in "Anna"'), /no short way to find that row or card/);
+  });
+});
+
+const LINE = /^await expect\((.+)\)\.(toBeVisible|toHaveCount)\((0?)\);$/;
+
+async function holds(page: Page, line: string): Promise<boolean> {
+  const [, code = '', check] = LINE.exec(line) ?? [];
+  const count: unknown = await runInNewContext(`${code}.count()`, { page });
+  return check === 'toBeVisible' ? count === 1 : count === 0;
+}
+
+const IN_A_LIST = (anna: string): string => `<ul><li>Bob <b>Paid</b></li><li>Anna ${anna}</li></ul>`;
+const HIDDEN = '<select><option>Open</option><option>Paid</option></select>';
+const component = (text: string): string => `<div><template shadowrootmode="open"><i>${text}</i></template></div>`;
+
+await test('the lines for a row read what a visitor sees in it', async () => {
+  const cases: [step: string, holdsOn: string, failsOn: string][] = [
+    ['see "Paid" in "Anna"', `${HIDDEN}<b>Paid</b>`, HIDDEN],
+    ['see "Paid" in "Anna"', component('Paid'), component('Open')],
+    ['not see "Paid" in "Anna"', HIDDEN, `${HIDDEN}<b>Paid</b>`],
+    ['not see "Paid" in "Anna"', component('Open'), component('Paid')],
+    ['not see "Paid" in "Anna"', 'open', 'paid'],
+    ['not see "Paid" in "Anna"', '<textarea></textarea>', '<textarea>Paid</textarea>'],
+  ];
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    const show = (anna: string): Promise<void> => page.setContent('<main></main>').then(() => page.locator('main').evaluate((main, html) => { main.setHTMLUnsafe(html); }, IN_A_LIST(anna)));
+    for (const [source, holdsOn, failsOn] of cases) {
+      const step = parseStep(source);
+      assert.ok(!('error' in step));
+      await show(holdsOn);
+      const lines = (await translate(page, step, { origin: 'http://localhost', typing: 'fill' })).join('\n').split('\n').filter((line) => LINE.test(line));
+      const all = async (): Promise<boolean> => (await Promise.all(lines.map((line) => holds(page, line)))).every(Boolean);
+      assert.ok(await all(), `${source} on ${holdsOn}`);
+      await show(failsOn);
+      assert.equal(await all(), false, `${source} on ${failsOn}`);
+    }
+  });
+});
+
 await test('text from a pull request stays text', () => {
   for (const text of ["it's", 'say "hi"', 'back\\slash', "a\\'b", 'a\\"b', "'); process.exit(); ('", '${1}`', 'a\nb', '\u2028']) {
     assert.equal(runInNewContext(quote(text)), text);
@@ -79,6 +147,22 @@ await test('text from a pull request stays text', () => {
   assert.equal(fileName('価格', 2), 'criterion-2.spec.ts');
   assert.ok(fileName('long '.repeat(40), 1).length < 70);
 });
+
+await test('a "not see" in a row gives no test when the page had a frame, also when it went away', () =>
+  withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    watchFrames(page);
+    const step = parseStep('not see "Old banner" in "Anna"');
+    assert.ok(!('error' in step));
+    const make = (): Promise<string[]> => translate(page, step, { origin: 'http://localhost', typing: 'fill' });
+    await page.setContent('<ul><li>Bob</li><li>Anna</li></ul>');
+    assert.match((await make()).join('\n'), /toHaveCount\(0\)/);
+    await page.locator('li').last().evaluate((row) => new Promise((resolve) => {
+      const frame = Object.assign(document.createElement('iframe'), { srcdoc: 'Old banner', onload: () => { frame.remove(); resolve(null); } });
+      row.append(frame);
+    }));
+    await assert.rejects(make(), /the page had a frame, and that test wouldn't look in it/);
+  }));
 
 await test('the file sets the browser up the way the criterion asks', () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /account (phone, dark, nl, kept)\n   - Then see "Hello"\n').criteria;
