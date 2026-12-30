@@ -224,9 +224,11 @@ Otherwise the step fails. Tie the label to its field, which helps your visitors 
   then it is the whole line.
 
 A text that is exactly the name goes before a longer one, so `in "Anna"` takes "Anna" before "Anna Smith". A menu only
-counts when nothing else has the text. The step fails, and says why, when two rows or cards have the text, when
-none does, or when it isn't clear where a row ends. That also goes for `not see`: it never holds because the row itself is gone. It doesn't look for rows
-inside a frame.
+counts when nothing else has the text.
+
+The step fails, and says why, when two rows or cards have the text, when none does, or when it isn't clear where a row
+ends. That also goes for `not see`: it never holds because the row itself is gone. Two cells that are built the same way
+look like two cards, so watch where the clip draws the line. Doubletake doesn't look for rows inside a frame.
 
 ### Limits of `see`
 
