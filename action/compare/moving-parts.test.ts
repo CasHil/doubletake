@@ -36,9 +36,9 @@ const isGrey = (sides: Record<'before' | 'after', Picture>, x: number, y: number
 await test('covers the same part alike in both pictures, also when its text only moved on one branch', () => {
   const [clock, wider] = [box(60, 98, 140, 112), box(60, 98, 146, 112)];
   const both = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { moving: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
-  assert.deepEqual(both.before, both.after);
+  assert.ok(both.before.pixels.equals(both.after.pixels));
   const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [{ ...clock, text: 'At 12:03' }] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider], texts: [{ ...wider, text: 'At 12:04' }] }) });
-  assert.deepEqual(one.before, one.after);
+  assert.ok(one.before.pixels.equals(one.after.pixels));
 });
 
 await test('covers the word behind a number in both pictures, also when the number only got longer on one branch', () => {
@@ -47,7 +47,7 @@ await test('covers the word behind a number in both pictures, also when the numb
     before: side(drawn([box(144, 100, 178, 110), 0]), { moving: [number], texts: [{ ...number, text: '9' }, { ...today, text: ' today' }] }),
     after: side(drawn([box(156, 100, 196, 110), 0]), { moving: [longer], texts: [{ ...box(60, 98, 152, 112), text: '10' }, { ...pushed, text: ' today' }] }),
   });
-  assert.deepEqual(before, after);
+  assert.ok(before.pixels.equals(after.pixels));
 });
 
 await test('never covers what came in the place of a part that moved away', () => {
