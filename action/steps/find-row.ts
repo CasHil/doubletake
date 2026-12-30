@@ -12,6 +12,7 @@ const RULES = {
   menu: 'nav, [role=navigation]',
   control: 'button, input, select, textarea, img',
   title: 'h1, h2, h3, h4, h5, h6, [role=heading]',
+  plain: 'div, span',
   half: 0.5,
 } as const;
 
@@ -53,9 +54,13 @@ function readShapes({ control, half }: Rules): Shapes {
   return { partsOf, compare, peersOf, peersBeside };
 }
 
-function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, cell, box, line, terms, title }: Rules): Rows {
+function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, cell, box, line, terms, title, plain }: Rules): Rows {
+  const isTitled = (el: Element): boolean => {
+    const own = el.querySelector(title);
+    return own !== null && peersOf(el).some((other) => other.querySelector(title)?.localName === own.localName);
+  };
   const isOneOfMany = (el: Element): boolean =>
-    peersOf(el).length > peersBeside(el).length || peersBeside(el).some((other) => partsOf(other) > 1 || el.querySelector(title) !== null);
+    peersOf(el).length > peersBeside(el).length || peersBeside(el).some((other) => partsOf(other) > 1 || isTitled(el));
   const isCardInTable = (el: Element): boolean =>
     partsOf(el) > 1 && [...(el.closest(item)?.querySelectorAll(el.localName) ?? [])].some((other) =>
       !other.contains(el) && !el.contains(other) && other.checkVisibility() && !Object.values(compare(el, other)).includes(false) && partsOf(other) > 1);
@@ -79,20 +84,21 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
     const there = path.reduce<Element | undefined>((at, index) => at?.children[index], other);
     return there?.localName === name.localName && compare(name, there).look;
   };
-  const isWhole = (row: Element, name: Element): boolean =>
-    row.querySelector(title) !== null || peersOf(row).some((other) => compare(row, other).shape || (name !== row && name.className !== '' && hasSamePlace(name, row, other)));
-  const isPart = (row: Element, around: Element, name: Element): boolean => {
-    const others = peersOf(around);
-    return (others.length === 0 || others.some((other) => hasSamePlace(name, around, other))) && (partsOf(row) === 1 || !isWhole(row, name));
+  const isWhole = (row: Element, name: Element): boolean => {
+    const saysMore = (other: Element): boolean => name !== row && (name.className !== '' || !name.matches(plain)) && hasSamePlace(name, row, other);
+    return isTitled(row) || (partsOf(row) > 1 && peersOf(row).some((other) => compare(row, other).shape || saysMore(other)));
   };
-  const isOneCell = (row: Element): boolean =>
-    partsOf(row) === 1 && row.querySelector(title) === null && peersBeside(row).length > 0;
+  const isCellOf = (row: Element, around: Element, name: Element): boolean => {
+    if (partsOf(row) > 1) return false;
+    const others = peersOf(around);
+    const alike = others.filter((other) => hasSamePlace(name, around, other));
+    return peersBeside(row).length > 0 ? around.matches(item) || alike.length > 0 : around.matches(item) && alike.length === others.length;
+  };
   const rowOf = (name: Element, isOnlyName: boolean): Row => {
     let row = rowFrom(name, isOnlyName);
-    while (row && !row.matches(item) && !row.closest(cell)) {
+    while (row && !row.matches(item) && !row.closest(cell) && !isWhole(row, name)) {
       const around = rowFrom(row.parentElement, isOnlyName);
-      if (!around || !isPart(row, around, name)) break;
-      if (!isOneCell(row)) return { row, isClear: false };
+      if (!around || !isCellOf(row, around, name)) return { row, isClear: false };
       row = around;
     }
     return row && { row, isClear: true };
