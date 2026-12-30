@@ -13,7 +13,7 @@ const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
 const HEADING = /^##\s+Criteria\s*$/;
-const NEVER_CLOSED = 'A code block (```) or a comment (<!--) in or above the criteria is never closed, so GitHub shows no list below it. Close it.';
+export const neverClosed = (what: string): string => `A code block (\`\`\`) or a comment (<!--) in or above the ${what} is never closed, so GitHub shows no list below it. Close it.`;
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
@@ -167,7 +167,7 @@ function readSection(section: string, text: string): ParsedCriteria {
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
   const { sections: [section, second], hidesRest } = sectionsShown(text, HEADING);
-  if (hidesRest) return noCriteria(NEVER_CLOSED);
+  if (hidesRest) return noCriteria(neverClosed('criteria'));
   if (section === undefined) return noCriteria(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
   if (second !== undefined) return noCriteria('The description has more than one "## Criteria" section. Put all criteria in one.');
   return readSection(section, text);
