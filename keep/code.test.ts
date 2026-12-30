@@ -85,7 +85,7 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
     assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('Open').filter({ visible: true }).first()).toBeVisible();");
     assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
-    await page.setContent('<button disabled>Send</button><label><input type="checkbox" checked>Gift</label><div role="tab" aria-selected="true">Notes</div><select><option>S</option><option selected>L</option></select><input aria-label="Name">');
+    await page.setContent('<button disabled>Send</button><label><input type="checkbox" checked>Gift</label><div role="tab" aria-checked="" aria-selected="true">Notes</div><select><option>S</option><option selected>L</option></select><input aria-label="Name">');
     assert.equal(await line('see "Send" disabled'), "await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();");
     assert.equal(await line('see "Gift" selected'), "await expect(page.getByLabel('Gift')).toBeChecked();");
     assert.equal(await line('see "Notes" selected'), "await expect(page.getByText('Notes')).toHaveAttribute('aria-selected', 'true');");

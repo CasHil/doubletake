@@ -2,6 +2,7 @@ import type { Locator, Page } from 'playwright';
 import { findEnd, findInState, findOffering, findText, findToDragTo, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
 import { clickGoesThrough } from '../action/steps/clickable.ts';
+import { CHOSEN, NOT_CHOSEN } from '../action/steps/state.ts';
 import type { Named } from '../action/steps/area.ts';
 import { type End, pathBetween } from '../action/steps/drag.ts';
 import type { State, Step } from '../format/criteria.ts';
@@ -141,7 +142,6 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
 
 const TICKED = 'input[type=checkbox], input[type=radio]';
 
-const CHOSEN = ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'];
 const NEAREST = (states: string[]): string => `xpath=ancestor-or-self::*[${states.join(' or ')}][1]`;
 const SAYS_CHOSEN = NEAREST(CHOSEN.map((name) => `@${name}`));
 const CAN_HAVE_FOCUS = NEAREST(['@tabindex', '@contenteditable', ...['a', 'button', 'summary', 'input', 'select', 'textarea'].map((tag) => `self::${tag}`)]);
@@ -163,7 +163,7 @@ async function seesState(page: Page, named: Named, state: State): Promise<string
   if (state === 'focused') return `await expect(${(await around(found, CAN_HAVE_FOCUS)).code}).toBeFocused();`;
   if (await match.locator.evaluate((el, ticked) => el.matches(ticked), TICKED)) return `await expect(${code}).toBeChecked();`;
   const holder = await around(found, SAYS_CHOSEN);
-  const [name, value] = await holder.locator.evaluate((el, names): string[] => names.filter((one) => ![null, 'false', 'mixed'].includes(el.getAttribute(one))).flatMap((one) => [one, el.getAttribute(one) ?? '']), CHOSEN);
+  const [name, value] = await holder.locator.evaluate((el, { names, not }): string[] => names.map((one) => [one, el.getAttribute(one) ?? '']).find(([, says]) => says !== undefined && !not.includes(says)) ?? [], { names: CHOSEN, not: NOT_CHOSEN });
   if (name === undefined || value === undefined) throw new Error(`Can't translate \`see "${named.text}" ${state}\`: Playwright has no short way to find what says so.`);
   return `await expect(${holder.code}).toHaveAttribute(${quote(name)}, ${quote(value)});`;
 }

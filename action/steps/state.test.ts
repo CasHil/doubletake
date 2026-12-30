@@ -13,6 +13,7 @@ const PAIRS: Pair[] = [
   ['<input type="radio" id="a" checked><label for="a">Red</label>', '<input type="radio" id="a"><label for="a">Red</label>', 'see "Red" is selected'],
   ['<div role="tab" aria-selected="true">Notes</div>', '<div role="tab" aria-selected="false">Notes</div>', 'see the "Notes" tab selected'],
   ['<nav><a href="#" aria-current="page">Notes</a></nav>', '<nav><a href="#" aria-current="false">Notes</a></nav>', 'see "Notes" selected'],
+  ['<nav><a href="#" aria-current="page">Notes</a></nav>', '<nav><a href="#" aria-current="">Notes</a></nav>', 'see "Notes" selected'],
   ['<ul><li role="tab" aria-selected="true"><a href="#">Notes</a></li></ul>', '<ul><li role="tab" aria-selected="false"><a href="#">Notes</a></li></ul>', 'see "Notes" selected'],
   ['<select aria-label="Size"><option>S</option><option selected>L</option></select>', '<select aria-label="Size"><option>S</option><option>L</option></select>', 'see "L" selected'],
   ['<input placeholder="Search" autofocus>', '<input placeholder="Search">', 'see "Search" focused'],

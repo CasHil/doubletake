@@ -3,17 +3,21 @@ import type { State } from '../../format/criteria.ts';
 import { CONTROLS } from './clickable.ts';
 import { EDITABLE } from './fields.ts';
 
+export const CHOSEN = ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'];
+export const NOT_CHOSEN = ['', 'undefined', 'false', 'mixed'];
+
 const RULES = {
   control: `${CONTROLS}, ${EDITABLE}, input, [aria-disabled]`,
   focusable: '[tabindex]',
   disabled: ':is(button, input, select, textarea, option):disabled, [aria-disabled=true]',
   ticks: 'input[type=checkbox], input[type=radio]',
-  chosen: ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'],
+  chosen: CHOSEN,
+  notChosen: NOT_CHOSEN,
 } as const;
 
 export type Answer = 'yes' | 'no' | 'unknown';
 
-function readStates(elements: Element[], { state, control, focusable, disabled, ticks, chosen }: typeof RULES & { state: State }): Answer[] {
+function readStates(elements: Element[], { state, control, focusable, disabled, ticks, chosen, notChosen }: typeof RULES & { state: State }): Answer[] {
   const holdsOnly = (box: Element, el: Element): boolean => box === el || (box.textContent?.trim() === el.textContent?.trim() && !box.querySelector(control));
   const belongsTo = (el: Element): Element | null => {
     const label = el.closest('label');
@@ -30,7 +34,7 @@ function readStates(elements: Element[], { state, control, focusable, disabled, 
     if (own instanceof HTMLInputElement && own.matches(ticks)) return own.checked && !own.indeterminate ? 'yes' : 'no';
     const holder = holderOf(el, own);
     if (!holder) return 'unknown';
-    return chosen.some((name) => ![null, 'false', 'mixed'].includes(holder.getAttribute(name))) ? 'yes' : 'no';
+    return chosen.some((name) => !notChosen.includes(holder.getAttribute(name) ?? '')) ? 'yes' : 'no';
   };
   return elements.map((el) => {
     if (state === 'selected') return isChosen(el);
