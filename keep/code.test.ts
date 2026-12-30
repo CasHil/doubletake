@@ -85,6 +85,13 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' })).toContainText('Open', { ignoreCase: true, useInnerText: true });");
     assert.match(await line('not see "Paid" in "Anna"'), /\nawait expect\(page\.getByRole\('listitem'\)\.filter\({ hasText: 'Anna' }\)\)\.toBeVisible\(\);\nawait expect\(.*\)\.not\.toContainText\('Paid', { ignoreCase: true, useInnerText: true }\);$/);
     assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<button disabled>Send</button><label><input type="checkbox" checked>Gift</label><div role="tab" aria-selected="true">Notes</div><select><option>S</option><option selected>L</option></select><input aria-label="Name">');
+    assert.equal(await line('see "Send" disabled'), "await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();");
+    assert.equal(await line('see "Gift" selected'), "await expect(page.getByLabel('Gift')).toBeChecked();");
+    assert.equal(await line('see "Notes" selected'), "await expect(page.getByText('Notes')).toHaveAttribute('aria-selected', 'true');");
+    assert.match(await line('see "L" selected'), /^await expect\(page\.locator\('select'\)\.filter\(.*option:checked.*\)\.first\(\)\)\.toBeVisible\(\);$/);
+    await page.getByLabel('Name').focus();
+    assert.equal(await line('see "Name" focused'), "await expect(page.getByLabel('Name')).toBeFocused();");
     await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
     assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
     await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
