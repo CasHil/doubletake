@@ -97,8 +97,6 @@ await test('a line for a step in a row or card finds that row', async () => {
     const next = async (anna: string, other: string): Promise<string> => page.setContent(`<ul><li>${other}<button>Remove</button></li><li>${anna}<button>Remove</button></li></ul>`).then(() => line('click "Remove" in "Anna"'));
     for (const other of ['Annabel', 'Joanna', 'Bob owes Anna']) assert.equal(await next('Anna', other), `await page.getByRole('listitem').locator('xpath=self::*[text()[normalize-space()="Anna"]]').getByRole('button', { name: 'Remove' }).click();`);
     assert.match(await next('Anna, open ', 'Annabel'), /getByRole\('listitem'\)\.filter\({ hasText: \/.+Anna.+\/u }\)/);
-    await page.setContent('<ul><li>Bob</li><li>Anna <iframe srcdoc="Paid"></iframe></li></ul>');
-    await assert.rejects(line('not see "Open" in "Anna"'), /there is a frame in that row or card/);
     await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
     await assert.rejects(line('click "Remove" in "Anna"'), /no short way to find that row or card/);
   });
@@ -149,6 +147,22 @@ await test('text from a pull request stays text', () => {
   assert.equal(fileName('価格', 2), 'criterion-2.spec.ts');
   assert.ok(fileName('long '.repeat(40), 1).length < 70);
 });
+
+await test('a "not see" in a row gives no test when the page had a frame, also when it went away', () =>
+  withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    watchFrames(page);
+    const step = parseStep('not see "Old banner" in "Anna"');
+    assert.ok(!('error' in step));
+    const make = (): Promise<string[]> => translate(page, step, { origin: 'http://localhost', typing: 'fill' });
+    await page.setContent('<ul><li>Bob</li><li>Anna</li></ul>');
+    assert.match((await make()).join('\n'), /toHaveCount\(0\)/);
+    await page.locator('li').last().evaluate((row) => new Promise((resolve) => {
+      const frame = Object.assign(document.createElement('iframe'), { srcdoc: 'Old banner', onload: () => { frame.remove(); resolve(null); } });
+      row.append(frame);
+    }));
+    await assert.rejects(make(), /the page had a frame, and that test wouldn't look in it/);
+  }));
 
 await test('the file sets the browser up the way the criterion asks', () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /account (phone, dark, nl, kept)\n   - Then see "Hello"\n').criteria;
