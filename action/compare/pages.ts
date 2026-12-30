@@ -5,7 +5,8 @@ import type { Results } from '../../format/results.ts';
 import { changesIn } from './line-diff.ts';
 import { withBrowser } from '../browser/launch.ts';
 import { looksAlike } from './harmless-differences.ts';
-import { readPicture } from './pixels.ts';
+import { coverBoth, movingParts, type Text } from './moving-parts.ts';
+import { readPicture, toPng, type Box } from './pixels.ts';
 import { comparePictures } from './save-differences.ts';
 import { CouldNotRun, firstLine } from '../errors.ts';
 import { untilLoaded } from './loading.ts';
@@ -30,10 +31,11 @@ type PageResult = Results['pages'][number];
 interface Seen {
   picture: Buffer;
   lines: string[];
+  texts: Text[];
   status: number;
 }
 
-export type Shot = Seen | { problem: string };
+export type Shot = (Seen & { moving: Box[] }) | { problem: string };
 
 export interface Visit {
   origin: string;
@@ -70,6 +72,19 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
   root.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function boxesOfText(): Text[] {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const boxes: Text[] = [];
+  while (walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    for (const { left, top, right, bottom, width, height } of range.getClientRects()) {
+      if (width * height > 0) boxes.push({ text: range.toString(), left: left + scrollX, top: top + scrollY, right: right + scrollX, bottom: bottom + scrollY });
+    }
+  }
+  return boxes;
+}
+
 async function onceStill(tab: Page): Promise<Buffer> {
   let last = await takeWholePage(tab);
   await until(async () => {
@@ -82,7 +97,7 @@ async function onceStill(tab: Page): Promise<Buffer> {
   return last;
 }
 
-async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
+async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
     await quiet(tab, QUIET_TIMEOUT);
@@ -90,8 +105,10 @@ async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
   const picture = await onceStill(tab);
-  return { picture, lines: await readVisibleLines(tab) };
+  return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText) };
 }
+
+type Look = Visit & { mayMove: boolean };
 
 async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
   const storageState = await stateFor(page.options);
@@ -111,18 +128,25 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
   }
 }
 
-const sameLines = (a: Seen, b: Seen): boolean => a.lines.join('\n') === b.lines.join('\n');
-
-const isAlike = async (one: Buffer, other: Buffer): Promise<boolean> => one.equals(other) || looksAlike({ before: await readPicture(one), after: await readPicture(other) });
+const sameLines = (a: Pick<Seen, 'lines'>, b: Pick<Seen, 'lines'>): boolean => a.lines.join('\n') === b.lines.join('\n');
 
 const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
+const MOVES = 'A part of it looks different on every visit, so that part was not compared.';
 
-async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
+async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
+  if (shot.picture.equals(again.picture)) return [];
+  const [before, after] = [await readPicture(shot.picture), await readPicture(again.picture)];
+  return looksAlike({ before, after }) ? [] : movingParts(before, after, [...shot.texts, ...again.texts]);
+}
+
+async function shootTwice(browser: Browser, page: AppPage, visit: Look): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    return (await isAlike(shot.picture, again.picture)) ? { ...shot, lines: steadyLines(shot.lines, again.lines) } : { problem: DIFFERENT };
+    const moving = await movingBetween(shot, again);
+    if (moving === null || (moving.length > 0 && !visit.mayMove)) return { problem: DIFFERENT };
+    return { ...shot, moving, lines: steadyLines(shot.lines, again.lines) };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
@@ -141,11 +165,11 @@ async function sideBySide(pages: AppPage[], shootOne: (page: AppPage) => Promise
 export async function shootPages(pages: AppPage[], visit: Visit): Promise<Shot[]> {
   if (pages.length === 0) return [];
   return withBrowser(async (browser) => {
-    const shots = await sideBySide(pages, (page) => shootTwice(browser, page, visit));
+    const shots = await sideBySide(pages, (page) => shootTwice(browser, page, { ...visit, mayMove: false }));
     const settled: Shot[] = [];
     for (const [i, shot] of shots.entries()) {
       const page = pages[i];
-      settled.push(page && 'problem' in shot && shot.problem === DIFFERENT ? await shootTwice(browser, page, visit) : shot);
+      settled.push(page && 'problem' in shot && shot.problem === DIFFERENT ? await shootTwice(browser, page, { ...visit, mayMove: true }) : shot);
     }
     return settled;
   }).catch((error: unknown) => pages.map(() => ({ problem: firstLine(error) })));
@@ -162,15 +186,30 @@ function changedWords(before: string[], after: string[]): PageResult['words'] {
   return words.length > MOST_LINES ? [] : words;
 }
 
+type Moving = Pick<Seen, 'picture' | 'texts'> & { moving: Box[] };
+
+async function withoutMoving({ before, after }: Record<'before' | 'after', Moving>): Promise<Record<'before' | 'after', Buffer>> {
+  const covered = coverBoth({ before: { ...before, picture: await readPicture(before.picture) }, after: { ...after, picture: await readPicture(after.picture) } });
+  return { before: await toPng(covered.before), after: await toPng(covered.after) };
+}
+
+const isAlike = async ({ before, after }: Record<'before' | 'after', Buffer>): Promise<boolean> =>
+  before.equals(after) || looksAlike({ before: await readPicture(before), after: await readPicture(after) });
+
+const pointingAtGrey = (reason: string | null): string | null => reason && `${reason} It is grey in the pictures.`;
+
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
   if ('problem' in before) return { ...result, look: 'unchecked', reason: before.problem };
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
-  if (sameLines(before, after) && (await isAlike(before.picture, after.picture))) return { ...result, look: 'same', reason: null };
-  const cut = await comparePictures(`page-${n}`, { before: before.picture, after: after.picture }, out);
-  return { ...result, ...cut, words: changedWords(before.lines, after.lines) };
+  const moves = before.moving.length + after.moving.length > 0;
+  const reason = moves ? MOVES : null;
+  const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
+  if (sameLines(before, after) && (await isAlike(pictures))) return { ...result, look: 'same', reason };
+  const cut = await comparePictures(`page-${n}`, pictures, out);
+  return { ...result, ...cut, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
