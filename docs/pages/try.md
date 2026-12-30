@@ -31,7 +31,8 @@ Open that clip in your browser:
 <figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
 </figure>
 
-Without `--body` it plays the description of the pull request of the branch you are on.
+Without `--body` it plays the description of the pull request of the branch you are on. That needs the
+[GitHub CLI](https://cli.github.com), logged in. Without it, use `--body`.
 
 ## What it compares
 
@@ -47,6 +48,7 @@ GitHub, or another one when that is taken. Your own folder, branch and commits s
 - Node 22.18 or newer, and what your app needs to build.
 - [ffmpeg](https://ffmpeg.org) with WebP, which makes the clips.
 - The browser of Playwright. When it is missing, the message says how to install it.
+- The [GitHub CLI](https://cli.github.com), logged in, when you run it without `--body`.
 - On Windows, run it in WSL.
 - A branch you trust. It runs the commands of the project on your computer.
 
