@@ -7,12 +7,13 @@ import type { Spot } from '../film/close-up.ts';
 import { ringAround } from '../film/overlay.ts';
 import { beforeClick, click, pageChanged, onceLoaded, retryOnNewPage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from '../browser/page.ts';
 import { cue } from '../film/cue.ts';
-import { moveTo } from '../film/pointer.ts';
+import { dragTo, moveTo } from '../film/pointer.ts';
+import { type End, pathBetween } from './drag.ts';
 import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CLICK_RULES, whyNotClickable } from './clickable.ts';
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
-import { areaOf, ringRow, rowSays, whyNoRow } from './row.ts';
+import { areaOf, countRows, markedRow, onlyInRow, ringRow, rowSays, whyNoRow } from './row.ts';
 import { type Answer, CANNOT_TELL, choicesOf, statesOf } from './state.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
@@ -487,6 +488,45 @@ async function choose(page: Page, { first: option, second: field, row, seen }: I
   });
 }
 
+const HEADINGS = 'h1, h2, h3, h4, h5, h6, [role=heading], th, [role=columnheader]';
+
+const isUnclear = (count: number, text: string): Error => new Error(`${count} things say "${text}", so it isn't clear which one to drag, or to drag to. Use a text that only one of them has.`);
+
+export interface DragEnd extends End {
+  match: Match;
+}
+
+export async function findEnd(page: Page, text: string, first?: string): Promise<DragEnd> {
+  let rows = 0;
+  const found = await onceLoaded(page, async () => {
+    rows = await countRows(page, text, first);
+    return rows > 1 ? null : visibleMatch(rows === 1 ? onlyInRow(page) : page, text, [headingsFirst]);
+  });
+  if (rows > 1) throw isUnclear(rows, text);
+  const match = found ?? (await mustExist(page, { text }, [headingsFirst]));
+  const { name: words, exact } = match.form;
+  const alike = rows === 1 ? 1 : await page.getByText(words, { exact }).filter({ visible: true }).count();
+  if (alike > 1) throw isUnclear(alike, text);
+  const [name, row] = await Promise.all([match.locator.elementHandle({ timeout: TIMEOUT }), rows === 1 ? markedRow(page).elementHandle({ timeout: TIMEOUT }) : null]);
+  if (!name) throw new Error(`"${text}" was gone again before it could be dragged.`);
+  return { match, name, row };
+}
+
+export const findToDragTo = (page: Page, text: string): Promise<DragEnd> => findEnd(page, text, HEADINGS);
+
+async function drag(page: Page, { first, second, seen }: Inputs): Promise<void> {
+  cue(page, 'finds');
+  const [from, to] = [await findEnd(page, first), await findToDragTo(page, second)];
+  const path = await pathBetween(page, from, to);
+  if (!path) throw new Error(`"${first}" and "${second}" don't fit on the screen together, so a visitor can't drag one to the other in one go.`);
+  for (const { name, row } of [to, from]) for (const part of [row, name]) {
+    const box = await part?.boundingBox();
+    if (box) seen(box);
+  }
+  await moveTo(page, { ...path.from, width: 0, height: 0 });
+  await dragTo(page, path.to, () => { cue(page); });
+}
+
 type Action = (page: Page, args: Inputs) => Promise<void>;
 
 const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
@@ -498,6 +538,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   hover: (page, { first: text, row, seen }) => actOn(page, { text, row }, { findIt: findToHover, seen, mayBeOff: true }, (target, press) => press((how) => target.hover(how))),
   type,
   choose,
+  drag,
   press: async (page, { first }) => {
     cue(page);
     await page.keyboard.press(keysOf(first));

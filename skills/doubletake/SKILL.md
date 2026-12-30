@@ -64,6 +64,7 @@ These are all the steps. Don't invent others.
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder, over what is in it. Write a date as `2026-12-31` and a time as `14:30`. |
 | `choose "Large" from "Size"` | Chooses from a drop-down. If it isn't a `<select>`, use `click` twice. |
+| `drag "Anna" to "Paid"` | Drags a card or row to a column, or to another card. Follow it with `see "Anna" in "Paid"`: the drag itself also holds when nothing listens. |
 | `press "Enter"` | Presses a key. |
 | `scroll to "Contact"` | Scrolls it into view. |
 | `see "Copied"` | Holds when a visitor can see the text, also in a frame, or once they scroll to it. Text behind something else counts too. |

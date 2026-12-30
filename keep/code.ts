@@ -1,8 +1,9 @@
 import type { Locator, Page } from 'playwright';
-import { findInState, findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
+import { findEnd, findInState, findOffering, findText, findToDragTo, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
 import { clickGoesThrough } from '../action/steps/clickable.ts';
 import type { Named } from '../action/steps/area.ts';
+import { type End, pathBetween } from '../action/steps/drag.ts';
 import type { State, Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
 import { rowCandidate } from './row.ts';
@@ -104,6 +105,25 @@ async function chooses(page: Page, { first: option, second, row }: Asked): Promi
   return `await ${await shortest(page, field, match)}.selectOption(${'label' in choice ? `{ label: ${quote(choice.label)} }` : `{ index: ${choice.index} }`});`;
 }
 
+type Point = Record<'x' | 'y', number>;
+
+async function placeIn({ name }: End, point: Point): Promise<string> {
+  const { x, y, width, height } = (await name.boundingBox()) ?? { ...point, width: 0, height: 0 };
+  const [across, down] = [Math.round(point.x - x), Math.round(point.y - y)];
+  return Math.abs(across - width / 2) <= 1 && Math.abs(down - height / 2) <= 1 ? '' : `{ x: ${across}, y: ${down} }`;
+}
+
+async function drags(page: Page, { first, second }: Asked): Promise<string> {
+  const from = await findEnd(page, first);
+  const source = await shortest(page, { text: first }, from.match);
+  const to = await findToDragTo(page, second);
+  const target = await shortest(page, { text: second }, to.match);
+  const path = await pathBetween(page, from, to);
+  const places = path ? { sourcePosition: await placeIn(from, path.from), targetPosition: await placeIn(to, path.to) } : {};
+  const options = Object.entries(places).flatMap(([name, place]) => (place === '' ? [] : [`${name}: ${place}`]));
+  return `await ${source}.dragTo(${target}${options.length === 0 ? '' : `, { ${options.join(', ')}, force: true }`});`;
+}
+
 async function textCandidate(page: Page, text: string): Promise<Candidate> {
   const area = { code: 'page', locator: page };
   const plain = candidate(area, 'text', { name: text, exact: false });
@@ -178,6 +198,7 @@ const BEFORE: Partial<Record<Step['verb'], Write>> = {
   hover: (page, asked) => pointed(page, asked, 'hover'),
   type: types,
   choose: chooses,
+  drag: drags,
   press: (_page, { first: key }) => `await page.keyboard.press(${quote(keysOf(key))});`,
   'scroll to': async (page, { first: text }) => `await ${await shortest(page, { text }, await findToScrollTo(page, text))}.scrollIntoViewIfNeeded();`,
   wait: (_page, { first: ms }) => `await page.waitForTimeout(${ms});`,

@@ -35,6 +35,29 @@ export function coveredAt(page: Page): Spot | null {
   return touched.has(page) ? around({ x, y }, FINGER, FINGER) : { x: x - MARGIN, y: y - MARGIN, width: 34, height: 38 };
 }
 
+const DRAG = { moves: 36, hold: 250, wiggle: 3 };
+
+export async function dragTo(page: Page, to: Point, letsGo: () => void): Promise<void> {
+  const target = last.get(page);
+  if (!target) return;
+  const from = middleOf(target);
+  await page.mouse.down();
+  try {
+    await page.waitForTimeout(DRAG.hold);
+    for (let move = 1; move <= DRAG.moves; move++) {
+      const part = eased(move / DRAG.moves);
+      await page.mouse.move(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part);
+    }
+    for (const aside of [DRAG.wiggle, 0]) await page.mouse.move(to.x + aside, to.y);
+    await page.waitForTimeout(DRAG.hold);
+    last.set(page, around(to, HAND, HAND));
+    letsGo();
+  } finally {
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(REST);
+}
+
 export async function moveTo(page: Page, target: Spot): Promise<void> {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   const to = middleOf(target);

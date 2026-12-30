@@ -17,10 +17,11 @@ const RULES = {
   control: 'button, input, select, textarea, img',
   alike: 0.5,
   title: 'h1, h2, h3, h4, h5, h6, [role=heading]',
+  first: '*',
 } as const;
 const SAYS_AT_MOST = 60;
 
-function markRows(names: Element[], { mark, item, cell, box, line, terms, menu, control, alike, title, forms }: typeof RULES & { forms: RegExp[] }): number {
+function markRows(names: Element[], { mark, item, cell, box, line, terms, menu, control, alike, title, first, forms }: Omit<typeof RULES, 'first'> & { first: string; forms: RegExp[] }): number {
   const formOf = (name: Element): number => {
     const own = [...name.childNodes].flatMap((node) => (node instanceof Text ? [node.data] : []));
     const texts = [name.textContent, ...own, name instanceof HTMLInputElement ? name.value : ''].map((text) => text.replace(/\s+/g, ' ').trim());
@@ -68,7 +69,7 @@ function markRows(names: Element[], { mark, item, cell, box, line, terms, menu, 
   for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
   const all = names.flatMap((name) => {
     const row = rowOf(name);
-    return row ? [{ row, form: formOf(name) + (row.closest(menu) ? forms.length + 1 : 0) }] : [];
+    return row ? [{ row, form: formOf(name) + (name.closest(first) ? 0 : 0.5) + (row.closest(menu) ? forms.length + 1 : 0) }] : [];
   });
   const best = Math.min(...all.map(({ form }) => form));
   const rows = [...new Set(all.filter(({ form }) => form === best).map(({ row }) => row))];
@@ -76,12 +77,12 @@ function markRows(names: Element[], { mark, item, cell, box, line, terms, menu, 
   return rows.length;
 }
 
-function countRows(page: Page, name: string): Promise<number> {
+export function countRows(page: Page, name: string, first: string = RULES.first): Promise<number> {
   const forms = nameForms(name).flatMap(({ name: form }) => (form instanceof RegExp ? [form] : [])).slice(0, 2);
-  return page.getByText(inAnySpelling(name)).filter({ visible: true }).evaluateAll(markRows, { ...RULES, forms });
+  return page.getByText(inAnySpelling(name)).filter({ visible: true }).evaluateAll(markRows, { ...RULES, first, forms });
 }
 
-function onlyInRow(page: Page): Area {
+export function onlyInRow(page: Page): Area {
   const inside = page.locator(`[${MARK}], [${MARK}] *`);
   return {
     getByLabel: (...args) => page.getByLabel(...args).and(inside),

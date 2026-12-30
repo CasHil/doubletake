@@ -45,7 +45,7 @@ export interface Filmed {
   reel: Reel | null;
 }
 
-const POINTS: Partial<Record<Step['verb'], 'hand' | 'field'>> = { click: 'hand', hover: 'hand', type: 'field', choose: 'field' };
+const POINTS: Partial<Record<Step['verb'], 'hand' | 'field'>> = { click: 'hand', hover: 'hand', type: 'field', choose: 'field', drag: 'hand' };
 
 const now = (): number => Date.now() / 1000;
 
