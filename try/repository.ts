@@ -39,12 +39,18 @@ async function whereItBegan(root: string, asked: string | undefined): Promise<st
   });
 }
 
+async function copyWithItsTime(from: string, to: string): Promise<void> {
+  const { atimeMs, mtimeMs } = await fs.stat(from);
+  await fs.copyFile(from, to);
+  await fs.utimes(to, Math.floor(atimeMs / 1000), Math.floor(mtimeMs / 1000));
+}
+
 async function emptyCheckout(root: string, folder: string): Promise<void> {
   const inRoot = async (name: string): Promise<string> => path.resolve(root, await git(root, ['rev-parse', '--git-path', name]));
   await git(root, ['init', '--quiet', folder]);
   await fs.writeFile(path.join(folder, '.git/objects/info/alternates'), `${await inRoot('objects')}\n`);
   await fs.mkdir(path.join(folder, '.git/info'), { recursive: true });
-  for (const name of ['shallow', 'index', 'info/exclude']) await fs.copyFile(await inRoot(name), path.join(folder, '.git', name)).catch(() => undefined);
+  for (const name of ['shallow', 'index', 'info/exclude']) await copyWithItsTime(await inRoot(name), path.join(folder, '.git', name)).catch(() => undefined);
 }
 
 async function checkOut(folder: string, commit: string): Promise<void> {
