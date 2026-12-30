@@ -86,7 +86,7 @@ const isOneRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= FRINGE 
 
 function anchoredAlike(a: Box, b: Box): boolean {
   const [left, right] = [b.left - a.left, b.right - a.right];
-  return isOneRow(a, b) && [left, right, (left + right) / 2].some((shift) => Math.abs(shift) <= 1);
+  return Math.abs(a.top - b.top) <= FRINGE && [left, right, (left + right) / 2].some((shift) => Math.abs(shift) <= 1);
 }
 
 function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {

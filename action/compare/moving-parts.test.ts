@@ -51,7 +51,7 @@ await test('covers the word behind a number in both pictures, also when the numb
 
 await test('covers a line that gets another length on every visit alike, wherever it is anchored, unless something is beside it', () => {
   const short = box(200, 98, 240, 112);
-  for (const [long, x] of [[box(200, 98, 400, 112), 300], [box(40, 98, 240, 112), 120], [box(100, 98, 340, 112), 120]] as const) {
+  for (const [long, x] of [[box(200, 98, 400, 112), 300], [box(40, 98, 240, 112), 120], [box(100, 98, 340, 112), 120], [box(200, 98, 280, 140), 260]] as const) {
     const { before, after } = coverBoth({ before: side(drawn(), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
     assert.ok(before.pixels.equals(after.pixels));
     const beside = coverBoth({ before: side(drawn([box(x, 100, x + 10, 110), 0]), { moving: [short] }), after: side(drawn(), { moving: [long] }) });
