@@ -43,7 +43,7 @@ function readShapes({ control, half }: Rules): Shapes {
     return { look: shared >= all.size * half, shape: shape !== '' && shape === otherShape };
   };
   const peersOf = (el: Element): Element[] =>
-    [...(el.parentElement?.children ?? [])].filter((other) => other !== el && other.localName === el.localName && other.checkVisibility() && Object.values(compare(el, other)).includes(true));
+    [...(el.parentNode?.children ?? [])].filter((other) => other !== el && other.localName === el.localName && other.checkVisibility() && Object.values(compare(el, other)).includes(true));
   const peersBeside = (el: Element): Element[] => {
     const { top, bottom, height } = el.getBoundingClientRect();
     return peersOf(el).filter((other) => {
@@ -69,13 +69,13 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
     const mayBe = el.matches(box) || el.localName.includes('-') || (el.matches(line) && (!isOnlyName || partsOf(el) > 1));
     return mayBe && (el.closest(cell) ? isCardInTable(el) : isOneOfMany(el));
   };
+  const outOf = (el: Element): Element | null => {
+    if (el.matches(terms)) return null;
+    const root = el.getRootNode();
+    return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  };
   const rowFrom = (from: Element | null, isOnlyName: boolean): Element | null => {
-    for (let at = from; at && at !== document.body;) {
-      if (isRow(at, isOnlyName)) return at;
-      if (at.matches(terms)) return null;
-      const root = at.getRootNode();
-      at = at.assignedSlot ?? at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-    }
+    for (let at = from; at && at !== document.body; at = outOf(at)) if (isRow(at, isOnlyName)) return at;
     return null;
   };
   const hasSamePlace = (name: Element, inside: Element, other: Element): boolean => {
@@ -97,7 +97,7 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
   const rowOf = (name: Element, isOnlyName: boolean): Row => {
     let row = rowFrom(name, isOnlyName);
     while (row && !row.matches(item) && !row.closest(cell) && !isWhole(row, name)) {
-      const around = rowFrom(row.parentElement, isOnlyName);
+      const around = rowFrom(outOf(row), isOnlyName);
       if (!around || !isCellOf(row, around, name)) return { row, isClear: false };
       row = around;
     }
@@ -113,7 +113,6 @@ function markRows(names: Element[], { rows: { rowOf }, mark, menu, first, forms 
     const at = forms.findIndex((form) => texts.some((text) => form.test(text)));
     return at === -1 ? forms.length : at;
   };
-  for (const old of document.querySelectorAll(`[${mark}]`)) old.removeAttribute(mark);
   const all = names.flatMap((name) => {
     const found = rowOf(name, formOf(name) === 0);
     return found ? [{ ...found, form: formOf(name) + (name.closest(first) ? 0 : 0.5) + (found.row.closest(menu) ? forms.length + 1 : 0) }] : [];
@@ -130,6 +129,7 @@ export async function findRows(page: Page, name: string, first = '*'): Promise<n
   const forms = nameForms(name).flatMap(({ name: form }) => (form instanceof RegExp ? [form] : [])).slice(0, 2);
   const shapes = await page.evaluateHandle(readShapes, RULES);
   const rows: JSHandle<Rows> = await shapes.evaluateHandle(readRows, RULES);
+  await markedRow(page).evaluateAll((old, mark) => { for (const row of old) row.removeAttribute(mark); }, MARK);
   const count = await page.getByText(inAnySpelling(name)).filter({ visible: true }).evaluateAll(markRows, { rows, mark: MARK, menu: RULES.menu, first, forms });
   return count === -1 ? 'unclear' : count;
 }
