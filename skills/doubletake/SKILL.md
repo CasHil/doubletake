@@ -206,6 +206,20 @@ has to be there.
 That is usually two changes, so split the pull request. If it really is one change, put
 `<!-- doubletake: allow-more -->` in the description.
 
+## Before you push
+
+Play the criteria on your files as they are now. Nothing has to be committed. Put them in a file
+outside the repository, with the heading `## Criteria`:
+
+```sh
+npx @cashil/doubletake try --body /tmp/pr.md
+```
+
+It needs version 0.5.0 or newer, ffmpeg and Playwright's browser. An older version prints how to use
+`to-playwright` instead. When every criterion
+passes, open the clips and look at them. Then push. If it can't run here, push and wait for the
+check. Say that you didn't try it.
+
 ## After the run
 
 - **Fail, "Already holds on the base branch":** quote what is new.
