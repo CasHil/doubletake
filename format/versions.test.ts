@@ -27,3 +27,11 @@ await test('says what is wrong with versions nobody can pick between', () => {
   assert.match(problemIn('see "Anna"', version(1, 'One'), version(2, 'Two')), /comes before the first number/);
   assert.match(problemIn(version(1, 'One'), version(2, 'Two'), '## Versions\n'), /more than one/);
 });
+
+await test('says so when an unclosed code block or comment hides a version, or the whole section', () => {
+  const three = [version(1, 'One'), version(2, 'Two'), version(3, 'Three')] as const;
+  for (const opening of ['```', '<!--']) {
+    assert.match(problemIn(three[0], three[1], opening, three[2]), /in or above the versions is never closed/);
+    assert.match(parseVersions(`${opening}\n${described(...three)}`)?.problems.join(' ') ?? '', /in or above the versions is never closed/);
+  }
+});
