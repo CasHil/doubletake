@@ -18,6 +18,8 @@ function shade(picture: Picture, { y, height, value }: { y: number; height: numb
 
 const withText = (tint: number, text: number): Picture => [{ y: 100, height: 60, value: tint }, { y: 600, height: 60, value: tint }, { y: 1100, height: 20, value: text }].reduce(shade, drawn(1500, []));
 
+const faint = (places: number, value: number): Picture => Array.from({ length: places }, (_, i) => ({ y: 200 + i * 300, height: 4, value })).reduce(shade, drawn(1500, []));
+
 const has = ({ pixels }: Picture, colour: number[]): boolean => pixels.includes(Buffer.from(colour));
 
 const sizes = (before: Picture, after: Picture): number[][] => spotsIn({ before, after }).map((spot) => [spot.before.width, spot.before.height, spot.after.width, spot.after.height]);
@@ -59,4 +61,22 @@ await test('the largest change comes first, then the one at the top, where an in
 await test('text that loses its contrast comes before larger shapes that change a shade', () => {
   const heights = sizes(withText(100, 20), withText(110, 250)).map(([, height]) => (height ?? 0) - 96);
   assert.deepEqual(heights, [20, 60, 60]);
+});
+
+await test('leaves out a place in a shade nobody can tell apart, next to a real change', () => {
+  const [ink, dot] = [{ x: 100, y: 1000, w: 60, h: 12 }, { y: 400, height: 4 }];
+  const before = shade(drawn(1500, []), { ...dot, value: 200 });
+  assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 203 }) }).length, 1);
+  assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 220 }) }).length, 2);
+});
+
+await test('leaves out a place in a shade nobody can tell apart, next to one that only moved by a pixel', () => {
+  const dot = { y: 400, height: 4 };
+  const before = shade(drawn(1500, [{ x: 100, y: 1000, w: 60, h: 12 }]), { ...dot, value: 200 });
+  const after = shade(drawn(1500, [{ x: 101, y: 1000, w: 60, h: 12 }]), { ...dot, value: 203 });
+  assert.equal(spotsIn({ before, after }).length, 1);
+});
+
+await test('shows places in a shade nobody can tell apart only when there are too many of them to ignore', () => {
+  assert.deepEqual([1, 3].map((places) => spotsIn({ before: faint(places, 200), after: faint(places, 203) }).length), [0, 3]);
 });

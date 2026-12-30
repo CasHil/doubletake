@@ -183,11 +183,13 @@ For a page that looks different, you see:
 - a close-up of each place that changed, before and after, with an outline around the change
 - a link to the whole page
 
-When something new pushes the rest of the page down, only the new part counts. A place that
-moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up: first the one with the largest difference in colour and size, then the one nearest the
-top, then the rest from large to small. The comment shows the first 3 and says how many more
-there are.
+When something new pushes the rest of the page down, only the new part counts. A place that moved
+by just a pixel is left out when something else changed too. A place with a handful of pixels in a
+shade nobody can tell apart is left out too, unless the page has nothing but such places and they
+add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up
+to 12 places get a close-up: first the one with the largest difference in colour and size, then
+the one nearest the top, then the rest from large to small. The comment shows the first 3 and says
+how many more there are.
 
 - When every criterion passes, but a page looks different and no new criterion covers it, the
   headline of the comment says "but more looks different" and names it. A new criterion covers the
