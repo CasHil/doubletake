@@ -69,13 +69,13 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
     const mayBe = el.matches(box) || el.localName.includes('-') || (el.matches(line) && (!isOnlyName || partsOf(el) > 1));
     return mayBe && (el.closest(cell) ? isCardInTable(el) : isOneOfMany(el));
   };
-  const rowFrom = (from: Element, isOnlyName: boolean, above = false): Element | null => {
-    for (let at: Element | null = from; at && at !== document.body;) {
-      if (!(above && at === from) && isRow(at, isOnlyName)) return at;
-      if (at.matches(terms)) return null;
-      const root = at.getRootNode();
-      at = at.assignedSlot ?? at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-    }
+  const outOf = (el: Element): Element | null => {
+    if (el.matches(terms)) return null;
+    const root = el.getRootNode();
+    return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  };
+  const rowFrom = (from: Element | null, isOnlyName: boolean): Element | null => {
+    for (let at = from; at && at !== document.body; at = outOf(at)) if (isRow(at, isOnlyName)) return at;
     return null;
   };
   const hasSamePlace = (name: Element, inside: Element, other: Element): boolean => {
@@ -97,7 +97,7 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
   const rowOf = (name: Element, isOnlyName: boolean): Row => {
     let row = rowFrom(name, isOnlyName);
     while (row && !row.matches(item) && !row.closest(cell) && !isWhole(row, name)) {
-      const around = rowFrom(row, isOnlyName, true);
+      const around = rowFrom(outOf(row), isOnlyName);
       if (!around || !isCellOf(row, around, name)) return { row, isClear: false };
       row = around;
     }
