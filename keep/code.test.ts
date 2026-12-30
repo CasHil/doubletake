@@ -85,6 +85,13 @@ await test('a line for a step in a row or card finds that row', async () => {
     assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
     assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('Open').filter({ visible: true }).first()).toBeVisible();");
     assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<ul><li>Bob</li><li>Anna <textarea>Draft</textarea></li></ul>');
+    await page.getByRole('textbox').fill('Final');
+    assert.match(await line('not see "Draft" in "Anna"'), /getByText\('Draft'\)\.and\(page\.locator\(':not\(textarea\)'\)\)/);
+    await page.setContent('<ul><li>Bob’s <button>Remove</button></li><li>Anna’s order <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s order"'), /getByRole\('listitem'\)\.filter\({ hasText: \/A.+\/iu }\)/);
+    await page.setContent('<ul><li><b>Anna’s</b> <button>Remove</button></li><li><b>Anna’s sister</b> <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s"'), /getByRole\('listitem'\)\.filter\({ has: page\.getByText\(\/\^.+\$\/u, { exact: true }\) }\)/);
     await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
     assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
     await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
@@ -111,6 +118,7 @@ await test('the lines for a row read what a visitor sees in it', async () => {
     ['not see "Paid" in "Anna"', HIDDEN, `${HIDDEN}<b>Paid</b>`],
     ['not see "Paid" in "Anna"', component('Open'), component('Paid')],
     ['not see "Paid" in "Anna"', 'open', 'paid'],
+    ['not see "Paid" in "Anna"', '<textarea></textarea>', '<textarea>Paid</textarea>'],
   ];
   await withBrowser(async (browser) => {
     const page = await browser.newPage();
