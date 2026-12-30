@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: CasHil/doubletake/action@v0.4.0
+      - uses: CasHil/doubletake/action@v0.5.0
         with:
           build: npm ci && npm run build
           start: npm run preview -- --port "$PORT"
@@ -57,7 +57,7 @@ An app with [environment variables or a database](apps.md#environment-variables)
 your agent to write criteria before the code. Run this in your repository, whichever agent you use:
 
 ```sh
-npx skills add CasHil/doubletake#v0.4.0
+npx skills add CasHil/doubletake#v0.5.0
 ```
 
 [That tool](https://github.com/vercel-labs/skills) finds the agents on your computer, or asks which ones you

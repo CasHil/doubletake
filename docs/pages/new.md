@@ -3,6 +3,28 @@
 The changes you notice, per version. The
 [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md) has all of them.
 
+## 0.5.0
+
+**Before next to after, in one clip.**
+
+- The comment has one clip, with before next to after. Both sides do each step at the same moment.
+- The bar under a clip has larger letters, and says a step once while both sides do the same.
+- On a phone, the review app plays before and after at the same time.
+- Clips no longer sit on a branch, so cloning your repository doesn't download them. They are
+  [deleted 90 days after the pull request closes](recorder.md#the-files-it-leaves-behind).
+- `type` and `choose` also find [a field beside a label that isn't tied to it](criteria.md#a-label-without-a-field).
+- `click` finds a button with only an icon by its `title`, and passes over a disabled one when another
+  has the same name.
+- `see` leaves the page where it is when all of the text is already in view.
+
+To update:
+
+- Change the version you use from 0.4.0 to 0.5.0, in the review app and the action together.
+- Then push to each open pull request, or edit its description, so it gets clips in the new place.
+- Remove the input `branch` and the setting `clipsBranch` if you use them.
+- The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md#050) says how to clear out the old
+  branch `doubletake-clips`.
+
 ## 0.4.0
 
 **A green tick means more.**

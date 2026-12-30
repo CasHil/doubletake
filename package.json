@@ -1,7 +1,7 @@
 {
   "name": "@cashil/doubletake",
-  "version": "0.4.0",
-  "description": "A GitHub Action that films your web app before and after a pull request. This package turns what it checked into Playwright tests.",
+  "version": "0.5.0",
+  "description": "A GitHub Action that films your web app before and after a pull request, and puts one clip with before next to after in a comment. The npm package turns a criterion into a Playwright test that stays in your repository.",
   "homepage": "https://github.com/CasHil/doubletake#readme",
   "repository": {
     "type": "git",

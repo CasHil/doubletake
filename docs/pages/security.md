@@ -42,18 +42,18 @@ What helps:
 
 ## Pin the action to a commit
 
-A tag such as `v0.4.0` can be moved to other code. The full hash of a commit can't, which is why
+A tag such as `v0.5.0` can be moved to other code. The full hash of a commit can't, which is why
 [GitHub advises it](https://docs.github.com/en/actions/reference/security/secure-use). Look up the
 hash of the version:
 
 ```sh
-git ls-remote https://github.com/CasHil/doubletake refs/tags/v0.4.0
+git ls-remote https://github.com/CasHil/doubletake refs/tags/v0.5.0
 ```
 
 Put it in your workflow, with the version behind it:
 
 ```yaml
-- uses: CasHil/doubletake/action@<the full hash> # v0.4.0
+- uses: CasHil/doubletake/action@<the full hash> # v0.5.0
 ```
 
 That also fixes the versions of the npm packages and the browser. The system packages, such as

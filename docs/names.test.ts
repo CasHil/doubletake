@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { parseSettings } from '../review/settings.ts';
 import { forGitHub, forNpm } from './readme.ts';
+import { pages } from './site.ts';
 
 const read = (file: string): string => fs.readFileSync(new URL(file, import.meta.url), 'utf8');
 
@@ -51,6 +52,18 @@ await test('the README links to the docs of the version it installs, not to thos
 
 await test('the README shows a command that the version on npm has', () => {
   assert.match(read('../README.md'), /^npx @cashil\/doubletake to-playwright --check 1 --app http:\/\/localhost:3000$/m);
+});
+
+const withoutLinks = (text: string): string => text.replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll(/\s+/g, ' ');
+
+await test('npm, the README and the docs describe Doubletake in the same words', () => {
+  const { description } = z.object({ description: z.string() }).parse(JSON.parse(read('../package.json')));
+  const what = pages.find((page) => page.slug === 'index')?.about ?? '';
+  const readme = withoutLinks(read('../README.md'));
+  const thePackage = /The npm package [^.]+\./.exec(readme)?.[0] ?? '';
+  assert.ok(what !== '' && thePackage !== '');
+  assert.ok(readme.includes(` ${what} `), `The README should open with: ${what}`);
+  assert.equal(description, `${what} ${thePackage}`);
 });
 
 const versions = (file: string): string[] => [...read(file).matchAll(/^## (\d+\.\d+\.\d+)$/gm)].map((heading) => heading[1] ?? '');
