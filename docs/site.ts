@@ -37,6 +37,7 @@ const groups: Group[] = [
       { slug: 'verdicts', nav: 'What a green tick means', about: 'When a criterion passes, fails or is unchecked, with clips.' },
       { slug: 'apps', nav: 'Your kind of app', about: 'Settings for Python, Ruby, Java, Go, plain HTML, monorepos, databases and more.' },
       { slug: 'recorder', nav: 'All settings', about: 'Every setting of the GitHub Action, with logins, preview addresses and page comparison.' },
+      { slug: 'try', nav: 'Try it before you push', about: 'Play your criteria on your own computer, before you commit or push anything.' },
       { slug: 'keep', nav: 'Make a Playwright test', about: 'Turn a criterion into a Playwright test that stays in your repository.' },
       { slug: 'review', nav: 'The review app', about: 'Set up the review app: watch the clips on your phone, then merge or send back.' },
     ],

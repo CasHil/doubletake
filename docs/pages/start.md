@@ -135,6 +135,7 @@ Its comment looks like this:
 
 ## After that
 
+- **Try a change before you push.** [One command](try.md) plays the criteria on your own computer.
 - **Block merging without proof.** Make the `doubletake` check required in the branch rules of
   your repository.
 - **Skip Dependabot.** Its descriptions have no criteria. Add

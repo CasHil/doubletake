@@ -66,13 +66,13 @@ jobs:
             /verdicts
             /apps
             /recorder
+            /try
             /keep
             /review
             /security
             /new
             / (phone)
             / (dark)
-            / (phone, dark)
             /start (phone)
             /demos (phone)
             /criteria (phone)
