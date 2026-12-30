@@ -5,7 +5,6 @@ import { clickGoesThrough } from '../action/steps/clickable.ts';
 import type { Named } from '../action/steps/area.ts';
 import type { State, Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
-import { framesInRow } from '../action/steps/row.ts';
 import { rowCandidate } from './row.ts';
 import { quote, written } from './quote.ts';
 import { hadFrames } from '../action/browser/page.ts';
@@ -161,7 +160,7 @@ async function seesNoText(page: Page, { first: text, row }: Asked): Promise<stri
   const words = inAnySpelling(text);
   if (row !== undefined) {
     const { code, locator } = await rowCandidate(page, row);
-    if ((await framesInRow(page)).length > 0) throw new Error(`Can't translate \`not see "${text}" in "${row}"\`: there is a frame in that row or card, and \`to-playwright\` doesn't write tests for those.`);
+    if (hadFrames(page)) throw new Error(`Can't translate \`not see "${text}" in "${row}"\`: the page had a frame, and that test wouldn't look in it.`);
     const notTyped = (await locator.getByText(words).and(page.locator('textarea')).count()) > 0 ? `.and(page.locator(':not(textarea)'))` : '';
     return `${SETTLED}\nawait expect(${code}).toBeVisible();\nawait expect(${code}.getByText(${written(words)})${notTyped}${ONLY_VISIBLE}).toHaveCount(0);`;
   }

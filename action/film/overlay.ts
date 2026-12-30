@@ -90,7 +90,7 @@ export function ringAround(node: Element, kind: 'ring' | 'row' = 'ring'): Spot {
     const range = document.createRange();
     range.selectNodeContents(node);
     const text = range.getBoundingClientRect();
-    const { x, y, width, height } = kind === 'ring' && text.width > 0 && text.width < box.width ? text : box;
+    const { x, y, width, height } = text.width > 0 && (kind === 'ring' ? text.width < box.width : box.width === 0) ? text : box;
     return { x, y, width, height };
   };
   const shown = { transform: 'scale(1)', opacity: 1 };
