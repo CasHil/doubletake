@@ -102,3 +102,24 @@ await test('what a frame or a web component shows in a row counts for that row a
     await assert.rejects(play('see "Paid" in "Bob"'), /Expected to see "Paid" in the row or card with "Bob"/, kind);
   })));
 });
+
+const REDRAWN = `<div style="height:3000px"></div><div id="list"></div><script>
+  const draw = () => { list.innerHTML = \`<ul><li>Bob</li><li data-who="Anna">Anna, paid ${button}</li></ul>\`; };
+  draw();
+  addEventListener('scroll', () => setTimeout(draw, 200), { once: true });
+</script>`;
+
+await test('a row that the app draws again during a step is found again', async () => {
+  await Promise.all(['see "paid" in "Anna"', 'not see "Open" in "Anna"', 'hover "Remove" in "Anna"'].map((step) => onHtml(REDRAWN, ({ play }) => assert.doesNotReject(play(step), step))));
+  await onHtml(REDRAWN, async ({ page, play }) => {
+    await play('click "Remove" in "Anna"');
+    assert.equal(await page.title(), 'Anna');
+  });
+});
+
+await test('a row without a box of its own is shown by what is in it', () =>
+  onHtml(`<div style="height:3000px"></div><div style="display:grid">${['Bob', 'Anna'].map((who) => `<div role="row" style="display:contents"><b>${who}</b><i>Open</i></div>`).join('<hr style="height:2000px">')}</div>`, async ({ page, spots, play }) => {
+    await play('not see "Paid" in "Anna"');
+    const { height: screen } = page.viewportSize() ?? { height: 0 };
+    assert.ok(spots.some(({ y, width, height }) => width > 0 && height > 0 && y >= 0 && y + height <= screen));
+  }));
