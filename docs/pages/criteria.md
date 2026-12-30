@@ -243,11 +243,12 @@ Otherwise the step fails. Tie the label to its field, which helps your visitors 
 
 - A row of a table, an item of a list, an `<article>`, or something with the role of one of these.
 - Without those, a box with others like it beside or below it: the same tag, and about the same classes or the same
-  parts. The smallest one counts, so a card goes before the column it is in.
+  parts. The smallest one counts, so a card goes before the column it is in, but a cell with only the name doesn't:
+  then it is the whole line.
 
 A text that is exactly the name goes before a longer one, so `in "Anna"` takes "Anna" before "Anna Smith". A menu only
-counts when nothing else has the text. The step fails, and says why, when two rows or cards have the text, or when
-none does. That also goes for `not see`: it never holds because the row itself is gone. It doesn't look for rows
+counts when nothing else has the text. The step fails, and says why, when two rows or cards have the text, when
+none does, or when it isn't clear where a row ends. That also goes for `not see`: it never holds because the row itself is gone. It doesn't look for rows
 inside a frame.
 
 ### Limits of `see`

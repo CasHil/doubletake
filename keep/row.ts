@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
-import { areaOf, markedRow } from '../action/steps/row.ts';
+import { markedRow } from '../action/steps/find-row.ts';
+import { areaOf } from '../action/steps/row.ts';
 import { type Candidate, pointsAt } from './candidate.ts';
 import { quote } from './quote.ts';
 
