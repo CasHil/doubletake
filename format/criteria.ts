@@ -164,6 +164,8 @@ function readSection(section: string, text: string): ParsedCriteria {
   return PLACEHOLDER.test(reason) ? noCriteria('"None:" still has the example text. Write the reason, or write criteria.') : { criteria, problems: [], none: reason };
 }
 
+export const hasCriteria = (text: string): boolean => sectionsShown(text, HEADING).sections.length > 0;
+
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
   const { sections: [section, second], hidesRest } = sectionsShown(text, HEADING);
