@@ -13,8 +13,12 @@ await test('a pass names the clip, and says so when something else changed too',
   assert.match(reportOf(recorded({ pages: [page] }), '/out'), /^1 of 1 criteria pass, but more looks different\.[\s\S]*! \/ looks different\.\n {3}Before: \/out\/a\.png\n {3}After: \/out\/b\.png$/);
 });
 
-await test('a page that could not be compared is named with its reason', () => {
-  assert.match(reportOf(recorded({ pages: [{ ...page, look: 'unchecked', reason: 'It kept moving.' }] }), '/out'), /\? \/ couldn't be compared: It kept moving\.$/);
+await test('what could not be compared is named with its reason, and is no pass', () => {
+  const ofPage = recorded({ pages: [{ ...page, look: 'unchecked', reason: 'It kept moving.' }] });
+  assert.match(reportOf(ofPage, '/out'), /^1 of 1 criteria pass\. Not everything could be compared\.\n[\s\S]*\? \/ couldn't be compared: It kept moving\.$/);
+  const ofEnd = recorded({ criteria: [{ ...criterion, end: { look: 'unchecked', reason: 'It kept moving.', before: null, after: null } }] });
+  assert.match(reportOf(ofEnd, '/out'), /^1 of 1 criteria pass\. Not everything could be compared\.\n[\s\S]*It kept moving\.$/);
+  assert.deepEqual([ofPage, ofEnd, recorded({}), recorded({ pages: [page] })].map(exitCodeOf), [2, 2, 0, 0]);
 });
 
 await test('a description that says nothing changes is only right when every page looks the same', () => {
