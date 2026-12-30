@@ -92,13 +92,15 @@ function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {
 
 const onlyCountedOn = (one: Text, other: Text): boolean => one.text.replaceAll(/\d/g, '0') === other.text.replaceAll(/\d/g, '0');
 
+const sameRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 1 && touch(a, b);
+
 function movedOnlyThere(side: Side, other: Side): Box[] {
-  const movedThere = other.texts.filter((text) => other.moving.some((part) => samePlace(part, text)));
-  return side.texts.filter((text) => !side.moving.some((part) => touch(part, text)) && movedThere.some((moved) => samePlace(moved, text) && onlyCountedOn(moved, text)));
+  const movedThere = other.texts.filter((text) => other.moving.some((part) => holds(part, text)));
+  return side.texts.filter((text) => !side.moving.some((part) => holds(part, text)) && movedThere.some((moved) => sameRow(moved, text) && onlyCountedOn(moved, text)));
 }
 
 export function coverBoth({ before, after }: Sides<Side>): Sides<Picture> {
-  const parts = { before: [...before.moving, ...movedOnlyThere(before, after)], after: [...after.moving, ...movedOnlyThere(after, before)] };
+  const parts = { before: joinTouching([...before.moving, ...movedOnlyThere(before, after)]), after: joinTouching([...after.moving, ...movedOnlyThere(after, before)]) };
   const shared = parts.before.flatMap((one) => parts.after.filter((other) => {
     const whole = around(one, other);
     return samePlace(one, other) && emptyBeside(before.picture, one, whole) && emptyBeside(after.picture, other, whole);
