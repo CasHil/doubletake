@@ -269,6 +269,7 @@ await test('two separate clips of a phone page stay level on a narrow phone, wit
     await page.locator('.card').nth(3).waitFor();
     for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone']) await tapped(page, NEXT, wanted);
     assert.equal(await page.locator('.clips:visible .frame img:not(.half)').count(), 2);
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.clips .frame img')].filter((image) => image.checkVisibility()).every(({ complete, naturalWidth }) => complete && naturalWidth > 0));
     const [before, after] = await page.locator('.clips:visible figcaption').evaluateAll((all) => all.map((caption) => ({ height: caption.clientHeight, name: caption.querySelector('b')?.clientHeight ?? caption.clientHeight })));
     assert.deepEqual(before, after, `at ${width} pixels`);
     const cut = await page.locator('.clips:visible .outcome').evaluateAll((all) => all.filter((outcome) => outcome.scrollWidth > outcome.clientWidth).map((outcome) => outcome.textContent));

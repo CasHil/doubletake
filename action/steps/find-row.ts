@@ -13,6 +13,7 @@ const RULES = {
   control: 'button, input, select, textarea, img',
   title: 'h1, h2, h3, h4, h5, h6, [role=heading]',
   plain: 'div, span',
+  opening: 'slot',
   half: 0.5,
 } as const;
 
@@ -54,7 +55,7 @@ function readShapes({ control, half }: Rules): Shapes {
   return { partsOf, compare, peersOf, peersBeside };
 }
 
-function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, cell, box, line, terms, title, plain }: Rules): Rows {
+function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, cell, box, line, terms, title, plain, opening }: Rules): Rows {
   const isTitled = (el: Element): boolean => {
     const own = el.querySelector(title);
     return own !== null && peersOf(el).some((other) => other.querySelector(title)?.localName === own.localName);
@@ -72,7 +73,7 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
   const outOf = (el: Element): Element | null => {
     if (el.matches(terms)) return null;
     const root = el.getRootNode();
-    return el.assignedSlot ?? el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+    return el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
   };
   const rowFrom = (from: Element | null, isOnlyName: boolean): Element | null => {
     for (let at = from; at && at !== document.body; at = outOf(at)) if (isRow(at, isOnlyName)) return at;
@@ -94,6 +95,8 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
     const alike = others.filter((other) => hasSamePlace(name, around, other));
     return peersBeside(row).length > 0 ? around.matches(item) || alike.length > 0 : around.matches(item) && alike.length === others.length;
   };
+  const showsWhatIsOutside = (row: Element): boolean =>
+    row.getRootNode() instanceof ShadowRoot && [...row.querySelectorAll<HTMLSlotElement>(opening)].some((slot) => slot.assignedNodes().some((node) => node instanceof Element || node.textContent?.trim() !== ''));
   const rowOf = (name: Element, isOnlyName: boolean): Row => {
     let row = rowFrom(name, isOnlyName);
     while (row && !row.matches(item) && !row.closest(cell) && !isWhole(row, name)) {
@@ -101,7 +104,7 @@ function readRows({ partsOf, compare, peersOf, peersBeside }: Shapes, { item, ce
       if (!around || !isCellOf(row, around, name)) return { row, isClear: false };
       row = around;
     }
-    return row && { row, isClear: true };
+    return row && { row, isClear: !showsWhatIsOutside(row) };
   };
   return { rowOf };
 }
