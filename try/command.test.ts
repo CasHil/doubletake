@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -12,14 +14,14 @@ const WORKFLOW = `on: pull_request
 jobs:
   doubletake:
     env:
-      TITLE: Bill
+      ADDRESS: http://localhost:4173
       API_KEY: \${{ secrets.API_KEY }}
     steps:
       - uses: actions/setup-node@v7
       - uses: CasHil/doubletake/action@v0.4.0
         with:
           pr-url: https://pr-\${{ github.event.pull_request.number }}.example.com
-          start: test "$TITLE" = Bill && node server.ts
+          start: test "$ADDRESS" = "http://localhost:$PORT" && node server.ts
 `;
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-try-'));
@@ -61,6 +63,15 @@ await test('it plays a change that is not committed, with the settings of the wo
   assert.equal(status, 1);
   assert.ok(fs.statSync(path.join(out, '1-side-by-side.webp')).size > 0);
   assert.deepEqual(fs.readdirSync(temporary).filter((name) => name.startsWith('doubletake-checkouts-')), []);
+});
+
+await test('another port when the usual one is taken, and it says so', async () => {
+  const taken = net.createServer().listen(4173);
+  await once(taken, 'listening');
+  const { stdout } = play(bill(null), criterion('Then see "€80"'), '--start', 'node server.ts');
+  taken.close();
+  assert.match(stdout, /^Port 4173 is taken, so your app starts on \d+\./);
+  assert.match(stdout, /1 of 1 criteria pass\./);
 });
 
 await test('an app that does not start is unchecked, never a pass', () => {
