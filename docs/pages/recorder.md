@@ -203,10 +203,9 @@ there are.
   stand still, such as for a chart that still grows. When the two pictures differ, the page gets one more
   try on its own. A part that still looks different on every visit, such as a clock or an advertisement,
   isn't compared, and the comment says so. The rest is. When the rest looks different, the part is grey
-  in the pictures. A page that looks the same has no pictures. When those parts
-  take more than a tenth of the page, or make it longer or shorter, the whole page is unchecked. A part
-  that is sometimes the same twice, such as a clock that shows minutes, or that takes another amount of
-  room, such as a random tip, can look like a change.
+  in the pictures. A page that looks the same has no pictures. When those parts take more than a tenth of
+  the page, or change its length, the whole page is unchecked. A part that is sometimes the same twice,
+  such as a clock that shows minutes, or that changes size, such as a random tip, can look like a change.
 - A page is also unchecked when it fails to open, sends the browser to another site, such as a company
   login, or answers with an error on both branches.
 - A page that still says it is loading after 15 seconds is unchecked too. It says so with a line that
