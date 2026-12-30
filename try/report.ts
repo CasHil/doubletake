@@ -30,8 +30,14 @@ function criterionLines({ n, title, verdict, reason, before, after, both, end }:
   ];
 }
 
-function pageLines({ path: page, look, reason, ...pictures }: Results['pages'][number], at: FileAt): string[] {
+function optionsOf({ locale, ...flags }: Criterion['options']): string {
+  const chosen = [...Object.entries(flags).filter(([, on]) => on).map(([name]) => name), ...(locale ? [locale] : [])];
+  return chosen.length > 0 ? ` (${chosen.join(', ')})` : '';
+}
+
+function pageLines({ path: address, options, look, reason, ...pictures }: Results['pages'][number], at: FileAt): string[] {
   if (look === 'same') return [];
+  const page = address + optionsOf(options);
   if (look === 'unchecked') return [`? ${page} couldn't be compared: ${plain(reason ?? 'no reason given')}`];
   return [`! ${page} looks different.`, ...picturesOf(pictures, at)];
 }

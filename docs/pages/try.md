@@ -38,7 +38,9 @@ Without `--body` it plays the description of the pull request of the branch you 
 
 - **After** is your folder with everything in it, also what you didn't commit. Files that git ignores,
   such as `.env`, are left out, as they are on GitHub.
-- **Before** is the commit where your branch left the main branch.
+- **Before** is the commit where your branch left the main branch. When your workflow has a
+  [`base-url`](recorder.md#use-an-app-that-already-runs), it is that address instead, and the first lines say so.
+  With `--base main` it builds the commit after all.
 
 Both are built and started in temporary folders, which are gone afterwards. Your app gets port 4173, as on
 GitHub, or another one when that is taken. Your own folder, branch and commits stay as they are.
@@ -46,7 +48,8 @@ GitHub, or another one when that is taken. Your own folder, branch and commits s
 ## What you need
 
 - Node 22.18 or newer, and what your app needs to build.
-- [ffmpeg](https://ffmpeg.org) with WebP, which makes the clips.
+- [ffmpeg](https://ffmpeg.org) with WebP, which makes the clips. On a Mac, the `ffmpeg` of Homebrew has no WebP and
+  `ffmpeg-full` does. When it is missing, the message says how to install it.
 - The browser of Playwright. When it is missing, the message says how to install it.
 - The [GitHub CLI](https://cli.github.com), logged in, when you run it without `--body`.
 - On Windows, run it in WSL.
