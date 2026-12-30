@@ -9,7 +9,8 @@ Write the criteria in a file outside your repository, such as `/tmp/pr.md`, the 
 [write them in a pull request](criteria.md). Then run this in your repository:
 
 ```sh
-npx @cashil/doubletake try --body /tmp/pr.md
+npx @cashil/doubletake try \
+  --body /tmp/pr.md
 ```
 
 It takes `build`, `start` and the other settings from your [workflow](start.md). For the
