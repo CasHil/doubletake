@@ -12,7 +12,7 @@ import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CL
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
-import { areaOf, ringRow, rowSays, whyNoRow } from './row.ts';
+import { areaOf, framesInRow, ringRow, rowSays, whyNoRow } from './row.ts';
 import { markedRow } from './find-row.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas } from '../sight/visible-area.ts';
 import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
@@ -93,16 +93,20 @@ const onceInArea = <T>(page: Page, { row }: Named, look: (area: Area) => Promise
     return area && look(area);
   });
 
+async function framesToRead(page: Page, row: string | undefined): Promise<Frame[]> {
+  const loaded = loadedFrames(page);
+  if (row === undefined) return loaded;
+  const inside = await framesInRow(page);
+  return loaded.filter((frame) => frame === page.mainFrame() || inside.includes(frame));
+}
+
 async function visibleText(page: Page, { text, row }: Named, lookIn: FindPlace): Promise<Text | null> {
-  if (row !== undefined) {
-    const area = await areaOf(page, row);
-    const found = area && await lookIn(area, text);
-    return found && { ...found, framed: false };
-  }
-  for (const frame of loadedFrames(page)) {
+  const area = await areaOf(page, row);
+  if (!area) return null;
+  for (const frame of await framesToRead(page, row)) {
     const framed = frame !== page.mainFrame();
     const look = async (): Promise<Place | null> => ((await isShown(frame)) ? lookIn(frame, text) : null);
-    const found = framed ? await look().catch(() => null) : await lookIn(page, text);
+    const found = framed ? await look().catch(() => null) : await lookIn(area, text);
     if (found) return { ...found, framed };
   }
   return null;
@@ -205,8 +209,8 @@ export async function findToScrollTo(page: Page, text: string): Promise<Match> {
 
 async function scrolledTo(page: Page, named: Named, lookIn: FindPlace): ReturnType<typeof visibleText> {
   const { text, row } = named;
-  for (const frame of row === undefined ? loadedFrames(page) : [page.mainFrame()]) {
-    const area = row === undefined ? frame : await areaOf(page, row);
+  for (const frame of await framesToRead(page, row)) {
+    const area = frame === page.mainFrame() ? await areaOf(page, row) : frame;
     if (!area) return null;
     const found = await elementsStyledWith(area, text).then((styled) => whileScrolledTo([area.getByText(inAnySpelling(text)), ...styled], () => visibleText(page, named, lookIn))).catch((error: unknown) => {
       if (frame === page.mainFrame() || pageChanged(error)) throw error;

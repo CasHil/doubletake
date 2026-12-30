@@ -86,3 +86,19 @@ await test('a step in another row lets go of the one before, also in a web compo
       assert.deepEqual(await markedRow(page).allInnerTexts(), ['Bob Edit']);
     }
   }));
+
+const framed = (text: string): string => `<iframe srcdoc="<p>${text}</p>"></iframe>`;
+const slotted = (text: string): string => `<div><template shadowrootmode="open"><article><slot></slot></article></template>${text}</div>`;
+const SHOWN: [kind: string, item: (who: string, says: string) => string][] = [
+  ['a frame', (who, says) => `<article>${who} ${framed(says)}</article>`],
+  ['a web component', (who, says) => slotted(`<h3>${who}</h3><p>${says}</p>`)],
+];
+
+await test('what a frame or a web component shows in a row counts for that row alone', async () => {
+  await Promise.all(SHOWN.map(([kind, item]) => onHtml('<main></main>', async ({ page, play }) => {
+    await page.locator('main').evaluate((main, html) => { main.setHTMLUnsafe(html); }, item('Bob', 'Open') + item('Anna', 'Paid'));
+    await play('see "Paid" in "Anna"', 'not see "Paid" in "Bob"');
+    await assert.rejects(play('not see "Paid" in "Anna"'), /Expected not to see "Paid" in the row or card with "Anna", but it is there/, kind);
+    await assert.rejects(play('see "Paid" in "Bob"'), /Expected to see "Paid" in the row or card with "Bob"/, kind);
+  })));
+});
