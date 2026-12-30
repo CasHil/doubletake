@@ -233,7 +233,7 @@ index bf6e81e..3c8a578 100644
 +}
 +
 +.price strong {
-+  font-size: 7rem;
++  font-size: min(6rem, 23vw);
 +  line-height: 1;
 +}
 +
