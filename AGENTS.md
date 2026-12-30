@@ -4,6 +4,10 @@
 action itself, `action.yml` included, on the demo app. It does that for pull requests from this
 repository, not from forks.
 
+While you work, use `pnpm run check:touched`: types, lint and unused code, then only the tests that your
+changes since `origin/main` reach, the nearest first and for at most a minute. It names the tests that
+didn't finish. CI runs every test on each pull request.
+
 - **The parts only meet in `format/`.** `action/` writes `results.json` and `review/`
   reads it, both through the schema in `format/results.ts`. Neither imports the other.
   A change to the shape raises `FORMAT_VERSION`.
