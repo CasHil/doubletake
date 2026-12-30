@@ -70,6 +70,10 @@ await test('pages that look different ask for a look, and contradict a descripti
   const ends = { ...criterion('pass'), options: { kept: true }, end: page('/', 'different') };
   assert.match(await factsOf({ results: passing([ends]) }, 'care'), /^A criterion ends with a different picture: x$/m);
   assert.match(await factsOf({ results: passing([criterion('pass')], { pages }) }, 'unknown'), /1 page not compared: \/clock/);
+  const partly = { ...page('/status', 'same'), reason: 'A part of it was not compared.' };
+  const seen = { results: passing([criterion('pass')], { pages: [page('/', 'same'), partly] }) };
+  assert.match(await factsOf(seen, 'unknown'), /1 page compared in part, because something on it changes on every visit: \/status/);
+  assert.match(await factsOf(seen, 'good'), /1 page looks the same: \/$/m);
   assert.match(await factsOf({}, 'unknown'), /Other pages not compared/);
   const card = await cardFor(appOn(fakeGitHub({ prs: [fakePr({ ...target, results: passing([], { pages }) })] })), target);
   assert.deepEqual([card?.state, card?.why], ['blocked', 'It says nothing visible changes, but a page looks different']);

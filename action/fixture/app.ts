@@ -59,13 +59,15 @@ const far = (changed: boolean): string => layout(`
 
 const account = (cookie = ''): string => layout(cookie.includes('session=1') ? '<h1>Your account</h1>' : '<h1>Sign in</h1>');
 
-const visited = new Set<string>();
+const visits = new Map<string, number>();
 
-function isFirstVisit(path: string): boolean {
-  const first = !visited.has(path);
-  visited.add(path);
-  return first;
+function countVisit(path: string): number {
+  const count = (visits.get(path) ?? 0) + 1;
+  visits.set(path, count);
+  return count;
 }
+
+const isFirstVisit = (path: string): boolean => countVisit(path) === 1;
 
 let items = 0;
 
@@ -83,9 +85,13 @@ const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => st
   '/name': () => layout(`<button onclick="saved.textContent = prompt('Name?', 'Untitled')">Name</button><p id="saved"></p>`),
   '/draft': () => layout('<p id="draft"></p><script>draft.textContent = confirm("Restore your draft?") ? "It is restored" : "It is gone"</script>'),
   '/far': far,
-  '/restless': () => layout(`<h1>${Math.random()}</h1>`),
+  '/restless': () => layout(`<div style="height:3000px;background:rgb(${countVisit('/restless') * 50 % 251}, 9, 9)">Restless</div>`),
+  '/updated': (changed) => layout(`<p>Updated at <b>${Math.random().toFixed(9)}</b> today</p><h1 style="color:${changed ? 'red' : 'blue'}">All systems work</h1>`),
   '/chart': () => layout(`<h1>Costs</h1><div id="bar" style="width:40px;background:green"></div><script>const start = performance.now() + ${Math.random() * 200};
     const grow = () => { const share = Math.min(1, Math.max(0, (performance.now() - start) / 2500)); bar.style.cssText += ';margin-top:' + (400 - 400 * share) + 'px;height:' + 400 * share + 'px'; if (share < 1) requestAnimationFrame(grow); }; grow();</script>`),
+  '/updated-lower': (changed) => layout(`<h1>All systems work</h1>${changed ? '<div style="margin-left:60px;width:70px;height:14px;background:red"></div>' : ''}<div style="font:14px/14px monospace">Updated at ${Math.random().toFixed(9)}</div>`),
+  '/updated-length': () => layout(`<h1>Tip</h1><p>${'x'.repeat(3 + countVisit('/updated-length') * 5 % 28)}</p><p>All systems work</p>`),
+  '/updated-alone': () => layout(`<h1>All systems work</h1><p>Updated at ${Math.random().toFixed(9)}</p>`),
   '/ticks': () => layout('<h1>Time</h1><p id="clock"></p><script>setInterval(() => { clock.textContent = performance.now(); }, 50)</script>'),
   '/settles': () => layout(`<h1>${isFirstVisit('/settles') ? 'Warming up' : 'Ready'}</h1>`),
   '/stumbles': () => layout('<h1>Ready</h1>'),
