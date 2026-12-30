@@ -37,10 +37,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: action 1, part: 1/4, files: "/action/ /format/ !/format/*.test.ts" }
-          - { name: action 2, part: 2/4, files: "/action/ /format/ !/format/*.test.ts" }
-          - { name: action 3, part: 3/4, files: "/action/ /format/ !/format/*.test.ts" }
-          - { name: action 4, part: 4/4, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 1, part: 1/5, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 2, part: 2/5, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 3, part: 3/5, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 4, part: 4/5, files: "/action/ /format/ !/format/*.test.ts" }
+          - { name: action 5, part: 5/5, files: "/action/ /format/ !/format/*.test.ts" }
           - { name: keep, part: 1/1, files: "/keep/ /action/ /format/ !/action/**/*.test.ts !/format/*.test.ts" }
           - { name: review, part: 1/1, files: "/review/ /format/ /examples/ !/format/*.test.ts !/examples/*.test.ts" }
           - { name: everything else, part: 1/1, files: "/* !/action/**/*.test.ts !/keep/*.test.ts !/review/**/*.test.ts" }
