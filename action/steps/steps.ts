@@ -8,7 +8,7 @@ import { ringAround } from '../film/overlay.ts';
 import { beforeClick, click, pageChanged, onceLoaded, retryOnNewPage, open, PATIENCE, patiently, quiet, TIMEOUT, until } from '../browser/page.ts';
 import { cue } from '../film/cue.ts';
 import { dragTo, moveTo } from '../film/pointer.ts';
-import { type End, pathBetween } from './drag.ts';
+import { areThere, type End, pathBetween, type Point } from './drag.ts';
 import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CLICK_RULES, whyNotClickable } from './clickable.ts';
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
@@ -528,24 +528,34 @@ export async function findEnd(page: Page, text: string, first?: string): Promise
   const { name: words, exact } = match.form;
   const alike = rows === 1 ? 1 : await page.getByText(words, { exact }).filter({ visible: true }).count();
   if (alike > 1) throw isUnclear(alike, text);
-  const [name, row] = await Promise.all([match.locator.elementHandle({ timeout: TIMEOUT }), rows === 1 ? markedRow(page).elementHandle({ timeout: TIMEOUT }) : null]);
+  const [name, row] = await Promise.all([match.locator.elementHandle({ timeout: GONE }), rows === 1 ? markedRow(page).elementHandle({ timeout: GONE }) : null]);
   if (!name) throw new Error(`"${text}" was gone again before it could be dragged.`);
   return { match, name, row };
 }
 
 export const findToDragTo = (page: Page, text: string): Promise<DragEnd> => findEnd(page, text, HEADINGS);
 
-async function drag(page: Page, { first, second, seen }: Inputs): Promise<void> {
-  cue(page, 'finds');
+async function takeHold(page: Page, { first, second, seen }: Inputs): Promise<Point | null> {
   const [from, to] = [await findEnd(page, first), await findToDragTo(page, second)];
   const path = await pathBetween(page, from, to);
+  if (!(await areThere([from, to]))) return null;
   if (!path) throw new Error(`"${first}" and "${second}" don't fit on the screen together, so a visitor can't drag one to the other in one go.`);
   for (const { name, row } of [to, from]) for (const part of [row, name]) {
     const box = await part?.boundingBox();
     if (box) seen(box);
   }
   await moveTo(page, { ...path.from, width: 0, height: 0 });
-  await dragTo(page, path.to, () => { cue(page); });
+  return (await areThere([from, to])) ? path.to : null;
+}
+
+async function drag(page: Page, inputs: Inputs): Promise<void> {
+  cue(page, 'finds');
+  const goal = await until(() => takeHold(page, inputs).catch((error: unknown) => {
+    if (isGone(error)) return null;
+    throw error;
+  }), PATIENCE);
+  if (!goal) throw new Error(`The app kept drawing "${inputs.first}" or "${inputs.second}" again before it could be dragged.`);
+  await dragTo(page, goal, () => { cue(page); });
 }
 
 type Action = (page: Page, args: Inputs) => Promise<void>;

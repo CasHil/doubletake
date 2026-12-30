@@ -11,7 +11,7 @@ const RULES = {
   tries: 8,
 } as const;
 
-type Point = Pick<Spot, 'x' | 'y'>;
+export type Point = Pick<Spot, 'x' | 'y'>;
 
 function pointToGrab(name: Element, { row, own, loose, tries }: typeof RULES & { row: Element | null }): Point & { aside: number } {
   const { x, y, width, height } = name.getBoundingClientRect();
@@ -61,3 +61,5 @@ export async function pathBetween(page: Page, from: End, to: End): Promise<{ fro
   }
   return null;
 }
+
+export const areThere = async (ends: End[]): Promise<boolean> => (await Promise.all(ends.map(({ name }) => name.evaluate((el) => el.isConnected)))).every(Boolean);
