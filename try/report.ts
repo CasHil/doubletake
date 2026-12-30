@@ -4,7 +4,14 @@ import { plain } from '../keep/choice.ts';
 
 const SIGNS: Record<Verdict, string> = { pass: '✓', fail: '✗', unchecked: '?' };
 const EXIT_CODES: Record<Verdict, number> = { pass: 0, fail: 1, unchecked: 2 };
-export const exitCodeOf = (recorded: Results): number => (contradicted(recorded) ? EXIT_CODES.fail : EXIT_CODES[overall(recorded)]);
+
+const comparedAll = ({ criteria, pages }: Results): boolean => [...pages, ...criteria.map(({ end }) => end)].every((compared) => compared?.look !== 'unchecked');
+
+export function exitCodeOf(recorded: Results): number {
+  if (contradicted(recorded)) return EXIT_CODES.fail;
+  const verdict = overall(recorded);
+  return EXIT_CODES[verdict === 'pass' && !comparedAll(recorded) ? 'unchecked' : verdict];
+}
 
 type Criterion = Results['criteria'][number];
 type FileAt = (file: string) => string;
@@ -36,7 +43,8 @@ function headline(recorded: Results): string {
   if (problems.length > 0) return problems.map(plain).join('\n');
   const also = alsoDifferent(recorded);
   const more = overall(recorded) === 'pass' && also.pages.length + also.criteria.length > 0 ? ', but more looks different' : '';
-  return `${criteria.filter(({ verdict }) => verdict === 'pass').length} of ${criteria.length} criteria pass${more}.`;
+  const uncompared = comparedAll(recorded) ? '' : ' Not everything could be compared.';
+  return `${criteria.filter(({ verdict }) => verdict === 'pass').length} of ${criteria.length} criteria pass${more}.${uncompared}`;
 }
 
 export function reportOf(recorded: Results, out: string): string {

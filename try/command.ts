@@ -17,7 +17,8 @@ export const TRY_USAGE = `Play the criteria on your folder as it is now, before 
   --base <branch>     what to compare with; by default the main branch, where yours left it
   --out <folder>      where the clips go; by default a new temporary folder
 
-It ends with 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked.`;
+It ends with 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked or compared.
+When everything passes but more looks different, it says so and also ends with 0.`;
 
 const text = { type: 'string' } as const;
 const OPTIONS = { body: text, build: text, start: text, app: text, 'old-app': text, base: text, out: text, help: { type: 'boolean', short: 'h' } } as const;
