@@ -64,6 +64,19 @@ await test('the clip shows the whole row', () =>
     }
   }));
 
+const FAR_DOWN = '<div style="height:3000px"></div><ul><li>Bob</li><li id="anna" style="width:600px;height:80px">Anna</li></ul>';
+
+await test('a row further down the page comes into view before "not see" holds', () =>
+  onHtml(FAR_DOWN, async ({ page, spots, play }) => {
+    await play('not see "Paid" in "Anna"');
+    const { height: screen } = page.viewportSize() ?? { height: 0 };
+    assert.ok(spots.some(({ y, width, height }) => width === 600 && y >= 0 && y + height <= screen));
+  }));
+
+await test('"not see" fails when the text comes once the row is in view', () =>
+  onHtml(`${FAR_DOWN}<script>new IntersectionObserver(([row]) => { if (row.isIntersecting) anna.textContent = 'Anna Paid'; }).observe(anna)</script>`, ({ play }) =>
+    assert.rejects(play('not see "Paid" in "Anna"'), /Expected not to see "Paid" in the row or card with "Anna", but it is there/)));
+
 await test('a step in another row lets go of the one before, also in a web component', () =>
   onHtml('<main></main>', async ({ page, play }) => {
     const list = '<ul><li>Bob <button>Edit</button></li><li>Anna, paid <button>Edit</button></li></ul>';

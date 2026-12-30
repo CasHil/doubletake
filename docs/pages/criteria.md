@@ -64,6 +64,12 @@ second `Given`.
 That is enough for most criteria. [The steps in detail](#the-steps-in-detail) says what a step does when
 a page has two things with the same name, or a field without a label.
 
+When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
+answers OK, and the clip says so.
+
+Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
+step that runs code, so a criterion can only do what a visitor could.
+
 ### In one row or card
 
 When a page has the same button or word in every row, end the step with `in` and a text that only the right
@@ -81,12 +87,6 @@ row or card has:
 
 This works for `click`, `hover`, `type`, `choose`, `see` and `not see`. The clip draws a dashed line around the
 row. [What counts as a row or card](#what-counts-as-a-row-or-card) says how Doubletake finds it.
-
-When the page asks something in a pop-up of the browser itself, such as "Are you sure?", Doubletake
-answers OK, and the clip says so.
-
-Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
-step that runs code, so a criterion can only do what a visitor could.
 
 ## Rules for a good criterion
 

@@ -59,6 +59,7 @@ It reads the pull request with the [GitHub CLI](https://cli.github.com), and it 
 - **Text in a field, or from a stylesheet.** The test for a `not see` doesn't look there. The one
   exception is the text that a text area started with, as long as it is still there. A `see` for text
   that a stylesheet adds, or that was typed in a text area, gives a message, and no test.
+- **One row or card.** A step with [`in`](criteria.md#in-one-row-or-card) gives a message, and no test.
 - **Text in a frame.** `see` for text inside a frame gives a message, and no test. A test for
   `not see` looks inside frames when the page had one while the test was made. It then also
   counts text in a hidden frame. It misses a frame that only shows when something is broken.
