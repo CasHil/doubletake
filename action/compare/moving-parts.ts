@@ -3,6 +3,7 @@ import { BYTES, joinTouching, rowAt, touch, type Box, type Picture } from './pix
 const TILE = 12;
 const MOST_OF_PAGE = 0.1;
 const SAME_PLACE = 0.7;
+const FRINGE = 1;
 const GREY = Buffer.from([208, 215, 222]);
 
 interface Tile {
@@ -39,6 +40,8 @@ function differingTiles(one: Picture, other: Picture): Tile[] {
 
 const holds = (text: Box, part: Box): boolean => part.left >= text.left - 1 && part.right <= text.right + 1 && part.top >= text.top - 1 && part.bottom <= text.bottom + 1;
 
+const withFringe = ({ left, top, right, bottom }: Box): Box => ({ left: left - FRINGE, top: top - FRINGE, right: right + FRINGE, bottom: bottom + FRINGE });
+
 const areaOf = (boxes: Box[]): number => boxes.reduce((sum, { left, top, right, bottom }) => sum + (right - left) * (bottom - top), 0);
 
 const sameSize = (one: Picture, other: Picture): boolean => one.width === other.width && one.height === other.height;
@@ -48,7 +51,7 @@ export function movingParts(one: Picture, other: Picture, texts: Box[]): Box[] |
   const tiles = differingTiles(one, other);
   const outsideText = joinTouching(tiles.filter(({ changed }) => !texts.some((text) => holds(text, changed))).map(({ whole }) => whole));
   const moved = [...outsideText, ...tiles.map(({ changed }) => changed)];
-  const parts = joinTouching([...outsideText, ...texts.filter((text) => moved.some((box) => touch(box, text)))]);
+  const parts = joinTouching([...outsideText, ...texts.filter((text) => moved.some((box) => touch(box, text))).map(withFringe)]);
   return areaOf(parts) > MOST_OF_PAGE * one.width * one.height ? null : parts;
 }
 
@@ -101,7 +104,7 @@ const onlyCountedOn = (one: Text, other: Text): boolean => one.text.replaceAll(/
 
 function movedOnlyThere(side: Side, other: Side): Box[] {
   const movedThere = other.texts.filter((text) => other.moving.some((part) => holds(part, text)));
-  return side.texts.filter((text) => !side.moving.some((part) => holds(part, text)) && movedThere.some((moved) => isOneRow(moved, text) && onlyCountedOn(moved, text)));
+  return side.texts.filter((text) => !side.moving.some((part) => holds(part, text)) && movedThere.some((moved) => isOneRow(moved, text) && onlyCountedOn(moved, text))).map(withFringe);
 }
 
 export function coverBoth({ before, after }: Sides<Side>): Sides<Picture> {

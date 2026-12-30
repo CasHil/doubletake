@@ -22,7 +22,7 @@ await test('finds what moved, and takes the whole text it is in', () => {
   const parts = movingParts(drawn([digit, 0]), drawn(), [clock, box(60, 200, 140, 214)]);
   assert.equal(parts?.length, 1);
   const { before } = coverBoth({ before: side(drawn(), { moving: parts }), after: side(drawn()) });
-  assert.deepEqual([[61, 100], [139, 113], [61, 90], [61, 205]].map(([x = 0, y = 0]) => greyAt(before, x, y)), [true, true, false, false]);
+  assert.deepEqual([[59, 97], [140, 114], [61, 90], [61, 205]].map(([x = 0, y = 0]) => greyAt(before, x, y)), [true, true, false, false]);
 });
 
 await test('gives up when more than a tenth moved, or the page got another size', () => {
