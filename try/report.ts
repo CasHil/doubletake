@@ -3,7 +3,8 @@ import { alsoDifferent, contradicted, overall, type Comparison, type Results, ty
 import { plain } from '../keep/choice.ts';
 
 const SIGNS: Record<Verdict, string> = { pass: '✓', fail: '✗', unchecked: '?' };
-export const EXIT_CODES: Record<Verdict, number> = { pass: 0, fail: 1, unchecked: 2 };
+const EXIT_CODES: Record<Verdict, number> = { pass: 0, fail: 1, unchecked: 2 };
+export const exitCodeOf = (recorded: Results): number => (contradicted(recorded) ? EXIT_CODES.fail : EXIT_CODES[overall(recorded)]);
 
 type Criterion = Results['criteria'][number];
 type FileAt = (file: string) => string;

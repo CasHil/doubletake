@@ -1,9 +1,8 @@
 import fs from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { overall } from '../format/results.ts';
 import { plain } from '../keep/choice.ts';
 import { pullRequest } from '../keep/project.ts';
-import { EXIT_CODES, reportOf } from './report.ts';
+import { exitCodeOf, reportOf } from './report.ts';
 import { tryChange } from './try.ts';
 
 export const TRY_USAGE = `Play the criteria on your folder as it is now, before you push.
@@ -40,5 +39,5 @@ export async function tryCommand(args: string[]): Promise<number> {
   const body = values.body === undefined ? await descriptionOfPullRequest() : await fs.readFile(values.body, 'utf8');
   const { recorded, out } = await tryChange({ ...values, body });
   console.log(`\n${reportOf(recorded, out)}`);
-  return EXIT_CODES[overall(recorded)];
+  return exitCodeOf(recorded);
 }

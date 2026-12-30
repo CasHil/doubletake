@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -74,6 +74,17 @@ await test('another port when the usual one is taken, and it says so', async () 
   assert.match(stdout, /1 of 1 criteria pass\./);
 });
 
+await test('apps that already run need no port, build or start', async () => {
+  const folder = bill(WORKFLOW.replace('start:', 'build: ${{ vars.BUILD }}\n          start:'));
+  const app = spawn(process.execPath, ['server.ts'], { cwd: folder, env: { ...process.env, PORT: '4173' } });
+  await once(app.stdout, 'data');
+  const address = 'http://localhost:4173';
+  const { stdout, status } = play(folder, criterion('Then see "€80"'), '--app', address, '--old-app', address);
+  app.kill();
+  assert.doesNotMatch(stdout, /is taken/);
+  assert.equal(status, 0);
+});
+
 await test('an app that does not start is unchecked, never a pass', () => {
   const folder = bill(null);
   const { status, stdout } = play(folder, criterion('Then see "€80"'), '--start', 'test ! -f notes && node server.ts');
@@ -93,5 +104,8 @@ await test('it stops before it builds anything when it cannot play', () => {
   stops(folder, 'No criteria here', /No "## Criteria" section/, '--start', 'exit 1');
   stops(folder, criterion('Then see "€80"'), /doesn't know how to start your app\. Say how:/);
   stops(folder, criterion('Then see "€80"'), /--old-app needs a full address/, '--start', 'x', '--old-app', 'localhost');
+  const build = WORKFLOW.replace('start:', 'build: ${{ vars.BUILD }}\n          pages: ${{ vars.PAGES }}\n          start:');
+  stops(bill(build), '## Criteria\n\nNone: only tests', /Only GitHub knows what "build", "pages" is in .*\n {2}export DOUBLETAKE_BUILD='...'\n {2}export DOUBLETAKE_PAGES='...'/);
+  stops(bill(build), criterion('Then see "€80"'), /Only GitHub knows what "pages" is/, '--build', 'true');
   stops(bill(WORKFLOW.replace('node server.ts', '${{ inputs.start }}')), criterion('Then see "€80"'), /"start" isn't in \.github\/workflows\/proof\.yml or only has a value on GitHub/);
 });
