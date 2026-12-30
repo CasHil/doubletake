@@ -121,6 +121,11 @@ await test('compares the rest of a page that has a part which changes on every v
   assert.equal(overall({ ...recorded, pages: alone ? [alone] : [] }), 'unchecked');
 });
 
+await test('waits for a chart that is still growing', async () => {
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/chart'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['same', null]]);
+});
+
 await test('names only changed words that a visitor can see or scroll to', async () => {
   const [page] = (await record({ ...defaults, pages: pagesFrom('/beside'), body: '## Criteria\n\nNone: only the build changes.' })).pages;
   assert.deepEqual(page?.words.map(({ text }) => text), ['Old terms', 'New terms', '', 'Contact', 'Privacy']);

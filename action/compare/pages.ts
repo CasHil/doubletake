@@ -20,6 +20,7 @@ const QUIET_TIMEOUT = 8000;
 const LEAVE_TIMEOUT = 2000;
 const MOST_STOPS = 60;
 const STOP_PAUSE = 50;
+const STILL_FOR = 300;
 const MOST = 20;
 const MOST_LINES = 200;
 const LONGEST_LINE = 1000;
@@ -83,18 +84,32 @@ function boxesOfText(): Box[] {
   return boxes;
 }
 
-async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
+async function onceStill(tab: Page): Promise<Buffer> {
+  let last = await takeWholePage(tab);
+  await until(async () => {
+    await tab.waitForTimeout(STILL_FOR);
+    const now = await takeWholePage(tab);
+    const isStill = now.equals(last);
+    last = now;
+    return isStill ? true : null;
+  });
+  return last;
+}
+
+async function photograph(tab: Page, mayMove: boolean): Promise<Omit<Seen, 'status'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
     await quiet(tab, QUIET_TIMEOUT);
   });
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
-  const picture = await takeWholePage(tab);
+  const picture = await (mayMove ? onceStill : takeWholePage)(tab);
   return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText) };
 }
 
-async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
+type Look = Visit & { mayMove: boolean };
+
+async function shoot(browser: Browser, page: AppPage, { origin, stateFor, mayMove }: Look): Promise<Seen> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
   try {
@@ -102,7 +117,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     watchRequests(tab);
     const address = page.path ?? '/';
     const status = await open(tab, origin, address);
-    const seen = await photograph(tab).catch((error: unknown) => ({ error }));
+    const seen = await photograph(tab, mayMove).catch((error: unknown) => ({ error }));
     await quiet(tab, LEAVE_TIMEOUT);
     stayInApp(tab, origin, address);
     if ('error' in seen) throw seen.error;
@@ -122,7 +137,7 @@ async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
   return movingParts(await readPicture(shot.picture), await readPicture(again.picture), [...shot.texts, ...again.texts]);
 }
 
-async function shootTwice(browser: Browser, page: AppPage, visit: Visit & { mayMove: boolean }): Promise<Shot> {
+async function shootTwice(browser: Browser, page: AppPage, visit: Look): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
     const { texts, ...shot } = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
