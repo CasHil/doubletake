@@ -79,6 +79,13 @@ function samePlace(a: Box, b: Box): boolean {
   return areaOf([shared]) >= SAME_PLACE * areaOf([around(a, b)]);
 }
 
+const isOneRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 1 && touch(a, b);
+
+function anchoredAlike(a: Box, b: Box): boolean {
+  const [left, right] = [b.left - a.left, b.right - a.right];
+  return isOneRow(a, b) && [left, right, (left + right) / 2].some((shift) => Math.abs(shift) <= 1);
+}
+
 function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {
   const [inside, all] = [pixelsOf(part, picture), pixelsOf(whole, picture)];
   const colourAt = (x: number, y: number): Buffer => rowAt(picture, y).subarray(x * BYTES, (x + 1) * BYTES);
@@ -92,18 +99,16 @@ function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {
 
 const onlyCountedOn = (one: Text, other: Text): boolean => one.text.replaceAll(/\d/g, '0') === other.text.replaceAll(/\d/g, '0');
 
-const sameRow = (a: Box, b: Box): boolean => Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 1 && touch(a, b);
-
 function movedOnlyThere(side: Side, other: Side): Box[] {
   const movedThere = other.texts.filter((text) => other.moving.some((part) => holds(part, text)));
-  return side.texts.filter((text) => !side.moving.some((part) => holds(part, text)) && movedThere.some((moved) => sameRow(moved, text) && onlyCountedOn(moved, text)));
+  return side.texts.filter((text) => !side.moving.some((part) => holds(part, text)) && movedThere.some((moved) => isOneRow(moved, text) && onlyCountedOn(moved, text)));
 }
 
 export function coverBoth({ before, after }: Sides<Side>): Sides<Picture> {
   const parts = { before: joinTouching([...before.moving, ...movedOnlyThere(before, after)]), after: joinTouching([...after.moving, ...movedOnlyThere(after, before)]) };
   const shared = parts.before.flatMap((one) => parts.after.filter((other) => {
     const whole = around(one, other);
-    return samePlace(one, other) && emptyBeside(before.picture, one, whole) && emptyBeside(after.picture, other, whole);
+    return (samePlace(one, other) || anchoredAlike(one, other)) && emptyBeside(before.picture, one, whole) && emptyBeside(after.picture, other, whole);
   }).map((other) => around(one, other)));
   return { before: cover(before.picture, [...parts.before, ...shared]), after: cover(after.picture, [...parts.after, ...shared]) };
 }
