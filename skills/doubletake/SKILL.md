@@ -205,7 +205,7 @@ Play the criteria on your files as they are now. Nothing has to be committed. Pu
 outside the repository, with the heading `## Criteria`:
 
 ```sh
-npx @cashil/doubletake try --body /tmp/description.md
+npx @cashil/doubletake try --body /tmp/pr.md
 ```
 
 It needs ffmpeg and Playwright's browser, and says so when one is missing. When every criterion

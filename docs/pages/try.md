@@ -5,11 +5,11 @@ or a pull request.
 
 ## Run it
 
-Write the criteria in a file outside your repository, such as `/tmp/description.md`, the way you
+Write the criteria in a file outside your repository, such as `/tmp/pr.md`, the way you
 [write them in a pull request](criteria.md). Then run this in your repository:
 
 ```sh
-npx @cashil/doubletake try --body /tmp/description.md
+npx @cashil/doubletake try --body /tmp/pr.md
 ```
 
 It takes `build`, `start` and the other settings from your [workflow](start.md). For the
@@ -32,8 +32,6 @@ Open that clip in your browser:
 
 Without `--body` it plays the description of the pull request of the branch you are on.
 
-It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked.
-
 ## What it compares
 
 - **After** is your folder with everything in it, also what you didn't commit. Files that git ignores,
@@ -48,6 +46,7 @@ Both are built and started in temporary folders, which are gone afterwards. Your
 - [ffmpeg](https://ffmpeg.org) with WebP, which makes the clips.
 - The browser of Playwright. When it is missing, the message says how to install it.
 - On Windows, run it in WSL.
+- A branch you trust. It runs the commands of the project on your computer.
 
 It doesn't run the other steps in your workflow. If your app needs a database, start that first. A value that only
 GitHub has, such as a secret, is named when you run it. Set it in your terminal with the same name.
@@ -64,4 +63,4 @@ GitHub has, such as a secret, is named when you run it. Set it in your terminal 
 | `--base` | The branch or commit to compare with, instead of your main branch. |
 | `--out` | The folder for the clips. By default a new temporary folder. |
 
-It runs the commands of your project, so only try a branch of somebody else when you trust it.
+It ends with exit code 0 when everything passes, 1 when something fails, and 2 when something couldn't be checked.
