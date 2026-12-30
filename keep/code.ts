@@ -2,7 +2,7 @@ import type { Locator, Page } from 'playwright';
 import { findInState, findOffering, findText, findToHover, findToPoint, findToType, findToScrollTo, keysOf, runStep, type Match } from '../action/steps/steps.ts';
 import { choiceIn, EDITABLE, FOCUSED, isField, isPicker, RIGHT_AFTER, SELECT_ALL } from '../action/steps/fields.ts';
 import { clickGoesThrough } from '../action/steps/clickable.ts';
-import { CHOSEN, NOT_CHOSEN } from '../action/steps/state.ts';
+import { CHOSEN, NOT_CHOSEN, TICKED } from '../action/steps/state.ts';
 import type { Named } from '../action/steps/area.ts';
 import type { State, Step } from '../format/criteria.ts';
 import { type Candidate, pointsAt, type Root } from './candidate.ts';
@@ -114,9 +114,8 @@ async function textCandidate(page: Page, text: string): Promise<Candidate> {
   return plain;
 }
 
-const TICKED = 'input[type=checkbox], input[type=radio]';
-
 const NEAREST = (states: string[]): string => `xpath=ancestor-or-self::*[${states.join(' or ')}][1]`;
+const SAYS_OFF = NEAREST(['@aria-disabled="true"']);
 const SAYS_CHOSEN = NEAREST(CHOSEN.map((name) => `@${name}`));
 const CAN_HAVE_FOCUS = NEAREST(['@tabindex', '@contenteditable', ...['a', 'button', 'summary', 'input', 'select', 'textarea'].map((tag) => `self::${tag}`)]);
 
@@ -132,8 +131,8 @@ async function seesState(page: Page, named: Named, state: State): Promise<string
     return `await expect(${area.code}.locator('select').filter({ has: page.locator('option:checked', { hasText: ${written(match.form.whole ?? match.form.name)} }) }).first()).toBeVisible();`;
   }
   const code = await shortest(page, named, match);
-  if (state === 'disabled') return `await expect(${code}).toBeDisabled();`;
   const found = { code, locator: match.locator };
+  if (state === 'disabled') return (await match.locator.isDisabled()) ? `await expect(${code}).toBeDisabled();` : `await expect(${(await around(found, SAYS_OFF)).code}).toHaveAttribute('aria-disabled', 'true');`;
   if (state === 'focused') return `await expect(${(await around(found, CAN_HAVE_FOCUS)).code}).toBeFocused();`;
   if (await match.locator.evaluate((el, ticked) => el.matches(ticked), TICKED)) return `await expect(${code}).toBeChecked();`;
   const holder = await around(found, SAYS_CHOSEN);

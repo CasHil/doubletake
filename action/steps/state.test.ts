@@ -6,9 +6,15 @@ type Pair = [holds: string, not: string, step: string];
 
 const DIALOG = '<div role="dialog" tabindex="-1"><h2>Search</h2>';
 const FOCUSED_DIALOG = '<div role="dialog" tabindex="-1" autofocus><h2>Search</h2>';
+const FOCUS = "<script>document.querySelector('[autofocus]')?.focus()</script>";
 const PAIRS: Pair[] = [
   ['<button disabled>Send</button>', '<button>Send</button>', 'see "Send" disabled'],
   ['<h2>Send</h2><button aria-disabled="true"><b>Send</b></button>', '<h2>Send</h2><button><b>Send</b></button>', 'see "Send" disabled'],
+  [`<div role="dialog" tabindex="-1" aria-labelledby="t"><h2 id="t">Send</h2><button disabled>Send</button></div>`, `<div role="dialog" tabindex="-1" aria-labelledby="t"><h2 id="t">Send</h2><button>Send</button></div>`, 'see "Send" disabled'],
+  ['<div aria-disabled="false"><h2>Send</h2><button disabled>Send</button></div>', '<div aria-disabled="false"><h2>Send</h2><button>Send</button></div>', 'see "Send" disabled'],
+  ['<div aria-disabled="true"><h2>Anna</h2><p>Away</p></div>', '<div aria-disabled="false"><h2>Anna</h2><p>Away</p></div>', 'see "Anna" disabled'],
+  ['<label>Name</label><input disabled>', '<label>Name</label><input>', 'see "Name" disabled'],
+  ['<label><input type="checkbox"> I accept the <a href="#" autofocus>Terms</a></label>', '<label><input type="checkbox" autofocus> I accept the <a href="#">Terms</a></label>', 'see "Terms" focused'],
   ['<fieldset disabled><label>Name <input></label></fieldset>', '<label>Name <input></label>', 'see "Name" disabled'],
   ['<label><input type="checkbox" checked> Gift</label>', '<label><input type="checkbox"> Gift</label>', 'see "Gift" selected'],
   ['<input type="radio" id="a" checked><label for="a">Red</label>', '<input type="radio" id="a"><label for="a">Red</label>', 'see "Red" is selected'],
@@ -26,8 +32,8 @@ const PAIRS: Pair[] = [
 
 await test('"see" with a state holds only in that state', async () => {
   await Promise.all(PAIRS.map(async ([holds, not, step]) => {
-    await onHtml(`${holds}<script>document.querySelector('[autofocus]')?.focus()</script>`, ({ play }) => assert.doesNotReject(play(step), holds));
-    await onHtml(not, ({ play }) => assert.rejects(play(step), /^Error: Expected to see ".*" (disabled|selected|focused), but it isn't (disabled|selected|focused)\.$/, not));
+    await onHtml(`${holds}${FOCUS}`, ({ play }) => assert.doesNotReject(play(step), holds));
+    await onHtml(`${not}${FOCUS}`, ({ play }) => assert.rejects(play(step), /^Error: Expected to see ".*" (disabled|selected|focused), but it isn't (disabled|selected|focused)\.$/, not));
   }));
 });
 
