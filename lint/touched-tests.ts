@@ -12,37 +12,40 @@ const MINUTE = 60_000;
 const lines = (command: string, ...args: string[]): string[] =>
   execFileSync(command, args, { encoding: 'utf8' }).split('\n').filter((line) => line !== '');
 
-const isCode = (file: string): boolean => file.endsWith('.ts');
+const isCode = (file: string): boolean => /\.tsx?$/.test(file);
 
-export function namedIn(file: string): string[] {
-  const names = [...fs.readFileSync(file, 'utf8').matchAll(/['"`]([\w./-]+\.\w+)['"`]/g)].map(([, name = '']) => name);
-  const places = names.flatMap((name) => [path.join(path.dirname(file), name), path.normalize(name)]);
-  return [...new Set(places)].filter((place) => place !== file && fs.existsSync(place));
+export function namedIn(file: string, code: string, files: string[]): string[] {
+  const names = [...code.matchAll(/(?:['"`]|\}\/)([\w./-]+\.\w+)['"`]/g)].map(([, name = '']) => path.normalize(name));
+  const beside = new Set(names.map((name) => path.join(path.dirname(file), name)));
+  const below = path.dirname(file) === '.' ? '' : `${path.dirname(file)}/`;
+  return files.filter((other) => other !== file && (names.includes(other) || beside.has(other)
+    || (other.startsWith(below) && names.some((name) => other.endsWith(`/${name}`)))));
 }
 
-export async function importsOf(tests: string[]): Promise<Imports> {
-  const named = Object.fromEntries(tests.map((file) => [file, namedIn(file)]));
+export async function importsOf(files: string[]): Promise<Imports> {
+  const code = files.filter(isCode);
   const { metafile } = await build({
-    entryPoints: [...new Set([...tests, ...Object.values(named).flat().filter(isCode)])],
+    entryPoints: code,
     bundle: true, write: false, metafile: true, outdir: 'unused',
     packages: 'external', platform: 'node', format: 'esm', logLevel: 'error',
   });
-  return Object.fromEntries(Object.entries(metafile.inputs).map(([file, { imports }]) =>
-    [file, [...imports.filter(({ external }) => !external).map((found) => found.path), ...named[file] ?? []]]));
+  const imported = (file: string): string[] =>
+    metafile.inputs[file]?.imports.filter(({ external }) => !external).map((found) => found.path) ?? [];
+  return Object.fromEntries(code.map((file) => [file, [...imported(file), ...namedIn(file, fs.readFileSync(file, 'utf8'), files)]]));
 }
 
-export function stepsTo(file: string, imports: Imports): Map<string, number> {
-  const steps = new Map([[file, 0]]);
-  for (const [from, step] of steps) for (const next of imports[from] ?? []) if (!steps.has(next)) steps.set(next, step + 1);
-  return steps;
+export function reachedFrom(file: string, imports: Imports): Set<string> {
+  const reached = new Set([file]);
+  for (const from of reached) for (const next of imports[from] ?? []) reached.add(next);
+  return reached;
 }
 
 export function touchedTests(changed: string[], imports: Imports, tests: string[]): string[] {
-  const nearest = tests.map((file) => {
-    const steps = stepsTo(file, imports);
-    return { file, step: Math.min(...changed.map((change) => steps.get(change) ?? Infinity)) };
-  });
-  return nearest.filter(({ step }) => step < Infinity).toSorted((a, b) => a.step - b.step).map(({ file }) => file);
+  return tests
+    .map((file) => ({ file, reached: reachedFrom(file, imports) }))
+    .filter(({ reached }) => changed.some((change) => reached.has(change)))
+    .toSorted((a, b) => a.reached.size - b.reached.size)
+    .map(({ file }) => file);
 }
 
 export interface Outcome {
@@ -109,11 +112,15 @@ async function main(): Promise<void> {
   const base = lines('git', 'merge-base', 'origin/main', 'HEAD').join('');
   const added = lines('git', 'ls-files', '--others', '--exclude-standard');
   const changed = [...lines('git', 'diff', '--name-only', base), ...added];
-  const all = [...lines('git', 'ls-files'), ...added].filter((file) => file.endsWith('.test.ts') && fs.existsSync(file));
-  const touched = touchedTests(changed, await importsOf(all), all);
+  const files = [...lines('git', 'ls-files'), ...added].filter((file) => fs.existsSync(file));
+  const all = files.filter((file) => file.endsWith('.test.ts'));
+  const imports = await importsOf(files);
+  const touched = touchedTests(changed, imports, all);
+  const untested = changed.filter((file) => touchedTests([file], imports, all).length === 0);
   const { passed, failed, unfinished } = await runFor(MINUTE, touched, console.log);
 
   console.log(`${changed.length} changed files touch ${touched.length} of ${all.length} test files: ${passed.length} passed, ${failed.length} failed.`);
+  if (untested.length > 0) console.log(`No test found that uses these, so only GitHub tells:\n  ${untested.join('\n  ')}`);
   if (failed.length > 0) console.log(`Failed:\n  ${failed.join('\n  ')}`);
   if (unfinished.length > 0) console.log(`Not finished within a minute, so only GitHub tells:\n  ${unfinished.join('\n  ')}`);
   process.exitCode = failed.length > 0 ? 1 : 0;

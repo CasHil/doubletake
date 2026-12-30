@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import test, { type TestContext } from 'node:test';
-import { importsOf, runFor, stepsTo, touchedTests } from './touched-tests.ts';
+import { importsOf, reachedFrom, runFor, touchedTests } from './touched-tests.ts';
 
 const imports = {
   'film/take.test.ts': ['film/take.ts'],
@@ -20,14 +20,15 @@ function folderFor(t: TestContext): (name: string, code: string) => string {
   const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'touched-')));
   t.after(() => { fs.rmSync(folder, { recursive: true }); });
   return (name, code) => {
+    fs.mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
     fs.writeFileSync(path.join(folder, name), code);
     return path.join(folder, name);
   };
 }
 
-await test('a test is touched when something it reaches changed, the nearest test first', () => {
+await test('a test is touched when something it reaches changed, the test that reaches least first', () => {
   assert.deepEqual(touchedTests(['format/results.ts'], imports, tests), ['steps/steps.test.ts', 'film/take.test.ts']);
-  assert.deepEqual(touchedTests(['format/results.ts', 'film/take.test.ts'], imports, tests), ['film/take.test.ts', 'steps/steps.test.ts']);
+  assert.deepEqual(touchedTests(['film/take.ts'], imports, tests), ['film/take.test.ts']);
 });
 
 await test('a test that reads a changed file is touched, and one that nothing reaches is not', () => {
@@ -35,12 +36,17 @@ await test('a test that reads a changed file is touched, and one that nothing re
   assert.deepEqual(touchedTests(['LICENSE'], imports, tests), []);
 });
 
-await test('a script that a test starts counts, with what that script imports', async (t) => {
+await test('a file that code names counts, also in a folder below, with what that file imports', async (t) => {
   const file = folderFor(t);
-  const started = path.relative('.', file('started.test.ts', "spawn('node', ['record.ts']);"));
-  file('record.ts', "import { take } from './take.ts';\nconsole.log(take);");
-  const imported = path.relative('.', file('take.ts', "export const take = 'before';"));
-  assert.equal(stepsTo(started, await importsOf([started])).get(imported), 2);
+  const add = (name: string, code: string): string => path.relative('.', file(name, code));
+  const started = add('started.test.ts', "spawn('node', ['build.ts']);");
+  const script = add('build.ts', "import path from 'node:path';\nconst APP = 'app';\nconsole.log(path.join(APP, 'style.css'), `${APP}/main.ts`);");
+  const style = add('app/style.css', 'body { margin: 0; }');
+  const main = add('app/main.ts', "import { take } from './take.ts';\nconsole.log(take);");
+  const taken = add('app/take.ts', "export const take = 'before';");
+  const other = add('app/other.ts', "export const other = 'after';");
+  const reached = reachedFrom(started, await importsOf([started, script, style, main, taken, other]));
+  assert.deepEqual([...reached].toSorted(), [started, script, style, main, taken].toSorted());
 });
 
 await test('a test that is still running when the time is up neither passed nor failed', async (t) => {
