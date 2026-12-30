@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALLOW_MORE, parseCriteria, type Criterion } from './criteria.ts';
+import { ALLOW_MORE, neverClosed, parseCriteria, type Criterion } from './criteria.ts';
 import { sectionsShown } from './shown.ts';
 
 export const VERSIONS_FILE = 'versions.json';
@@ -46,7 +46,8 @@ function problemsWith(criteria: Criterion[]): string[] {
 }
 
 export function parseVersions(body: string): AskedVersions | null {
-  const { sections: [section, second] } = sectionsShown(body.replace(/\r\n/g, '\n'), HEADING);
+  const { sections: [section, second], hidesRest } = sectionsShown(body.replace(/\r\n/g, '\n'), HEADING);
+  if (hidesRest) return { criteria: [], problems: [neverClosed('versions')] };
   if (section === undefined) return null;
   if (second !== undefined) return { criteria: [], problems: ['The description has more than one "## Versions" section. Put all versions in one.'] };
   const { criteria, problems } = parseCriteria(`## Criteria\n${section}\n${ALLOW_MORE}`);
