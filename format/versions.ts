@@ -52,3 +52,15 @@ export function parseVersions(body: string): AskedVersions | null {
   const { criteria, problems } = parseCriteria(`## Criteria\n${section}\n${ALLOW_MORE}`);
   return { criteria: criteria.slice(0, LETTERS.length), problems: [...(criteria.length > 0 ? problems : []), ...problemsWith(criteria)] };
 }
+
+export const criterionOf = ({ title, given, steps }: Pick<Versions['versions'][number], 'title' | 'given' | 'steps'>): string =>
+  ['## Criteria', '', `1. ${title}`, `   Given ${given}`, ...steps.map((step) => `   - ${step}`)].join('\n');
+
+export function withPicked(body: string, picked: Versions['versions'][number]): string | null {
+  const [before, section, ...more] = body.replace(/\r\n/g, '\n').split(/^##[ \t]+Versions[ \t]*$/m);
+  if (before === undefined || section === undefined || more.length > 0) return null;
+  const rest = section.search(/^## /m);
+  const described = `${before}${criterionOf(picked)}\n${rest === -1 ? '' : `\n${section.slice(rest)}`}`;
+  const { criteria, problems } = parseCriteria(described);
+  return parseVersions(described) === null && problems.length === 0 && criteria.length === 1 ? described : null;
+}

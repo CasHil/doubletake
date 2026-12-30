@@ -25,10 +25,10 @@ const CLIPS: Clip[] = [
 ];
 const FIRST_PORT = 4870;
 
-const startAt = (directory: string, port: number): StartApp =>
+export const startAt = (directory: string, port: number): StartApp =>
   appFrom({ directory, build: null, start: 'node server.ts', port, ready: { path: '/', loginAllowed: false }, buildTimeout: 60_000, startTimeout: 60_000 });
 
-function copyApp(folder: string, { change, mistake }: Clip): Record<'base' | 'pr', string> {
+export function copyApp(folder: string, { change, mistake }: Pick<Clip, 'mistake'> & { change: string }): Record<'base' | 'pr', string> {
   const [base, pr] = [join(folder, 'base'), join(folder, 'pr')];
   for (const copy of [base, pr]) cpSync(join(ROOT, 'demo/app'), copy, { recursive: true });
   execFileSync('git', ['apply', join(ROOT, 'demo/changes', change, 'change.patch')], { cwd: pr });

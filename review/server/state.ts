@@ -36,6 +36,7 @@ function withoutProof(allowed: boolean, checks: Checks): Standing {
 
 function byProof(proof: Proof, mergeWithoutProof: boolean, checks: Checks): Standing {
   if (proof.kind === 'results') return byResults(proof.results);
+  if (proof.kind === 'versions') return blocked(proof.versions.clip ? 'It asks which version to build' : "Its versions can't be compared yet");
   if (proof.kind === 'broken') return blocked(proof.why);
   if (proof.kind === 'pending') return finished(checks) ? blocked('Its checks are done, but there is no proof for this commit') : waiting('No proof for this commit yet');
   return proof.kind === 'none' ? withoutProof(mergeWithoutProof, checks) : READY;
