@@ -74,3 +74,16 @@ await test('a row in a web component is found, and let go of', () =>
       }
     }
   }));
+
+const card = (who: string, says: string): string => `<div data-who="${who}"><template shadowrootmode="open"><article><slot></slot></article></template><h3>${who}</h3><p>${says}</p></div>`;
+const cardWithItsOwnName = (who: string, says: string): string => `<div><template shadowrootmode="open"><article><h3>${who}</h3><slot></slot></article></template><p>${says}</p></div>`;
+
+await test('a row holds all that it shows, also what a web component gets from outside', () =>
+  onHtml('<main></main>', async ({ page }) => {
+    const show = (made: typeof card): Promise<void> => page.locator('main').evaluate((main, html) => { main.setHTMLUnsafe(html); }, made('Bob', 'Paid') + made('Anna', 'Open'));
+    await show(card);
+    assert.equal(await findRows(page, 'Anna'), 1);
+    assert.equal(await markedRow(page).getAttribute('data-who'), 'Anna');
+    await show(cardWithItsOwnName);
+    assert.equal(await findRows(page, 'Anna'), 'unclear');
+  }));
