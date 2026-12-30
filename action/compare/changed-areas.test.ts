@@ -67,3 +67,10 @@ await test('leaves out a place in a shade nobody can tell apart, next to a real 
   assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 203 }) }).length, 1);
   assert.equal(spotsIn({ before, after: shade(drawn(1500, [ink]), { ...dot, value: 220 }) }).length, 2);
 });
+
+await test('leaves out a place in a shade nobody can tell apart, next to one that only moved by a pixel', () => {
+  const dot = { y: 400, height: 4 };
+  const before = shade(drawn(1500, [{ x: 100, y: 1000, w: 60, h: 12 }]), { ...dot, value: 200 });
+  const after = shade(drawn(1500, [{ x: 101, y: 1000, w: 60, h: 12 }]), { ...dot, value: 203 });
+  assert.equal(spotsIn({ before, after }).length, 1);
+});
