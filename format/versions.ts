@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALLOW_MORE, neverClosed, parseCriteria, type Criterion } from './criteria.ts';
+import { ALLOW_MORE, hasCriteria, neverClosed, parseCriteria, type Criterion } from './criteria.ts';
 import { sectionsShown } from './shown.ts';
 
 export const VERSIONS_FILE = 'versions.json';
@@ -45,12 +45,22 @@ function problemsWith(criteria: Criterion[]): string[] {
   return sameScreen(criteria) ? [] : ['Some versions are for a phone and some are not. Film them all on the same screen.'];
 }
 
+const readVersions = (section: string): ReturnType<typeof parseCriteria> => parseCriteria(`## Criteria\n${section}\n${ALLOW_MORE}`);
+
+const nextToCriteria = (sections: string[]): AskedVersions | null =>
+  sections.some((section) => readVersions(section).criteria.some(({ path }) => path !== null))
+    ? { criteria: [], problems: ['The description has both "## Criteria" and "## Versions". Keep "## Versions" to let someone pick one, or "## Criteria" once it is picked.'] }
+    : null;
+
 export function parseVersions(body: string): AskedVersions | null {
-  const { sections: [section, second], hidesRest } = sectionsShown(body.replace(/\r\n/g, '\n'), HEADING);
+  const text = body.replace(/\r\n/g, '\n');
+  const { sections, hidesRest } = sectionsShown(text, HEADING);
+  if (hasCriteria(text)) return nextToCriteria(sections);
+  const [section, second] = sections;
   if (hidesRest) return { criteria: [], problems: [neverClosed('versions')] };
   if (section === undefined) return null;
   if (second !== undefined) return { criteria: [], problems: ['The description has more than one "## Versions" section. Put all versions in one.'] };
-  const { criteria, problems } = parseCriteria(`## Criteria\n${section}\n${ALLOW_MORE}`);
+  const { criteria, problems } = readVersions(section);
   return { criteria: criteria.slice(0, LETTERS.length), problems: [...(criteria.length > 0 ? problems : []), ...problemsWith(criteria)] };
 }
 
