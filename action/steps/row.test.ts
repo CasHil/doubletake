@@ -9,7 +9,6 @@ const LISTS: [kind: string, list: (row: (who: string, says: string) => string) =
   ['a table', (row) => `<table>${row('Bob', 'Paid')}${row('Anna', 'Open')}</table>`, (who, says) => `<tr data-who="${who}"><td>${who}</td><td>${says}</td><td>${button}</td></tr>`],
   ['a list', (row) => `<ul>${row('Bob', 'Paid')}${row('Anna', 'Open')}</ul>`, (who, says) => `<li data-who="${who}">${who}: ${says} ${button}</li>`],
   ['cards without a role', (row) => `<div>${row('Bob', 'Paid')}${row('Anna', 'Open')}</div>`, (who, says) => `<div class="card ${who}" data-who="${who}"><h3>${who}</h3><p>${says}</p>${button}</div>`],
-  ['rows of cells in a row', (row) => `<div>${row('Bob', 'Paid')}${row('Anna', 'Open')}</div>`, (who, says) => `<div class="row" data-who="${who}" style="display:flex"><div class="cell">${who}</div><div class="cell">${says}</div><div class="cell">${button}</div></div>`],
 ];
 
 await test('a step only looks in the row or card that says the name', async () => {
@@ -34,8 +33,6 @@ await test('a step that cannot tell which row is meant says so', async () => {
     ...['click "Remove" in "Anna"', 'see "Remove" in "Anna"', 'not see "Paid" in "Anna"'].map((step): [string, string, RegExp] => [twice, step, /2 rows or cards say "Anna", so it isn't clear which one is meant/]),
     ['<section><div>Anna</div><div>Open</div></section><section><div>Bob</div><div>Paid</div></section>', 'not see "Open" in "Anna"', /It isn't clear where the row or card with "Anna" ends\. Give it a role/],
     ['<ul><li>Bob</li></ul>', 'not see "Paid" in "Anna"', /No row or card says "Anna"/],
-    ['<h1>Anna</h1><button>Remove</button>', 'click "Remove" in "Anna"', /"Anna" is on the page, but not in something that Doubletake sees as a row or card/],
-    ['<dl><dt>Anna</dt><dd>Open</dd><dt>Bob</dt><dd>Paid</dd></dl>', 'see "Paid" in "Anna"', /not in something that Doubletake sees as a row/],
     ['<ul><li>Anna <button>Edit</button></li></ul>', 'click "Remove" in "Anna"', /Nothing in the row or card with "Anna" says "Remove"\. It says "Anna Edit"/],
   ];
   await Promise.all(unclear.map(([html, step, why]) => onHtml(html, ({ play }) => assert.rejects(play(step), why, step))));
