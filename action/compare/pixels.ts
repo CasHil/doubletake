@@ -2,7 +2,7 @@ import { hash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-export const BYTES = 3;
+const BYTES = 3;
 const MOST_BYTES = 1024 ** 3;
 
 export interface Picture {
@@ -71,26 +71,4 @@ export function outline(picture: Picture, { left, top, right, bottom }: Box, col
     if (x >= 0 && y >= 0 && x < width && y < height) pixels.set(colour, (y * width + x) * BYTES);
   };
   for (const inset of [0, 1]) walkEdges({ left: left + inset, top: top + inset, right: right - inset, bottom: bottom - inset }, paint);
-}
-
-export const touch = (a: Box, b: Box): boolean => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
-
-const joined = (boxes: Box[]): Box => ({
-  left: Math.min(...boxes.map(({ left }) => left)),
-  top: Math.min(...boxes.map(({ top }) => top)),
-  right: Math.max(...boxes.map(({ right }) => right)),
-  bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-});
-
-export function joinTouching(boxes: Box[]): Box[] {
-  let found: Box[] = [];
-  for (const box of boxes) {
-    let whole = box;
-    for (let near = found.filter((one) => touch(one, whole)); near.length > 0; near = found.filter((one) => touch(one, whole))) {
-      found = found.filter((one) => !near.includes(one));
-      whole = joined([whole, ...near]);
-    }
-    found.push(whole);
-  }
-  return found;
 }

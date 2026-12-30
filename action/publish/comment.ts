@@ -1,4 +1,4 @@
-import { alsoDifferent, contradicted, inPart, overall, type Comparison, type Results, type Take, type Verdict } from '../../format/results.ts';
+import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 
@@ -154,7 +154,6 @@ function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null)
   return [
     '', `<details${open ? ' open' : ''}><summary><code>${plain(path)}</code> ${plain(seen)}</summary>`,
     ...wordLines(words),
-    ...(inPart(page) ? ['', plain(page.reason ?? '')] : []),
     ...closeUps(page, clipsAt, 'Whole page'),
     '', '</details>',
   ];
@@ -166,14 +165,14 @@ function pageBlocks(recorded: Results, clipsAt: string | null): { summary: strin
   const { pages } = recorded;
   if (pages.length === 0) return { summary: [], blocks: [] };
   const looks = (wanted: PageResult['look']) => pages.filter(({ look }) => look === wanted);
-  const [different, unchecked, partly] = [looks('different'), looks('unchecked'), looks('same').filter(inPart)];
-  const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : []), ...(partly.length > 0 ? [`${partly.length} the same except for a part that wasn't compared`] : [])];
+  const [different, unchecked] = [looks('different'), looks('unchecked')];
+  const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
   const also = new Set(alsoDifferent(recorded).pages);
   const distinct = [...Map.groupBy(different.toSorted((a, b) => Number(also.has(b)) - Number(also.has(a))), ({ path, before, after }) => `${path} ${before} ${after}`).values()];
   return {
-    summary: ['', `#### ${iconFor(different.length, unchecked.length + partly.length)} ${counts.join(', ')}`],
+    summary: ['', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`],
     blocks: [
-      ...[...unchecked, ...partly].map((page) => ({ lines: [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`], count: 1 })),
+      ...unchecked.map((page) => ({ lines: [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`], count: 1 })),
       ...distinct.map((alike, i) => ({ lines: changedPage(alike, i === 0, clipsAt), count: alike.length })),
     ],
   };
