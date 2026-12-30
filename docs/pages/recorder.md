@@ -183,11 +183,13 @@ For a page that looks different, you see:
 - a close-up of each place that changed, before and after, with an outline around the change
 - a link to the whole page
 
-When something new pushes the rest of the page down, only the new part counts. A place that
-moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up: first the one with the largest difference in colour and size, then the one nearest the
-top, then the rest from large to small. The comment shows the first 3 and says how many more
-there are.
+When something new pushes the rest of the page down, only the new part counts. A place that moved
+by just a pixel is left out when something else changed too. A place with a handful of pixels in a
+shade nobody can tell apart is left out too, unless the page has nothing but such places and they
+add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up
+to 12 places get a close-up: first the one with the largest difference in colour and size, then
+the one nearest the top, then the rest from large to small. The comment shows the first 3 and says
+how many more there are.
 
 - When every criterion passes, but a page looks different and no new criterion covers it, the
   headline of the comment says "but more looks different" and names it. A new criterion covers the
@@ -196,7 +198,8 @@ there are.
   criterion covers the page that the `kept` one opened last, with its `Given` or a `go to` step.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
   description that says `None:`, because then every page has to look the same.
-- Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
+- Every page is opened twice on each branch. Each time, Doubletake waits up to 5 seconds for the page to
+  stand still, such as for a chart that still grows. When the two pictures differ, it gets one more try on
   its own. A page that still looks different on every visit, because of a clock or an
   advertisement, is unchecked. So is a page that fails to open, that sends the browser to another
   site, such as a company login, or that answers with an error on both branches. A clock that

@@ -4,6 +4,8 @@ import { parsePage, type AppPage } from '../../format/criteria.ts';
 import type { Results } from '../../format/results.ts';
 import { changesIn } from './line-diff.ts';
 import { withBrowser } from '../browser/launch.ts';
+import { looksAlike } from './harmless-differences.ts';
+import { readPicture } from './pixels.ts';
 import { comparePictures } from './save-differences.ts';
 import { CouldNotRun, firstLine } from '../errors.ts';
 import { untilLoaded } from './loading.ts';
@@ -18,6 +20,7 @@ const QUIET_TIMEOUT = 8000;
 const LEAVE_TIMEOUT = 2000;
 const MOST_STOPS = 60;
 const STOP_PAUSE = 50;
+const STILL_FOR = 300;
 const MOST = 20;
 const MOST_LINES = 200;
 const LONGEST_LINE = 1000;
@@ -67,6 +70,18 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
   root.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+async function onceStill(tab: Page): Promise<Buffer> {
+  let last = await takeWholePage(tab);
+  await until(async () => {
+    await tab.waitForTimeout(STILL_FOR);
+    const now = await takeWholePage(tab);
+    const isStill = now.equals(last);
+    last = now;
+    return isStill ? true : null;
+  });
+  return last;
+}
+
 async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
@@ -74,7 +89,7 @@ async function photograph(tab: Page): Promise<Pick<Seen, 'picture' | 'lines'>> {
   });
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
-  const picture = await takeWholePage(tab);
+  const picture = await onceStill(tab);
   return { picture, lines: await readVisibleLines(tab) };
 }
 
@@ -98,6 +113,8 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
 
 const sameLines = (a: Seen, b: Seen): boolean => a.lines.join('\n') === b.lines.join('\n');
 
+const isAlike = async (one: Buffer, other: Buffer): Promise<boolean> => one.equals(other) || looksAlike({ before: await readPicture(one), after: await readPicture(other) });
+
 const DIFFERENT = 'It looks different on every visit, so it could not be compared.';
 
 async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promise<Shot> {
@@ -105,7 +122,7 @@ async function shootTwice(browser: Browser, page: AppPage, visit: Visit): Promis
   try {
     const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
     const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    return shot.picture.equals(again.picture) ? { ...shot, lines: steadyLines(shot.lines, again.lines) } : { problem: DIFFERENT };
+    return (await isAlike(shot.picture, again.picture)) ? { ...shot, lines: steadyLines(shot.lines, again.lines) } : { problem: DIFFERENT };
   } catch (error) {
     return { problem: error instanceof CouldNotRun ? error.message : `Couldn't open it: ${firstLine(error)}` };
   }
@@ -151,7 +168,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if ('problem' in before) return { ...result, look: 'unchecked', reason: before.problem };
   if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
   if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
-  if (before.picture.equals(after.picture) && sameLines(before, after)) return { ...result, look: 'same', reason: null };
+  if (sameLines(before, after) && (await isAlike(before.picture, after.picture))) return { ...result, look: 'same', reason: null };
   const cut = await comparePictures(`page-${n}`, { before: before.picture, after: after.picture }, out);
   return { ...result, ...cut, words: changedWords(before.lines, after.lines) };
 }
