@@ -72,7 +72,7 @@ await test('a click that was done is not called covered by what it opened', asyn
 await test('looking for what can be clicked does not move the page', () =>
   onHtml('<button style="margin-top:3000px">Save</button>', async ({ page }) => {
     await page.evaluate(() => { scrollTo(0, 100); document.title = '0'; addEventListener('scroll', () => { if (scrollY !== 100) document.title = 'moved'; }); });
-    await findToPoint(page, 'Save');
+    await findToPoint(page, { text: 'Save' });
     assert.deepEqual([await page.title(), await page.evaluate(() => scrollY)], ['0', 100]);
   }));
 
