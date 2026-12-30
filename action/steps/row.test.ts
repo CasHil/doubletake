@@ -24,7 +24,7 @@ await test('a step only looks in the row or card that says the name', async () =
 });
 
 await test('what another row says does not count, also when the row says nothing else', async () => {
-  const others = ['<section><ul><li>Anna</li><li>Bob <b>Paid</b></li></ul></section><section><ul><li>Cas</li></ul></section>', '<div><div class="row">Anna</div><div class="row"><i>Bob</i> <b>Paid</b></div></div>'];
+  const others = ['<section><ul><li>Anna</li><li>Bob <b>Paid</b></li></ul></section><section><ul><li>Cas</li></ul></section>', '<div><div class="row"><h3>Anna</h3></div><div class="row"><h3>Bob</h3> <b>Paid</b></div></div>'];
   await Promise.all(others.map((html) => onHtml(html, ({ play }) => assert.rejects(play('see "Paid" in "Anna"'), /in the row or card with "Anna", but it isn't there, only "Anna/, html))));
 });
 
