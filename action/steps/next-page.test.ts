@@ -27,6 +27,15 @@ await test('a step starts over when the app opens another page before the step d
   }
 });
 
+await test('a drag starts over when the app opens another page before the mouse goes down', () =>
+  onHtml('', async ({ page, play }) => {
+    const BOARD = '<p id="card" style="padding:20px">Anna</p><h2>Paid</h2><output id="said"></output><script>addEventListener("mousedown", () => { said.textContent = "down"; });</script>';
+    await page.route('**/next', (route) => route.fulfill({ contentType: 'text/html', body: `<h1>Next page</h1>${BOARD}` }));
+    await page.setContent(`${BOARD}<script>addEventListener('mousemove', () => { ${leave} }, { once: true });</script>`);
+    await assert.doesNotReject(play('drag "Anna" to "Paid"'));
+    assert.equal(await page.locator('output').textContent(), 'down');
+  }));
+
 await test('a field is not pressed again when that already opened another page', () =>
   onHtml('', async ({ page, play }) => {
     let presses = 0;
