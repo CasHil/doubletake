@@ -37,7 +37,7 @@ await test('covers the same part alike in both pictures, also when its text only
   const [clock, wider] = [box(60, 98, 140, 112), box(60, 98, 146, 112)];
   const both = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { moving: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
   assert.deepEqual(both.before, both.after);
-  const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [clock] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider] }) });
+  const one = coverBoth({ before: side(drawn([box(62, 100, 138, 110), 0]), { texts: [{ ...clock, text: 'At 12:03' }] }), after: side(drawn([box(62, 100, 144, 110), 0]), { moving: [wider], texts: [{ ...wider, text: 'At 12:04' }] }) });
   assert.deepEqual(one.before, one.after);
 });
 
@@ -45,6 +45,8 @@ await test('never covers what came in the place of a part that moved away', () =
   const [clock, lower] = [box(60, 98, 140, 112), box(60, 112, 140, 126)];
   const moved = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 140, 112), 90]), { moving: [lower] }) });
   assert.deepEqual([isGrey(moved, 100, 105), isGrey(moved, 100, 120)], [[true, false], [false, true]]);
+  const words = coverBoth({ before: side(drawn(), { moving: [clock], texts: [{ ...clock, text: '12:03' }] }), after: side(drawn(), { moving: [lower], texts: [{ ...clock, text: 'Down' }, { ...lower, text: '12:04' }] }) });
+  assert.deepEqual(isGrey(words, 100, 105), [true, false]);
   const beside = coverBoth({ before: side(drawn(), { moving: [clock] }), after: side(drawn([box(60, 98, 70, 112), 90]), { moving: [box(70, 98, 150, 112)] }) });
   assert.deepEqual([isGrey(beside, 65, 105), isGrey(beside, 145, 105)], [[true, false], [false, true]]);
 });

@@ -4,7 +4,7 @@ import { parsePage, type AppPage } from '../../format/criteria.ts';
 import type { Results } from '../../format/results.ts';
 import { changesIn } from './line-diff.ts';
 import { withBrowser } from '../browser/launch.ts';
-import { coverBoth, movingParts } from './moving-parts.ts';
+import { coverBoth, movingParts, type Text } from './moving-parts.ts';
 import { readPicture, toPng, type Box } from './pixels.ts';
 import { comparePictures } from './save-differences.ts';
 import { CouldNotRun, firstLine } from '../errors.ts';
@@ -30,7 +30,7 @@ type PageResult = Results['pages'][number];
 interface Seen {
   picture: Buffer;
   lines: string[];
-  texts: Box[];
+  texts: Text[];
   status: number;
 }
 
@@ -71,14 +71,14 @@ async function scrollThrough([stops, pause]: readonly [number, number]): Promise
   root.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function boxesOfText(): Box[] {
+function boxesOfText(): Text[] {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const boxes: Box[] = [];
+  const boxes: Text[] = [];
   while (walker.nextNode()) {
     const range = document.createRange();
     range.selectNodeContents(walker.currentNode);
     for (const { left, top, right, bottom, width, height } of range.getClientRects()) {
-      if (width * height > 0) boxes.push({ left: left + scrollX, top: top + scrollY, right: right + scrollX, bottom: bottom + scrollY });
+      if (width * height > 0) boxes.push({ text: range.toString(), left: left + scrollX, top: top + scrollY, right: right + scrollX, bottom: bottom + scrollY });
     }
   }
   return boxes;

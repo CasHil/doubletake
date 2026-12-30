@@ -65,10 +65,12 @@ function cover(picture: Picture, parts: Box[]): Picture {
 
 type Sides<T> = Record<'before' | 'after', T>;
 
+export type Text = Box & { text: string };
+
 export interface Side {
   picture: Picture;
   moving: Box[];
-  texts: Box[];
+  texts: Text[];
 }
 
 function samePlace(a: Box, b: Box): boolean {
@@ -88,10 +90,15 @@ function emptyBeside(picture: Picture, part: Box, whole: Box): boolean {
   return true;
 }
 
-const alsoStill = (side: Side, other: Side): Box[] => side.texts.filter((text) => !side.moving.some((part) => touch(part, text)) && other.moving.some((part) => samePlace(part, text)));
+const onlyCountedOn = (one: Text, other: Text): boolean => one.text.replaceAll(/\d/g, '0') === other.text.replaceAll(/\d/g, '0');
+
+function movedOnlyThere(side: Side, other: Side): Box[] {
+  const movedThere = other.texts.filter((text) => other.moving.some((part) => samePlace(part, text)));
+  return side.texts.filter((text) => !side.moving.some((part) => touch(part, text)) && movedThere.some((moved) => samePlace(moved, text) && onlyCountedOn(moved, text)));
+}
 
 export function coverBoth({ before, after }: Sides<Side>): Sides<Picture> {
-  const parts = { before: [...before.moving, ...alsoStill(before, after)], after: [...after.moving, ...alsoStill(after, before)] };
+  const parts = { before: [...before.moving, ...movedOnlyThere(before, after)], after: [...after.moving, ...movedOnlyThere(after, before)] };
   const shared = parts.before.flatMap((one) => parts.after.filter((other) => {
     const whole = around(one, other);
     return samePlace(one, other) && emptyBeside(before.picture, one, whole) && emptyBeside(after.picture, other, whole);
