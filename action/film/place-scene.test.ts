@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Text } from '../compare/moving-parts.ts';
+import type { Changed } from './marks.ts';
+import { momentsOf, sceneOf, type Place } from './place-scene.ts';
+
+const sharp = [{ top: 0, height: 3000, png: Buffer.alloc(0) }];
+const words = (tops: number[], text: string): Text[] => tops.map((top) => ({ text, left: 20, top, right: 100, bottom: top + 16 }));
+const area = (top: number, bottom: number): Changed => ({ left: 15, top, right: 105, bottom, empty: false });
+const place = (after: number[], before: number[] = [1000]): Place => ({
+  before: { sharp, words: words(before, 'old') },
+  after: { sharp, words: words(after, 'new') },
+  changed: { before: [area(Math.min(...before) - 5, Math.max(...before) + 21)], after: [area(Math.min(...after) - 5, Math.max(...after) + 21)] },
+});
+
+await test('the change is at the same height on both sides, also when it moved down the page', () => {
+  const { parts: [part], height } = sceneOf(place([1400]), 390);
+  assert.ok(part);
+  assert.equal(1000 - part.tops.before, 1400 - part.tops.after);
+  assert.ok(1000 - part.tops.before > 0 && 1016 - part.tops.before < height);
+});
+
+await test('what is gone is struck through first, then what is new is marked, and it stays that way to be read', () => {
+  const moments = momentsOf(sceneOf(place([1000]), 390));
+  const marked = moments.findIndex(({ drawn }) => drawn.after > 0);
+  assert.equal(moments[marked]?.drawn.before, 1);
+  assert.deepEqual(moments[0]?.drawn, { before: 0, after: 0 });
+  const read = moments.filter(({ drawn, fade }) => drawn.after === 1 && fade === 0);
+  assert.ok(read.length >= 2 * 25, `only ${read.length} pictures`);
+});
+
+await test('a change that is taller than the window is shown in parts, down to its end, and every mark is drawn', () => {
+  const tops = Array.from({ length: 30 }, (_, i) => 1000 + i * 24);
+  const { parts, height, marks } = sceneOf(place(tops), 390);
+  const last = parts.at(-1);
+  assert.ok(last && parts.length > 2);
+  assert.ok(last.tops.after + height >= 1000 + 29 * 24 + 16);
+  assert.equal(last.drawn.after + last.strokes.after, marks.after.length);
+  assert.equal(new Set(parts.map(({ tops: { before } }) => before)).size, 1);
+});
+
+await test('no line of text is cut in half at the top or the bottom of the window', () => {
+  const text = Array.from({ length: 60 }, (_, i) => 700 + i * 27);
+  const { before } = place([1000]);
+  const lines = { sharp, words: words(text, 'same') };
+  const { parts: [part], height } = sceneOf({ before: { ...before, words: lines.words }, after: { ...lines, words: [...lines.words] }, changed: place([1000]).changed }, 390);
+  assert.ok(part);
+  for (const edge of [part.tops.before, part.tops.before + height]) assert.ok(text.every((top) => top >= edge || top + 16 <= edge), `cut at ${edge}`);
+});
