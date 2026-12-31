@@ -22,7 +22,7 @@ A pull request is in the app when you can decide on it, or while it waits for it
 
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 
-- a check failed, unless it asks which version to build, there is a conflict, or it is a draft
+- a check failed (unless it asks which version to build), there is a conflict, or it is a draft
 - a criterion failed or couldn't be checked, or there is no proof
 - it still needs a review from someone else
 - it builds on another open pull request. It shows up as soon as that one merges

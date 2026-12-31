@@ -169,7 +169,7 @@ export async function cardFor(app: App, target: Target): Promise<Card | null> {
   };
   return {
     ...decided,
-    place: placeOf(decided, app.settings, pr.head.repo?.full_name !== pr.base.repo.full_name),
+    place: placeOf(decided, app.settings, { fromFork: pr.head.repo?.full_name !== pr.base.repo.full_name, mergeState: pr.mergeable_state }),
     title: pr.title,
     sha,
     seen,
