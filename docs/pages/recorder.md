@@ -181,8 +181,6 @@ For a page that looks different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change
-- in the review app, a clip of the first 12 places instead: the words that went are struck through, the new ones
-  get a marker, and a change without other words gets a frame
 - a link to the whole page
 
 When something new pushes the rest of the page down, only the new part counts. A place that moved
