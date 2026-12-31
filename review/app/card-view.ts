@@ -6,6 +6,7 @@ import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { resultNode } from './result.ts';
 import { tapThrough } from './story.ts';
+import { versionsNode, type Picked } from './versions.ts';
 import { swipeable } from './swipe.ts';
 
 const narrow = matchMedia('(max-width: 759px)');
@@ -13,6 +14,7 @@ const narrow = matchMedia('(max-width: 759px)');
 export interface CardActions {
   merge: (node: HTMLElement, card: Card, swiped: boolean) => void;
   sendBack: (node: HTMLElement, card: Card, about: string | null) => void;
+  pick: (node: HTMLElement, card: Card, picked: Picked) => void;
 }
 
 function link(href: string, className: string, children: (Node | string)[]): HTMLAnchorElement {
@@ -33,7 +35,8 @@ export function showRefusal(node: HTMLElement, refused: Refusal | undefined): vo
 }
 
 export function placeCard(node: HTMLElement, position: string): void {
-  find(node, '.position', HTMLElement).textContent = position;
+  const place = node.querySelector('.position');
+  if (place) place.textContent = position;
 }
 
 function metaRow(card: Card): HTMLElement {
@@ -57,6 +60,10 @@ function headingNode(card: Card): HTMLElement {
 
 export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
+  if (card.proof.versions) {
+    node.append(versionsNode(card, card.proof.versions, (picked) => actions.pick(node, card, picked)));
+    return node;
+  }
   const merge = (swiped: boolean): void => actions.merge(node, card, swiped);
   const sendBack = (about: string | null): void => actions.sendBack(node, card, about);
   node.append(
