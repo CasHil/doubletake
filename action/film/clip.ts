@@ -16,7 +16,8 @@ const FAINT = 16;
 export const GAP = 16;
 export const GAP_COLOUR = '0x30363d';
 const MAX_SIDE_BY_SIDE = 1760;
-const QUALITY = ['-c:v', 'libwebp_anim', '-quality', '92', '-compression_level', '3', '-pix_fmt', 'yuv420p', '-loop', '0'];
+const QUALITY = ['-c:v', 'libwebp_anim', '-quality', '92', '-compression_level', '3', '-pix_fmt', 'yuv420p'];
+const FOREVER = 0;
 const run = promisify(execFile);
 
 export interface Footage {
@@ -101,8 +102,8 @@ export function lengthOf({ view, whole, verdictAt }: Pick<Footage, 'view' | 'who
 
 export const reelsOf = (all: Shot[][], length: Length): Promise<string[][]> => Promise.all(all.map((shots) => reel(shots, length, `${shots[0]?.file}-reel`)));
 
-export async function encode(inputs: string[][], filters: string[], outputs: Record<string, string>): Promise<void> {
-  const files = Object.entries(outputs).flatMap(([label, file]) => ['-map', `[${label}]`, ...QUALITY, file]);
+export async function encode(inputs: string[][], filters: string[], outputs: Record<string, string>, times = FOREVER): Promise<void> {
+  const files = Object.entries(outputs).flatMap(([label, file]) => ['-map', `[${label}]`, ...QUALITY, '-loop', String(times), file]);
   try {
     await run('ffmpeg', ['-loglevel', 'error', '-y', ...inputs.flat(), '-filter_complex', filters.join(';'), ...files]);
   } catch (error) {

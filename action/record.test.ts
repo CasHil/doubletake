@@ -106,7 +106,7 @@ await test('compares the listed pages on both branches, and never guesses about 
   const pages = pagesFrom('/\n/pricing (phone, nl)\n\n/restless\n/broken\nhttps://evil.example');
   const recorded = await record({ ...defaults, pages, body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(recorded.pages.map(({ look }) => look), ['same', 'different', 'unchecked', 'unchecked', 'unchecked']);
-  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png', spots: [{ before: 'page-2-spot-1-before.png', after: 'page-2-spot-1-after.png' }], moreSpots: 0, words: [{ kind: 'removed', text: 'Not found' }, { kind: 'added', text: 'Prices' }] });
+  assert.deepEqual(recorded.pages[1], { path: '/pricing', options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'page-2-before.png', after: 'page-2-after.png', spots: [{ before: 'page-2-spot-1-before.png', after: 'page-2-spot-1-after.png', clip: 'page-2-spot-1.webp' }], moreSpots: 0, words: [{ kind: 'removed', text: 'Not found' }, { kind: 'added', text: 'Prices' }] });
   assert.match(recorded.pages[2]?.reason ?? '', /different on every visit/);
   assert.match(recorded.pages[3]?.reason ?? '', /answered 500/);
   assert.equal(overall(recorded), 'unchecked');

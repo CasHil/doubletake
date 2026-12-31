@@ -12,6 +12,11 @@ import { CouldNotRun, firstLine } from '../errors.ts';
 import { untilLoaded } from './loading.ts';
 import { open, quiet, stayInApp, until, watchRequests } from '../browser/page.ts';
 import { takeWholePage } from '../browser/screenshot.ts';
+import { takeSharp } from '../browser/sharp.ts';
+import type { Slice } from '../film/place-scene.ts';
+import type { FilmedPage } from '../film/places.ts';
+import { wordsOn } from '../film/words-on-page.ts';
+import { SHARPNESS } from '../film/screencast.ts';
 import type { StateFor } from '../app/setup.ts';
 import { contextOptions, within } from '../film/take.ts';
 import { steadyLines, readVisibleLines } from '../sight/page-text.ts';
@@ -32,6 +37,8 @@ interface Seen {
   picture: Buffer;
   lines: string[];
   texts: Text[];
+  words: Text[];
+  sharp: Slice[];
   status: number;
 }
 
@@ -105,7 +112,7 @@ async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
   const picture = await onceStill(tab);
-  return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText) };
+  return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText), words: await wordsOn(tab), sharp: await takeSharp(tab, SHARPNESS) };
 }
 
 type Look = Visit & { mayMove: boolean };
@@ -198,30 +205,40 @@ const isAlike = async ({ before, after }: Record<'before' | 'after', Buffer>): P
 
 const pointingAtGrey = (reason: string | null): string | null => reason && `${reason} It is grey in the pictures.`;
 
-async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<PageResult> {
+export interface Compared {
+  page: PageResult;
+  film: FilmedPage | null;
+}
+
+function problemOf(before: Shot, after: Shot): string | null {
+  if ('problem' in before) return before.problem;
+  if ('problem' in after) return after.problem;
+  return before.status >= 400 && after.status >= 400 ? `It answered ${after.status}, before and after.` : null;
+}
+
+async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<Compared> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
-  if ('problem' in before) return { ...result, look: 'unchecked', reason: before.problem };
-  if ('problem' in after) return { ...result, look: 'unchecked', reason: after.problem };
-  if (before.status >= 400 && after.status >= 400) return { ...result, look: 'unchecked', reason: `It answered ${after.status}, before and after.` };
+  if ('problem' in before || 'problem' in after || problemOf(before, after) !== null) return { page: { ...result, look: 'unchecked', reason: problemOf(before, after) }, film: null };
   const moves = before.moving.length + after.moving.length > 0;
   const reason = moves ? MOVES : null;
   const pictures = moves ? await withoutMoving({ before, after }) : { before: before.picture, after: after.picture };
-  if (sameLines(before, after) && (await isAlike(pictures))) return { ...result, look: 'same', reason };
-  const cut = await comparePictures(`page-${n}`, pictures, out);
-  return { ...result, ...cut, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
+  if (sameLines(before, after) && (await isAlike(pictures))) return { page: { ...result, look: 'same', reason }, film: null };
+  const { comparison, places } = await comparePictures(`page-${n}`, pictures, out);
+  const different = { ...result, ...comparison, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
+  return { page: different, film: moves ? null : { name: `page-${n}`, places, before, after } };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
   a !== undefined && b !== undefined && 'picture' in a && 'picture' in b && a.picture.equals(b.picture) && sameLines(a, b);
 
-export async function comparePages(pages: AppPage[], shots: Record<'before' | 'after', Shot[]>, out: string): Promise<PageResult[]> {
-  const compared: PageResult[] = [];
+export async function comparePages(pages: AppPage[], shots: Record<'before' | 'after', Shot[]>, out: string): Promise<Compared[]> {
+  const compared: Compared[] = [];
   const missing: Shot = { problem: 'It was not opened.' };
   for (const [i, page] of pages.entries()) {
     const twin = pages.findIndex((other, j) => j < i && other.path === page.path && samePicture(shots.before[j], shots.before[i]) && samePicture(shots.after[j], shots.after[i]));
-    const result = compared[twin] ?? await comparePage(i + 1, page, { before: shots.before[i] ?? missing, after: shots.after[i] ?? missing, out });
-    compared.push({ ...result, options: page.options });
+    const { page: result, film } = compared[twin] ?? await comparePage(i + 1, page, { before: shots.before[i] ?? missing, after: shots.after[i] ?? missing, out });
+    compared.push({ page: { ...result, options: page.options }, film });
   }
   return compared;
 }

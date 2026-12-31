@@ -16,13 +16,13 @@ const ROOMS = [4, 2, 0];
 const ONE_LINE = 28;
 const OTHER_HEIGHTS = [0, -4, 4, -8, 8, -12, 12];
 
-interface Slice {
+export interface Slice {
   top: number;
   height: number;
   png: Buffer;
 }
 
-interface Look {
+export interface Look {
   sharp: Slice[];
   words: Text[];
 }
@@ -31,7 +31,7 @@ export interface Place extends Sides<Look> {
   changed: Sides<Changed[]>;
 }
 
-type Mark = Box & { kind: Marks['kind'] };
+export type Mark = Box & { kind: Marks['kind'] };
 
 interface Part {
   tops: Sides<number>;
@@ -47,7 +47,7 @@ export interface Scene {
   parts: Part[];
 }
 
-const SIDES = ['before', 'after'] as const;
+export const SIDES = ['before', 'after'] as const;
 const sizeOf = (slices: Slice[]): number => slices.reduce((sum, { height }) => sum + height, 0);
 const topOf = (boxes: Box[]): number => Math.min(...boxes.map(({ top }) => top));
 const bottomOf = (boxes: Box[]): number => Math.max(...boxes.map(({ bottom }) => bottom));
