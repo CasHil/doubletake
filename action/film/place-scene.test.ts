@@ -72,3 +72,12 @@ await test('a line that is only there after starts at the same height as the gap
   const { parts: [part] } = sceneOf({ before: { sharp, words: above }, after: { sharp, words: [...above, ...words([1000], 'new')] }, changed: { before: [{ ...area(999, 1001), empty: true }], after: [area(995, 1021)] } }, 390);
   assert.equal(part?.tops.before, part?.tops.after);
 });
+
+const onlyAfter = (top: number): Place['changed'] => ({ before: [{ ...area(999, 1001), empty: true }], after: [area(top - 5, top + 21)] });
+
+await test('another change that is in view is marked too, one that is out of view is not', () => {
+  const text = words([1000, 1060, 1400], 'new');
+  const { marks, parts } = sceneOf({ before: { sharp, words: [] }, after: { sharp, words: text }, changed: onlyAfter(1000), others: [onlyAfter(1060), onlyAfter(1400)] }, 390);
+  assert.deepEqual(marks.after.map(({ top }) => top), [1000, 1060]);
+  assert.equal(parts[0]?.strokes.after, 2);
+});
