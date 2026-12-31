@@ -320,10 +320,11 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
   .proof { margin-bottom: 0; padding-bottom: 0; background: none; border: 0; }
   .criterion { border-block: 0; }
   .clips { display: flex; flex-direction: column; height: max(100cqh, 380px); }
+  .clips:has(> .page) { display: block; height: auto; }
   .clips .takes { flex: 1; grid-template-rows: none; grid-auto-rows: minmax(0, auto); align-content: start; min-height: 0; }
   .clips .take { grid-template-rows: auto minmax(0, auto); }
   .enlarge { display: grid; place-items: center; width: var(--control); height: var(--control); margin: -12px -14px -12px 0; color: var(--muted); }
-  .clips .takes.both { container-type: size; }
+  .clips > .takes.both { container-type: size; }
   .takes.both .half { --tall: calc(50cqh - var(--control)); }
   .takes.both.phone .half { --tall: calc(100cqh - var(--control)); }
   .takes:is(.both, .phone) > .take { grid-template-columns: minmax(0, 1fr); min-width: 0; }

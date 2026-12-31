@@ -215,14 +215,18 @@ await test('a page whose change a clip already shows is no proof of its own, and
     const text = (await response.text()).replaceAll(/(?<start>"look":"different".*?"watchedIn":)null/g, '$<start>1');
     await route.fulfill({ response, body: text });
   });
-  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.goto(`http://127.0.0.1:${PORT}/#acme/shop/131`);
   const card = page.locator('.card', { hasText: 'Filter chairs by colour' });
   const clips = card.locator('.clips');
   await clips.waitFor({ state: 'attached' });
   assert.equal(await card.locator('.page').count(), 0);
-  await clips.getByText('Same change on 2 pages').dispatchEvent('click');
+  await tapped(page, NEXT, 'Choosing Green leaves only green chairs');
+  await clips.getByText('Same change on 2 pages').tap();
   assert.deepEqual([await clips.locator('.page h3').textContent(), await clips.locator('.takes.both').count()], ['Page /', 0]);
-  await clips.getByText('Back to the clip').dispatchEvent('click');
+  await page.setViewportSize({ width: 360, height: 420 });
+  const hidden = await clips.evaluate((opened) => [...opened.querySelectorAll('button')].filter((one) => one.getBoundingClientRect().bottom > opened.getBoundingClientRect().bottom).map(({ textContent }) => textContent));
+  assert.deepEqual(hidden, []);
+  await clips.getByText('Back to the clip').tap();
   assert.deepEqual([await clips.locator('.page').count(), await clips.locator('.takes.both').count()], [0, 1]);
 });
 
