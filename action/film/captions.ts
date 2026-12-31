@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
-import { LINE } from './progress.ts';
+import { failsAt, LINE } from './progress.ts';
 import { FPS, type Shot } from './screencast.ts';
 import { takePicture } from '../browser/screenshot.ts';
 
@@ -65,7 +65,13 @@ const MARKUP = `<style>
   .words.old { opacity: calc(1 - var(--early)) }
   .parts { display: flex; gap: ${LINE.gap}px; height: 6px; margin: 103px ${LINE.margin}px 0 }
   .parts i { flex: 1; border-radius: 2px; background: #6e7681 }
-  .full i { background: #fff }
+  .parts .done { background: #fff }
+  .stopped { --red: 1 }
+  .stopped.new { --red: var(--late) }
+  .parts .failed { position: relative; background: none }
+  .failed::before { content: ''; position: absolute; inset: 0 calc(min(22px, 100%) * var(--red)) 0 0; border-radius: 2px; background: color-mix(in srgb, #ff6b61 calc(100% * var(--red)), #fff) }
+  .failed svg { position: absolute; right: 0; top: -6px; width: min(18px, 100%); height: 18px; margin: 0; stroke: #ff6b61; stroke-width: 4; opacity: var(--red) }
+  .skipped { transform: scaleY(calc(1 - 2 / 3 * var(--red))) }
 </style>`;
 
 const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
@@ -98,20 +104,37 @@ export function saidAt(scripts: Script[], at: number): Said[] {
 
 const washHtml = ({ line, place }: Said, when: string): string => `<div class="wash ${line.tone} ${when}" style="grid-column: ${place}"></div>`;
 
+const signOf = (tone: Tone): string => SIGNS[tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[tone]}"/></svg>`;
+
 function wordsHtml({ line: { text, tone }, place }: Said, when: string): string {
-  const sign = SIGNS[tone] && `<svg viewBox="0 0 24 24"><path pathLength="1" d="${SIGNS[tone]}"/></svg>`;
-  return `<div class="words ${tone} ${place === SHARED ? 'shared' : ''} ${when}" style="grid-column: ${place}">${sign}<p>${emphasized(text)}</p></div>`;
+  return `<div class="words ${tone} ${place === SHARED ? 'shared' : ''} ${when}" style="grid-column: ${place}">${signOf(tone)}<p>${emphasized(text)}</p></div>`;
 }
 
-const linesHtml = (scripts: Script[], look: string): string =>
-  scripts.map(({ steps }, side) => `<div class="side" style="grid-column: ${side + 1}"><div class="parts ${look}">${'<i></i>'.repeat(steps)}</div></div>`).join('');
+function partsHtml({ lines, steps }: Script, isStopped: boolean): string {
+  if (!isStopped) return '<i></i>'.repeat(steps);
+  const done = Math.max(0, lines.filter(({ tone }) => tone === 'step').length - 1);
+  return `${'<i class="done"></i>'.repeat(done)}<i class="failed">${signOf('fails')}</i>${'<i class="skipped"></i>'.repeat(steps - done - 1)}`;
+}
 
-function barHtml(scripts: Script[], at: number, before: Said[]): string {
-  const now = saidAt(scripts, at);
-  const isIn = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && line.text === one.line.text && line.tone === one.line.tone);
-  const isColoured = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && SIGNS[line.tone] === SIGNS[one.line.tone]);
+const sidesHtml = (parts: string[]): string => parts.map((part, side) => `<div class="side" style="grid-column: ${side + 1}">${part}</div>`).join('');
+
+const fullHtml = (scripts: Script[]): string => sidesHtml(scripts.map(({ steps }) => `<div class="parts">${'<i class="done"></i>'.repeat(steps)}</div>`));
+
+const linesHtml = (scripts: Script[], at: number, earlier: number): string =>
+  sidesHtml(scripts.map((script) => {
+    const stopsAt = failsAt(script);
+    const isStopped = stopsAt <= at + SAME;
+    const look = isStopped ? `stopped ${stopsAt > earlier + SAME ? 'new' : ''}` : '';
+    return `<div class="parts ${look}">${partsHtml(script, isStopped)}</div>`;
+  }));
+
+const isIn = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && line.text === one.line.text && line.tone === one.line.tone);
+const isColoured = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && SIGNS[line.tone] === SIGNS[one.line.tone]);
+
+function barHtml(scripts: Script[], at: number, earlier = -Infinity): string {
+  const [before, now] = [Number.isFinite(earlier) ? saidAt(scripts, earlier) : [], saidAt(scripts, at)];
   return [
-    linesHtml(scripts, ''),
+    linesHtml(scripts, at, earlier),
     ...now.map((one) => washHtml(one, isColoured(before, one) ? '' : 'new')),
     ...before.filter((one) => !isColoured(now, one)).map((one) => washHtml(one, 'old')),
     ...before.filter((one) => !isIn(now, one)).map((one) => wordsHtml(one, 'old')),
@@ -149,7 +172,7 @@ export async function drawCaptions(browser: Browser, scripts: Script[], bar: Bar
   const shots: Shot[] = [];
   const times = timesIn(scripts);
   for (const [i, at] of times.entries()) {
-    await page.evaluate(draw, barHtml(scripts, at, i === 0 ? [] : saidAt(scripts, times[i - 1] ?? at)));
+    await page.evaluate(draw, barHtml(scripts, at, times[i - 1]));
     const steps = Math.ceil((ENTER * FPS) / 1000);
     for (let step = i === 0 ? steps : 0; step <= steps; step++) {
       await page.evaluate(moveTo, step / steps);
@@ -159,7 +182,7 @@ export async function drawCaptions(browser: Browser, scripts: Script[], bar: Bar
     }
   }
   const full = path.join(folder, `line-${scripts.length}.png`);
-  await page.evaluate(draw, linesHtml(scripts, 'full'));
+  await page.evaluate(draw, fullHtml(scripts));
   await takePicture(page, { path: full });
   await page.close();
   return { ...bar, shots, full, scripts };
