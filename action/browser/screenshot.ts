@@ -7,15 +7,17 @@ const PAUSES = [200, 400, 800, 1600];
 const TALLEST = 16_000;
 const SLICE = 8000;
 
-export async function takePicture(page: Pick<Page, 'screenshot'>, options: PageScreenshotOptions, [wait, ...later] = PAUSES): Promise<Buffer> {
+export async function untilNotRefused<T>(take: () => Promise<T>, [wait, ...later] = PAUSES): Promise<T> {
   try {
-    return await page.screenshot(options);
+    return await take();
   } catch (error) {
     if (wait === undefined || !messageOf(error).includes('Unable to capture screenshot')) throw error;
     await pause(wait);
-    return takePicture(page, options, later);
+    return untilNotRefused(take, later);
   }
 }
+
+export const takePicture = (page: Pick<Page, 'screenshot'>, options: PageScreenshotOptions): Promise<Buffer> => untilNotRefused(() => page.screenshot(options));
 
 export async function takeWholePage(page: Pick<Page, 'screenshot'>): Promise<Buffer> {
   const options = { fullPage: true, animations: 'disabled' } as const;

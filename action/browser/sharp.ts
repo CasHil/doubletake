@@ -1,5 +1,6 @@
 import type { Page } from 'playwright';
 import type { Slice } from '../film/place-scene.ts';
+import { untilNotRefused } from './screenshot.ts';
 
 const SHARP_SLICE = 3000;
 const MOST_WIDE = 4000;
@@ -10,7 +11,7 @@ export async function takeSharp(page: Page, sharpness: number): Promise<Slice[]>
   const slices: Slice[] = [];
   for (let top = 0; top < height; top += SHARP_SLICE) {
     const tall = Math.min(SHARP_SLICE, height - top);
-    const { data } = await browser.send('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: top, width, height: tall, scale: sharpness } });
+    const { data } = await untilNotRefused(() => browser.send('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: top, width, height: tall, scale: sharpness } }));
     slices.push({ top, height: tall, png: Buffer.from(data, 'base64') });
   }
   await browser.detach();

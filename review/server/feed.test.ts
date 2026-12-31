@@ -63,7 +63,7 @@ const changed = (path: string, text: string): object => ({ path, options: { phon
 await test('a changed page names the clip that already shows its change', async () => {
   const { proof: { pages }, facts } = await cardOf({ results: passing([criterion({ steps: ['Then see "Copied"'] })], { pages: [changed('/', 'Copied'), changed('/about', 'Copied'), changed('/terms', 'New')] }) });
   assert.deepEqual(pages.map(({ watchedIn }) => watchedIn), [1, 1, null]);
-  assert.equal(facts.find(({ label }) => label === '3 pages look different')?.detail, '/, /about, /terms. No new criterion covers /terms');
+  assert.equal(facts.find(({ label }) => label === '3 pages look different')?.detail, '/, /about, /terms. No new criterion covers /about, /terms');
 });
 
 await test('a criterion that ends differently has its pictures from this app only', async () => {
