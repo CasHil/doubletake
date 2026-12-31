@@ -211,8 +211,10 @@ async function loadNow(): Promise<string | null> {
   const { feed: { ready, checking }, missing } = loaded;
   show({ feed: { ready, checking }, missing, left: 0 });
   const still = new Set(ready.map(keyOf));
-  if (linked) say(`${linked} isn't waiting for you.`, 3 * UNDO_MS);
-  linked = '';
+  if (missing === 0) {
+    if (linked) say(`${linked} isn't waiting for you.`, 3 * UNDO_MS);
+    linked = '';
+  }
   nodes = new Map([...nodes].filter(([key]) => still.has(key)));
   return loaded.build;
 }

@@ -160,7 +160,7 @@ await test('a double tap merges one pull request, once, and undo stops it', asyn
   mock.timers.tick(UNDO_MS);
   await settle();
   assert.deepEqual(posts, ['/api/prs/1']);
-  void decide.now(decision);
+  void decide.now({ ...decision, pr: { ...decision.pr, number: 4 } });
   decide.afterUndo(next);
   assert.equal(decide.isDecided(next.pr), false);
   decide.afterUndo({ ...next, pr: { ...next.pr, number: 3 }, swiped: true });
