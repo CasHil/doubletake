@@ -49,6 +49,7 @@ async function shows(page: Page, wanted: string): Promise<void> {
 }
 
 async function tapped(page: Page, where: number, wanted: string): Promise<void> {
+  await page.evaluate(() => new Promise((done) => { requestIdleCallback(done); }));
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   await page.touchscreen.tap(width * where, height / 2);
   await shows(page, wanted);
@@ -77,6 +78,22 @@ await test('on a phone, the button next to a picture shows it on the whole scree
   await page.locator('#zoom').waitFor({ state: 'hidden' });
   await page.waitForTimeout(SHRINK);
   await tapped(page, NEXT, 'The confirmation fits on a phone');
+});
+
+await test('a short tap counts while the phone is busy', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  const phone = await page.context().newCDPSession(page);
+  const busy = page.evaluate(() => new Promise((done) => {
+    setTimeout(() => {
+      const until = performance.now() + 900;
+      while (performance.now() < until);
+      done(null);
+    }, 100);
+  }));
+  await page.waitForTimeout(300);
+  const finger = { x: 300, y: 350 };
+  await Promise.all([busy, phone.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] }), phone.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+  await shows(page, 'Copying a link confirms the copy');
 });
 
 await test('tapping on quickly never presses Merge', async (t) => {
