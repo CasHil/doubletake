@@ -15,13 +15,14 @@ To look around first, clone the repository and run `pnpm install` and
 A pull request is in the app when you can decide on it, or while it waits for its checks:
 
 - **Ready.** The checks are green, GitHub allows the merge, and the proof is complete. These
-  come one by one, and only these give a notification.
+  come one by one, and only these give a notification. One that asks which version to build is
+  also ready, although its check fails until you pick.
 - **Waiting for checks.** Its checks are running or about to start. These are a short list below the
   last one, with links to GitHub.
 
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 
-- a check failed, there is a conflict, or it is a draft
+- a check failed (unless it asks which version to build), there is a conflict, or it is a draft
 - a criterion failed or couldn't be checked, or there is no proof
 - it still needs a review from someone else
 - it builds on another open pull request. It shows up as soon as that one merges
@@ -204,7 +205,8 @@ even if there are new commits. When it would start the workflow instead, new com
 is sent or posted, and the app tells you so.
 [`examples/send-back.yml`](https://github.com/CasHil/doubletake/blob/main/examples/send-back.yml)
 is a workflow that lets Claude fix the pull request. Claude can change and add files there, but
-not delete or rename them. The workflow has fixed a test pull request on GitHub, with
+not delete or rename them. After you pick a version, it also puts the criteria of that version in the
+description, which needs a token with Pull requests set to read and write. The workflow has fixed a test pull request on GitHub, with
 `claude_code_oauth_token` from a Claude subscription in place of the API key.
 
 ## Who can open it

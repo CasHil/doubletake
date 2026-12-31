@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { CLIPS_REFS, clipsFolder, clipsRef } from '../../format/clips.ts';
 import { results, type Results } from '../../format/results.ts';
+import { VERSIONS_FILE, versions, type Versions } from '../../format/versions.ts';
 import type { TextFile } from '../shared/card.ts';
 import { finished, type Checks } from './checks.ts';
 import type { GitHub, Target } from './github.ts';
 
 export type Proof =
   | { kind: 'results'; results: Results }
+  | { kind: 'versions'; versions: Versions }
   | { kind: 'pending' }
   | { kind: 'none' }
   | { kind: 'text'; files: TextFile[] }
@@ -19,10 +21,21 @@ export interface Commit extends Target {
 
 const broken = (why: string): Proof => ({ kind: 'broken', why });
 
+const UNKNOWN = broken("The proof is damaged, or from a version of Doubletake this app doesn't know.");
+
+const ofCommit = <T extends { sha: string }>(read: T | undefined, sha: string, proven: (read: T) => Proof): Proof => {
+  if (!read) return UNKNOWN;
+  return read.sha === sha ? proven(read) : broken('The proof belongs to another commit.');
+};
+
 async function parsed(response: Response, sha: string): Promise<Proof> {
-  const read = results.safeParse(await response.json().catch(() => null));
-  if (!read.success) return broken("The proof is damaged, or from a version of Doubletake this app doesn't know.");
-  return read.data.sha === sha ? { kind: 'results', results: read.data } : broken('The proof belongs to another commit.');
+  return ofCommit(results.safeParse(await response.json().catch(() => null)).data, sha, (read) => ({ kind: 'results', results: read }));
+}
+
+async function readVersions(github: GitHub, { repo, number, sha }: Commit): Promise<Proof> {
+  const response = await github.file(repo, `${clipsFolder(number, sha)}/${VERSIONS_FILE}`, clipsRef(number));
+  if (!response.ok) return broken(`The versions can't be read: GitHub answered ${response.status}.`);
+  return ofCommit(versions.safeParse(await response.json().catch(() => null)).data, sha, (read) => ({ kind: 'versions', versions: read }));
 }
 
 async function missing(github: GitHub, repo: string): Promise<Proof> {
@@ -50,7 +63,9 @@ export async function readRecording(github: GitHub, commit: Commit): Promise<Rec
   const { ok, status, data } = await github.call(`/repos/${repo}/contents/${clipsFolder(number, sha)}?ref=${encodeURIComponent(clipsRef(number))}`);
   if (status === 404) return { files: [], proof: await missing(github, repo) };
   if (!ok) return { files: [], proof: broken(`The proof can't be read: GitHub answered ${status}.`) };
-  return { files: listing.parse(data), proof: await readProof(github, commit) };
+  const files = listing.parse(data);
+  const asks = files.some(({ name }) => name === VERSIONS_FILE);
+  return { files, proof: await (asks ? readVersions : readProof)(github, commit) };
 }
 
 export async function orElse(proof: Proof, { checks, files, passed }: { checks: Checks; files: TextFile[] | null; passed: () => Promise<string[]> }): Promise<Proof> {

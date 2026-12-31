@@ -17,6 +17,7 @@ export interface FakePr {
   jobs: Record<string, string>;
   outside?: { checks?: Record<string, string | null>; statuses?: string[] };
   results: object | null;
+  versions?: object;
   recording?: string;
   state: 'open' | 'closed';
   fork: boolean;
@@ -159,13 +160,15 @@ function recordingAt(prs: FakePr[], { repo, rest, query }: Call): { pr: FakePr |
   return { file, pr: prs.find((pr) => stored && pr.repo === repo && pr.number === Number(number) && pr.sha.startsWith(sha)) };
 }
 
+const filesOf = ({ versions, recording = 'first' }: FakePr): object[] => [{ name: versions ? 'versions.json' : '1-after.webp', sha: recording }];
+
 export function fakeGitHub({ prs, withoutDoubletake = [], failing = () => null, clip }: Options): FakeGitHub {
   const writes: FakeGitHub['writes'] = [];
   const contents = async (call: Call): Promise<Response> => {
     const { pr, file } = recordingAt(prs, call);
-    if (!pr?.results) return notFound();
-    if (!file) return Response.json([{ name: '1-after.webp', sha: pr.recording ?? 'first' }]);
-    if (file === 'results.json') return Response.json({ sha: pr.sha, ...pr.results });
+    if (!pr?.results && !pr?.versions) return notFound();
+    if (!file) return Response.json(filesOf(pr));
+    if (file.endsWith('.json')) return Response.json({ sha: pr.sha, ...pr.results, ...pr.versions });
     return clip ? clip(file).then((bytes) => new Response(bytes), notFound) : notFound();
   };
   const answer = async (call: Call): Promise<Response> => {
