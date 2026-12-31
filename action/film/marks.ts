@@ -4,6 +4,7 @@ import type { Text } from '../compare/moving-parts.ts';
 const LINES_AROUND = 60;
 const THIN = 2;
 const ONE_RING = 12;
+const SHORT_WORD = /^\p{L}{1,3}$/u;
 
 export type Changed = Box & { empty: boolean };
 export type Side = 'before' | 'after';
@@ -47,16 +48,8 @@ export function onlyIn(one: string[], other: string[]): Set<number> {
   return alone;
 }
 
-const runsOf = (count: number, alone: Set<number>): { from: number; to: number; marked: boolean }[] => {
-  const starts = Array.from({ length: count }, (_, i) => i).filter((i) => i === 0 || alone.has(i) !== alone.has(i - 1));
-  return starts.map((from, i) => ({ from, to: starts[i + 1] ?? count, marked: alone.has(from) }));
-};
-
-function withoutHoles(count: number, alone: Set<number>): Set<number> {
-  const runs = runsOf(count, alone);
-  const lengthAt = (i: number): number => (runs[i] ? runs[i].to - runs[i].from : 0);
-  const filled = runs.filter(({ marked }, i) => marked || lengthAt(i) <= Math.min(lengthAt(i - 1), lengthAt(i + 1)));
-  return new Set(filled.flatMap(({ from, to }) => Array.from({ length: to - from }, (_, i) => from + i)));
+function withShortWordsBetween(words: string[], alone: Set<number>): Set<number> {
+  return new Set(words.flatMap((word, i) => (alone.has(i) || (SHORT_WORD.test(word) && alone.has(i - 1) && alone.has(i + 1)) ? [i] : [])));
 }
 
 const onOneLine = (a: Box, b: Box): boolean => Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < Math.min(a.bottom - a.top, b.bottom - b.top) / 2 && b.left >= a.left;
@@ -84,7 +77,8 @@ export function marksOf(words: Sides<Text[]>, changed: Sides<Changed[]>): Sides<
   const near = { before: wordsIn(words.before, changed.before), after: wordsIn(words.after, changed.after) };
   const linesOn = (side: Side, other: Side): Box[] => {
     const known = wordsNear(words[other], changed[other]).map(({ text }) => text);
-    return linesOf(near[side], withoutHoles(near[side].length, onlyIn(near[side].map(({ text }) => text), known)));
+    const own = near[side].map(({ text }) => text);
+    return linesOf(near[side], withShortWordsBetween(own, onlyIn(own, known)));
   };
   const lines = { before: linesOn('before', 'after'), after: linesOn('after', 'before') };
   const textChanged = lines.before.length + lines.after.length > 0;
