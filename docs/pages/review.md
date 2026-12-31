@@ -100,7 +100,7 @@ shows the next one, a tap on the left goes back, and the button above a clip sho
 the whole screen. Each proof moves on by itself after
 its clips have played, and stops at the last one. Hold it to stay, or turn this off with
 pause, next to the progress bars. Each page that looks different comes after
-that, with a close-up of each changed place, and the changed words one tap away. When
+that, with a clip of each changed place (the first 12 in total, and none for a page that a clip of a criterion already shows), and a close-up before and after for the others or with reduced motion, and the changed words one tap away. When
 the same text changed on several pages, you see it once, and you can tap the other pages. On a
 wide screen it's all one page.
 
