@@ -47,7 +47,7 @@ export async function filmPlaces(compared: { page: Page; film: FilmedPage | null
         const changed = film.places[nth];
         const clip = `${film.name}-spot-${nth + 1}.webp`;
         if (!changed) continue;
-        await filmPlace(browser, { before: film.before, after: film.after, changed }, { file: path.join(out, clip), folder: path.join(folder, `${film.name}-${nth}`) })
+        await filmPlace(browser, { before: film.before, after: film.after, changed, others: film.places.filter((_, i) => i !== nth) }, { file: path.join(out, clip), folder: path.join(folder, `${film.name}-${nth}`) })
           .then(() => clips.set(clip, clip), (error: unknown) => console.error(`${clip} couldn't be made: ${messageOf(error)}`));
       }
     }))).catch((error: unknown) => console.error(`The changed places couldn't be filmed: ${messageOf(error)}`));
