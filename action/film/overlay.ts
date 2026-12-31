@@ -25,6 +25,8 @@ const STYLE = `
   .down .finger { transform: scale(.78) }
   .wave, .ring { position: absolute; box-sizing: border-box; border: 2.5px solid #2f81f7 }
   .wave { width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50% }
+  .row { position: absolute; box-sizing: border-box; border: 2px dashed #2f81f7; border-radius: 10px }
+  .held { position: absolute; left: 0; top: 0; box-sizing: border-box; overflow: hidden; padding: 8px 12px; border: 2px dashed #2f81f7; border-radius: 10px; background: rgb(255 255 255 / .85); color: #0d1117; font: 14px/1.4 system-ui }
   .ring { border-color: #1f9d4d; border-radius: 10px; box-shadow: 0 0 0 5px rgb(31 157 77 / .2) }`;
 
 function install(style: string): boolean {
@@ -69,31 +71,56 @@ function showHand(arrow: string): void {
     hand.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')).append(line);
   }
   window.doubletakeOverlay?.root.append(hand);
-  addEventListener('mousemove', ({ clientX, clientY }) => {
+  const follow = ({ clientX, clientY }: MouseEvent): void => {
     Object.assign(hand.style, { transform: `translate(${clientX}px, ${clientY}px)`, opacity: '1', transitionDelay: '0s' });
-  }, true);
+  };
+  addEventListener('mousemove', follow, true);
   addEventListener('mousedown', ({ clientX, clientY }) => {
     hand.classList.add('down');
     const wave = window.doubletakeOverlay?.pass('wave', [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 500 });
     if (wave) Object.assign(wave.style, { left: `${clientX}px`, top: `${clientY}px` });
   }, true);
-  addEventListener('mouseup', () => {
+  const letGo = (): void => {
     setTimeout(() => { hand.classList.remove('down'); }, 90);
     Object.assign(hand.style, { opacity: '0', transitionDelay: '.45s' });
-  }, true);
+  };
+  addEventListener('mouseup', letGo, true);
+  addEventListener('dragover', follow, true);
+  for (const end of ['drop', 'dragend']) addEventListener(end, letGo, true);
 }
 
-export function ringAround(node: Element): Spot {
+function showHeld(): void {
+  let held: { node: HTMLElement; left: number; top: number } | null = null;
+  const letGo = (): void => {
+    held?.node.remove();
+    held = null;
+  };
+  addEventListener('dragstart', ({ target, clientX, clientY }) => {
+    letGo();
+    if (!(target instanceof HTMLElement)) return;
+    const { x, y, width, height } = target.getBoundingClientRect();
+    held = { node: Object.assign(document.createElement('div'), { className: 'held', textContent: target.innerText }), left: x - clientX, top: y - clientY };
+    Object.assign(held.node.style, { width: `${width}px`, height: `${height}px` });
+  }, true);
+  addEventListener('dragover', ({ clientX, clientY }) => {
+    if (!held) return;
+    if (!held.node.isConnected) window.doubletakeOverlay?.root.prepend(held.node);
+    held.node.style.transform = `translate(${clientX + held.left}px, ${clientY + held.top}px)`;
+  }, true);
+  for (const end of ['drop', 'dragend']) addEventListener(end, letGo, true);
+}
+
+export function ringAround(node: Element, kind: 'ring' | 'row' = 'ring'): Spot {
   const spot = (): Spot => {
     const box = node.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(node);
     const text = range.getBoundingClientRect();
-    const { x, y, width, height } = text.width > 0 && text.width < box.width ? text : box;
+    const { x, y, width, height } = text.width > 0 && (kind === 'ring' ? text.width < box.width : box.width === 0) ? text : box;
     return { x, y, width, height };
   };
   const shown = { transform: 'scale(1)', opacity: 1 };
-  const ring = window.doubletakeOverlay?.pass('ring', [{ transform: 'scale(1.12)', opacity: 0 }, { ...shown, offset: 0.2 }, { ...shown, offset: 0.85 }, { ...shown, opacity: 0 }], { duration: 1500 });
+  const ring = window.doubletakeOverlay?.pass(kind, [{ transform: 'scale(1.12)', opacity: 0 }, { ...shown, offset: 0.2 }, { ...shown, offset: 0.85 }, { ...shown, opacity: 0 }], { duration: 1500 });
   const follow = (): void => {
     if (!ring?.isConnected) return;
     const { x, y, width, height } = spot();
@@ -105,7 +132,7 @@ export function ringAround(node: Element): Spot {
 }
 
 export async function showCursor(page: Page): Promise<void> {
-  if (await page.evaluate(install, STYLE).catch(() => false)) await page.evaluate(showHand, ARROW).catch(() => undefined);
+  if (await page.evaluate(install, STYLE).catch(() => false)) await page.evaluate(showHand, ARROW).then(() => page.evaluate(showHeld)).catch(() => undefined);
 }
 
 export const hideCursor = (page: Page): Promise<void> => page.evaluate(() => window.doubletakeOverlay?.remove());

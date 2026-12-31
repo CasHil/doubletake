@@ -9,7 +9,7 @@ const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.option
 export type Refusal = z.infer<typeof refusal>;
 export type Outcome = z.infer<typeof outcome>;
 
-type Body = { action: 'merge'; sha: string; base: string; seen: string } | { action: 'sendback'; sha: string; reason: string };
+type Body = { action: 'merge'; sha: string; base: string; seen: string } | { action: 'sendback'; sha: string; reason: string } | { action: 'pick'; sha: string; letter: string | null; remark: string };
 type BringBack = (refused?: Refusal) => void;
 
 type Version = PrRef & { sha: string; seen: string };
@@ -68,6 +68,7 @@ export function decider(fetcher: Fetch, { say, offerUndo, report, reload }: Scre
   return {
     isDecided,
     now: async (decision) => {
+      if (isDecided(decision.pr)) return;
       const bringBack = begin(decision);
       say(decision.doing);
       await send(decision, bringBack);

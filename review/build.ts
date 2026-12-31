@@ -35,5 +35,5 @@ export async function buildSite(title: string, out: string): Promise<string> {
 }
 
 export async function buildWorker(out: string): Promise<void> {
-  await build({ entryPoints: [join(HERE, 'server', 'worker.ts')], outfile: join(out, '_worker.js'), bundle: true, format: 'esm', target: 'es2024', logLevel: 'warning' });
+  await build({ entryPoints: [join(HERE, 'server', 'worker.ts')], outfile: join(out, '_worker.js'), bundle: true, conditions: ['workerd', 'worker'], format: 'esm', target: 'es2024', logLevel: 'warning' });
 }

@@ -47,6 +47,12 @@ const textFile = z.object({
   lines: z.array(line),
 });
 
+const film = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+
+const version = z.object({ letter: text, title: z.string(), held: z.nullable(z.boolean()), error: text, place: z.nullable(film) });
+
+const versions = z.object({ clip: z.string(), width: z.number(), height: z.number(), all: z.array(version) });
+
 export const card = z.object({
   repo: z.string(),
   number: z.number(),
@@ -67,7 +73,7 @@ export const card = z.object({
   place,
   size: z.object({ added: z.number(), removed: z.number(), files: z.number() }),
   facts: z.array(fact),
-  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile) }),
+  proof: z.object({ kind: z.enum(['results', 'pending', 'none', 'broken', 'text', 'checks', 'versions']), verdict: z.nullable(verdict), note: text, problems: z.array(z.string()), criteria: z.array(criterion), pages: z.array(page), text: z.array(textFile), versions: z.nullable(versions) }),
   approved: z.boolean(),
   sentBack: z.boolean(),
   sendBack: z.enum(['comment', 'dispatch']),
@@ -81,6 +87,8 @@ export type Place = z.infer<typeof place>;
 export type TextFile = z.infer<typeof textFile>;
 export type Comparison = z.infer<typeof comparison>;
 export type PageCard = z.infer<typeof page>;
+export type VersionCard = z.infer<typeof version>;
+export type VersionsCard = z.infer<typeof versions>;
 export type CriterionCard = z.infer<typeof criterion>;
 
 const target = z.object({ repo: z.string(), number: z.number() });

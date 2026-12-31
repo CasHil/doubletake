@@ -2,7 +2,7 @@ import type { Page } from 'playwright';
 import type { Comparison, Take } from '../../format/results.ts';
 import { comparePictures } from './save-differences.ts';
 import { firstLine } from '../errors.ts';
-import { onlyRedrawn } from './harmless-differences.ts';
+import { looksAlike, onlyRedrawn } from './harmless-differences.ts';
 import { hideCursor } from '../film/overlay.ts';
 import { readPicture } from './pixels.ts';
 import { takePicture } from '../browser/screenshot.ts';
@@ -26,8 +26,10 @@ export async function takeEnd(page: Page): Promise<End> {
   }
 }
 
-async function looksAlike(before: Buffer, after: Buffer): Promise<boolean> {
-  return before.equals(after) || onlyRedrawn({ before: await readPicture(before), after: await readPicture(after) });
+async function isSame(before: Buffer, after: Buffer): Promise<boolean> {
+  if (before.equals(after)) return true;
+  const pictures = { before: await readPicture(before), after: await readPicture(after) };
+  return looksAlike(pictures) || onlyRedrawn(pictures);
 }
 
 export async function compareEnds(n: number, sides: Record<'before' | 'after', Ended>, out: string): Promise<Comparison | null> {
@@ -36,6 +38,6 @@ export async function compareEnds(n: number, sides: Record<'before' | 'after', E
   const nothing = { before: null, after: null, spots: [], moreSpots: 0 };
   if ('problem' in after) return { ...nothing, look: 'unchecked', reason: after.problem };
   if ('problem' in before) return { ...nothing, look: 'unchecked', reason: before.problem };
-  if (await looksAlike(before.picture, after.picture)) return { ...nothing, look: 'same', reason: null };
+  if (await isSame(before.picture, after.picture)) return { ...nothing, look: 'same', reason: null };
   return comparePictures(`${n}-end`, { before: before.picture, after: after.picture }, out);
 }

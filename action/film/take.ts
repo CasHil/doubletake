@@ -45,7 +45,7 @@ export interface Filmed {
   reel: Reel | null;
 }
 
-const POINTS: Partial<Record<Step['verb'], 'hand' | 'field'>> = { click: 'hand', hover: 'hand', type: 'field', choose: 'field' };
+const POINTS: Partial<Record<Step['verb'], 'hand' | 'field'>> = { click: 'hand', hover: 'hand', type: 'field', choose: 'field', drag: 'hand' };
 
 const now = (): number => Date.now() / 1000;
 
@@ -129,7 +129,7 @@ export function shortly(reason: string): string {
 
 function explain(step: Step, error: unknown): string {
   const reason = firstLine(error);
-  return /^(Expected|Nothing on)/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
+  return /^(Expected|Nothing (on|in))/.test(reason) ? reason : `${spoken(step)}: ${reason}`;
 }
 
 function failed(step: Step, error: unknown, watched: Watched): Outcome {

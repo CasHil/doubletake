@@ -45,7 +45,8 @@
     "docs": "node docs/build.ts",
     "docs:deploy": "node docs/deploy.ts",
     "check": "pnpm run types && pnpm run lint && pnpm run unused && pnpm run test",
-    "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js",
+    "check:touched": "pnpm run types && pnpm run lint && pnpm run unused && node lint/touched-tests.ts",
+    "prepare": "esbuild keep/main.ts --bundle --platform=node --format=esm --external:playwright --external:yaml --banner:js='#!/usr/bin/env node' --log-level=warning --outfile=dist/doubletake.js",
     "prepack": "node docs/readme.ts npm",
     "postpack": "node docs/readme.ts github"
   },
@@ -71,6 +72,7 @@
     "@fontsource-variable/inter": "^5.3.2",
     "mdast-util-from-markdown": "^2.1.0",
     "playwright": "1.63.0",
+    "yaml": "2.9.1",
     "zod": "^4.6.7"
   }
 }

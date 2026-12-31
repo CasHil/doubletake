@@ -183,11 +183,13 @@ For a page that looks different, you see:
 - a close-up of each place that changed, before and after, with an outline around the change
 - a link to the whole page
 
-When something new pushes the rest of the page down, only the new part counts. A place that
-moved by just a pixel is left out when something else changed too. Up to 12 places get a
-close-up: first the one with the largest difference in colour and size, then the one nearest the
-top, then the rest from large to small. The comment shows the first 3 and says how many more
-there are.
+When something new pushes the rest of the page down, only the new part counts. A place that moved
+by just a pixel is left out when something else changed too. A place with a handful of pixels in a
+shade nobody can tell apart is left out too, unless the page has nothing but such places and they
+add up to more than a handful: the browser doesn't draw every page exactly the same way twice. Up
+to 12 places get a close-up: first the one with the largest difference in colour and size, then
+the one nearest the top, then the rest from large to small. The comment shows the first 3 and says
+how many more there are.
 
 - When every criterion passes, but a page looks different and no new criterion covers it, the
   headline of the comment says "but more looks different" and names it. A new criterion covers the
@@ -195,12 +197,16 @@ there are.
 - The headline also names a `kept` criterion that ends with a different picture, unless a new
   criterion covers the page that the `kept` one opened last, with its `Given` or a `go to` step.
 - A difference is for you to judge, so it doesn't fail the check. The exception is a
-  description that says `None:`, because then every page has to look the same.
-- Every page is opened twice on each branch. When the two pictures differ, it gets one more try on
-  its own. A page that still looks different on every visit, because of a clock or an
-  advertisement, is unchecked. So is a page that fails to open, that sends the browser to another
-  site, such as a company login, or that answers with an error on both branches. A clock that
-  shows minutes can look like a change.
+  description that says `None:`, because then every page has to look the same, in all its parts.
+- Every page is opened twice on each branch. Each time, Doubletake waits up to 5 seconds for the page to
+  stand still, such as for a chart that still grows. When the two pictures differ, the page gets one more
+  try on its own. A part that still looks different on every visit, such as a clock or an advertisement,
+  isn't compared, and the comment says so. The rest is. When the rest looks different, the part is grey
+  in the pictures. A page that looks the same has no pictures. When those parts take more than a tenth of
+  the page, or change its length, the whole page is unchecked. A part that is sometimes the same twice,
+  such as a clock that shows minutes, or a random tip can look like a change.
+- A page is also unchecked when it fails to open, sends the browser to another site, such as a company
+  login, or answers with an error on both branches.
 - A page that still says it is loading after 15 seconds is unchecked too. It says so with a line that
   is only "Loading", or one of up to 40 characters that starts with "Loading" or "Please wait" and
   ends in dots, such as "Loading, please wait...", also in a few other languages. So a page with a
@@ -223,7 +229,8 @@ because the browser doesn't draw every letter the same way each time.
   after for the review app, at most 1280 pixels wide.
 - **Where they are.** Not on a branch, but on a ref for each pull request, such as
   `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
-  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`.
+  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. For [versions to pick from](criteria.md#not-sure-how-it-should-look-yet) it
+  holds one clip and `versions.json` instead.
 - **How long they stay.** A new recording replaces the one before. When a pull request has been closed
   for 90 days, or for your `keep-days`, the next run of Doubletake on any pull request deletes its
   clips. Its comment then shows no pictures.

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { withBrowser } from '../action/browser/launch.ts';
 import { watchFrames } from '../action/browser/page.ts';
 import { withApp } from '../action/fixture/app.ts';
 import { parseCriteria, parseStep } from '../format/criteria.ts';
-import { quote, translate, type Typing } from './code.ts';
+import { translate, type Typing } from './code.ts';
 import { fileName, testFile } from './file.ts';
+import { quote } from './quote.ts';
 import { runTest } from './run.ts';
 
 await test('a line does what the step does, or the step is refused', async () => {
@@ -70,6 +72,85 @@ await test('a line does what the step does, or the step is refused', async () =>
   });
 });
 
+await test('a line for a step in a row or card finds that row', async () => {
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    const line = async (source: string): Promise<string> => {
+      const step = parseStep(source);
+      assert.ok(!('error' in step));
+      return (await translate(page, step, { origin: 'http://localhost', typing: 'fill' })).join('\n');
+    };
+    await page.setContent('<ul><li>Bob <button>Remove</button></li><li>Anna, open <button>Remove</button> <input aria-label="Amount"></li></ul>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByRole('button', { name: 'Remove' }).click();");
+    assert.equal(await line('type "5" into "Amount" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByLabel('Amount').fill('5');");
+    assert.equal(await line('see "Open" in "Anna"'), "await expect(page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('Open').filter({ visible: true }).first()).toBeVisible();");
+    assert.equal(await line('click "open" in "Anna"'), "await page.getByRole('listitem').filter({ hasText: 'Anna' }).getByText('open').click();");
+    await page.setContent('<button disabled>Send</button><label><input type="checkbox" checked>Gift</label><div role="tab" aria-checked="" aria-selected="true">Notes</div><select><option>S</option><option selected>L</option></select><input aria-label="Name">');
+    assert.equal(await line('see "Send" disabled'), "await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();");
+    assert.equal(await line('see "Gift" selected'), "await expect(page.getByLabel('Gift')).toBeChecked();");
+    assert.equal(await line('see "Notes" selected'), "await expect(page.getByText('Notes')).toHaveAttribute('aria-selected', 'true');");
+    await page.getByRole('tab').evaluate((tab) => { tab.innerHTML = '<span>Notes</span>'; tab.tabIndex = 0; tab.focus(); });
+    assert.equal(await line('see "Notes" selected'), `await expect(page.getByText('Notes').locator('xpath=ancestor-or-self::*[@aria-selected or @aria-checked or @aria-pressed or @aria-current][1]')).toHaveAttribute('aria-selected', 'true');`);
+    assert.match(await line('see "Notes" focused'), /getByText\('Notes'\)\.locator\('xpath=ancestor-or-self::.+\[1\]'\)\)\.toBeFocused\(\);$/);
+    assert.match(await line('see "L" selected'), /^await expect\(page\.locator\('select'\)\.filter\(.*option:checked.*\)\.first\(\)\)\.toBeVisible\(\);$/);
+    await page.getByRole('tab').evaluate((tab) => { tab.ariaDisabled = 'true'; });
+    assert.equal(await line('see "Notes" disabled'), `await expect(page.getByText('Notes').locator('xpath=ancestor-or-self::*[@aria-disabled="true"][1]')).toHaveAttribute('aria-disabled', 'true');`);
+    await page.getByLabel('Name').focus();
+    assert.equal(await line('see "Name" focused'), "await expect(page.getByLabel('Name')).toBeFocused();");
+    await page.setContent('<ul><li>Bob</li><li>Anna <textarea>Draft</textarea></li></ul>');
+    await page.getByRole('textbox').fill('Final');
+    assert.match(await line('not see "Draft" in "Anna"'), /getByText\('Draft'\)\.and\(page\.locator\(':not\(textarea\)'\)\)/);
+    await page.setContent('<ul><li>Bob’s <button>Remove</button></li><li>Anna’s order <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s order"'), /getByRole\('listitem'\)\.filter\({ hasText: \/A.+\/iu }\)/);
+    await page.setContent('<ul><li><b>Anna’s</b> <button>Remove</button></li><li><b>Anna’s sister</b> <button>Remove</button></li></ul>');
+    assert.match(await line('click "Remove" in "Anna\'s"'), /getByRole\('listitem'\)\.filter\({ has: page\.getByText\(\/\^.+\$\/u, { exact: true }\) }\)/);
+    await page.setContent('<div class="card"><b>Anna</b> <button>Remove</button></div><div class="card"><b>Annabel</b> <button>Remove</button></div>');
+    assert.equal(await line('click "Remove" in "Anna"'), "await page.locator('div.card').filter({ has: page.getByText('Anna', { exact: true }) }).getByRole('button', { name: 'Remove' }).click();");
+    const next = async (anna: string, other: string): Promise<string> => page.setContent(`<ul><li>${other}<button>Remove</button></li><li>${anna}<button>Remove</button></li></ul>`).then(() => line('click "Remove" in "Anna"'));
+    for (const other of ['Annabel', 'Joanna', 'Bob owes Anna']) assert.equal(await next('Anna', other), `await page.getByRole('listitem').locator('xpath=self::*[text()[normalize-space()="Anna"]]').getByRole('button', { name: 'Remove' }).click();`);
+    assert.match(await next('Anna, open ', 'Annabel'), /getByRole\('listitem'\)\.filter\({ hasText: \/.+Anna.+\/u }\)/);
+    await page.setContent('<div><b>Anna</b> <button>Remove</button></div><div><b>Bob</b> <button>Remove</button></div>');
+    await assert.rejects(line('click "Remove" in "Anna"'), /no short way to find that row or card/);
+  });
+});
+
+const LINE = /^await expect\((.+)\)\.(toBeVisible|toHaveCount)\((0?)\);$/;
+
+async function holds(page: Page, line: string): Promise<boolean> {
+  const [, code = '', check] = LINE.exec(line) ?? [];
+  const count: unknown = await runInNewContext(`${code}.count()`, { page });
+  return check === 'toBeVisible' ? count === 1 : count === 0;
+}
+
+const IN_A_LIST = (anna: string): string => `<ul><li>Bob <b>Paid</b></li><li>Anna ${anna}</li></ul>`;
+const HIDDEN = '<select><option>Open</option><option>Paid</option></select>';
+const component = (text: string): string => `<div><template shadowrootmode="open"><i>${text}</i></template></div>`;
+
+await test('the lines for a row read what a visitor sees in it', async () => {
+  const cases: [step: string, holdsOn: string, failsOn: string][] = [
+    ['see "Paid" in "Anna"', `${HIDDEN}<b>Paid</b>`, HIDDEN],
+    ['see "Paid" in "Anna"', component('Paid'), component('Open')],
+    ['not see "Paid" in "Anna"', HIDDEN, `${HIDDEN}<b>Paid</b>`],
+    ['not see "Paid" in "Anna"', component('Open'), component('Paid')],
+    ['not see "Paid" in "Anna"', 'open', 'paid'],
+    ['not see "Paid" in "Anna"', '<textarea></textarea>', '<textarea>Paid</textarea>'],
+  ];
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    const show = (anna: string): Promise<void> => page.setContent('<main></main>').then(() => page.locator('main').evaluate((main, html) => { main.setHTMLUnsafe(html); }, IN_A_LIST(anna)));
+    for (const [source, holdsOn, failsOn] of cases) {
+      const step = parseStep(source);
+      assert.ok(!('error' in step));
+      await show(holdsOn);
+      const lines = (await translate(page, step, { origin: 'http://localhost', typing: 'fill' })).join('\n').split('\n').filter((line) => LINE.test(line));
+      const all = async (): Promise<boolean> => (await Promise.all(lines.map((line) => holds(page, line)))).every(Boolean);
+      assert.ok(await all(), `${source} on ${holdsOn}`);
+      await show(failsOn);
+      assert.equal(await all(), false, `${source} on ${failsOn}`);
+    }
+  });
+});
+
 await test('text from a pull request stays text', () => {
   for (const text of ["it's", 'say "hi"', 'back\\slash', "a\\'b", 'a\\"b', "'); process.exit(); ('", '${1}`', 'a\nb', '\u2028']) {
     assert.equal(runInNewContext(quote(text)), text);
@@ -78,6 +159,22 @@ await test('text from a pull request stays text', () => {
   assert.equal(fileName('価格', 2), 'criterion-2.spec.ts');
   assert.ok(fileName('long '.repeat(40), 1).length < 70);
 });
+
+await test('a "not see" in a row gives no test when the page had a frame, also when it went away', () =>
+  withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    watchFrames(page);
+    const step = parseStep('not see "Old banner" in "Anna"');
+    assert.ok(!('error' in step));
+    const make = (): Promise<string[]> => translate(page, step, { origin: 'http://localhost', typing: 'fill' });
+    await page.setContent('<ul><li>Bob</li><li>Anna</li></ul>');
+    assert.match((await make()).join('\n'), /toHaveCount\(0\)/);
+    await page.locator('li').last().evaluate((row) => new Promise((resolve) => {
+      const frame = Object.assign(document.createElement('iframe'), { srcdoc: 'Old banner', onload: () => { frame.remove(); resolve(null); } });
+      row.append(frame);
+    }));
+    await assert.rejects(make(), /the page had a frame, and that test wouldn't look in it/);
+  }));
 
 await test('the file sets the browser up the way the criterion asks', () => {
   const [criterion] = parseCriteria('## Criteria\n\n1. A title\n   Given /account (phone, dark, nl, kept)\n   - Then see "Hello"\n').criteria;
@@ -122,4 +219,32 @@ await test('a test for "not see" fails while a frame still shows the text, also 
   const code = testFile({ criterion, lines, answersOk: false, directory: '/app/tests', setup: null });
   await withApp(true, async (origin) => assert.equal((await run(code, origin)).passed, true));
   await withApp(false, async (origin) => assert.match((await run(code, origin)).output, /getByText\('Old banner'\)/));
+});
+
+const COLUMNS = `<div style="display:flex">${['Open', 'Paid'].map((name) => `<div class="column" style="width:200px;height:300px"><h2>${name}</h2>${name === 'Open' ? '<div id="card" draggable="true" style="padding:30px"><a href="#">Anna</a></div>' : ''}</div>`).join('')}</div>`;
+const DROPS = `<script>for (const column of document.querySelectorAll('.column')) { column.ondragover = (event) => event.preventDefault(); column.ondrop = () => column.append(document.querySelector('#card')); }</script>`;
+const LIFTS_ON_THE_FIRST_MOVE = `<script>
+  const card = document.querySelector('#card');
+  let moves = null;
+  let over = null;
+  card.ondragstart = (event) => event.preventDefault();
+  card.onpointerdown = () => { moves = 0; };
+  addEventListener('pointermove', ({ clientX, clientY }) => { if (moves !== null && ++moves > 1) over = document.elementFromPoint(clientX, clientY)?.closest('.column'); });
+  addEventListener('pointerup', () => { over?.append(card); moves = null; });
+</script>`;
+
+await test('the line for a drag takes the same card to the same place', async () => {
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage();
+    await page.setContent(COLUMNS + DROPS);
+    const step = parseStep('drag "Anna" to "Paid"');
+    assert.ok(!('error' in step));
+    const [line = ''] = await translate(page, step, { origin: 'http://localhost', typing: 'fill' });
+    assert.match(line, /^await page\.getByRole\('link', { name: 'Anna' }\)\.dragTo\(page\.getByRole\('heading', { name: 'Paid' }\), { sourcePosition: { x: -?\d+, y: -?\d+ }, targetPosition: { x: \d+, y: \d+ }, steps: 10, force: true }\);$/);
+    await Promise.all([DROPS, LIFTS_ON_THE_FIRST_MOVE].map(async (script) => {
+      const code = `import { expect, test } from '@playwright/test';\n\ntest('x', async ({ page }) => {\n  await page.setContent(${JSON.stringify(COLUMNS + script)});\n  ${line}\n  await expect(page.locator('.column').nth(1)).toContainText('Anna');\n});\n`;
+      const { passed, output } = await run(code, 'http://localhost');
+      assert.ok(passed, output);
+    }));
+  });
 });

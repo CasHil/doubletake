@@ -51,6 +51,7 @@ const INSIDE: Record<Card['proof']['kind'], (card: Card, sendBack: SendBack) => 
   pending: () => [blank('clip', 'No proof yet', ['The clips show up here once they are recorded.'])],
   broken: ({ proof }) => [flash('fail', proof.note ?? "The proof can't be read.")],
   none: () => [nothingYet()],
+  versions: () => [],
   text: textNodes,
   checks: ({ proof }) => [blank('pass', 'Proven by its checks', [`Passed: ${proof.note}. In this repository they count as proof.`])],
   results: criteriaNodes,

@@ -1,4 +1,5 @@
-import type { Frame, Locator, Page } from 'playwright';
+import type { Locator } from 'playwright';
+import type { Area } from '../steps/area.ts';
 import { spellingPattern } from '../steps/spellings.ts';
 import { SNAPSHOT, takeSnapshot, visibleAreas, type VisibleArea } from './visible-area.ts';
 
@@ -91,17 +92,17 @@ function says(wanted: RegExp, { before, written, after, where }: Words): boolean
 
 const spelled = (text: string): RegExp => new RegExp(spellingPattern(text.trim()), 'iu');
 
-async function saying(page: Page | Frame, text: string): Promise<{ found: Words; locator: Locator }[]> {
+async function saying(page: Area, text: string): Promise<{ found: Words; locator: Locator }[]> {
   const all = page.locator('body, body *');
   const words = await all.evaluateAll(wordsNotWritten, { ...PLACES, plainly: PLAINLY_SHOWN });
   return words.filter((found) => says(spelled(text), found)).map((found) => ({ found, locator: all.nth(found.at) }));
 }
 
-export async function elementsStyledWith(page: Page | Frame, text: string): Promise<Locator[]> {
+export async function elementsStyledWith(page: Area, text: string): Promise<Locator[]> {
   return (await saying(page, text)).filter(({ found }) => found.where === 'stylesheet').map(({ locator }) => locator);
 }
 
-export async function findUnwrittenText(page: Page | Frame, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
+export async function findUnwrittenText(page: Area, text: string, places: Words['where'][]): Promise<{ locator: Locator; where: Words['where'] } | null> {
   for (const { found, locator } of await saying(page, text)) {
     const [edges] = visibleAreas(await locator.evaluateAll(takeSnapshot, { ...SNAPSHOT, text: '', asBox: '*' }));
     const left = edges && await leftInSight(locator, found, edges);

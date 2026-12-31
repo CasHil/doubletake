@@ -1,6 +1,6 @@
 import { changesIn, type Change } from './line-diff.ts';
-import { onlyShifted } from './harmless-differences.ts';
-import { backgroundOf, columnsWhere, crop, isInk, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
+import { looksAlike, onlyShifted, tooFaintToSee } from './harmless-differences.ts';
+import { backgroundOf, columnsWhere, crop, isInk, joinTouching, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
 const CONTEXT = 48;
@@ -106,35 +106,18 @@ function around(place: Place, side: Side): Box {
   return { left: place.left - MARGIN, top: from - margin, right: place.right + MARGIN, bottom: to + margin };
 }
 
-const touch = (a: Box, b: Box): boolean => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
-
-const joined = (boxes: Box[]): Box => ({
-  left: Math.min(...boxes.map(({ left }) => left)),
-  top: Math.min(...boxes.map(({ top }) => top)),
-  right: Math.max(...boxes.map(({ right }) => right)),
-  bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-});
-
-function apart(boxes: Box[]): Box[] {
-  let found: Box[] = [];
-  for (const box of boxes) {
-    let whole = box;
-    for (let near = found.filter((one) => touch(one, whole)); near.length > 0; near = found.filter((one) => touch(one, whole))) {
-      found = found.filter((one) => !near.includes(one));
-      whole = joined([whole, ...near]);
-    }
-    found.push(whole);
-  }
-  return found;
-}
-
 function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
   const view = windowOn(picture, side, places);
   const cut = crop(picture, view);
-  for (const { left, top, right, bottom } of apart(places.map((place) => around(place, side)))) {
+  for (const { left, top, right, bottom } of joinTouching(places.map((place) => around(place, side)))) {
     outline(cut, { left: left - view.left, top: top - view.top, right: right - view.left, bottom: bottom - view.top }, COLOURS[side]);
   }
   return cut;
+}
+
+function isFaint({ before, after }: Pictures, { before: old, after: now }: Place): boolean {
+  const rows = old.to - old.from;
+  return rows === now.to - now.from && tooFaintToSee(Array.from({ length: rows }, (_, i) => [rowAt(before, old.from + i), rowAt(after, now.from + i)] as const));
 }
 
 const shorterPage = ({ before, after }: Pictures, place: Place): boolean => place.blank && place.before.to === before.height && place.after.to === after.height;
@@ -146,8 +129,10 @@ function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
 }
 
 export function spotsIn(pictures: Pictures): Pictures[] {
+  if (looksAlike(pictures)) return [];
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
-  const real = changes.filter((place) => !shorterPage(pictures, place) && !onlyShifted(pictures, place));
-  return mostTelling(nearby((real.length > 0 ? real : changes).map((place) => wholeWords(pictures, place))), pictures)
+  const real = changes.filter((place) => !shorterPage(pictures, place) && !isFaint(pictures, place) && !onlyShifted(pictures, place));
+  const seen = changes.filter((place) => !isFaint(pictures, place));
+  return mostTelling(nearby((real.length > 0 ? real : seen.length > 0 ? seen : changes).map((place) => wholeWords(pictures, place))), pictures)
     .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
 }

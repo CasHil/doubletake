@@ -1,4 +1,4 @@
-import { alsoDifferent, contradicted, overall, type Comparison, type Results, type Take, type Verdict } from '../../format/results.ts';
+import { alsoDifferent, contradicted, inPart, overall, type Comparison, type Results, type Take, type Verdict } from '../../format/results.ts';
 
 export const MARKER = '<!-- doubletake -->';
 
@@ -17,7 +17,7 @@ function entity(character: string): string {
   return character === '@' || character === '#' ? `${code}&#8203;` : code;
 }
 
-function plain(text: string): string {
+export function plain(text: string): string {
   const line = text.replace(DIRECTION_MARKS, '').replace(/\s+/g, ' ').trim();
   const short = line.length > MAX_TEXT ? `${line.slice(0, MAX_TEXT)}…` : line;
   return short.replace(LETTER_DIGIT_OR_SPACE, entity);
@@ -25,7 +25,7 @@ function plain(text: string): string {
 
 const address = (url: string): string => new URL(url).href.replace(/["&'<>]/g, entity);
 
-const fileAt = (folder: string, file: string): string => address(`${folder}/${encodeURIComponent(file)}?raw=true`);
+export const fileAt = (folder: string, file: string): string => address(`${folder}/${encodeURIComponent(file)}?raw=true`);
 
 type Criterion = Results['criteria'][number];
 
@@ -154,6 +154,7 @@ function changedPage(alike: PageResult[], open: boolean, clipsAt: string | null)
   return [
     '', `<details${open ? ' open' : ''}><summary><code>${plain(path)}</code> ${plain(seen)}</summary>`,
     ...wordLines(words),
+    ...(inPart(page) ? ['', plain(page.reason ?? '')] : []),
     ...closeUps(page, clipsAt, 'Whole page'),
     '', '</details>',
   ];
@@ -165,14 +166,14 @@ function pageBlocks(recorded: Results, clipsAt: string | null): { summary: strin
   const { pages } = recorded;
   if (pages.length === 0) return { summary: [], blocks: [] };
   const looks = (wanted: PageResult['look']) => pages.filter(({ look }) => look === wanted);
-  const [different, unchecked] = [looks('different'), looks('unchecked')];
-  const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : [])];
+  const [different, unchecked, partly] = [looks('different'), looks('unchecked'), looks('same').filter(inPart)];
+  const counts = [`${different.length} of ${pages.length} compared pages look different`, ...(unchecked.length > 0 ? [`${unchecked.length} unchecked`] : []), ...(partly.length > 0 ? [`${partly.length} the same except for a part that wasn't compared`] : [])];
   const also = new Set(alsoDifferent(recorded).pages);
   const distinct = [...Map.groupBy(different.toSorted((a, b) => Number(also.has(b)) - Number(also.has(a))), ({ path, before, after }) => `${path} ${before} ${after}`).values()];
   return {
-    summary: ['', `#### ${iconFor(different.length, unchecked.length)} ${counts.join(', ')}`],
+    summary: ['', `#### ${iconFor(different.length, unchecked.length + partly.length)} ${counts.join(', ')}`],
     blocks: [
-      ...unchecked.map((page) => ({ lines: [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`], count: 1 })),
+      ...[...unchecked, ...partly].map((page) => ({ lines: [`- <code>${plain(page.path + optionsOf(page.options))}</code>: ${plain(page.reason ?? "couldn't be compared")}`], count: 1 })),
       ...distinct.map((alike, i) => ({ lines: changedPage(alike, i === 0, clipsAt), count: alike.length })),
     ],
   };
@@ -180,7 +181,7 @@ function pageBlocks(recorded: Results, clipsAt: string | null): { summary: strin
 
 const commit = (id: string): string => `<code>${plain(id.slice(0, 7))}</code>`;
 
-function played({ sha, baseSha, preview }: Results): string {
+export function played({ sha, baseSha, preview }: Pick<Results, 'sha' | 'baseSha' | 'preview'>): string {
   const link = preview !== null && /^https?:\/\//.test(preview) && URL.canParse(preview) ? ` · <a href="${address(preview)}">Preview</a>` : '';
   return `<sub>Before ${baseSha === null ? 'the pull request' : commit(baseSha)}, after ${commit(sha)}${link}</sub>`;
 }

@@ -77,7 +77,7 @@ export function readPullRequest(): PullRequest {
 
 export type RecordSettings = z.infer<typeof recordSettings>;
 
-export const readRecordSettings = (): RecordSettings => recordSettings.parse(process.env);
+export const readRecordSettings = (from: Record<string, string | undefined> = process.env): RecordSettings => recordSettings.parse(from);
 
 export const readCheckSettings = (): z.infer<typeof checkSettings> => checkSettings.parse(process.env);
 

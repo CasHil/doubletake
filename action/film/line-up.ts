@@ -20,8 +20,13 @@ export type ClipTime = (filmedAt: number) => number;
 
 const LONGEST_STILL = 1;
 const LONGEST_UNANSWERED = 0.4;
-const TO_READ = 1.2;
-const TO_LOOK = 2;
+
+export interface Pace {
+  toRead: number;
+  toLook: number;
+}
+
+const WITH_CAPTIONS: Pace = { toRead: 1.2, toLook: 2 };
 
 interface Part {
   from: number;
@@ -55,22 +60,22 @@ function togetherAt(n: number, sides: Side[]): Together {
   return { answered, looks: answered || going.some(({ looks, answer, isOnItself }) => looks || (answer !== null && !isOnItself)) };
 }
 
-function partsOfStep({ start, aim, arrival, cue, answer, end, stopped }: Moment, { answered, looks }: Together): Part[] {
+function partsOfStep({ start, aim, arrival, cue, answer, end, stopped }: Moment, { answered, looks }: Together, { toRead, toLook }: Pace): Part[] {
   const waits = { stopped, least: 0, longestStill: LONGEST_STILL, slower: 'waits at the end' } as const;
-  if (stopped) return [{ ...waits, from: start, to: end, least: TO_READ }, ...[end, end].map((at) => ({ ...waits, from: at, to: at }))];
+  if (stopped) return [{ ...waits, from: start, to: end, least: toRead }, ...[end, end].map((at) => ({ ...waits, from: at, to: at }))];
   const shown = answered && answer !== null ? answer : cue;
   return [
-    { ...waits, from: start, to: aim, least: TO_READ },
+    { ...waits, from: start, to: aim, least: toRead },
     { ...waits, from: aim, to: arrival, slower: 'moves slower' },
     { ...waits, from: arrival, to: cue },
     { ...waits, from: cue, to: shown, longestStill: LONGEST_UNANSWERED },
-    { ...waits, from: shown, to: end, least: looks ? TO_LOOK : 0 },
+    { ...waits, from: shown, to: end, least: looks ? toLook : 0 },
   ];
 }
 
-function partsOf({ first, moments }: Side, sides: Side[]): Part[] {
+function partsOf({ first, moments }: Side, sides: Side[], pace: Pace): Part[] {
   const opening: Part = { from: first, to: moments[0]?.start ?? first, stopped: false, least: 0, longestStill: LONGEST_STILL, slower: 'waits at the end' };
-  return [opening, ...moments.flatMap((moment, n) => partsOfStep(moment, togetherAt(n, sides)))];
+  return [opening, ...moments.flatMap((moment, n) => partsOfStep(moment, togetherAt(n, sides), pace))];
 }
 
 function stretchesOf(times: number[], { from, to, longestStill }: Part): Stretch[] {
@@ -102,8 +107,8 @@ function clipTime(knots: Knot[]): ClipTime {
   };
 }
 
-export function lineUp(sides: Side[]): ClipTime[] {
-  const lanes = sides.map((side) => ({ side, parts: partsOf(side, sides), knots: new Array<Knot>() }));
+export function lineUp(sides: Side[], pace = WITH_CAPTIONS): ClipTime[] {
+  const lanes = sides.map((side) => ({ side, parts: partsOf(side, sides, pace), knots: new Array<Knot>() }));
   let now = 0;
   for (let n = 0; n < Math.max(...lanes.map(({ parts }) => parts.length)); n++) {
     const played = lanes.flatMap(({ side, parts, knots }) => {

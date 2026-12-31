@@ -13,7 +13,7 @@ const NONE_ANYWHERE = /^[ \t]*None[:.]/im;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const PLACEHOLDER = /^<.*>$/;
 const HEADING = /^##\s+Criteria\s*$/;
-const NEVER_CLOSED = 'A code block (```) or a comment (<!--) in or above the criteria is never closed, so GitHub shows no list below it. Close it.';
+export const neverClosed = (what: string): string => `A code block (\`\`\`) or a comment (<!--) in or above the ${what} is never closed, so GitHub shows no list below it. Close it.`;
 const TITLE = /^(?:#+\s+)?(?:\*\*|__)?\d+[.)]\s+(.*)$/;
 const BULLET = /^[-*+]\s+(.*)$/;
 const NOT_WORDS = /^(?:<\/?[a-z]|(?:-{3,}|_{3,}|\*{3,}|={3,})$|!\[|https?:\/\/)/i;
@@ -164,10 +164,12 @@ function readSection(section: string, text: string): ParsedCriteria {
   return PLACEHOLDER.test(reason) ? noCriteria('"None:" still has the example text. Write the reason, or write criteria.') : { criteria, problems: [], none: reason };
 }
 
+export const hasCriteria = (text: string): boolean => sectionsShown(text, HEADING).sections.length > 0;
+
 export function parseCriteria(body = ''): ParsedCriteria {
   const text = body.replace(/\r\n/g, '\n');
   const { sections: [section, second], hidesRest } = sectionsShown(text, HEADING);
-  if (hidesRest) return noCriteria(NEVER_CLOSED);
+  if (hidesRest) return noCriteria(neverClosed('criteria'));
   if (section === undefined) return noCriteria(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
   if (second !== undefined) return noCriteria('The description has more than one "## Criteria" section. Put all criteria in one.');
   return readSection(section, text);
@@ -176,15 +178,19 @@ export function parseCriteria(body = ''): ParsedCriteria {
 const QUOTED = /"((?:[^"]|(?<=[\s(]|\w[:=](?!"[,.;]))"[^"\s][^"]*")*)"|“([^”]*)”|`([^`]*)`/g;
 const NAMED = '(?:the )?(?:(?:button|link|tab|text|word|field) )?_(?: (?:button|link|tab|field|icon|key))?';
 
+const STATES = ['disabled', 'selected', 'focused'] as const;
+export type State = (typeof STATES)[number];
+
 const STEPS = {
   'go to': { args: 1, example: 'go to "/pricing"', shape: '(?:the )?(?:page )?_(?: page)?' },
   click: { args: 1, example: 'click "Copy"', shape: `(?:on )?${NAMED}` },
   hover: { args: 1, example: 'hover "Copy"', shape: `(?:on |over )?${NAMED}` },
   type: { args: 2, example: 'type "hello" into "Search"', shape: `_ (?:into|in) ${NAMED}` },
   choose: { args: 2, example: 'choose "Large" from "Size"', shape: `_ (?:from|in) ${NAMED}` },
+  drag: { args: 2, example: 'drag "Anna" to "Paid"', shape: `${NAMED} (?:to|onto|into) ${NAMED}` },
   press: { args: 1, example: 'press "Enter"', shape: NAMED },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"', shape: NAMED },
-  see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page)?` },
+  see: { args: 1, example: 'see "Copied"', shape: `${NAMED}(?: on the page| (?:is )?(?:${STATES.join('|')}))?` },
   'see picture': { args: 1, example: 'see picture "hero-dark"', shape: '(?:named )?_' },
   'not see': { args: 1, example: 'not see "Copied"', shape: `${NAMED}(?: on the page)?` },
   wait: { args: 0, example: 'wait 1s', shape: '' },
@@ -201,13 +207,31 @@ function verbOf(step: string): Verb | null {
 
 export type Step =
   | { verb: 'wait'; args: [number]; source: string }
-  | { verb: Exclude<Verb, 'wait'>; args: string[]; source: string };
+  | { verb: Exclude<Verb, 'wait'>; args: string[]; row?: string; state?: State; source: string };
+
+const IN_A_ROW: readonly Verb[] = ['click', 'hover', 'type', 'choose', 'see', 'not see'];
+const ROW = ' in (?:the )?(?:(?:row|card) (?:(?:of|with|for) )?)?_(?: (?:row|card))?';
 
 function readWait(text: string, source: string): Step | { error: string } {
   const m = text.match(/^(?:for )?(\d+(?:\.\d+)?)\s*(ms|s)$/i);
   if (!m) return { error: `"${source}": write the wait as "wait 1s" or "wait 500ms".` };
   const ms = Math.min(5000, Number(m[1]) * ((m[2] ?? '').toLowerCase() === 's' ? 1000 : 1));
   return { verb: 'wait', args: [ms], source };
+}
+
+function readQuoted(verb: Exclude<Verb, 'wait'>, said: string, source: string): Step | { error: string } {
+  const { args: wanted, example, shape } = STEPS[verb];
+  const args = [...said.matchAll(QUOTED)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+  if (args.length < wanted || args.slice(verb === 'type' ? 1 : 0).includes('')) {
+    return { error: `"${source}": put the text in quotes, like ${example}.` };
+  }
+  const hasRow = args.length === wanted + 1 && IN_A_ROW.includes(verb);
+  const around = said.replace(QUOTED, '_').replace(/\s+/g, ' ');
+  if (!new RegExp(`^${shape}${hasRow ? ROW : ''}$`, 'i').test(around)) {
+    return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
+  }
+  const state = STATES.find((one) => around.toLowerCase().split(' ').includes(one));
+  return { verb, args: args.slice(0, wanted), ...(hasRow ? { row: args[wanted] ?? '' } : {}), ...(state ? { state } : {}), source };
 }
 
 export function parseStep(source: string): Step | { error: string } {
@@ -218,13 +242,5 @@ export function parseStep(source: string): Step | { error: string } {
   }
   const said = s.slice(verb.length).trim().replace(/[.,;]$/, '');
   if (verb === 'wait') return readWait(said, source);
-  const { args: wanted, example, shape } = STEPS[verb];
-  const args = [...said.matchAll(QUOTED)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
-  if (args.length < wanted || args.slice(verb === 'type' ? 1 : 0).includes('')) {
-    return { error: `"${source}": put the text in quotes, like ${example}.` };
-  }
-  if (args.length > wanted || !new RegExp(`^${shape}$`, 'i').test(said.replace(QUOTED, '_').replace(/\s+/g, ' '))) {
-    return { error: `"${source}" says more than this step can do. Write it like ${example}, with one thing per step.` };
-  }
-  return { verb, args, source };
+  return readQuoted(verb, said, source);
 }

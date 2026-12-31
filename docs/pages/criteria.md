@@ -54,6 +54,7 @@ second `Given`.
 | `hover "Copy"` | Moves the mouse onto it. |
 | `type "hello" into "Search"` | Types into the field with that label or placeholder. |
 | `choose "Large" from "Size"` | Chooses from the drop-down with that label. |
+| `drag "Anna" to "Paid"` | Drags what says it to another place, such as a card to another column. |
 | `press "Enter"` | Presses a key, or keys together, such as `press "Control+K"`. |
 | `scroll to "Contact"` | Scrolls it to the middle of the screen. |
 | `see "Copied"` | Holds when a visitor can see the text on the page, or scroll to it. |
@@ -69,6 +70,48 @@ answers OK, and the clip says so.
 
 Put the text in quotes. It may have quotes of its own, as in `click "Move to "Ready""`. There is no
 step that runs code, so a criterion can only do what a visitor could.
+
+### In one row or card
+
+When a page has the same button or word in every row, end the step with `in` and a text that only the right
+row or card has:
+
+```md
+## Criteria
+
+1. **Settling up marks only that friend as paid**
+   Given /friends
+   - When click "Settle" in "Anna"
+   - Then see "Paid" in "Anna"
+   - And not see "Paid" in "Bob"
+```
+
+This works for `click`, `hover`, `type`, `choose`, `see` and `not see`. The clip draws a dashed line around the
+row. [What counts as a row or card](#what-counts-as-a-row-or-card) says how Doubletake finds it.
+
+### Disabled, selected or focused
+
+End a `see` step with `disabled`, `selected` or `focused` when that is what changes:
+
+```md
+## Criteria
+
+1. **You can't split a bill between nobody**
+   Given /
+   - When type "0" into "How many people?"
+   - Then see "Split the bill" disabled
+```
+
+- `selected` is for a ticked checkbox or radio button, the open tab, the current page in a menu and the choice of a
+  drop-down.
+- With a row or card, the state comes first: `see "Pay" disabled in "Anna"`.
+- To show that a button works again, `click` it. That step fails on a disabled button.
+
+The step reads what the page tells the browser: `disabled`, `aria-disabled`, `checked`, `aria-selected`,
+`aria-checked`, `aria-pressed`, `aria-current`, the choice of a `<select>` and the focus. It never goes by
+a colour, so it fails on a button that only looks grey. When two things have the name and only one is disabled or selected,
+the step fails too. Only one thing can have the focus, so `focused` holds when that one has the name. It doesn't look
+inside frames.
 
 ## Rules for a good criterion
 
@@ -109,6 +152,34 @@ pull request. If it really is one change, add this line anywhere in the descript
 ```html
 <!-- doubletake: allow-more -->
 ```
+
+### Not sure how it should look yet
+
+Give two or three versions to pick from, in place of the criteria. Build them all in the pull
+request, each at its own address, and write one criterion for each under a `## Versions` heading:
+
+```md
+## Versions
+
+1. Type it
+   Given /?variant=a (phone)
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
+
+2. Tap a number
+   Given /?variant=b (phone)
+   - When click "4"
+   - Then see "€20"
+```
+
+Doubletake films them doing their steps at the same time, next to how the page is now, in one clip:
+Now, A, B and C. The steps of version A are also played on the page as it is now. All
+versions use the same screen, so all or none have `phone`.
+
+Pick one [in the review app](review.md#pick-a-version), or answer with its letter wherever you see
+the clip. Whoever builds it then takes out the others, and replaces `## Versions` with `## Criteria`. Until
+then the check fails, so nobody merges three versions by accident.
 
 ### When nothing visible changes
 
@@ -177,6 +248,15 @@ disabled button when another has the same name.
   such as "days" behind a number.
 - If it isn't a `<select>`, use `click` twice.
 
+**`drag`** takes the card or row that says the first text, and lets go on what says the second.
+
+- To a column: just below its heading. To another card or row: on that one.
+- A heading goes before a card with the same text. When two cards say it, the step fails. Both have to fit on the
+  screen together.
+- It only moves the mouse. When nothing on the page listens to it, the step still holds, so end with what the drag
+  changed: `see "Anna" in "Paid"`.
+- On a page opened with `phone` it still drags with a mouse, so an app that only listens to touch doesn't notice.
+
 **`press`** takes more than two keys too, such as `press "Control+Shift+K"`.
 
 **`scroll to`** goes to a heading with that name before a link or a button.
@@ -198,15 +278,32 @@ label, or the one in the box right after it, when all of this is true:
 
 Otherwise the step fails. Tie the label to its field, which helps your visitors too: a click on it then goes to the field.
 
+### What counts as a row or card
+
+- A row of a table, an item of a list, an `<article>`, or something with the role of one of these.
+- Without those, a box with others like it beside or below it: the same tag, and about the same classes or the same
+  parts. The smallest one counts, so a card goes before the column it is in, but a cell with only the name doesn't:
+  then it is the whole line.
+
+A text that is exactly the name goes before a longer one, so `in "Anna"` takes "Anna" before "Anna Smith". A menu only
+counts when nothing else has the text.
+
+The step fails, and says why, when two rows or cards have the text, when none does, or when it isn't clear where a row
+ends. That also goes for `not see`. But when "Anna" is gone and "Anna Smith" or a menu with that text is left, it looks there:
+take a text that nothing else has. Two cells that are built the same way
+look like two cards, so watch where the clip draws the line. A web component that shows the name itself and gets the rest
+from the page around it isn't clear either.
+
+`see` and `not see` also read a frame inside the row. They don't look for a row inside a frame.
+
 ### Limits of `see`
 
 **Which text matches**
 
 - `see` and `not see` ignore capitals and match part of a word. So `not see "Reserve"` doesn't hold on a
   page that says "Reserved".
-- They look at the whole page, so `see` can't say in which row or card the text has to be, and
-  `not see "Webshop"` doesn't hold while a menu still says it. Open a page where only the right one can show
-  the text, such as a list filtered to one item.
+- They look at the whole page, so `not see "Webshop"` doesn't hold while a menu still says it. To look in one
+  place, write [`in`](#in-one-row-or-card) and a text from that row or card.
 - They don't look at the order. When you change how a list is sorted, they hold in any order, so watch
   the clip.
 
@@ -255,9 +352,10 @@ They read no other text from a stylesheet, so `not see` holds while it is there.
 
 - **Attach a file.** Let the [setup script](recorder.md#logins-and-stored-settings) upload it.
 - **Click or type inside a frame.** `see` and `not see` do look there.
-- **Drag or draw.** Prove such a change with what it leaves behind, such as a card in another list.
+- **Draw, resize or move a slider.** `drag` only takes something with a text to something else with a text. Prove such a
+  change with what it leaves behind.
 - **Choose between two things with the same name.** `click` takes the first one that a
   visitor can click. When nothing is called exactly "All", `click "All"` takes a longer name: one
   with "All" as a whole word, such as "Select all", before one with it inside a word, such as
-  "Installed". Give them different names for screen readers, which helps your visitors too, or open
-  a page with only one of them.
+  "Installed". When they are in different rows or cards, [say which one](#in-one-row-or-card). Otherwise give
+  them different names for screen readers, which helps your visitors too.

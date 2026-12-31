@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onlyShifted } from './harmless-differences.ts';
+import { looksAlike, onlyShifted } from './harmless-differences.ts';
 import type { Picture } from './pixels.ts';
 
 const [WIDTH, HEIGHT] = [60, 40];
@@ -31,4 +31,13 @@ await test('something that only got a slightly different colour is a change', ()
   assert.equal(nudged(bar(10), bar(10, { colour: 24 })), false);
   assert.equal(nudged(bar(10, { colour: 24 }), bar(11)), false);
   assert.equal(nudged(bar(10, { height: 1, colour: 230 }), bar(10, { height: 1, colour: 220 })), false);
+});
+
+await test('a few pixels in a shade nobody can tell apart look alike', () => {
+  const thin = bar(10, { height: 5 });
+  assert.equal(looksAlike({ before: thin, after: bar(10, { height: 5, colour: 28 }) }), true);
+  assert.equal(looksAlike({ before: thin, after: bar(10, { height: 5, colour: 29 }) }), false);
+  assert.equal(looksAlike({ before: thin, after: bar(10) }), false);
+  assert.equal(looksAlike({ before: bar(10, { height: 20 }), after: bar(10, { height: 20, colour: 21 }) }), false);
+  assert.equal(looksAlike({ before: bar(10), after: { ...bar(10), height: 20, pixels: bar(10).pixels.subarray(0, 20 * WIDTH * 3) } }), false);
 });

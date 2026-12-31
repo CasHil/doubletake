@@ -1,16 +1,19 @@
 import { z } from 'zod';
+import { LETTERS } from '../../format/versions.ts';
 import type { Listing } from '../shared/card.ts';
 import { clip } from './clips.ts';
 import { cardFor, openPrs, type App } from './feed.ts';
 import type { Outcome } from './github.ts';
 import { merge } from './merge.ts';
 import { subscribe, VAPID_PUBLIC } from './push.ts';
+import { pick } from './pick.ts';
 import { sendBack } from './sendback.ts';
 
 const commit = { repo: z.string(), sha: z.string().min(1) };
 const decision = z.discriminatedUnion('action', [
   z.object({ action: z.literal('merge'), base: z.string().min(1), seen: z.string(), ...commit }),
   z.object({ action: z.literal('sendback'), ...commit, reason: z.string().max(10_000) }),
+  z.object({ action: z.literal('pick'), ...commit, letter: z.enum(LETTERS).nullable(), remark: z.string().max(5000) }),
 ]);
 
 const CONTENT_POLICY = [
@@ -36,7 +39,8 @@ async function decide(app: App, number: number, request: Request): Promise<Respo
   const { data } = decision.safeParse(await bodyOf(request));
   if (!data) return says('Not a merge or a send back.', 400);
   const target = { repo: data.repo, number, sha: data.sha };
-  return told(data.action === 'merge' ? await merge(app, { ...target, base: data.base, seen: data.seen }) : await sendBack(app, target, data.reason));
+  if (data.action === 'merge') return told(await merge(app, { ...target, base: data.base, seen: data.seen }));
+  return told(data.action === 'pick' ? await pick(app, target, data) : await sendBack(app, target, data.reason));
 }
 
 async function pushKey({ store }: App): Promise<Response> {

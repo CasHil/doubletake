@@ -13,8 +13,8 @@ const BAR_WIDE = 380;
 const LAST_CAPTION = 3.5;
 const ZOOM = { at: 0.3, lasts: 0.9, least: 1.15 };
 const FAINT = 16;
-const GAP = 16;
-const GAP_COLOUR = '0x30363d';
+export const GAP = 16;
+export const GAP_COLOUR = '0x30363d';
 const MAX_SIDE_BY_SIDE = 1760;
 const QUALITY = ['-c:v', 'libwebp_anim', '-quality', '92', '-compression_level', '3', '-pix_fmt', 'yuv420p', '-loop', '0'];
 const run = promisify(execFile);
@@ -94,14 +94,14 @@ async function reel(shots: Shot[], { opening, count }: Length, folder: string): 
   return ['-framerate', String(FPS), '-i', path.join(folder, pattern)];
 }
 
-function lengthOf({ view, whole, verdictAt }: Footage): Length {
+export function lengthOf({ view, whole, verdictAt }: Pick<Footage, 'view' | 'whole' | 'verdictAt'>): Length {
   const opening = startOf(view, whole) === view ? 0 : ZOOM.at + ZOOM.lasts;
   return { opening, count: Math.ceil((opening + verdictAt + LAST_CAPTION) * FPS) };
 }
 
-const reelsOf = (all: Shot[][], length: Length): Promise<string[][]> => Promise.all(all.map((shots) => reel(shots, length, `${shots[0]?.file}-reel`)));
+export const reelsOf = (all: Shot[][], length: Length): Promise<string[][]> => Promise.all(all.map((shots) => reel(shots, length, `${shots[0]?.file}-reel`)));
 
-async function encode(inputs: string[][], filters: string[], outputs: Record<string, string>): Promise<void> {
+export async function encode(inputs: string[][], filters: string[], outputs: Record<string, string>): Promise<void> {
   const files = Object.entries(outputs).flatMap(([label, file]) => ['-map', `[${label}]`, ...QUALITY, file]);
   try {
     await run('ffmpeg', ['-loglevel', 'error', '-y', ...inputs.flat(), '-filter_complex', filters.join(';'), ...files]);

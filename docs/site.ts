@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { Marked } from 'marked';
 import { codeBlock, inlineCode } from './code.ts';
+import { gallery, withCriteriaOfChoice } from './gallery.ts';
 import { addressOf, layout, type Assets, type Group, type Heading, type Page } from './layout.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -37,6 +38,7 @@ const groups: Group[] = [
       { slug: 'verdicts', nav: 'What a green tick means', about: 'When a criterion passes, fails or is unchecked, with clips.' },
       { slug: 'apps', nav: 'Your kind of app', about: 'Settings for Python, Ruby, Java, Go, plain HTML, monorepos, databases and more.' },
       { slug: 'recorder', nav: 'All settings', about: 'Every setting of the GitHub Action, with logins, preview addresses and page comparison.' },
+      { slug: 'try', nav: 'Try it before you push', about: 'Play your criteria on your own computer, before you commit or push anything.' },
       { slug: 'keep', nav: 'Make a Playwright test', about: 'Turn a criterion into a Playwright test that stays in your repository.' },
       { slug: 'review', nav: 'The review app', about: 'Set up the review app: watch the clips on your phone, then merge or send back.' },
     ],
@@ -96,8 +98,15 @@ function render(page: Page, text: string, assets: Assets): string {
   const content = nextToEachOther(toSiteLinks(markdown.parse(text, { async: false })))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>');
-  const start = page.slug === 'index' ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
-  return layout({ assets, page, groups, title, opening: content.slice(0, start), content: withSteps(content.slice(start)), headings: headingsIn(content) });
+  const isHome = page.slug === 'index';
+  const start = isHome ? content.indexOf('<h2') : content.indexOf('</h1>') + '</h1>'.length;
+  const [opening, rest] = [content.slice(0, start), withSteps(content.slice(start))];
+  return layout({
+    assets, page, groups, title,
+    opening: isHome ? `<div class="say">\n${opening}</div>\n${gallery}` : opening,
+    content: isHome ? withCriteriaOfChoice(rest) : rest,
+    headings: headingsIn(content),
+  });
 }
 
 function writeAsset(out: string, name: string, content: Buffer | string): string {
