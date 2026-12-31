@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseCriteria } from '../format/criteria.ts';
+import { parseVersions } from '../format/versions.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
@@ -75,4 +76,14 @@ await test('"tip" works, but its criterion already holds on the base app', async
     assert.doesNotMatch(base, /€88/);
   });
   await withApp(patch, async (origin) => assert.match(await read(origin), /€88/));
+});
+
+await test('"versions" asks which of three to build, and each of them splits the bill', async () => {
+  const { patch, description } = readChange('versions');
+  const asked = parseVersions(description);
+  assert.deepEqual(asked?.problems, []);
+  assert.deepEqual(asked.criteria.map(({ title, error }) => [title, error]), [['Type it', null], ['Count up', null], ['Tap a number', null]]);
+  await withApp(patch, async (origin) => {
+    for (const { path } of asked.criteria) assert.match(await read(`${origin}${path}&people=4`), /€20/);
+  });
 });
