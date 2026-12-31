@@ -108,7 +108,9 @@ function marksIn({ before, after }: Place, changed: Place['changed']): Scene['ma
 
 function withOthersInView(place: Place, { parts, ...scene }: Scene): Scene {
   const others = (place.others ?? []).map((changed) => marksIn(place, changed));
-  const inView = (side: Side): Mark[] => others.flatMap((marks) => marks[side]).filter(({ top, bottom }) => parts.some(({ tops }) => bottom > tops[side] && top < tops[side] + scene.height));
+  const inWindow = (side: Side, { top, bottom, left, right }: Mark): boolean =>
+    right > scene.left && left < scene.left + scene.width && parts.some(({ tops }) => bottom > tops[side] && top < tops[side] + scene.height);
+  const inView = (side: Side): Mark[] => others.flatMap((marks) => marks[side]).filter((mark) => inWindow(side, mark));
   const marks = { before: inOrder([...scene.marks.before, ...inView('before')]), after: inOrder([...scene.marks.after, ...inView('after')]) };
   return { ...scene, marks, parts: partsOf(place, marks, scene.height) };
 }

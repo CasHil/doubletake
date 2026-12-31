@@ -81,3 +81,12 @@ await test('another change that is in view is marked too, one that is out of vie
   assert.deepEqual(marks.after.map(({ top }) => top), [1000, 1060]);
   assert.equal(parts[0]?.strokes.after, 2);
 });
+
+await test('a change beside the window of a wide page is not marked, one inside it is', () => {
+  const beside = { text: 'new', left: 1000, top: 1060, right: 1080, bottom: 1076 };
+  const others = [onlyAfter(1060), { before: onlyAfter(1060).before, after: [{ ...area(1055, 1081), left: 995, right: 1085 }] }];
+  const { left, width, marks, parts } = sceneOf({ before: { sharp, words: [] }, after: { sharp, words: [...words([1000, 1060], 'new'), beside] }, changed: onlyAfter(1000), others }, 1280);
+  assert.ok(left + width < beside.left);
+  assert.deepEqual(marks.after.map((mark) => [mark.top, mark.right <= left + width]), [[1000, true], [1060, true]]);
+  assert.equal(parts[0]?.strokes.after, 2);
+});
