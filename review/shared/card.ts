@@ -14,7 +14,7 @@ const comparison = z.object({
   reason: text,
   before: text,
   after: text,
-  spots: z.array(z.object({ before: text, after: text })),
+  spots: z.array(z.object({ before: text, after: text, clip: text })),
   moreSpots: z.number(),
 });
 

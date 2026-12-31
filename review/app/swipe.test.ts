@@ -222,12 +222,32 @@ await test('a page whose change a clip already shows is no proof of its own, and
   assert.equal(await card.locator('.page').count(), 0);
   await tapped(page, NEXT, 'Choosing Green leaves only green chairs');
   await clips.getByText('Same change on 2 pages').tap();
-  assert.deepEqual([await clips.locator('.page h3').textContent(), await clips.locator('.takes.both').count()], ['Page /', 0]);
+  assert.deepEqual([await clips.locator('.page h3').textContent(), await clips.locator('.takes.both').count()], ['Page /', 1]);
   await page.setViewportSize({ width: 360, height: 420 });
   const hidden = await clips.evaluate((opened) => [...opened.querySelectorAll('button')].filter((one) => one.getBoundingClientRect().bottom > opened.getBoundingClientRect().bottom).map(({ textContent }) => textContent));
   assert.deepEqual(hidden, []);
   await clips.getByText('Back to the clip').tap();
   assert.deepEqual([await clips.locator('.page').count(), await clips.locator('.takes.both').count()], [0, 1]);
+});
+
+await test('a changed place plays before above after, and stays a pair of pictures without a clip or with reduced motion', async (t) => {
+  const browser = await demo(t);
+  const page = await openDemo(browser, 390);
+  const changed = page.locator('.card', { hasText: 'Filter chairs by colour' }).locator('.page').first();
+  await changed.waitFor({ state: 'attached' });
+  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes both']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await changed.waitFor({ state: 'attached' });
+  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes close-up']);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route(/\/api\/prs\/131\b/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll(/"clip":"[^"]*home-spot\.webp[^"]*"/g, '"clip":null') });
+  });
+  await page.reload();
+  await changed.waitFor({ state: 'attached' });
+  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes close-up']);
 });
 
 await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
