@@ -25,7 +25,7 @@ await test('what is gone is struck through first, then what is new is marked, an
   const marked = moments.findIndex(({ drawn }) => drawn.after > 0);
   assert.equal(moments[marked]?.drawn.before, 1);
   assert.deepEqual(moments[0]?.drawn, { before: 0, after: 0 });
-  const read = moments.filter(({ drawn, fade }) => drawn.after === 1 && fade === 0);
+  const read = moments.filter(({ drawn }) => drawn.after === 1);
   assert.ok(read.length >= 2 * 25, `only ${read.length} pictures`);
 });
 

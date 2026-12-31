@@ -11,7 +11,6 @@ const STROKE = 0.28;
 const STROKES = 1.4;
 const READS = 1.6;
 const HOLDS = 2.6;
-const FADES = 0.2;
 const INSERTED = { tallest: 2, higher: 4 };
 const ROOMS = [4, 2, 0];
 const ONE_LINE = 28;
@@ -111,8 +110,6 @@ export function sceneOf(place: Place, pageWidth: number): Scene {
 export interface Moment {
   tops: Sides<number>;
   drawn: Sides<number>;
-  next: Pick<Part, 'tops' | 'drawn'>;
-  fade: number;
 }
 
 const strokeTime = (count: number): number => Math.min(STROKES, STROKE * count);
@@ -120,16 +117,13 @@ const share = (at: number, lasts: number): number => (lasts === 0 ? 1 : Math.min
 
 export function momentsOf({ parts }: Scene): Moment[] {
   return parts.flatMap(({ tops, drawn, strokes }, i) => {
-    const next = parts[(i + 1) % parts.length] ?? { tops, drawn };
     const [goes, comes] = [strokeTime(strokes.before), strokeTime(strokes.after)];
-    const fadesAt = FIRST_LOOK + goes + comes + (i === parts.length - 1 ? HOLDS : READS);
-    return Array.from({ length: Math.ceil((fadesAt + (parts.length > 1 ? FADES : 0)) * FPS) }, (_, frame) => {
+    const lasts = FIRST_LOOK + goes + comes + (i === parts.length - 1 ? HOLDS : READS);
+    return Array.from({ length: Math.ceil(lasts * FPS) }, (_, frame) => {
       const at = frame / FPS;
       return {
         tops,
         drawn: { before: drawn.before + strokes.before * share(at - FIRST_LOOK, goes), after: drawn.after + strokes.after * share(at - FIRST_LOOK - goes, comes) },
-        next: { tops: next.tops, drawn: next.drawn },
-        fade: share(at - fadesAt, FADES),
       };
     });
   });
