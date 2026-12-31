@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CouldNotRun } from '../errors.ts';
-import { forEach } from '../fixture/at-once.ts';
 import { onHtml } from '../fixture/play.ts';
 import { pageChanged, retryOnNewPage } from '../browser/page.ts';
 
@@ -10,9 +9,8 @@ const leave = "location.href = '/next'; for (const start = Date.now(); Date.now(
 const MOMENTS: [name: string, isNow: string][] = [['while it is looked for', 'true'], ['while the page scrolls to it', "how.behavior === 'smooth'"], ['just before the click', "isSmooth && how.behavior === 'instant'"]];
 
 await test('a step starts over when the app opens another page before the step did anything', async () => {
-  const steps = [['click "Save"', 'Save'], ['hover "Save"', ''], ['type "Ann" into "Name"', 'Ann'], ['choose "L" from "Size"', 'L'], ['drag "Bill" to "Paid"', 'Bill']] as const;
-  await forEach(MOMENTS.flatMap((moment) => steps.map((step) => [...moment, ...step] as const)), ([name, isNow, step, said]) =>
-    onHtml('', async ({ page, play }) => {
+  for (const [name, isNow] of MOMENTS) for (const [step, said] of [['click "Save"', 'Save'], ['hover "Save"', ''], ['type "Ann" into "Name"', 'Ann'], ['choose "L" from "Size"', 'L'], ['drag "Bill" to "Paid"', 'Bill']] as const) {
+    await onHtml('', async ({ page, play }) => {
       await page.route('**/next', (route) => route.fulfill({ contentType: 'text/html', body: `<h1>Next page</h1>${FORM}` }));
       await page.setContent(`${FORM}<script>
         const { scrollIntoView } = Element.prototype;
@@ -25,7 +23,8 @@ await test('a step starts over when the app opens another page before the step d
       </script>`);
       await assert.doesNotReject(play(step), `${step} ${name}`);
       assert.equal(await page.locator('output').textContent(), said, `${step} ${name}`);
-    }));
+    });
+  }
 });
 
 await test('a drag starts over when the app opens another page before the mouse goes down', () =>

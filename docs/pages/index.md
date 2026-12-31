@@ -1,29 +1,21 @@
 # See the before and after of every pull request
 
-Doubletake is a GitHub Action. It plays the steps in your pull request in a real browser, before
-the change and after it, and puts one clip with before next to after in a comment.
+This GitHub Action films your app and puts the clip in a comment.
 
-<p class="actions"><a href="start.md">Get started</a> <a href="demos.md">See it on real apps</a></p>
-
-<figure class="takes">
-<figcaption><b>Before.</b> You can't split the bill yet, so this doesn't hold.</figcaption>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="../images/clip-split-still.webp"><img src="../images/clip-split.webp" width="1040" height="2084" alt="Before: A bill of €80, with no way to split it. The clip ends on: Nothing on the page says &quot;How many people?&quot;. After: Someone types 4 and clicks Split the bill, and the page says €20 each. The clip ends on a tick."></picture>
-<figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
-</figure>
+<p class="actions"><a href="start.md">Set it up</a> <a href="demos.md">See it on real apps</a></p>
 
 ## You write what should work
 
-The clips above come from these lines in the description of a pull request. You write them, or
+The clip above comes from these lines in the description of a pull request. You write them, or
 your coding agent does:
 
 ```md
 ## Criteria
 
-1. **Splitting the bill shows what each person pays**
+1. **You can switch to dark mode**
    Given /
-   - When type "4" into "How many people?"
-   - And click "Split the bill"
-   - Then see "€20 each"
+   - When click "Dark mode"
+   - Then see "Light mode"
 ```
 
 ## A green tick has to be earned
@@ -33,10 +25,6 @@ says nothing about your change, so it fails. When something couldn't be played, 
 says so, and never calls it a pass. [What a green tick means](verdicts.md)
 
 ## Then you decide
-
-This is the comment that Doubletake puts under the pull request:
-
-<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="../images/comment-dark-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="../images/comment-light-still.webp"><source media="(prefers-color-scheme: dark)" srcset="../images/comment-dark.webp"><img src="../images/comment-light.webp" width="1524" height="1238" loading="lazy" alt="The comment: 1 of 1 criteria pass. Under it the steps, and a clip: before, a bill of €80 with no way to split it. After, someone types 4 and clicks Split the bill, and the page says €20 each."></picture>
 
 Watch the clip, and merge the pull request or ask for a change. You can also do that from your phone, with [the review app](review.md) on your own Cloudflare account.
 
