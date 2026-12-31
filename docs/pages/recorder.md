@@ -190,7 +190,7 @@ total, for all pages together. These places keep their two pictures:
 - all other places, after those 12
 - on a page with a part that looks different on every visit
 - on a page whose change the clip of a criterion already shows
-- past 4000 pixels to the right, or on a part of the page that only one branch has, because its page is wider
+- on a page that is wider in one of the two branches, and past 4000 pixels to the right
 
 When something new pushes the rest of the page down, only the new part counts. A place that moved
 by just a pixel is left out when something else changed too. A place with a handful of pixels in a

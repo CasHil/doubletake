@@ -224,7 +224,12 @@ function problemOf(before: Shot, after: Shot): string | null {
   return before.status >= 400 && after.status >= 400 ? `It answered ${after.status}, before and after.` : null;
 }
 
-const filmedPage = (page: Pick<FilmedPage, 'name' | 'places'>, before: SharpLook | null, after: SharpLook | null): FilmedPage | null => before && after && { ...page, before, after };
+const widthOf = (png: Buffer): number => png.readUInt32BE(16);
+
+function filmedPage(page: Pick<FilmedPage, 'name' | 'places'>, before: Seen, after: Seen): FilmedPage | null {
+  if (!before.forClip || !after.forClip || widthOf(before.picture) !== widthOf(after.picture)) return null;
+  return { ...page, before: before.forClip, after: after.forClip };
+}
 
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<Compared> {
   const { path: address, options } = page;
@@ -236,7 +241,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if (sameLines(before, after) && (await isAlike(pictures))) return { page: { ...result, look: 'same', reason }, film: null };
   const { comparison, places } = await comparePictures(`page-${n}`, pictures, out);
   const different = { ...result, ...comparison, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
-  return { page: different, film: moves ? null : filmedPage({ name: `page-${n}`, places }, before.forClip, after.forClip) };
+  return { page: different, film: moves ? null : filmedPage({ name: `page-${n}`, places }, before, after) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>
