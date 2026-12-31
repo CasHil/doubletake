@@ -57,8 +57,9 @@ function move(by: number): void {
   if (next) goTo(next[0]);
 }
 
-document.addEventListener('keydown', ({ key, metaKey, ctrlKey, altKey }) => {
-  if (metaKey || ctrlKey || altKey || document.querySelector('dialog[open]')) return;
+document.addEventListener('keydown', ({ key, metaKey, ctrlKey, altKey, target }) => {
+  const typing = target instanceof HTMLTextAreaElement || document.querySelector('dialog[open]') !== null;
+  if (metaKey || ctrlKey || altKey || typing) return;
   if (key === 'j') move(1);
   if (key === 'k') move(-1);
 });

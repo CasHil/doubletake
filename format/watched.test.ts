@@ -35,8 +35,8 @@ await test('text counts as seen in any case or spacing, also when it is gone, bu
 await test('a page with more to see than that text is not watched', () => {
   for (const extra of [{ spots: spots(2) }, { moreSpots: 1 }, { spots: [] }, { words: [] }, { reason: 'A part of it was not compared.' }]) assert.deepEqual(watched([clip()], [page('/', extra)]), []);
   assert.deepEqual(watched([clip()], [page('/'), page('/demos', { spots: spots(2) })]), ['/ in 1']);
-  const twice = { words: [added('Privacy'), gap, added('Privacy')], spots: spots(2) };
-  assert.deepEqual(watched([clip()], [page('/', twice)]), ['/ in 1']);
+  const twice = { words: [added('Privacy'), gap, added('Privacy')] };
+  assert.deepEqual(watched([clip()], [page('/', twice), page('/demos', { ...twice, spots: spots(2) })]), ['/ in 1']);
 });
 
 await test('only a passing clip of something new counts, on that page and in that view', () => {

@@ -11,7 +11,6 @@ const MOST_WIDTH = 640;
 
 const STYLE = `<style>
   body { margin: 0; background: #0d1117; }
-  .scene { position: absolute; inset: 0; }
   .pane { position: relative; overflow: hidden; }
   .page { position: absolute; inset: 0 auto auto 0; will-change: transform; }
   .page > * { position: absolute; }
@@ -19,6 +18,7 @@ const STYLE = `<style>
   .words { border-radius: 4px; background: rgb(var(--ink) / .3); }
   .before .words::after { content: ''; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; background: rgb(var(--ink)); }
   .ring { box-sizing: border-box; border: 3px solid rgb(var(--ink)); border-radius: 6px; }
+  .part { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 99px; background: rgb(13 17 23 / .85); color: #fff; font: 600 14px/20px Inter, system-ui, sans-serif; }
 </style>`;
 
 const pictureHtml = (whole: number, { top, height, png }: Slice): string => `<img style="top:${top}px;width:${whole}px;height:${height}px" src="data:image/png;base64,${png.toString('base64')}">`;
@@ -34,33 +34,29 @@ function sceneHtml({ width, height, marks, parts }: Scene, place: Place, pageWid
     const near = place[side].sharp.filter((slice) => slice.top < to && slice.top + slice.height > from);
     return `<div class="pane ${side}" style="width:${width}px;height:${height}px"><div class="page">${near.map((slice) => pictureHtml(pageWidth, slice)).join('')}${marks[side].map(markHtml).join('')}</div></div>`;
   });
-  return `<div class="scene">${panes.join('')}</div>`;
+  return `${panes.join('')}${parts.length > 1 ? '<b class="part"></b>' : ''}`;
 }
 
-function draw({ left, moment: { tops, drawn, next, fade } }: { left: number; moment: Moment }): void {
-  const place = (scene: Element | undefined, state: Pick<Moment, 'tops' | 'drawn'>): void => {
-    for (const side of ['before', 'after'] as const) {
-      const page = scene?.querySelector<HTMLElement>(`.${side} .page`);
-      if (!page) continue;
-      page.style.transform = `translate(${-left}px, ${-state.tops[side]}px)`;
-      for (const [i, mark] of [...page.querySelectorAll<HTMLElement>('.mark')].entries()) {
-        const done = Math.min(1, Math.max(0, state.drawn[side] - i));
-        if (mark.classList.contains('ring')) mark.style.opacity = String(done);
-        else mark.style.clipPath = `inset(0 ${100 * (1 - done)}% 0 0)`;
-      }
+function draw({ left, count, moment: { part, tops, drawn } }: { left: number; count: number; moment: Moment }): void {
+  const number = document.querySelector('.part');
+  if (number) number.textContent = `${part + 1} / ${count}`;
+  for (const side of ['before', 'after'] as const) {
+    const page = document.querySelector<HTMLElement>(`.${side} .page`);
+    if (!page) continue;
+    page.style.transform = `translate(${-left}px, ${-tops[side]}px)`;
+    for (const [i, mark] of [...page.querySelectorAll<HTMLElement>('.mark')].entries()) {
+      const done = Math.min(1, Math.max(0, drawn[side] - i));
+      if (mark.classList.contains('ring')) mark.style.opacity = String(done);
+      else mark.style.clipPath = `inset(0 ${100 * (1 - done)}% 0 0)`;
     }
-  };
-  const [now, coming] = document.querySelectorAll<HTMLElement>('.scene');
-  place(now, { tops, drawn });
-  place(coming, next);
-  if (coming) coming.style.opacity = String(fade);
+  }
 }
 
-async function shoot(page: Page, { left, moments }: { left: number; moments: Moment[] }, folder: string): Promise<Shot[]> {
+async function shoot(page: Page, { left, count, moments }: { left: number; count: number; moments: Moment[] }, folder: string): Promise<Shot[]> {
   const shots: Shot[] = [];
   for (const [frame, moment] of moments.entries()) {
     if (frame > 0 && isDeepStrictEqual(moment, moments[frame - 1])) continue;
-    await page.evaluate(draw, { left, moment });
+    await page.evaluate(draw, { left, count, moment });
     const file = path.join(folder, `place-${frame}.jpg`);
     await takePicture(page, { path: file, type: 'jpeg', quality: 95 });
     shots.push({ file, at: frame / FPS });
@@ -77,11 +73,10 @@ export async function filmPlace(browser: Browser, place: Place, { file, folder }
   await fs.mkdir(folder, { recursive: true });
   const page = await browser.newPage({ viewport: { width: scene.width, height: 2 * scene.height }, deviceScaleFactor: wide / scene.width });
   try {
-    const html = sceneHtml(scene, place, pageWidth);
-    await page.setContent(`${STYLE}${html}${html}`);
+    await page.setContent(`${STYLE}${sceneHtml(scene, place, pageWidth)}`);
     await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
     const moments = momentsOf(scene);
-    const shots = await shoot(page, { left: scene.left, moments }, folder);
+    const shots = await shoot(page, { left: scene.left, count: scene.parts.length, moments }, folder);
     const inputs = await reelsOf([shots], { opening: 0, count: moments.length });
     await encode(inputs, [`[0:v]scale=${wide}:${2 * tall}:flags=lanczos[stacked]`], { stacked: file }, scene.parts.length > 1 ? 0 : 1);
   } finally {

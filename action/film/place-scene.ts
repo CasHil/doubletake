@@ -11,7 +11,7 @@ const STROKE = 0.28;
 const STROKES = 1.4;
 const READS = 1.6;
 const HOLDS = 2.6;
-const FADES = 0.2;
+const INSERTED = { tallest: 2, higher: 4 };
 const ROOMS = [4, 2, 0];
 const ONE_LINE = 28;
 const OTHER_HEIGHTS = [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12, -14, 14, -16, 16];
@@ -29,6 +29,7 @@ export interface Look {
 
 export interface Place extends Sides<Look> {
   changed: Sides<Changed[]>;
+  others?: Sides<Changed[]>[];
 }
 
 export type Mark = Box & { kind: Marks['kind'] };
@@ -49,6 +50,7 @@ export interface Scene {
 
 export const SIDES = ['before', 'after'] as const;
 const sizeOf = (slices: Slice[]): number => slices.reduce((sum, { height }) => sum + height, 0);
+const inOrder = (marks: Mark[]): Mark[] => marks.toSorted((a, b) => (a.top + a.bottom - b.top - b.bottom) / 2);
 const topOf = (boxes: Box[]): number => Math.min(...boxes.map(({ top }) => top));
 const bottomOf = (boxes: Box[]): number => Math.max(...boxes.map(({ bottom }) => bottom));
 
@@ -59,6 +61,8 @@ function sideways(boxes: Box[], whole: number): { left: number; width: number } 
 }
 
 const isCut = (words: Text[], y: number, room = 0): boolean => words.some(({ top, bottom }) => top - room < y && bottom + room > y);
+
+const firstRow = (areas: Box[]): number => topOf(areas) - (bottomOf(areas) - topOf(areas) <= INSERTED.tallest ? INSERTED.higher : 0);
 
 function betweenLines(words: Sides<Text[]>, at: Sides<number>, sides: readonly Side[]): number | undefined {
   const reach = Array.from({ length: ONE_LINE + 1 }, (_, by) => by);
@@ -72,7 +76,7 @@ function partsOf({ changed, before, after }: Place, marks: Scene['marks'], heigh
   const words = { before: before.words, after: after.words };
   const startOf = (side: Side, part: number): number => {
     const further = Math.min(part * step, Math.max(0, above + bottomOf(changed[side]) - topOf(changed[side]) + AROUND - height));
-    return Math.round(topOf(changed[side]) - above + further);
+    return Math.round(firstRow(changed[side]) - above + further);
   };
   const inPage = (sharp: Slice[], top: number): number => Math.max(0, Math.min(sizeOf(sharp) - height, top));
   const parts: Part[] = [];
@@ -92,24 +96,34 @@ function partsOf({ changed, before, after }: Place, marks: Scene['marks'], heigh
   return parts;
 }
 
-export function sceneOf(place: Place, pageWidth: number): Scene {
-  const { changed, before, after } = place;
+function marksIn({ before, after }: Place, changed: Place['changed']): Scene['marks'] {
   const found = marksOf({ before: before.words, after: after.words }, changed);
-  const inOrder = (side: Side): Mark[] => found[side].flatMap(({ kind, boxes }) => boxes.map((box) => ({ ...box, kind }))).toSorted((a, b) => (a.top + a.bottom - b.top - b.bottom) / 2);
-  const marks = { before: inOrder('before'), after: inOrder('after') };
+  const on = (side: Side): Mark[] => found[side].flatMap(({ kind, boxes }) => boxes.map((box) => ({ ...box, kind })));
+  return { before: inOrder(on('before')), after: inOrder(on('after')) };
+}
+
+function withOthersInView(place: Place, { parts, ...scene }: Scene): Scene {
+  const others = (place.others ?? []).map((changed) => marksIn(place, changed));
+  const inView = (side: Side): Mark[] => others.flatMap((marks) => marks[side]).filter(({ top, bottom }) => parts.some(({ tops }) => bottom > tops[side] && top < tops[side] + scene.height));
+  const marks = { before: inOrder([...scene.marks.before, ...inView('before')]), after: inOrder([...scene.marks.after, ...inView('after')]) };
+  return { ...scene, marks, parts: partsOf(place, marks, scene.height) };
+}
+
+export function sceneOf(place: Place, pageWidth: number): Scene {
+  const { changed } = place;
+  const marks = marksIn(place, changed);
   const marked = [...marks.before, ...marks.after];
   const { left, width } = sideways(marked.length > 0 ? marked : [...changed.before, ...changed.after], pageWidth);
   const least = 2 * Math.round((width * SHAPE) / 2);
   const scenes = OTHER_HEIGHTS.map((by): Scene => ({ width, height: least + by, left, marks, parts: partsOf(place, marks, least + by) }));
   const cuts = ({ height, parts }: Scene): number => parts.flatMap(({ tops }) => SIDES.filter((side) => isCut(place[side].words, tops[side] + height))).length;
-  return scenes.reduce((best, scene) => (cuts(scene) < cuts(best) ? scene : best));
+  return withOthersInView(place, scenes.reduce((best, scene) => (cuts(scene) < cuts(best) ? scene : best)));
 }
 
 export interface Moment {
+  part: number;
   tops: Sides<number>;
   drawn: Sides<number>;
-  next: Pick<Part, 'tops' | 'drawn'>;
-  fade: number;
 }
 
 const strokeTime = (count: number): number => Math.min(STROKES, STROKE * count);
@@ -117,16 +131,14 @@ const share = (at: number, lasts: number): number => (lasts === 0 ? 1 : Math.min
 
 export function momentsOf({ parts }: Scene): Moment[] {
   return parts.flatMap(({ tops, drawn, strokes }, i) => {
-    const next = parts[(i + 1) % parts.length] ?? { tops, drawn };
     const [goes, comes] = [strokeTime(strokes.before), strokeTime(strokes.after)];
-    const fadesAt = FIRST_LOOK + goes + comes + (i === parts.length - 1 ? HOLDS : READS);
-    return Array.from({ length: Math.ceil((fadesAt + (parts.length > 1 ? FADES : 0)) * FPS) }, (_, frame) => {
+    const lasts = FIRST_LOOK + goes + comes + (i === parts.length - 1 ? HOLDS : READS);
+    return Array.from({ length: Math.ceil(lasts * FPS) }, (_, frame) => {
       const at = frame / FPS;
       return {
+        part: i,
         tops,
         drawn: { before: drawn.before + strokes.before * share(at - FIRST_LOOK, goes), after: drawn.after + strokes.after * share(at - FIRST_LOOK - goes, comes) },
-        next: { tops: next.tops, drawn: next.drawn },
-        fade: share(at - fadesAt, FADES),
       };
     });
   });

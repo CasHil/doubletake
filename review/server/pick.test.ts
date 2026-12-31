@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { appOn } from '../demo/app.ts';
 import { fakeGitHub, fakePr, type FakePr } from '../demo/github.ts';
@@ -61,7 +62,7 @@ await test('with a dispatch, the description with only the picked version goes a
   const fake = fakeGitHub({ prs: [asking()] });
   await pick(appOn(fake, { sendBack: { via: 'dispatch', repo: 'acme/automation' } }), target, { letter: 'B', remark: '' });
   const described = `## Summary\n\nSplit the bill.\n\n${PICKED}\n\n## Merge Danger\n\nNone.`;
-  assert.ok(JSON.stringify(fake.writes).includes(`"description":${JSON.stringify(described)}`));
+  assert.ok(JSON.stringify(fake.writes).includes(`"description":${JSON.stringify(described)},"replaces":"${createHash('sha256').update(BODY).digest('hex')}"`));
 });
 
 await test('none of the versions keeps the page as it is', async () => {

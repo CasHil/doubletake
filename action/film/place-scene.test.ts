@@ -25,7 +25,7 @@ await test('what is gone is struck through first, then what is new is marked, an
   const marked = moments.findIndex(({ drawn }) => drawn.after > 0);
   assert.equal(moments[marked]?.drawn.before, 1);
   assert.deepEqual(moments[0]?.drawn, { before: 0, after: 0 });
-  const read = moments.filter(({ drawn, fade }) => drawn.after === 1 && fade === 0);
+  const read = moments.filter(({ drawn }) => drawn.after === 1);
   assert.ok(read.length >= 2 * 25, `only ${read.length} pictures`);
 });
 
@@ -65,4 +65,19 @@ await test('both sides start at the same line, also when only one of them has ot
   const one = place([1000]);
   const { parts: [part] } = sceneOf({ ...one, before: { sharp, words: [...above, ...one.before.words] }, after: { sharp, words: [...above, { text: 'new', left: 200, top: 865, right: 240, bottom: 881 }, ...one.after.words] } }, 390);
   assert.equal(part?.tops.before, part?.tops.after);
+});
+
+await test('a line that is only there after starts at the same height as the gap it came in', () => {
+  const above = words([780, 844, 908], 'same');
+  const { parts: [part] } = sceneOf({ before: { sharp, words: above }, after: { sharp, words: [...above, ...words([1000], 'new')] }, changed: { before: [{ ...area(999, 1001), empty: true }], after: [area(995, 1021)] } }, 390);
+  assert.equal(part?.tops.before, part?.tops.after);
+});
+
+const onlyAfter = (top: number): Place['changed'] => ({ before: [{ ...area(999, 1001), empty: true }], after: [area(top - 5, top + 21)] });
+
+await test('another change that is in view is marked too, one that is out of view is not', () => {
+  const text = words([1000, 1060, 1400], 'new');
+  const { marks, parts } = sceneOf({ before: { sharp, words: [] }, after: { sharp, words: text }, changed: onlyAfter(1000), others: [onlyAfter(1060), onlyAfter(1400)] }, 390);
+  assert.deepEqual(marks.after.map(({ top }) => top), [1000, 1060]);
+  assert.equal(parts[0]?.strokes.after, 2);
 });
