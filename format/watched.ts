@@ -11,7 +11,7 @@ const changeOf = ({ words, spots }: Page): string => JSON.stringify([words, spot
 const textsOf = ({ words }: Page): string[] => words.filter(({ kind }) => kind !== 'gap').map(({ kind, text }) => spoken(kind, text));
 
 const onlyTextChanged = ({ look, reason, words, spots, moreSpots }: Page): boolean =>
-  look === 'different' && reason === null && words.length > 0 && moreSpots === 0 && spots.length > 0 && spots.length <= words.filter(({ kind }) => kind === 'gap').length + 1;
+  look === 'different' && reason === null && words.length > 0 && moreSpots === 0 && spots.length === 1;
 
 const SHOWS = new Map([['see', 'added'], ['not see', 'removed']]);
 
