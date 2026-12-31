@@ -15,15 +15,15 @@ To look around first, clone the repository and run `pnpm install` and
 A pull request is in the app when you can decide on it, or while it waits for its checks:
 
 - **Ready.** The checks are green, GitHub allows the merge, and the proof is complete. These
-  come one by one, and only these give a notification.
+  come one by one, and only these give a notification. One that asks you to
+  [pick a version](#pick-a-version) is also ready, although its check fails until you pick.
 - **Waiting for checks.** Its checks are running or about to start. These are a short list below the
   last one, with links to GitHub.
 
 Everything else isn't in the app, because someone else has to act first. You find it on GitHub:
 
-- a check failed, there is a conflict, or it is a draft
-- a criterion failed or couldn't be checked, or there is no proof. One that asks you to
-  [pick a version](#pick-a-version) is ready for you, although its check fails
+- a check failed, unless it asks which version to build, there is a conflict, or it is a draft
+- a criterion failed or couldn't be checked, or there is no proof
 - it still needs a review from someone else
 - it builds on another open pull request. It shows up as soon as that one merges
 - you sent it back, and there is no new commit
