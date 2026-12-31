@@ -8,20 +8,35 @@ The changes you notice, per version. The
 **Before next to after, in one clip.**
 
 - The comment has one clip, with before next to after. Both sides do each step at the same moment.
-- The bar under a clip has larger letters, and says a step once while both sides do the same.
 - On a phone, the review app plays before and after at the same time.
-- Clips no longer sit on a branch, so cloning your repository doesn't download them. They are
-  [deleted 90 days after the pull request closes](recorder.md#the-files-it-leaves-behind).
+- Not sure how something should look? Write [two or three versions](criteria.md#not-sure-how-it-should-look-yet),
+  watch them next to each other, and [pick one](review.md#pick-a-version) in the review app.
+- [`npx @cashil/doubletake try`](try.md) plays your criteria on your own computer, before you push.
+- When something worked before your change and not after it, the comment says
+  "Worked before this change, broken now".
+
+**New steps.**
+
+- `click "Remove" in "Anna"` looks in [one row or card](criteria.md#what-counts-as-a-row-or-card).
+- `see "Send" disabled` checks a state, as do [`selected` and `focused`](criteria.md#disabled-selected-or-focused).
+- `drag "Anna" to "Paid"` takes a card or row somewhere else.
+
+**Fewer false alarms.**
+
+- A page with a clock or an advertisement is compared [around that part](recorder.md#see-what-else-changed).
+- A page gets time to stand still before its picture is taken, and a shade that nobody can tell apart doesn't count.
 - `type` and `choose` also find [a field beside a label that isn't tied to it](criteria.md#a-label-without-a-field).
 - `click` finds a button with only an icon by its `title`, and passes over a disabled one when another
   has the same name.
-- `see` leaves the page where it is when all of the text is already in view.
 
 To update:
 
 - Change the version you use from 0.4.0 to 0.5.0, in the review app and the action together.
 - Then push to each open pull request, or edit its description, so it gets clips in the new place.
+  Clips no longer sit on a branch, so cloning your repository doesn't download them. They are
+  [deleted 90 days after the pull request closes](recorder.md#the-files-it-leaves-behind).
 - Remove the input `branch` and the setting `clipsBranch` if you use them.
+- If you copied `examples/send-back.yml`, copy it again, and give its token Pull requests: write.
 - The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md#050) says how to clear out the old
   branch `doubletake-clips`.
 

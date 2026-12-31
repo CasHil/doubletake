@@ -1,7 +1,7 @@
 # Try a change before you push
 
 Play your criteria on your own computer, on the files as they are now. You don't need a commit
-or a pull request. This is new in version 0.5.0.
+or a pull request.
 
 ## Run it
 

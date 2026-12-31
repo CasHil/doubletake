@@ -106,11 +106,21 @@ From then on, describe what each pull request changes with
 - Anyone who can push to your repository can fake a pass. Read
   [what to trust](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/security.md).
 
-## Keep a check as a test
+## On your own computer
 
-The npm package turns a criterion into [a Playwright test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md)
-that stays in your repository. Start your app from the branch of the pull request, and name the
-number of the criterion:
+The npm package plays your criteria before you push, and turns one into a Playwright test that
+stays in your repository.
+
+[To try a change](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/try.md), put the criteria in a
+file outside your repository. It plays them on your files as they are now, with the settings from
+your workflow, and says where the clips are:
+
+```sh
+npx @cashil/doubletake try --body /tmp/pr.md
+```
+
+[To keep a criterion as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md),
+start your app from the branch of the pull request, and name the number of the criterion:
 
 ```sh
 npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
@@ -119,7 +129,9 @@ npx @cashil/doubletake to-playwright --check 1 --app http://localhost:3000
 ## Review on your phone
 
 There is also an optional app that shows the pull requests that are ready, one at a time. You
-merge one, or send it back with a reason. You host it [on your own Cloudflare
+merge one, or send it back with a reason. Not sure how something should look? Let your agent make
+[two or three versions](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/criteria.md#not-sure-how-it-should-look-yet),
+and pick one with a tap. You host it [on your own Cloudflare
 account](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/review.md).
 
 <p align="center">
@@ -131,7 +143,7 @@ account](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/review.md).
 Read it at [doubletake.cashil.dev](https://doubletake.cashil.dev), or here for this version:
 
 [Get started](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/criteria.md) ·
-[Settings](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/recorder.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/verdicts.md) ·
+[Settings](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/recorder.md) · [Try before you push](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/try.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/verdicts.md) ·
 [Security](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/security.md) · [Review app](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/review.md) ·
 [Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
