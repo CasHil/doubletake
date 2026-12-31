@@ -18,6 +18,7 @@ function leftOut({ repo, proof }: Placed, settings: Settings, fromFork: boolean)
 
 export function placeOf(card: Placed, settings: Settings, fromFork: boolean): Place {
   const settled = card.approved || card.sentBack || card.onto !== null;
+  if (!settled && card.proof.versions) return 'ready';
   if (settled || card.state === 'blocked' || leftOut(card, settings, fromFork)) return 'hidden';
   return card.state === 'ready' ? 'ready' : 'checking';
 }

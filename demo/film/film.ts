@@ -7,6 +7,7 @@ import { filmFirstPage } from './first-page.ts';
 import { filmRealApps } from './real-apps.ts';
 import { filmReviewClips, reviewClips } from './review.ts';
 import { filmReviewApp } from './review-app.ts';
+import { filmVersions } from './versions.ts';
 import { firstPageDemos } from '../../docs/first-page.ts';
 import { ROOT, stampOf, type Demo } from './stamps.ts';
 
@@ -39,6 +40,12 @@ export const demos: Record<string, Filmed> = {
     shows: [],
     makes: reviewClips,
     film: filmReviewClips,
+  },
+  versions: {
+    script: 'demo/film/versions.ts',
+    shows: ['demo/app', 'demo/changes/versions'],
+    makes: ['review/demo/clips/versions.webp', 'review/demo/clips/versions.json'],
+    film: filmVersions,
   },
   'review-app': {
     script: 'demo/film/review-app.ts',

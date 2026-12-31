@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "sha": "3f9c2ab",
+  "baseSha": "8d41c07",
+  "preview": null,
+  "problems": [],
+  "phone": true,
+  "clip": {
+    "file": "versions.webp",
+    "width": 1216,
+    "height": 1680
+  },
+  "now": {
+    "held": false,
+    "error": "Nothing on the page says \"How many people?\".",
+    "place": {
+      "x": 0,
+      "y": 88,
+      "width": 600,
+      "height": 744
+    }
+  },
+  "versions": [
+    {
+      "held": true,
+      "error": null,
+      "place": {
+        "x": 616,
+        "y": 88,
+        "width": 600,
+        "height": 744
+      },
+      "letter": "A",
+      "title": "Type it",
+      "given": "/?variant=a (phone)",
+      "steps": [
+        "When type \"4\" into \"How many people?\"",
+        "And click \"Split the bill\"",
+        "Then see \"€20 each\""
+      ]
+    },
+    {
+      "held": true,
+      "error": null,
+      "place": {
+        "x": 0,
+        "y": 936,
+        "width": 600,
+        "height": 744
+      },
+      "letter": "B",
+      "title": "Count up",
+      "given": "/?variant=b (phone)",
+      "steps": [
+        "When click \"More people\"",
+        "And click \"More people\"",
+        "And click \"More people\"",
+        "Then see \"€20 each\""
+      ]
+    },
+    {
+      "held": true,
+      "error": null,
+      "place": {
+        "x": 616,
+        "y": 936,
+        "width": 600,
+        "height": 744
+      },
+      "letter": "C",
+      "title": "Tap a number",
+      "given": "/?variant=c (phone)",
+      "steps": [
+        "When click \"4\"",
+        "Then see \"€20\""
+      ]
+    }
+  ]
+}

@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { clipsFolder } from '../../format/clips.ts';
 import { withoutComments } from '../../format/comments.ts';
 import { overall, type Comparison as Ending, type Results, type Take } from '../../format/results.ts';
+import type { Versions } from '../../format/versions.ts';
 import { proofChecksOf, sendBackFor, shows, type Settings } from '../settings.ts';
-import type { Card, Comparison, CriterionCard, PageCard } from '../shared/card.ts';
+import type { Card, Comparison, CriterionCard, PageCard, VersionsCard } from '../shared/card.ts';
 import { approvalStands, changeOf, digestOf, promiseOf, type Standing } from './approval.ts';
 import { checksOf, finished, passedJobs, ran, type Checks } from './checks.ts';
 import { factsOf, readChanges } from './facts.ts';
@@ -107,11 +108,19 @@ function noteOf(proof: Proof): string | null {
   return proof.kind === 'broken' ? proof.why : null;
 }
 
+function versionsCard({ clip, now, versions }: Versions, commit: Shown): VersionsCard | null {
+  const src = clipAt(clip?.file ?? null, commit);
+  if (!clip || !src) return null;
+  const all = [{ letter: null, title: 'Now', ...now }, ...versions];
+  return { clip: src, width: clip.width, height: clip.height, all: all.map(({ letter, title, held, error, place }) => ({ letter, title, held, error, place })) };
+}
+
 function proofCard(proof: Proof, commit: Shown): Card['proof'] {
   const text = proof.kind === 'text' ? proof.files : [];
-  if (proof.kind !== 'results') return { text, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
+  const versions = proof.kind === 'versions' ? versionsCard(proof.versions, commit) : null;
+  if (proof.kind !== 'results') return { text, versions, kind: proof.kind, verdict: null, note: noteOf(proof), problems: [], criteria: [], pages: [] };
   const { problems, none, criteria, pages } = proof.results;
-  return { text, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
+  return { text, versions, kind: 'results', verdict: overall(proof.results), note: none, problems, criteria: criteria.map((c) => criterionCard(c, commit)), pages: pages.map((p) => pageCard(p, commit)) };
 }
 
 export type Reading = Pick<Card, 'state' | 'why' | 'onto' | 'facts'> & { pr: Pull; proof: Proof; change: string | null; checks: Checks; needsMe: boolean; seen: string; promise: string; returned: string | null };
@@ -133,7 +142,7 @@ export async function read({ github, settings, store }: App, target: Target): Pr
   const proof = await orElse(recording.proof, { checks, files: changedText(changes, pr.changed_files), passed });
   const change = await changeOf(changes, pr.changed_files);
   const promise = await promiseOf(pr);
-  const recorded = proof.kind === 'results' ? recording.files : null;
+  const recorded = proof.kind === 'results' || proof.kind === 'versions' ? recording.files : null;
   const seen = await digestOf(JSON.stringify([promise, pr.base.ref, returned, recorded]));
   const evidence = { mergeState: pr.mergeable_state, waitsForMyReview: needsMe, checks, proof, mergeWithoutProof: settings.mergeWithoutProof };
   return { pr, proof, onto, change, checks, needsMe, seen, promise, returned, facts: factsOf({ pr, proof, checks, changes }), ...standing(evidence) };
