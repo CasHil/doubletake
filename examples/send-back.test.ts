@@ -18,7 +18,7 @@ await test('the reason is only ever read from the environment', () => {
 
 await test('the new description after a pick is only ever read from the environment, and is there before the push', () => {
   assert.deepEqual(workflow.match(/.*client_payload\.description.*/g), ['          DESCRIPTION: ${{ github.event.client_payload.description }}']);
-  assert.ok(workflow.indexOf('gh api -X PATCH') < workflow.indexOf('git push "https'));
+  assert.match(workflow, /if \[ -n "\$DESCRIPTION" \][^]*gh api -X PATCH "repos\/\$REPO\/pulls\/\$NUMBER"[^]*git push "https/);
 });
 
 await test('no job gets write permission, and the job with Claude never sees the push token', () => {
