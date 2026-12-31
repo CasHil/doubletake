@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Browser, Page } from 'playwright';
 import { takePicture } from '../browser/screenshot.ts';
+import { CouldNotRun } from '../errors.ts';
 import { encode, reelsOf } from './clip.ts';
 import { momentsOf, sceneOf, SIDES, type Look, type Mark, type Moment, type Place, type Scene, type Slice } from './place-scene.ts';
 import { FPS, SHARPNESS, type Shot } from './screencast.ts';
@@ -21,6 +22,8 @@ const STYLE = `<style>
   .part { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 99px; background: rgb(13 17 23 / .85); color: #fff; font: 600 14px/20px Inter, system-ui, sans-serif; }
 </style>`;
 
+const widthOf = ({ sharp }: Look): number => (sharp[0]?.png.readUInt32BE(16) ?? 0) / SHARPNESS;
+
 const pictureHtml = (whole: number, { top, height, png }: Slice): string => `<img style="top:${top}px;width:${whole}px;height:${height}px" src="data:image/png;base64,${png.toString('base64')}">`;
 
 function markHtml({ kind, left, top, right, bottom }: Mark): string {
@@ -28,11 +31,11 @@ function markHtml({ kind, left, top, right, bottom }: Mark): string {
   return `<i class="mark ${kind}" style="left:${left - out}px;top:${top - out / 2}px;width:${right - left + 2 * out}px;height:${bottom - top + out}px"></i>`;
 }
 
-function sceneHtml({ width, height, marks, parts }: Scene, place: Place, pageWidth: number): string {
+function sceneHtml({ width, height, marks, parts }: Scene, place: Place): string {
   const panes = SIDES.map((side) => {
     const [from, to] = [Math.min(...parts.map(({ tops }) => tops[side])), Math.max(...parts.map(({ tops }) => tops[side])) + height];
     const near = place[side].sharp.filter((slice) => slice.top < to && slice.top + slice.height > from);
-    return `<div class="pane ${side}" style="width:${width}px;height:${height}px"><div class="page">${near.map((slice) => pictureHtml(pageWidth, slice)).join('')}${marks[side].map(markHtml).join('')}</div></div>`;
+    return `<div class="pane ${side}" style="width:${width}px;height:${height}px"><div class="page">${near.map((slice) => pictureHtml(widthOf(place[side]), slice)).join('')}${marks[side].map(markHtml).join('')}</div></div>`;
   });
   return `${panes.join('')}${parts.length > 1 ? '<b class="part"></b>' : ''}`;
 }
@@ -64,16 +67,14 @@ async function shoot(page: Page, { left, count, moments }: { left: number; count
   return shots;
 }
 
-const widthOf = ({ sharp }: Look): number => (sharp[0]?.png.readUInt32BE(16) ?? 0) / SHARPNESS;
-
 export async function filmPlace(browser: Browser, place: Place, { file, folder }: { file: string; folder: string }): Promise<void> {
-  const pageWidth = widthOf(place.after);
-  const scene = sceneOf(place, pageWidth);
+  if (SIDES.some((side) => place.changed[side].some(({ right }) => right > widthOf(place[side]) + 1))) throw new CouldNotRun('The change is further to the right than the picture of the page.');
+  const scene = sceneOf(place, Math.max(widthOf(place.before), widthOf(place.after)));
   const [wide, tall] = [Math.min(scene.width, MOST_WIDTH) * SHARPNESS, 2 * Math.round((Math.min(scene.width, MOST_WIDTH) * scene.height) / scene.width)];
   await fs.mkdir(folder, { recursive: true });
   const page = await browser.newPage({ viewport: { width: scene.width, height: 2 * scene.height }, deviceScaleFactor: wide / scene.width });
   try {
-    await page.setContent(`${STYLE}${sceneHtml(scene, place, pageWidth)}`);
+    await page.setContent(`${STYLE}${sceneHtml(scene, place)}`);
     await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
     const moments = momentsOf(scene);
     const shots = await shoot(page, { left: scene.left, count: scene.parts.length, moments }, folder);

@@ -2,9 +2,10 @@ import type { Page } from 'playwright';
 import type { Slice } from '../film/place-scene.ts';
 
 const SHARP_SLICE = 3000;
+const MOST_WIDE = 4000;
 
 export async function takeSharp(page: Page, sharpness: number): Promise<Slice[]> {
-  const { width, height } = await page.evaluate(() => ({ width: innerWidth, height: document.documentElement.scrollHeight }));
+  const { width, height } = await page.evaluate((most) => ({ width: Math.min(most, Math.max(innerWidth, document.documentElement.scrollWidth)), height: document.documentElement.scrollHeight }), MOST_WIDE);
   const browser = await page.context().newCDPSession(page);
   const slices: Slice[] = [];
   for (let top = 0; top < height; top += SHARP_SLICE) {
