@@ -13,7 +13,8 @@ const READS = 1.6;
 const HOLDS = 2.6;
 const INSERTED = { tallest: 2, higher: 4 };
 const ROOMS = [4, 2, 0];
-const ONE_LINE = 28;
+const UPWARDS = Array.from({ length: 29 }, (_, by) => by);
+const EITHER_WAY = Array.from({ length: 41 }, (_, by) => [by, -by]).flat();
 const OTHER_HEIGHTS = [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12, -14, 14, -16, 16];
 
 interface Slice {
@@ -64,9 +65,12 @@ const isCut = (words: Text[], y: number, room = 0): boolean => words.some(({ top
 
 const firstRow = (areas: Box[]): number => topOf(areas) - (bottomOf(areas) - topOf(areas) <= INSERTED.tallest ? INSERTED.higher : 0);
 
-function betweenLines(words: Sides<Text[]>, at: Sides<number>, sides: readonly Side[]): number | undefined {
-  const reach = Array.from({ length: ONE_LINE + 1 }, (_, by) => by);
-  return ROOMS.map((room) => reach.find((by) => !sides.some((side) => isCut(words[side], at[side] - by, room)))).find((by) => by !== undefined);
+function betweenLines(words: Sides<Text[]>, at: Sides<number>, sides: readonly Side[], height: number): number | undefined {
+  const cutBy = (by: number, room: number): boolean => sides.some((side) => isCut(words[side], at[side] - by, room));
+  const cutBelowBy = (by: number): boolean => sides.some((side) => isCut(words[side], at[side] - by + height));
+  const whole = ROOMS.map((room) => EITHER_WAY.find((by) => !cutBy(by, room) && !cutBelowBy(by)));
+  const fromTop = ROOMS.map((room) => UPWARDS.find((by) => !cutBy(by, room)));
+  return [...whole, ...fromTop].find((by) => by !== undefined);
 }
 
 function partsOf({ changed, before, after }: Place, marks: Scene['marks'], height: number): Part[] {
@@ -84,8 +88,8 @@ function partsOf({ changed, before, after }: Place, marks: Scene['marks'], heigh
   for (let part = 0; part < Math.max(1, Math.ceil(tall / step)); part += 1) {
     const starts = { before: startOf('before', part), after: startOf('after', part) };
     const moves = SIDES.filter((side) => part === 0 || starts[side] !== startOf(side, part - 1));
-    const together = betweenLines(words, starts, moves);
-    const topOn = (side: Side, { sharp }: Look): number => inPage(sharp, starts[side] - (together ?? betweenLines(words, starts, [side]) ?? 0));
+    const together = betweenLines(words, starts, moves, height);
+    const topOn = (side: Side, { sharp }: Look): number => inPage(sharp, starts[side] - (together ?? betweenLines(words, starts, [side], height) ?? 0));
     const last = parts.at(-1)?.tops;
     const tops = { before: last && !moves.includes('before') ? last.before : topOn('before', before), after: last && !moves.includes('after') ? last.after : topOn('after', after) };
     const drawnBy = (side: Side): number => Math.max(shown[side], marks[side].filter((mark) => (mark.top + mark.bottom) / 2 < tops[side] + height).length);
