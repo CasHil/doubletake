@@ -59,3 +59,10 @@ await test('no part of a tall change ends halfway a line of text, whatever the s
     assert.deepEqual(cut, [], `lines ${space} px apart`);
   }
 });
+
+await test('both sides start at the same line, also when only one of them has other text near the top', () => {
+  const above = words([780, 844, 908], 'same');
+  const one = place([1000]);
+  const { parts: [part] } = sceneOf({ ...one, before: { sharp, words: [...above, ...one.before.words] }, after: { sharp, words: [...above, { text: 'new', left: 200, top: 865, right: 240, bottom: 881 }, ...one.after.words] } }, 390);
+  assert.equal(part?.tops.before, part?.tops.after);
+});
