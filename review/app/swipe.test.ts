@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startDemo } from '../demo/main.ts';
+import { card as cardSchema } from '../shared/card.ts';
 import { DOUBLE_TAP_MS, UNDO_MS } from './decide.ts';
 
 const PORT = 4619;
@@ -496,5 +497,34 @@ await test('one tap picks a version, Back shows them all again, and only the but
   await page.locator('#toast', { hasText: 'Picked B. It comes back here once it is built.' }).waitFor();
   assert.equal(sent.length, 1);
   assert.match(sent[0] ?? '', /"action":"pick".*"letter":"B","remark":"Just keep the big price from C\."/);
-  assert.equal(await page.locator('.card .cells').count(), 0);
+  await page.locator('.card .choice').waitFor({ state: 'detached' });
+});
+
+await test('a remark stays while you type it, until there are other versions to pick from', async (t) => {
+  const page = await openVersions(await demo(t));
+  const asked: string[] = [];
+  let change: object = { title: 'Another title' };
+  await page.route(/\/api\/prs\/138\b/, async (route) => {
+    asked.push(route.request().method());
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: false, stale: true, message: 'Not any more.' } });
+    const response = await route.fetch();
+    return route.fulfill({ response, json: { ...cardSchema.parse(await response.json()), ...change } });
+  });
+  await page.getByRole('button', { name: 'B: Count up' }).click();
+  const remark = page.getByLabel('Anything to change?');
+  await remark.fill('Bigger.');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(SHRINK);
+  assert.deepEqual(asked, []);
+  const refresh = async (): Promise<void> => {
+    const loaded = page.waitForResponse((response) => response.url().includes('/api/prs/138') && response.request().method() === 'GET');
+    await page.getByRole('button', { name: 'Build B' }).click();
+    await loaded;
+  };
+  await refresh();
+  await page.waitForTimeout(SHRINK);
+  assert.equal(await remark.inputValue(), 'Bigger.');
+  change = { sha: 'f'.repeat(40) };
+  await refresh();
+  await page.getByRole('heading', { name: 'Which one do you want?' }).waitFor();
 });
