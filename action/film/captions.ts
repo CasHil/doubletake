@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
+import { LINE } from './progress.ts';
 import { FPS, type Shot } from './screencast.ts';
 import { takePicture } from '../browser/screenshot.ts';
 
@@ -28,6 +29,12 @@ export interface Captions extends Script {
   say: (text: string, tone: Tone) => void;
 }
 
+export interface Drawn extends Bar {
+  shots: Shot[];
+  full: string;
+  scripts: Script[];
+}
+
 export const BAR_HEIGHT = 118;
 const ENTER = 320;
 const SAME = 0.02;
@@ -37,7 +44,7 @@ const MARKUP = `<style>
   body { margin: 0; height: 100vh; display: grid; grid-template-rows: 100%; overflow: hidden; background: #30363d; color: #fff; font: 500 22px/1.27 Inter, system-ui, sans-serif; letter-spacing: -.01em; -webkit-font-smoothing: antialiased }
   body > * { grid-row: 1; min-width: 0; min-height: 0; box-sizing: border-box }
   .side, .wash { background: #0d1117 }
-  .wash { margin-bottom: 24px }
+  .wash { margin-bottom: ${LINE.room}px }
   .wash.holds { background: #166534 }
   .wash.fails { background: #a51a1a }
   .words { height: 66px; margin: 14px 20px; display: flex; align-items: center; gap: 16px }
@@ -56,10 +63,9 @@ const MARKUP = `<style>
   .wash.new, .new p { opacity: var(--late) }
   .wash.old { opacity: calc(1 - var(--late)) }
   .words.old { opacity: calc(1 - var(--early)) }
-  .parts { display: flex; gap: 4px; height: 6px; margin: 103px 20px 0 }
+  .parts { display: flex; gap: ${LINE.gap}px; height: 6px; margin: 103px ${LINE.margin}px 0 }
   .parts i { flex: 1; border-radius: 2px; background: #6e7681 }
-  .parts i.done { background: #fff }
-  .parts i.next { background: color-mix(in srgb, #fff calc(100% * var(--late)), #6e7681) }
+  .full i { background: #fff }
 </style>`;
 
 const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
@@ -97,18 +103,15 @@ function wordsHtml({ line: { text, tone }, place }: Said, when: string): string 
   return `<div class="words ${tone} ${place === SHARED ? 'shared' : ''} ${when}" style="grid-column: ${place}">${sign}<p>${emphasized(text)}</p></div>`;
 }
 
-function partsHtml({ lines, steps }: Script, at: number): string {
-  const begun = lines.filter((line) => line.tone === 'step' && line.at <= at + SAME);
-  const next = (begun.at(-1)?.at ?? -Infinity) >= at - SAME ? begun.length : 0;
-  return Array.from({ length: steps }, (_, n) => `<i class="${n + 1 === next ? 'next' : ''} ${n < begun.length ? 'done' : ''}"></i>`).join('');
-}
+const linesHtml = (scripts: Script[], look: string): string =>
+  scripts.map(({ steps }, side) => `<div class="side" style="grid-column: ${side + 1}"><div class="parts ${look}">${'<i></i>'.repeat(steps)}</div></div>`).join('');
 
 function barHtml(scripts: Script[], at: number, before: Said[]): string {
   const now = saidAt(scripts, at);
   const isIn = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && line.text === one.line.text && line.tone === one.line.tone);
   const isColoured = (all: Said[], one: Said): boolean => all.some(({ line, place }) => place === one.place && SIGNS[line.tone] === SIGNS[one.line.tone]);
   return [
-    ...scripts.map((script, side) => `<div class="side" style="grid-column: ${side + 1}"><div class="parts">${partsHtml(script, at)}</div></div>`),
+    linesHtml(scripts, ''),
     ...now.map((one) => washHtml(one, isColoured(before, one) ? '' : 'new')),
     ...before.filter((one) => !isColoured(now, one)).map((one) => washHtml(one, 'old')),
     ...before.filter((one) => !isIn(now, one)).map((one) => wordsHtml(one, 'old')),
@@ -138,7 +141,8 @@ export async function useInter(page: Page): Promise<void> {
   }, await fs.readFile(FONT, 'base64'));
 }
 
-export async function drawCaptions(browser: Browser, scripts: Script[], { width, gap, scale }: Bar, folder: string): Promise<Shot[]> {
+export async function drawCaptions(browser: Browser, scripts: Script[], bar: Bar, folder: string): Promise<Drawn> {
+  const { width, gap, scale } = bar;
   const page = await browser.newPage({ viewport: { width: Math.ceil(scripts.length * width + (scripts.length - 1) * gap), height: BAR_HEIGHT }, deviceScaleFactor: scale });
   await page.setContent(`${MARKUP}<style>body { grid-template-columns: repeat(${scripts.length}, ${width}px); column-gap: ${gap}px }</style>`);
   await useInter(page);
@@ -154,8 +158,11 @@ export async function drawCaptions(browser: Browser, scripts: Script[], { width,
       shots.push({ file, at: at + (i === 0 ? 0 : step / FPS) });
     }
   }
+  const full = path.join(folder, `line-${scripts.length}.png`);
+  await page.evaluate(draw, linesHtml(scripts, 'full'));
+  await takePicture(page, { path: full });
   await page.close();
-  return shots;
+  return { ...bar, shots, full, scripts };
 }
 
 export function startCaptions(steps: number): Captions {
