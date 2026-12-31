@@ -21,7 +21,7 @@ function failures({ now, versions }: Versions): string[] {
 export function versionsComment(recorded: Versions, clipsAt: string | null): string {
   const { problems, versions } = recorded;
   const failed = failures(recorded);
-  const canPick = problems.length === 0 && recorded.clip !== null && filmed(versions).length > 0;
+  const canPick = problems.length === 0 && recorded.clip !== null && clipsAt !== null && filmed(versions).length > 0;
   const heading = canPick ? `### Pick a version: ${oneOf.format(filmed(versions).map(({ letter }) => letter))}` : '### ❌ The versions can\'t be compared yet';
   return `${[
     MARKER, heading, played(recorded),
