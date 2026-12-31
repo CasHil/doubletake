@@ -30,6 +30,11 @@ await test('compares the rest of a page that has a part which changes on every v
   assert.equal(overall({ ...recorded, pages: alone ? [alone] : [] }), 'unchecked');
 });
 
+await test('films a change that reaches the edges of the page', async () => {
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/banner\n/banner (phone)'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ spots }) => spots.map(({ clip }) => clip)), [['page-1-spot-1.webp'], ['page-2-spot-1.webp']]);
+});
+
 await test('waits for a chart that is still growing', async () => {
   const { pages } = await record({ ...defaults, pages: pagesFrom('/chart'), body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['same', null]]);

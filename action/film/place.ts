@@ -5,10 +5,12 @@ import type { Browser, Page } from 'playwright';
 import { takePicture } from '../browser/screenshot.ts';
 import { CouldNotRun } from '../errors.ts';
 import { encode, reelsOf } from './clip.ts';
+import type { Changed, Side } from './marks.ts';
 import { momentsOf, sceneOf, SIDES, type Look, type Mark, type Moment, type Place, type Scene, type Slice } from './place-scene.ts';
 import { FPS, SHARPNESS, type Shot } from './screencast.ts';
 
 const MOST_WIDTH = 640;
+const LOOSE_FIT = 6;
 
 const STYLE = `<style>
   body { margin: 0; background: #0d1117; }
@@ -67,9 +69,18 @@ async function shoot(page: Page, { left, count, moments }: { left: number; count
   return shots;
 }
 
+function insidePicture(place: Place): Place {
+  const trimmedOn = (side: Side, areas: Changed[]): Changed[] => {
+    const [width, height] = [widthOf(place[side]), place[side].sharp.reduce((sum, slice) => sum + slice.height, 0)];
+    return areas.map(({ left, top, right, bottom, empty }) => ({ left: Math.max(0, left), top: Math.max(0, top), right: Math.min(width, right), bottom: Math.min(height, bottom), empty }));
+  };
+  const trimmed = ({ before, after }: Place['changed']): Place['changed'] => ({ before: trimmedOn('before', before), after: trimmedOn('after', after) });
+  return { ...place, changed: trimmed(place.changed), ...(place.others && { others: place.others.map(trimmed) }) };
+}
+
 export async function filmPlace(browser: Browser, place: Place, { file, folder }: { file: string; folder: string }): Promise<void> {
-  if (SIDES.some((side) => place.changed[side].some(({ right }) => right > widthOf(place[side]) + 1))) throw new CouldNotRun('The change is further to the right than the picture of the page.');
-  const scene = sceneOf(place, Math.max(widthOf(place.before), widthOf(place.after)));
+  if (SIDES.some((side) => place.changed[side].some(({ right }) => right > widthOf(place[side]) + LOOSE_FIT))) throw new CouldNotRun('The change is further to the right than the picture of the page.');
+  const scene = sceneOf(insidePicture(place), Math.max(widthOf(place.before), widthOf(place.after)));
   const [wide, tall] = [Math.min(scene.width, MOST_WIDTH) * SHARPNESS, 2 * Math.round((Math.min(scene.width, MOST_WIDTH) * scene.height) / scene.width)];
   await fs.mkdir(folder, { recursive: true });
   const page = await browser.newPage({ viewport: { width: scene.width, height: 2 * scene.height }, deviceScaleFactor: wide / scene.width });
