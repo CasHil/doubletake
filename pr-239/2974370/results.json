@@ -1,0 +1,632 @@
+{
+  "version": 5,
+  "sha": "297437046775eed1b12e02ec4341b5fb6443e115",
+  "baseSha": "3e6279e4078fc683e0ec587b2d73248f8baf2165",
+  "preview": null,
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The guide says how to offer versions",
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When scroll to \"Not sure how it should look yet\"",
+        "Then see \"Give two or three versions to pick from\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Nothing on the page says \"Not sure how it should look yet\"."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "The review app page says how to pick one",
+      "path": "/review",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When scroll to \"Pick a version\"",
+        "Then see \"Tap the one you want\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see \"Tap the one you want\", but it isn't on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "2-side-by-side.webp",
+        "stacked": "2-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        },
+        {
+          "before": "page-4-spot-2-before.png",
+          "after": "page-4-spot-2-after.png"
+        },
+        {
+          "before": "page-4-spot-3-before.png",
+          "after": "page-4-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Not sure how it should look yet"
+        },
+        {
+          "kind": "added",
+          "text": "Give two or three versions to pick from, in place of the criteria. Build them all in the pull request, each at its own address, and write one criterion for each under a ## Versions heading:"
+        },
+        {
+          "kind": "added",
+          "text": "Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "## Versions"
+        },
+        {
+          "kind": "added",
+          "text": "1. Type it"
+        },
+        {
+          "kind": "added",
+          "text": "Given /?variant=a (phone)"
+        },
+        {
+          "kind": "added",
+          "text": "- When type \"4\" into \"How many people?\""
+        },
+        {
+          "kind": "added",
+          "text": "- And click \"Split the bill\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20 each\""
+        },
+        {
+          "kind": "added",
+          "text": "2. Tap a number"
+        },
+        {
+          "kind": "added",
+          "text": "Given /?variant=b (phone)"
+        },
+        {
+          "kind": "added",
+          "text": "- When click \"4\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20\""
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake films them doing their steps at the same time, next to how the page is now, in one clip: Now, A, B and C. The steps of version A are also played on the page as it is now. All versions use the same screen, so all or none have phone."
+        },
+        {
+          "kind": "added",
+          "text": "Pick one in the review app, or answer with its letter wherever you see the clip. Whoever builds it then takes out the others, and replaces ## Versions with ## Criteria. Until then the check fails, so nobody merges three versions by accident."
+        }
+      ],
+      "path": "/criteria",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/apps",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Where they are. Not on a branch, but on a ref for each pull request, such as refs/doubletake/pr-12, so cloning or pulling your code doesn't download them. The folder in it, such as pr-12/3f9c2ab, is named after the commit and also holds results.json."
+        },
+        {
+          "kind": "added",
+          "text": "Where they are. Not on a branch, but on a ref for each pull request, such as refs/doubletake/pr-12, so cloning or pulling your code doesn't download them. The folder in it, such as pr-12/3f9c2ab, is named after the commit and also holds results.json. For versions to pick from it holds one clip and versions.json instead."
+        }
+      ],
+      "path": "/recorder",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-8-before.png",
+      "after": "page-8-after.png",
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        },
+        {
+          "before": "page-8-spot-2-before.png",
+          "after": "page-8-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "With versions to pick from it makes the one clip that shows them all."
+        }
+      ],
+      "path": "/try",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/keep",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png",
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        },
+        {
+          "before": "page-10-spot-2-before.png",
+          "after": "page-10-spot-2-after.png"
+        },
+        {
+          "before": "page-10-spot-3-before.png",
+          "after": "page-10-spot-3-after.png"
+        },
+        {
+          "before": "page-10-spot-4-before.png",
+          "after": "page-10-spot-4-after.png"
+        },
+        {
+          "before": "page-10-spot-5-before.png",
+          "after": "page-10-spot-5-after.png"
+        },
+        {
+          "before": "page-10-spot-6-before.png",
+          "after": "page-10-spot-6-after.png"
+        },
+        {
+          "before": "page-10-spot-7-before.png",
+          "after": "page-10-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ready. The checks are green, GitHub allows the merge, and the proof is complete. These come one by one, and only these give a notification. One that asks which version to build is also ready, although its check fails until you pick."
+        },
+        {
+          "kind": "added",
+          "text": "Ready. The checks are green, GitHub allows the merge, and the proof is complete. These come one by one, and only these give a notification. One that asks you to pick a version is also ready, although its check fails until you pick."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Pick a version"
+        },
+        {
+          "kind": "added",
+          "text": "A pull request can ask which version to build. The app then shows the page as it is now and every version, all playing at once. Tap the one you want, say what you would change about it, and press Build. Tap \"Now\" to keep the page as it is."
+        },
+        {
+          "kind": "added",
+          "text": "Your pick goes the same way as a reason to send something back. The pull request comes back once that version is built, with its clips before and after."
+        },
+        {
+          "kind": "added",
+          "text": "A link such as https://review.example.com/#acme/shop/138 opens the app on that pull request."
+        }
+      ],
+      "path": "/review",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/security",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/new",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/start",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/demos",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png",
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        },
+        {
+          "before": "page-17-spot-3-before.png",
+          "after": "page-17-spot-3-after.png"
+        },
+        {
+          "before": "page-17-spot-4-before.png",
+          "after": "page-17-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Not sure how it should look yet"
+        },
+        {
+          "kind": "added",
+          "text": "Give two or three versions to pick from, in place of the criteria. Build them all in the pull request, each at its own address, and write one criterion for each under a ## Versions heading:"
+        },
+        {
+          "kind": "added",
+          "text": "Criteria"
+        },
+        {
+          "kind": "added",
+          "text": "## Versions"
+        },
+        {
+          "kind": "added",
+          "text": "1. Type it"
+        },
+        {
+          "kind": "added",
+          "text": "Given /?variant=a (phone)"
+        },
+        {
+          "kind": "added",
+          "text": "- When type \"4\" into \"How many people?\""
+        },
+        {
+          "kind": "added",
+          "text": "- And click \"Split the bill\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20 each\""
+        },
+        {
+          "kind": "added",
+          "text": "2. Tap a number"
+        },
+        {
+          "kind": "added",
+          "text": "Given /?variant=b (phone)"
+        },
+        {
+          "kind": "added",
+          "text": "- When click \"4\""
+        },
+        {
+          "kind": "added",
+          "text": "- Then see \"€20\""
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Copied"
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake films them doing their steps at the same time, next to how the page is now, in one clip: Now, A, B and C. The steps of version A are also played on the page as it is now. All versions use the same screen, so all or none have phone."
+        },
+        {
+          "kind": "added",
+          "text": "Pick one in the review app, or answer with its letter wherever you see the clip. Whoever builds it then takes out the others, and replaces ## Versions with ## Criteria. Until then the check fails, so nobody merges three versions by accident."
+        }
+      ],
+      "path": "/criteria",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/verdicts",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-19-before.png",
+      "after": "page-19-after.png",
+      "spots": [
+        {
+          "before": "page-19-spot-1-before.png",
+          "after": "page-19-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Where they are. Not on a branch, but on a ref for each pull request, such as refs/doubletake/pr-12, so cloning or pulling your code doesn't download them. The folder in it, such as pr-12/3f9c2ab, is named after the commit and also holds results.json."
+        },
+        {
+          "kind": "added",
+          "text": "Where they are. Not on a branch, but on a ref for each pull request, such as refs/doubletake/pr-12, so cloning or pulling your code doesn't download them. The folder in it, such as pr-12/3f9c2ab, is named after the commit and also holds results.json. For versions to pick from it holds one clip and versions.json instead."
+        }
+      ],
+      "path": "/recorder",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-20-before.png",
+      "after": "page-20-after.png",
+      "spots": [
+        {
+          "before": "page-20-spot-1-before.png",
+          "after": "page-20-spot-1-after.png"
+        },
+        {
+          "before": "page-20-spot-2-before.png",
+          "after": "page-20-spot-2-after.png"
+        },
+        {
+          "before": "page-20-spot-3-before.png",
+          "after": "page-20-spot-3-after.png"
+        },
+        {
+          "before": "page-20-spot-4-before.png",
+          "after": "page-20-spot-4-after.png"
+        },
+        {
+          "before": "page-20-spot-5-before.png",
+          "after": "page-20-spot-5-after.png"
+        },
+        {
+          "before": "page-20-spot-6-before.png",
+          "after": "page-20-spot-6-after.png"
+        },
+        {
+          "before": "page-20-spot-7-before.png",
+          "after": "page-20-spot-7-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ready. The checks are green, GitHub allows the merge, and the proof is complete. These come one by one, and only these give a notification. One that asks which version to build is also ready, although its check fails until you pick."
+        },
+        {
+          "kind": "added",
+          "text": "Ready. The checks are green, GitHub allows the merge, and the proof is complete. These come one by one, and only these give a notification. One that asks you to pick a version is also ready, although its check fails until you pick."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Pick a version"
+        },
+        {
+          "kind": "added",
+          "text": "A pull request can ask which version to build. The app then shows the page as it is now and every version, all playing at once. Tap the one you want, say what you would change about it, and press Build. Tap \"Now\" to keep the page as it is."
+        },
+        {
+          "kind": "added",
+          "text": "Your pick goes the same way as a reason to send something back. The pull request comes back once that version is built, with its clips before and after."
+        },
+        {
+          "kind": "added",
+          "text": "A link such as https://review.example.com/#acme/shop/138 opens the app on that pull request."
+        }
+      ],
+      "path": "/review",
+      "options": {
+        "phone": true
+      }
+    }
+  ]
+}
