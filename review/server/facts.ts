@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { alsoDifferent, inPart, type Results } from '../../format/results.ts';
-import { watchedIn } from '../../format/watched.ts';
 import type { Fact } from '../shared/card.ts';
 import type { Checks } from './checks.ts';
 import type { GitHub } from './github.ts';
@@ -101,7 +100,6 @@ function pageFacts(proof: Proof): Fact[] {
   if (proof.kind !== 'results') return [];
   const { pages, criteria } = proof.results;
   const also = alsoDifferent(proof.results);
-  const watched = watchedIn(proof.results);
   const ends = also.criteria.map(({ title }) => care('A criterion ends with a different picture', title));
   if (pages.length === 0) return criteria.length > 0 ? [...ends, unknown('Other pages not compared', 'Only the pages in the criteria were opened')] : [];
   const pathsOf = (found: typeof pages): string[] => [...new Set(found.map(({ path }) => path))];
@@ -111,7 +109,7 @@ function pageFacts(proof: Proof): Fact[] {
   const listed = (found: string[], fact: typeof good, label: string): Fact[] => (found.length > 0 ? [fact(`${counted(found.length, 'page')} ${label}`, found.join(', '))] : []);
   return [
     ...ends,
-    ...(different.length > 0 ? [care(`${counted(different.length, 'page')} ${different.length === 1 ? 'looks' : 'look'} different`, differentPages(different, criteria.length > 0 ? pathsOf(also.pages.filter((page) => !watched.has(page))) : []))] : []),
+    ...(different.length > 0 ? [care(`${counted(different.length, 'page')} ${different.length === 1 ? 'looks' : 'look'} different`, differentPages(different, criteria.length > 0 ? pathsOf(also.pages) : []))] : []),
     ...listed(unchecked, unknown, 'not compared'),
     ...listed(partly, unknown, 'compared in part, because something on it changes on every visit'),
     ...listed(same, good, same.length === 1 ? 'looks the same' : 'look the same'),

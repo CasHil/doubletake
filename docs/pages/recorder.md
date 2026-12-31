@@ -181,11 +181,16 @@ For a page that looks different, you see:
 
 - the words that changed
 - a close-up of each place that changed, before and after, with an outline around the change
-- in the review app, a clip instead of the two pictures: the words that went are struck through, the new ones
-  get a marker, and a change without other words gets a frame. Clips are 12 in total over all pages, not per
-  page, and a page whose change a criterion's clip already shows gets none. The other places keep their two
-  pictures
 - a link to the whole page
+
+The review app plays a clip instead of a close-up: the words that went are struck through, the new ones
+get a marker, and a change without other words gets a frame. Doubletake makes at most 12 clips in
+total, for all pages together. These places keep their two pictures:
+
+- all other places, after those 12
+- on a page with a part that looks different on every visit
+- on a page whose change the clip of a criterion already shows
+- past 4000 pixels to the right, or on a part of the page that only one branch has, because its page is wider
 
 When something new pushes the rest of the page down, only the new part counts. A place that moved
 by just a pixel is left out when something else changed too. A place with a handful of pixels in a
@@ -219,8 +224,8 @@ how many more there are.
 
 To see what changed after a click, such as in an open menu, write a [`kept`
 criterion](criteria.md#quote-what-is-new) that opens it. When a criterion holds before
-and after the change, Doubletake also compares the window at its end, and shows each place that changed in
-the same way, with pictures, never a clip. That doesn't change the verdict either. An end that keeps moving isn't compared, and
+and after the change, Doubletake also compares the window at its end, and shows each place that changed
+with two pictures, not with a clip. That doesn't change the verdict either. An end that keeps moving isn't compared, and
 the comment says so. A picture that only moved by a pixel doesn't count,
 because the browser doesn't draw every letter the same way each time.
 

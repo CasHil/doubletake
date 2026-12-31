@@ -13,7 +13,7 @@ import { untilLoaded } from './loading.ts';
 import { open, quiet, stayInApp, until, watchRequests } from '../browser/page.ts';
 import { takeWholePage } from '../browser/screenshot.ts';
 import { takeSharp } from '../browser/sharp.ts';
-import type { Slice } from '../film/place-scene.ts';
+import type { Look as SharpLook } from '../film/place-scene.ts';
 import type { FilmedPage } from '../film/places.ts';
 import { wordsOn } from '../film/words-on-page.ts';
 import { SHARPNESS } from '../film/screencast.ts';
@@ -22,6 +22,7 @@ import { contextOptions, within } from '../film/take.ts';
 import { steadyLines, readVisibleLines } from '../sight/page-text.ts';
 
 const SHOT_TIMEOUT = 60_000;
+const SHARP_TIMEOUT = 15_000;
 const QUIET_TIMEOUT = 8000;
 const LEAVE_TIMEOUT = 2000;
 const MOST_STOPS = 60;
@@ -37,8 +38,7 @@ interface Seen {
   picture: Buffer;
   lines: string[];
   texts: Text[];
-  words: Text[];
-  sharp: Slice[];
+  forClip: SharpLook | null;
   status: number;
 }
 
@@ -104,7 +104,15 @@ async function onceStill(tab: Page): Promise<Buffer> {
   return last;
 }
 
-async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
+async function sharpLook(tab: Page): Promise<SharpLook | null> {
+  const look = async (): Promise<SharpLook> => ({ words: await wordsOn(tab), sharp: await takeSharp(tab, SHARPNESS) });
+  return within(look(), SHARP_TIMEOUT).catch((error: unknown) => {
+    console.error(`There is no sharp picture for a clip: ${firstLine(error)}`);
+    return null;
+  });
+}
+
+async function photograph(tab: Page, sharp: boolean): Promise<Omit<Seen, 'status'>> {
   await untilLoaded(tab, async () => {
     await tab.evaluate(scrollThrough, [MOST_STOPS, STOP_PAUSE] as const);
     await quiet(tab, QUIET_TIMEOUT);
@@ -112,12 +120,12 @@ async function photograph(tab: Page): Promise<Omit<Seen, 'status'>> {
   await until(() => tab.evaluate(playersLoaded));
   await tab.evaluate(redrawPlayers);
   const picture = await onceStill(tab);
-  return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText), words: await wordsOn(tab), sharp: await takeSharp(tab, SHARPNESS) };
+  return { picture, lines: await readVisibleLines(tab), texts: await tab.evaluate(boxesOfText), forClip: sharp ? await sharpLook(tab) : null };
 }
 
 type Look = Visit & { mayMove: boolean };
 
-async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visit): Promise<Seen> {
+async function shoot(browser: Browser, page: AppPage, { origin, stateFor, sharp }: Visit & { sharp: boolean }): Promise<Seen> {
   const storageState = await stateFor(page.options);
   const context = await browser.newContext({ ...contextOptions(page.options), reducedMotion: 'reduce', ...(storageState ? { storageState } : {}) });
   try {
@@ -125,7 +133,7 @@ async function shoot(browser: Browser, page: AppPage, { origin, stateFor }: Visi
     watchRequests(tab);
     const address = page.path ?? '/';
     const status = await open(tab, origin, address);
-    const seen = await photograph(tab).catch((error: unknown) => ({ error }));
+    const seen = await photograph(tab, sharp).catch((error: unknown) => ({ error }));
     await quiet(tab, LEAVE_TIMEOUT);
     stayInApp(tab, origin, address);
     if ('error' in seen) throw seen.error;
@@ -149,8 +157,8 @@ async function movingBetween(shot: Seen, again: Seen): Promise<Box[] | null> {
 async function shootTwice(browser: Browser, page: AppPage, visit: Look): Promise<Shot> {
   if (page.error !== null) return { problem: page.error };
   try {
-    const shot = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
-    const again = await within(shoot(browser, page, visit), SHOT_TIMEOUT);
+    const shot = await within(shoot(browser, page, { ...visit, sharp: !visit.mayMove }), SHOT_TIMEOUT + SHARP_TIMEOUT);
+    const again = await within(shoot(browser, page, { ...visit, sharp: false }), SHOT_TIMEOUT);
     const moving = await movingBetween(shot, again);
     if (moving === null || (moving.length > 0 && !visit.mayMove)) return { problem: DIFFERENT };
     return { ...shot, moving, lines: steadyLines(shot.lines, again.lines) };
@@ -216,6 +224,8 @@ function problemOf(before: Shot, after: Shot): string | null {
   return before.status >= 400 && after.status >= 400 ? `It answered ${after.status}, before and after.` : null;
 }
 
+const filmedPage = (page: Pick<FilmedPage, 'name' | 'places'>, before: SharpLook | null, after: SharpLook | null): FilmedPage | null => before && after && { ...page, before, after };
+
 async function comparePage(n: number, page: AppPage, { before, after, out }: { before: Shot; after: Shot; out: string }): Promise<Compared> {
   const { path: address, options } = page;
   const result = { path: address ?? '?', options, before: null, after: null, spots: [], moreSpots: 0, words: [] };
@@ -226,7 +236,7 @@ async function comparePage(n: number, page: AppPage, { before, after, out }: { b
   if (sameLines(before, after) && (await isAlike(pictures))) return { page: { ...result, look: 'same', reason }, film: null };
   const { comparison, places } = await comparePictures(`page-${n}`, pictures, out);
   const different = { ...result, ...comparison, reason: pointingAtGrey(reason), words: changedWords(before.lines, after.lines) };
-  return { page: different, film: moves ? null : { name: `page-${n}`, places, before, after } };
+  return { page: different, film: moves ? null : filmedPage({ name: `page-${n}`, places }, before.forClip, after.forClip) };
 }
 
 const samePicture = (a: Shot | undefined, b: Shot | undefined): boolean =>

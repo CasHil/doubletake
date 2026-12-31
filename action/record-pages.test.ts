@@ -35,6 +35,14 @@ await test('films a change that reaches the edges of the page', async () => {
   assert.deepEqual(pages.map(({ spots }) => spots.map(({ clip }) => clip)), [['page-1-spot-1.webp'], ['page-2-spot-1.webp']]);
 });
 
+await test('a sharp picture that fails, or a page that got wider, costs the clip, not the comparison', async (t) => {
+  t.mock.method(console, 'error', () => undefined);
+  const { pages } = await record({ ...defaults, pages: pagesFrom('/no-words\n/overflows (phone)'), body: '## Criteria\n\nNone: only the build changes.' });
+  assert.deepEqual(pages.map(({ look, after }) => [look, after]), [['different', 'page-1-after.png'], ['different', 'page-2-after.png']]);
+  assert.deepEqual(pages[0]?.spots, [{ before: 'page-1-spot-1-before.png', after: 'page-1-spot-1-after.png' }]);
+  assert.ok(pages[1]?.spots.some(({ clip }) => clip === undefined));
+});
+
 await test('waits for a chart that is still growing', async () => {
   const { pages } = await record({ ...defaults, pages: pagesFrom('/chart'), body: '## Criteria\n\nNone: only the build changes.' });
   assert.deepEqual(pages.map(({ look, reason }) => [look, reason]), [['same', null]]);

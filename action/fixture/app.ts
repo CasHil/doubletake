@@ -79,6 +79,8 @@ function addItem(): string {
 const PAGES = new Map<string, (changed: boolean, request: IncomingMessage) => string | null>(Object.entries({
   '/': home,
   '/banner': (changed) => layout(`<header style="position:absolute;inset:0 0 auto;height:80px;background:${changed ? 'teal' : 'navy'}">Free delivery</header>`),
+  '/no-words': (changed) => layout(`<h1>${changed ? 'New' : 'Old'}</h1><script>String.prototype.matchAll = () => { throw new Error('No words'); };</script>`),
+  '/overflows': (changed) => layout(`<p style="width:${changed ? 900 : 200}px;text-align:right">Total</p>`),
   '/pricing': (changed) => (changed ? layout('<h1>Prices</h1>') : null),
   '/account': (_changed, request) => account(request.headers.cookie),
   '/ask': () => layout(`<button onclick="answer.textContent = confirm('Cancel this rental?') ? 'It is cancelled' : 'It stays'">Cancel</button><p id="answer"></p>`),

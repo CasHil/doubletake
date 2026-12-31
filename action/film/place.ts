@@ -79,7 +79,7 @@ function insidePicture(place: Place): Place {
 }
 
 export async function filmPlace(browser: Browser, place: Place, { file, folder }: { file: string; folder: string }): Promise<void> {
-  if (SIDES.some((side) => place.changed[side].some(({ right }) => right > widthOf(place[side]) + LOOSE_FIT))) throw new CouldNotRun('The change is further to the right than the picture of the page.');
+  if (SIDES.some((side) => place.changed[side].some(({ right }) => right > widthOf(place[side]) + LOOSE_FIT))) throw new CouldNotRun('The change is further to the right than one of the two pictures.');
   const scene = sceneOf(insidePicture(place), Math.max(widthOf(place.before), widthOf(place.after)));
   const [wide, tall] = [Math.min(scene.width, MOST_WIDTH) * SHARPNESS, 2 * Math.round((Math.min(scene.width, MOST_WIDTH) * scene.height) / scene.width)];
   await fs.mkdir(folder, { recursive: true });
