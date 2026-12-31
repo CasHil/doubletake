@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { withApp } from '../fixture/app.ts';
+import { forEach } from '../fixture/at-once.ts';
 import { watchClips } from '../fixture/clip.ts';
 import { clipAt, criterion, out, recordTake, widthsOf } from '../fixture/takes.ts';
 
@@ -78,25 +79,29 @@ await test('an app that errors, freezes or stops answering could not run', async
 
 await test('a page that is gone, elsewhere or loses its app could not run', async () => {
   await withApp(true, async (origin) => {
-    const played = async (given: string, ...steps: string[]): Promise<string | null> => {
-      const { held, error } = await recordTake(criterion(given, ...steps), { origin, storageState: null, clip: clipAt('gone.webp') });
-      return held === null ? error : `held: ${held}`;
+    let clips = 0;
+    const isPlayed = async ([said, given, ...steps]: [said: string, given: string, ...steps: string[]]): Promise<void> => {
+      clips += 1;
+      const clip = clipAt(`gone-${clips}.webp`);
+      const { held, error } = await recordTake(criterion(given, ...steps), { origin, storageState: null, clip });
+      assert.equal(held === null ? error : `held: ${held}`, said, given);
+      fs.rmSync(clip, { force: true });
     };
-    assert.equal(await played('/sale', 'not see "Old banner"'), '/sale answered 404, and no step sees anything on that page.');
-    assert.equal(await played('/sale', 'see "Not found"', 'not see "Old banner"'), 'held: true');
-    assert.equal(await played('/sale', 'not see "Old banner"', 'go to "/"', 'see "Share this page"'), '/sale answered 404, and no step sees anything on that page.');
-    await withApp(true, async (other) => {
-      assert.equal(await played(`/away?to=${other}/`, 'see "Share"'), `/away?to=${other}/ went to ${new URL(other).host}, which isn't the app.`);
-      assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'not see "Orders"'), `The page went to ${new URL(other).host}, which isn't the app, so what is missing there says nothing.`);
-      assert.equal(await played(`/deletes?to=${other}/`, 'click "Members"', 'see "Share this page"'), 'held: true');
-    });
-    assert.equal(await played('/deletes', 'click "Delete"', 'not see "Error"'), 'The app stopped answering at /drop.');
-    assert.equal(await played('/waiting?/slowly', 'not see "Slow news"'), 'held: false');
-    assert.equal(await played('/waiting?/hang', 'not see "Missing"'), 'A request was still waiting for an answer after 25 seconds, so what is missing says nothing.');
-    assert.equal(await played('/waiting?/stream', 'not see "Missing"'), 'held: true');
-    assert.equal(await played('/waiting?/hang', 'go to "/pricing"', 'not see "Missing"'), 'held: true');
-    assert.equal(await played('/away?to=/pricing', 'see "Prices"'), 'held: true');
-    assert.equal(await played('/deletes', 'click "Delete"', 'see "Welcome"'), 'The app stopped answering at /drop.');
+    await withApp(true, (other) => forEach<Parameters<typeof isPlayed>[0]>([
+      ['/sale answered 404, and no step sees anything on that page.', '/sale', 'not see "Old banner"'],
+      ['held: true', '/sale', 'see "Not found"', 'not see "Old banner"'],
+      ['/sale answered 404, and no step sees anything on that page.', '/sale', 'not see "Old banner"', 'go to "/"', 'see "Share this page"'],
+      [`/away?to=${other}/ went to ${new URL(other).host}, which isn't the app.`, `/away?to=${other}/`, 'see "Share"'],
+      [`The page went to ${new URL(other).host}, which isn't the app, so what is missing there says nothing.`, `/deletes?to=${other}/`, 'click "Members"', 'not see "Orders"'],
+      ['held: true', `/deletes?to=${other}/`, 'click "Members"', 'see "Share this page"'],
+      ['The app stopped answering at /drop.', '/deletes', 'click "Delete"', 'not see "Error"'],
+      ['held: false', '/waiting?/slowly', 'not see "Slow news"'],
+      ['A request was still waiting for an answer after 25 seconds, so what is missing says nothing.', '/waiting?/hang', 'not see "Missing"'],
+      ['held: true', '/waiting?/stream', 'not see "Missing"'],
+      ['held: true', '/waiting?/hang', 'go to "/pricing"', 'not see "Missing"'],
+      ['held: true', '/away?to=/pricing', 'see "Prices"'],
+      ['The app stopped answering at /drop.', '/deletes', 'click "Delete"', 'see "Welcome"'],
+    ], isPlayed));
   });
 });
 

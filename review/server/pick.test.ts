@@ -42,6 +42,12 @@ await test('a pull request that asks which version to build is ready for you, al
   assert.deepEqual(card.proof.versions?.all.map(({ letter, title, held }) => [letter, title, held]), [[null, 'Now', false], ['A', 'Type it', true], ['B', 'Count up', true], ['C', 'Tap a number', true]]);
 });
 
+const placeAt = async (state: string): Promise<string | undefined> => (await cardFor(appOn(fakeGitHub({ prs: [asking({ mergeStates: [state] })] })), target))?.place;
+
+await test('it waits out of sight while it conflicts with its base branch, or is a draft', async () => {
+  assert.deepEqual(await Promise.all(['unstable', 'blocked', 'behind', 'dirty', 'draft'].map(placeAt)), ['ready', 'ready', 'ready', 'hidden', 'hidden']);
+});
+
 await test('it waits out of sight while there is no film to pick from, and once you picked', async () => {
   assert.equal((await cardFor(appOn(fakeGitHub({ prs: [asking({ versions: threeVersions({ clip: null }) })] })), target))?.place, 'hidden');
   const app = appOn(fakeGitHub({ prs: [asking()] }));
