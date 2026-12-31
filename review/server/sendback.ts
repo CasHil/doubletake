@@ -15,18 +15,21 @@ interface Told {
 
 const MOST_IN_A_DISPATCH = 40_000;
 
-function newDescription({ describe }: Told, { body }: Pull): object {
-  const description = describe?.(body ?? '') ?? null;
-  return description !== null && description.length <= MOST_IN_A_DISPATCH ? { description } : {};
+const checksumOf = async (text: string): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+async function newDescription({ describe }: Told, { body }: Pull): Promise<object> {
+  const now = body ?? '';
+  const description = describe?.(now) ?? null;
+  return description !== null && description.length <= MOST_IN_A_DISPATCH ? { description, replaces: await checksumOf(now) } : {};
 }
 
-function deliver({ github }: App, { repo, number, sha }: Commit, { by, told, pr }: { by: SendBack; told: Told; pr: Pull }): { to: string; sent: Promise<Answer> } {
-  const { title, reason } = told;
+function deliver({ github }: App, { repo, number, sha }: Commit, { by, told: { title, reason }, description }: { by: SendBack; told: Told; description: object }): { to: string; sent: Promise<Answer> } {
   if (by.via === 'comment') {
     const body = { body: `**${title}**\n\n${quoted(reason)}` };
     return { to: repo, sent: github.call(`/repos/${repo}/issues/${number}/comments`, { method: 'POST', body }) };
   }
-  const body = { event_type: 'doubletake-send-back', client_payload: { repo, number, sha, reason, ...newDescription(told, pr) } };
+  const body = { event_type: 'doubletake-send-back', client_payload: { repo, number, sha, reason, ...description } };
   return { to: by.repo, sent: github.call(`/repos/${by.repo}/dispatches`, { method: 'POST', body }) };
 }
 
@@ -36,7 +39,7 @@ export async function tell(app: App, target: Commit, told: Told): Promise<Outcom
   const by = sendBackFor(app.settings, pr);
   if (by.via === 'dispatch' && pr.head.sha !== target.sha) return { ok: false, stale: true, message: `#${target.number} got new commits since you saw it, so it wasn't sent.` };
   await app.store.delete(approvalKey(target));
-  const { to, sent } = deliver(app, target, { by, told, pr });
+  const { to, sent } = deliver(app, target, { by, told, description: await newDescription(told, pr) });
   const answer = await sent;
   if (!answer.ok) return refusal(to, answer);
   await app.store.put(sentBackKey(target), target.sha).catch(() => null);

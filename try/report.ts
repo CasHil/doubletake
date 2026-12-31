@@ -60,19 +60,21 @@ export function reportOf(recorded: Results, out: string): string {
   return [headline(recorded), ...blocks.filter((lines) => lines.length > 0).map((lines) => lines.join('\n'))].join('\n\n');
 }
 
-function verdictOf({ held }: Versions['versions'][number]): Verdict {
+function verdictOf({ held }: Versions['now']): Verdict {
   if (held === null) return 'unchecked';
   return held ? 'pass' : 'fail';
 }
 
-export function versionsExitCode({ clip, versions }: Versions): number {
+export function versionsExitCode({ clip, now, versions }: Versions): number {
   const verdicts = versions.map(verdictOf);
   if (verdicts.includes('fail')) return EXIT_CODES.fail;
-  return EXIT_CODES[clip === null || verdicts.includes('unchecked') ? 'unchecked' : 'pass'];
+  return EXIT_CODES[clip === null || now.held === null || verdicts.includes('unchecked') ? 'unchecked' : 'pass'];
 }
 
+const lineOf = (name: string, take: Versions['now']): string => `${SIGNS[verdictOf(take)]} ${name}${take.error === null ? '' : `: ${plain(take.error)}`}`;
+
 export function versionsReport(recorded: Versions, out: string): string {
-  const { clip, problems, versions } = recorded;
-  const lines = versions.map((version) => `${SIGNS[verdictOf(version)]} ${version.letter}. ${plain(version.title)}${version.error === null ? '' : `: ${plain(version.error)}`}`);
+  const { clip, now, problems, versions } = recorded;
+  const lines = [...(now.held === null ? [lineOf('Now', now)] : []), ...versions.map((version) => lineOf(`${version.letter}. ${plain(version.title)}`, version))];
   return [`${versions.length} versions to pick from.`, clip === null ? ['There is no clip of them.', ...problems.map(plain)].join('\n') : `Clip: ${path.join(out, clip.file)}`, lines.join('\n')].join('\n\n');
 }

@@ -136,8 +136,10 @@ jobs:
         env:
           REPO: ${{ needs.fix.outputs.repo }}
           REF: ${{ needs.fix.outputs.ref }}
+          SHA: ${{ needs.fix.outputs.sha }}
           NUMBER: ${{ github.event.client_payload.number }}
           DESCRIPTION: ${{ github.event.client_payload.description }}
+          REPLACES: ${{ github.event.client_payload.replaces }}
           PUSH_TOKEN: ${{ secrets.SEND_BACK_TOKEN }}
         run: |
           git apply --index "$RUNNER_TEMP/fix.patch"
@@ -148,7 +150,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet --message "Address the review feedback"
+          describe() { GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" --input - > /dev/null; }
           if [ -n "$DESCRIPTION" ]; then
-            jq -n --arg body "$DESCRIPTION" '{body: $body}' | GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" --input - > /dev/null
+            pull=$(GH_TOKEN="$PUSH_TOKEN" gh api "repos/$REPO/pulls/$NUMBER")
+            described=$(jq -j '.body // ""' <<< "$pull" | sha256sum | cut -d ' ' -f 1)
+            if [ "$(jq -r .head.sha <<< "$pull")" != "$SHA" ] || [ "$described" != "$REPLACES" ]; then
+              echo "::error::The pull request got new commits or another description after the pick, so nothing was changed."
+              exit 1
+            fi
+            jq -n --arg body "$DESCRIPTION" '{body: $body}' | describe
           fi
-          git push "https://x-access-token:$PUSH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$REF"
+          if ! git push "https://x-access-token:$PUSH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$REF"; then
+            if [ -n "$DESCRIPTION" ]; then jq '{body: (.body // "")}' <<< "$pull" | describe; fi
+            echo "::error::The push was refused, so the pull request is as it was."
+            exit 1
+          fi

@@ -4,6 +4,8 @@ import { FORMAT_VERSION, type Results } from '../../format/results.ts';
 import { commentFor, MARKER } from './comment.ts';
 import { fakeGitHub } from '../fixture/github.ts';
 import { postComment } from './github.ts';
+import { versionsComment } from './versions-comment.ts';
+import type { Versions } from '../../format/versions.ts';
 
 type Criterion = Results['criteria'][number];
 
@@ -194,4 +196,44 @@ await test('a moment without GitHub does not lose the comment', async (t) => {
   github.outage.answers = 1;
   await postComment({ api: github.api, token: 'secret', repo: 'me/app', pr: 7 }, `${MARKER}\nposted`);
   assert.deepEqual(github.comments.map(({ body }) => body), [`${MARKER}\nposted`]);
+});
+
+const place = { x: 0, y: 0, width: 1, height: 1 };
+const version: Versions['versions'][number] = { letter: 'A', title: 'Type it', given: '/', steps: [], held: true, error: null, place };
+const asked: Versions = {
+  version: 1, sha: 'a'.repeat(40), baseSha: 'b'.repeat(40), preview: null, problems: [], phone: true,
+  clip: { file: 'versions.webp', width: 1216, height: 2788 }, now: { held: false, error: 'No button.', place },
+  versions: [version, { ...version, letter: 'B', title: 'Count <up>', held: false, error: 'Expected to see "@anna"' }],
+};
+const AT = 'https://github.com/me/app/blob/abc/pr-7/aaaaaaa';
+
+await test('shows the clip, asks for a letter, and says which version does not hold', () => {
+  const comment = versionsComment(asked, AT);
+  assert.match(comment, /^<!-- doubletake -->\n### Pick a version: A or B\n/);
+  assert.ok(comment.includes(`<img src="${AT}/versions.webp?raw=true" width="520" alt="Now, A: Type it, B: Count &#60;up&#62;">`));
+  assert.match(comment, /> ❌ B, Count &#60;up&#62;: Expected to see /);
+  assert.doesNotMatch(comment, /@anna|❌ A|No button/);
+  assert.match(comment, /Until then there is nothing to merge/);
+});
+
+await test('asks for no pick when the versions cannot be compared, or their clip is missing', () => {
+  const unread = versionsComment({ ...asked, clip: null, problems: ['Give two or three.'] }, AT);
+  assert.match(unread, /The versions can't be compared yet\n[^]*\[!CAUTION\]\n> Give two or three/);
+  assert.doesNotMatch(unread, /Answer with a letter|<img/);
+  const notUploaded = versionsComment(asked, null);
+  assert.match(notUploaded, /### ❌ The versions can't be compared yet\n[^]*The clip couldn't be published/);
+  assert.doesNotMatch(notUploaded, /Pick a version|Answer with a letter/);
+});
+
+await test('says what is missing from the clip, and offers only what can be seen in it', () => {
+  const missing = { held: null, error: 'The app did not start.', place: null };
+  const withoutNow = versionsComment({ ...asked, now: missing, versions: [version, { ...version, ...missing, letter: 'B', title: 'Count up' }, { ...version, letter: 'C', title: 'Tap' }] }, AT);
+  assert.match(withoutNow, /### Pick a version: A or C\n/);
+  assert.match(withoutNow, /> ⚠️ Now: The app did not start[^]*> ⚠️ B, Count up: The app did not start/);
+  assert.match(withoutNow, /alt="A: Type it, C: Tap"/);
+  const nothing = versionsComment({ ...asked, clip: null, now: missing, versions: [{ ...version, ...missing }] }, AT);
+  assert.match(nothing, /can't be compared yet[^]*There is no clip of the versions[^]*⚠️ A, Type it: The app did not start/);
+  const onlyNow = versionsComment({ ...asked, versions: [{ ...version, ...missing }] }, AT);
+  assert.match(onlyNow, /can't be compared yet[^]*alt="Now"/);
+  for (const comment of [nothing, onlyNow]) assert.doesNotMatch(comment, /Answer with a letter/);
 });
