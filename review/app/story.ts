@@ -22,15 +22,19 @@ const onScreen = new IntersectionObserver((entries) => {
 }, { threshold: 0.9 });
 
 function holdable(card: HTMLElement, sheet: HTMLElement): () => boolean {
-  let since = 0;
+  let [since, until] = [0, 0];
   const release = (): void => { delete card.dataset['held']; };
   sheet.addEventListener('pointerdown', ({ timeStamp }) => {
     since = timeStamp;
     card.dataset['held'] = 'yes';
   });
-  for (const type of ['pointerup', 'pointercancel']) sheet.addEventListener(type, release);
+  sheet.addEventListener('pointerup', ({ timeStamp }) => {
+    until = timeStamp;
+    release();
+  });
+  sheet.addEventListener('pointercancel', release);
   sheet.addEventListener('contextmenu', (event) => { if (phone.matches && !isControl(event.target)) event.preventDefault(); });
-  return () => performance.now() - since > HOLD_MS;
+  return () => until - since > HOLD_MS;
 }
 
 export function tapThrough(card: HTMLElement): void {
