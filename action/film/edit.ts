@@ -5,7 +5,7 @@ import { answersIn, type Filmed, type Played } from './answer.ts';
 import { changeTogether, drawCaptions, type Script } from './captions.ts';
 import { barOf, isEmpty, makeBoth, makeClip, type Footage } from './clip.ts';
 import { closeUpOf, type Framing, type Spot } from './close-up.ts';
-import { lineUp, type ClipTime, type Moment, type Side } from './line-up.ts';
+import { lineUp, type ClipTime, type Moment, type Pace, type Side } from './line-up.ts';
 
 export interface Reel extends Filmed {
   captions: Script;
@@ -36,9 +36,9 @@ async function answeredIn(reel: Reel): Promise<{ reel: Reel; side: Side }> {
   return { reel: { ...reel, captions: { ...reel.captions, lines } }, side };
 }
 
-async function inOneTime(filmed: Reel[]): Promise<Reel[]> {
+export async function inOneTime(filmed: Reel[], pace?: Pace): Promise<Reel[]> {
   const answered = await Promise.all(filmed.map(answeredIn));
-  const times = lineUp(answered.map(({ side }) => side));
+  const times = lineUp(answered.map(({ side }) => side), pace);
   return answered.map(({ reel }, i) => {
     const clipTime = times[i] ?? ((at) => at);
     return { ...reel, shots: inClipTime(reel.shots, clipTime), captions: { ...reel.captions, lines: inClipTime(reel.captions.lines, clipTime) } };
