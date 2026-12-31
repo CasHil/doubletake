@@ -26,7 +26,14 @@ function studio(): { folder: string; draw: (name: string, source: string, at: nu
 await test('a clip starts at the first caption, closes in, and stays on the last caption', async () => {
   const { folder, draw } = studio();
   const shots = [draw('loading.jpg', page('red'), -2), draw('page.jpg', page('white'), -0.1), draw('later.jpg', page('0xeeeeee'), 1)];
-  const captions = [draw('step.png', 'color=0x0d1117:s=1040x322', 0), draw('holds.png', 'color=0x166534:s=1040x322', 2)];
+  const captions = {
+    width: 380,
+    gap: 0,
+    scale: 1040 / 380,
+    scripts: [{ steps: 1, lines: [{ text: 'See "Total"', tone: 'step' as const, at: 0 }] }],
+    shots: [draw('step.png', 'color=0x0d1117:s=1040x322', 0), draw('holds.png', 'color=0x166534:s=1040x322', 2)],
+    full: draw('full.png', 'color=0x0d1117:s=1040x322', 0).file,
+  };
   const file = path.join(folder, 'clip.webp');
   await makeClip({ shots, captions, view: { x: 40, y: 300, width: 520, height: 400 }, whole: WINDOW, verdictAt: 2 }, file);
   const [clip] = await watchClips([file]);

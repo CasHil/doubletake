@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { forEach } from '../fixture/at-once.ts';
 import { onHtml } from '../fixture/play.ts';
 
 const says = (text: string): string => `onclick="note.textContent += '${text}'"`;
@@ -71,7 +72,7 @@ await test('a word in a label is clicked where another part of that label lies o
 
 await test('a button or a link in a label or a summary is not clicked when the label or the summary gets the click', async () => {
   const over = '<i style="position:absolute;inset:0"></i>';
-  for (const [html, holds] of [
+  await forEach([
     ['<details><summary>Row <button style="pointer-events:none">Delete</button></summary>x</details>', false],
     ['<details><summary>Row <a href="#" style="pointer-events:none">Delete</a></summary>x</details>', false],
     ['<label><input type="checkbox"> <button style="pointer-events:none">Delete</button></label>', false],
@@ -83,7 +84,7 @@ await test('a button or a link in a label or a summary is not clicked when the l
     ['<label><input type="checkbox"> <b style="pointer-events:none">Delete</b></label>', true],
     [`<label style="position:relative"><input type="checkbox"> <b>Delete</b>${over}</label>`, true],
     ['<details><summary>Row <b style="pointer-events:none">Delete</b></summary>x</details>', true],
-  ] as const) await onHtml(html, async ({ play }) => {
+  ] as const, ([html, holds]) => onHtml(html, async ({ play }) => {
     await (holds ? play('click "Delete"') : assert.rejects(play('click "Delete"'), /a click goes past it|it is covered by/, html));
-  });
+  }));
 });
