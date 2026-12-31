@@ -49,7 +49,7 @@ await test('no line of text is cut in half at the top or the bottom of the windo
 });
 
 await test('no part of a tall change ends halfway a line of text, whatever the space between the lines', () => {
-  for (const space of [18, 24, 32, 36, 40, 42, 46, 48]) {
+  for (const space of [18, 24, 32, 36, 40, 42, 46, 48, 52, 56, 60, 64, 72, 80]) {
     const lines = (tops: number[], text: string): Text[] => words(tops.map((nth) => 100 + nth * space), text);
     const [around, changed] = [Array.from({ length: 60 }, (_, i) => i).filter((i) => i < 20 || i >= 40), Array.from({ length: 20 }, (_, i) => 20 + i)];
     const tall = [area(100 + 20 * space - 5, 116 + 39 * space + 5)];
