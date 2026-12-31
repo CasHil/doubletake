@@ -8,7 +8,7 @@ import { pagesFrom } from './compare/pages.ts';
 import { recordingAt } from './fixture/recording.ts';
 import { record } from './record.ts';
 
-const { out, defaults } = recordingAt(4396);
+const { out, defaults } = recordingAt(4397);
 
 await test('compares the listed pages on both branches, and never guesses about one it could not compare', async () => {
   const pages = pagesFrom('/\n/pricing (phone, nl)\n\n/restless\n/broken\nhttps://evil.example');
