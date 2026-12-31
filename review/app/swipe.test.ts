@@ -234,20 +234,22 @@ await test('a changed place plays before above after, and stays a pair of pictur
   const browser = await demo(t);
   const page = await openDemo(browser, 390);
   const changed = page.locator('.card', { hasText: 'Filter chairs by colour' }).locator('.page').first();
-  await changed.waitFor({ state: 'attached' });
-  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes both']);
+  const onlyTakes = async (kind: string): Promise<void> => {
+    await changed.locator(`.takes.${kind}`).waitFor({ state: 'attached' });
+    assert.equal(await changed.locator('.takes').count(), 1);
+  };
+  await onlyTakes('both');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await changed.waitFor({ state: 'attached' });
-  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes close-up']);
+  await onlyTakes('close-up');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.route(/\/api\/prs\/131\b/, async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replaceAll(/"clip":"[^"]*home-spot\.webp[^"]*"/g, '"clip":null') });
   });
   await page.reload();
-  await changed.waitFor({ state: 'attached' });
-  assert.deepEqual(await changed.locator('.takes').evaluateAll((all) => all.map((takes) => takes.getAttribute('class'))), ['takes close-up']);
+  await onlyTakes('close-up');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 await test('with reduced motion, "Tap to play" opens the clip, and a tap next to it shows the next proof', async (t) => {
