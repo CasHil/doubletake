@@ -87,6 +87,7 @@ export type Place = z.infer<typeof place>;
 export type TextFile = z.infer<typeof textFile>;
 export type Comparison = z.infer<typeof comparison>;
 export type PageCard = z.infer<typeof page>;
+export type VersionCard = z.infer<typeof version>;
 export type VersionsCard = z.infer<typeof versions>;
 export type CriterionCard = z.infer<typeof criterion>;
 
