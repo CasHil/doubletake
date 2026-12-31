@@ -47,3 +47,15 @@ await test('no line of text is cut in half at the top or the bottom of the windo
   assert.ok(part);
   for (const edge of [part.tops.before, part.tops.before + height]) assert.ok(text.every((top) => top >= edge || top + 16 <= edge), `cut at ${edge}`);
 });
+
+await test('no part of a tall change ends halfway a line of text, whatever the space between the lines', () => {
+  for (const space of [18, 24, 32, 36, 40, 42, 46, 48]) {
+    const lines = (tops: number[], text: string): Text[] => words(tops.map((nth) => 100 + nth * space), text);
+    const [around, changed] = [Array.from({ length: 60 }, (_, i) => i).filter((i) => i < 20 || i >= 40), Array.from({ length: 20 }, (_, i) => 20 + i)];
+    const tall = [area(100 + 20 * space - 5, 116 + 39 * space + 5)];
+    const { parts, height } = sceneOf({ before: { sharp, words: [...lines(around, 'same'), ...lines(changed, 'old')] }, after: { sharp, words: [...lines(around, 'same'), ...lines(changed, 'new')] }, changed: { before: tall, after: tall } }, 390);
+    const edges = parts.flatMap(({ tops }) => [tops.after, tops.after + height]);
+    const cut = edges.filter((edge) => lines([...around, ...changed], '').some(({ top, bottom }) => top < edge && bottom > edge));
+    assert.deepEqual(cut, [], `lines ${space} px apart`);
+  }
+});

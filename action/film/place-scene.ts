@@ -14,7 +14,7 @@ const HOLDS = 2.6;
 const FADES = 0.2;
 const ROOMS = [4, 2, 0];
 const ONE_LINE = 28;
-const OTHER_HEIGHTS = [0, -4, 4, -8, 8, -12, 12];
+const OTHER_HEIGHTS = [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12, -14, 14, -16, 16];
 
 interface Slice {
   top: number;
@@ -96,7 +96,7 @@ export function sceneOf(place: Place, pageWidth: number): Scene {
   const { left, width } = sideways(marked.length > 0 ? marked : [...changed.before, ...changed.after], pageWidth);
   const least = 2 * Math.round((width * SHAPE) / 2);
   const scenes = OTHER_HEIGHTS.map((by): Scene => ({ width, height: least + by, left, marks, parts: partsOf(place, marks, least + by) }));
-  const cuts = ({ height, parts: [part] }: Scene): number => SIDES.filter((side) => part && isCut(place[side].words, part.tops[side] + height)).length;
+  const cuts = ({ height, parts }: Scene): number => parts.flatMap(({ tops }) => SIDES.filter((side) => isCut(place[side].words, tops[side] + height))).length;
   return scenes.reduce((best, scene) => (cuts(scene) < cuts(best) ? scene : best));
 }
 
