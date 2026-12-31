@@ -60,25 +60,30 @@ function sideways(boxes: Box[], whole: number): { left: number; width: number } 
 
 const isCut = (words: Text[], y: number, room = 0): boolean => words.some(({ top, bottom }) => top - room < y && bottom + room > y);
 
-function betweenLines(words: Text[], y: number): number {
-  const higher = Array.from({ length: ONE_LINE + 1 }, (_, by) => Math.round(y) - by);
-  return ROOMS.map((room) => higher.find((top) => !isCut(words, top, room))).find((top) => top !== undefined) ?? y;
+function betweenLines(words: Sides<Text[]>, at: Sides<number>, sides: readonly Side[]): number | undefined {
+  const reach = Array.from({ length: ONE_LINE + 1 }, (_, by) => by);
+  return ROOMS.map((room) => reach.find((by) => !sides.some((side) => isCut(words[side], at[side] - by, room)))).find((by) => by !== undefined);
 }
 
 function partsOf({ changed, before, after }: Place, marks: Scene['marks'], height: number): Part[] {
   const tall = Math.max(...SIDES.map((side) => bottomOf(changed[side]) - topOf(changed[side])));
   const above = Math.max(AROUND, (height - tall) / 2);
   const step = height - 2 * AROUND;
-  const topAt = (side: Side, part: number): number => {
-    const { sharp, words } = side === 'before' ? before : after;
+  const words = { before: before.words, after: after.words };
+  const startOf = (side: Side, part: number): number => {
     const further = Math.min(part * step, Math.max(0, above + bottomOf(changed[side]) - topOf(changed[side]) + AROUND - height));
-    const top = betweenLines(words, topOf(changed[side]) - above + further);
-    return Math.round(Math.max(0, Math.min(sizeOf(sharp) - height, top)));
+    return Math.round(topOf(changed[side]) - above + further);
   };
+  const inPage = (sharp: Slice[], top: number): number => Math.max(0, Math.min(sizeOf(sharp) - height, top));
   const parts: Part[] = [];
   const shown = { before: 0, after: 0 };
   for (let part = 0; part < Math.max(1, Math.ceil(tall / step)); part += 1) {
-    const tops = { before: topAt('before', part), after: topAt('after', part) };
+    const starts = { before: startOf('before', part), after: startOf('after', part) };
+    const moves = SIDES.filter((side) => part === 0 || starts[side] !== startOf(side, part - 1));
+    const together = betweenLines(words, starts, moves);
+    const topOn = (side: Side, { sharp }: Look): number => inPage(sharp, starts[side] - (together ?? betweenLines(words, starts, [side]) ?? 0));
+    const last = parts.at(-1)?.tops;
+    const tops = { before: last && !moves.includes('before') ? last.before : topOn('before', before), after: last && !moves.includes('after') ? last.after : topOn('after', after) };
     const drawnBy = (side: Side): number => Math.max(shown[side], marks[side].filter((mark) => (mark.top + mark.bottom) / 2 < tops[side] + height).length);
     const strokes = { before: drawnBy('before') - shown.before, after: drawnBy('after') - shown.after };
     parts.push({ tops, strokes, drawn: { ...shown } });
