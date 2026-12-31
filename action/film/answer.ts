@@ -6,7 +6,7 @@ import type { Moment } from './line-up.ts';
 import type { Shot } from './screencast.ts';
 
 const run = promisify(execFile);
-const CELL = 4;
+export const CELL = 4;
 const VISIBLE = 24;
 const FEWEST = 5;
 const PRESSED = 8;
@@ -27,7 +27,7 @@ interface Picture {
   small: Uint8Array;
 }
 
-async function smallPictures({ folder }: Pick<Filmed, 'folder'>, across: number, down: number): Promise<Small> {
+export async function smallPictures({ folder }: Pick<Filmed, 'folder'>, across: number, down: number): Promise<Small> {
   const { stdout } = await run('ffmpeg', ['-loglevel', 'error', '-lowres', '3', '-i', path.join(folder, 'shot-%d.jpg'), '-fps_mode', 'passthrough', '-vf', `scale=${across}:${down}`, '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'], { encoding: 'buffer', maxBuffer: Infinity });
   const size = across * down;
   return Array.from({ length: stdout.length / size }, (_, i) => stdout.subarray(i * size, (i + 1) * size));

@@ -14,7 +14,7 @@ import { removeFolder } from './remove.ts';
 
 const EDITED_AT_ONCE = 2;
 
-interface Recording {
+export interface Recording {
   body: string;
   sha: string;
   baseSha: string | null;
@@ -71,7 +71,7 @@ async function playAll(list: Numbered[], side: Side, stage: Stage): Promise<void
   }
 }
 
-async function playSide(side: Side, list: Numbered[]): Promise<Played> {
+export async function playSide(side: Side, list: Numbered[]): Promise<Played> {
   const takes = new Map<number, Take>();
   const reels = new Map<number, Reel>();
   const ends = new Map<number, End>();
