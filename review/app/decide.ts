@@ -68,6 +68,7 @@ export function decider(fetcher: Fetch, { say, offerUndo, report, reload }: Scre
   return {
     isDecided,
     now: async (decision) => {
+      if (isDecided(decision.pr)) return;
       const bringBack = begin(decision);
       say(decision.doing);
       await send(decision, bringBack);
