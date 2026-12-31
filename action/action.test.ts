@@ -95,6 +95,18 @@ await test('a pull request is played, published and commented on, from its event
   assert.match(comment, /\/me\/app\/blob\/[0-9a-f]{40}\/pr-7\/aaaaaaa\/2-side-by-side\.webp\?raw=true/);
 });
 
+await test('versions to pick from are filmed and commented on, and keep the check red', async (t) => {
+  const github = await fakeGitHub(t);
+  const body = '## Versions\n1. Plain\n   Given /pricing\n   - see "Prices"\n2. Account\n   Given /account\n   - see "Your account"\n';
+  const { root, record, publish } = job(t, { body, api: github.api });
+  assert.equal((await run('record-pull-request.ts', record)).code, 0);
+  const published = await run('publish-pull-request.ts', publish);
+  assert.equal(published.code, 1);
+  assert.match(published.output, /::error title=Doubletake::Nothing to merge yet: this pull request asks which version to build/);
+  assert.deepEqual(clipsOf(root), ['pr-7/aaaaaaa/versions.json', 'pr-7/aaaaaaa/versions.webp']);
+  assert.match(github.comments[0]?.body ?? '', /### Pick a version: A or B[^]*\/pr-7\/aaaaaaa\/versions\.webp\?raw=true/);
+});
+
 await test('without an app the check fails after an unchecked comment', async (t) => {
   const github = await fakeGitHub(t);
   const { record, publish } = job(t, { body: '## Criteria\n1. A\n   Given /\n   - see "x"', api: github.api });

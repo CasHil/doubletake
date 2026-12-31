@@ -17,7 +17,7 @@ function entity(character: string): string {
   return character === '@' || character === '#' ? `${code}&#8203;` : code;
 }
 
-function plain(text: string): string {
+export function plain(text: string): string {
   const line = text.replace(DIRECTION_MARKS, '').replace(/\s+/g, ' ').trim();
   const short = line.length > MAX_TEXT ? `${line.slice(0, MAX_TEXT)}…` : line;
   return short.replace(LETTER_DIGIT_OR_SPACE, entity);
@@ -25,7 +25,7 @@ function plain(text: string): string {
 
 const address = (url: string): string => new URL(url).href.replace(/["&'<>]/g, entity);
 
-const fileAt = (folder: string, file: string): string => address(`${folder}/${encodeURIComponent(file)}?raw=true`);
+export const fileAt = (folder: string, file: string): string => address(`${folder}/${encodeURIComponent(file)}?raw=true`);
 
 type Criterion = Results['criteria'][number];
 
@@ -181,7 +181,7 @@ function pageBlocks(recorded: Results, clipsAt: string | null): { summary: strin
 
 const commit = (id: string): string => `<code>${plain(id.slice(0, 7))}</code>`;
 
-function played({ sha, baseSha, preview }: Results): string {
+export function played({ sha, baseSha, preview }: Pick<Results, 'sha' | 'baseSha' | 'preview'>): string {
   const link = preview !== null && /^https?:\/\//.test(preview) && URL.canParse(preview) ? ` · <a href="${address(preview)}">Preview</a>` : '';
   return `<sub>Before ${baseSha === null ? 'the pull request' : commit(baseSha)}, after ${commit(sha)}${link}</sub>`;
 }
