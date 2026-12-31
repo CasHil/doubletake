@@ -33,13 +33,14 @@ function commonAfter(one: string[], other: string[]): number[][] {
   return common;
 }
 
-export function onlyIn(one: string[], other: string[]): Set<number> {
+export function onlyIn(one: string[], other: string[], onTie: Side = 'before'): Set<number> {
   const common = commonAfter(one, other);
   const alone = new Set<number>();
+  const gainsBySkipping = (there: number, here: number): boolean => there > here || (there === here && onTie === 'after');
   let [i, j] = [0, 0];
   while (i < one.length) {
     if (one[i] === other[j]) [i, j] = [i + 1, j + 1];
-    else if (j < other.length && (common[i]?.[j + 1] ?? 0) > (common[i + 1]?.[j] ?? 0)) j += 1;
+    else if (j < other.length && gainsBySkipping(common[i]?.[j + 1] ?? 0, common[i + 1]?.[j] ?? 0)) j += 1;
     else {
       alone.add(i);
       i += 1;
@@ -78,7 +79,7 @@ export function marksOf(words: Sides<Text[]>, changed: Sides<Changed[]>): Sides<
   const linesOn = (side: Side, other: Side): Box[] => {
     const known = wordsNear(words[other], changed[other]).map(({ text }) => text);
     const own = near[side].map(({ text }) => text);
-    return linesOf(near[side], withShortWordsBetween(own, onlyIn(own, known)));
+    return linesOf(near[side], withShortWordsBetween(own, onlyIn(own, known, side)));
   };
   const lines = { before: linesOn('before', 'after'), after: linesOn('after', 'before') };
   const textChanged = lines.before.length + lines.after.length > 0;

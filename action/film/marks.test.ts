@@ -54,3 +54,9 @@ await test('words that stayed have no mark, also when the text on both sides of 
   assert.deepEqual(marked('Free on orders over fifty this week. See the terms.', 'Free on all orders this week. Read our rules.'), [[3, 5], [7, 10]]);
   assert.deepEqual(marked('seats 9 10 11', 'seats 8 10 12'), [[1, 2], [3, 4]]);
 });
+
+await test('of two texts that changed places only one is marked, and the same one on both sides', () => {
+  const words = { before: line('Contact us Home About', 100), after: line('Home About Contact us', 100) };
+  const { before, after } = marksOf(words, { before: [area(95, 120)], after: [area(95, 120)] });
+  assert.deepEqual([before, after].map((marks) => marks[0]?.boxes.map(({ left, right }) => [left, right])), [[[0, 90]], [[100, 190]]]);
+});
