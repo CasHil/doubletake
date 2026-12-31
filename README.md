@@ -1,9 +1,13 @@
 # Doubletake
 
-[![Checks](https://github.com/CasHil/doubletake/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CasHil/doubletake/actions/workflows/ci.yml?query=branch%3Amain)
+**Watch a change work before you merge it.**
 
 A GitHub Action that films your web app before and after a pull request, and puts both clips
 in a comment. Read [the documentation](https://doubletake.cashil.dev).
+
+[![Checks](https://github.com/CasHil/doubletake/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CasHil/doubletake/actions/workflows/ci.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/CasHil/doubletake)](https://github.com/CasHil/doubletake/releases/latest)
+[![MIT licence](https://img.shields.io/github/license/CasHil/doubletake)](LICENSE)
 
 <table>
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
