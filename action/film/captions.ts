@@ -59,19 +59,23 @@ const MARKUP = `<style>
   .words.smaller { font-size: 14px; line-height: 1.17 }
   .smaller p { -webkit-line-clamp: 4 }
   svg { flex: none; width: 40px; height: 40px; margin-left: -6px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
-  .new path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--late)); stroke-opacity: min(1, 9 * var(--late)) }
-  .wash.new, .new p { opacity: var(--late) }
+  .holds.new path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--late)) }
+  .wash.new, .words.new { opacity: var(--late) }
   .wash.old { opacity: calc(1 - var(--late)) }
   .words.old { opacity: calc(1 - var(--early)) }
   .parts { display: flex; gap: ${LINE.gap}px; height: 6px; margin: 103px ${LINE.margin}px 0 }
   .parts i { flex: 1; border-radius: 2px; background: #6e7681 }
   .parts .done { background: #fff }
-  .stopped { --red: 1 }
-  .stopped.new { --red: var(--late) }
-  .parts .failed { position: relative; background: none }
-  .failed::before { content: ''; position: absolute; inset: 0 calc(min(22px, 100%) * var(--red)) 0 0; border-radius: 2px; background: color-mix(in srgb, #ff6b61 calc(100% * var(--red)), #fff) }
+  .stopped { --red: 1; --gone: 1 }
+  .stopped.new { --red: var(--late); --gone: var(--early) }
+  .parts :is(.failed, .skipped) { position: relative; background: none }
+  .parts :is(.failed, .skipped)::before { content: ''; position: absolute; inset: 0; border-radius: 2px; opacity: calc(1 - var(--gone)) }
+  .parts :is(.failed, .skipped)::after { content: ''; position: absolute; border-radius: 2px }
+  .failed::before { background: #fff }
+  .failed::after { inset: 0 min(22px, 100%) 0 0; background: color-mix(in srgb, #ff6b61 calc(100% * var(--red)), #fff) }
   .failed svg { position: absolute; right: 0; top: -6px; width: min(18px, 100%); height: 18px; margin: 0; stroke: #ff6b61; stroke-width: 4; opacity: var(--red) }
-  .skipped { transform: scaleY(calc(1 - 2 / 3 * var(--red))) }
+  .skipped::before, .skipped::after { background: #6e7681 }
+  .skipped::after { inset: 2px 0 }
 </style>`;
 
 const SIGNS: Record<Tone, string> = { step: '', aside: '', holds: 'M5 12.5l4.5 4.5L19 7.5', fails: 'M7 7l10 10M17 7L7 17' };
