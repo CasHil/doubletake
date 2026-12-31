@@ -16,9 +16,16 @@ function leftOut({ repo, proof }: Placed, settings: Settings, fromFork: boolean)
   return proof.kind === 'text' && !asksAboutText(settings, repo, paths);
 }
 
-export function placeOf(card: Placed, settings: Settings, fromFork: boolean): Place {
+const asksToPick = ({ proof }: Placed, mergeState: string): boolean => proof.versions !== null && !['dirty', 'draft'].includes(mergeState);
+
+interface On {
+  fromFork: boolean;
+  mergeState: string;
+}
+
+export function placeOf(card: Placed, settings: Settings, { fromFork, mergeState }: On): Place {
   const settled = card.approved || card.sentBack || card.onto !== null;
-  if (!settled && card.proof.versions) return 'ready';
+  if (!settled && asksToPick(card, mergeState)) return 'ready';
   if (settled || card.state === 'blocked' || leftOut(card, settings, fromFork)) return 'hidden';
   return card.state === 'ready' ? 'ready' : 'checking';
 }
