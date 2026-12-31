@@ -12,6 +12,7 @@ const STROKES = 1.4;
 const READS = 1.6;
 const HOLDS = 2.6;
 const FADES = 0.2;
+const INSERTED = { tallest: 2, higher: 4 };
 const ROOMS = [4, 2, 0];
 const ONE_LINE = 28;
 const OTHER_HEIGHTS = [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12, -14, 14, -16, 16];
@@ -60,6 +61,8 @@ function sideways(boxes: Box[], whole: number): { left: number; width: number } 
 
 const isCut = (words: Text[], y: number, room = 0): boolean => words.some(({ top, bottom }) => top - room < y && bottom + room > y);
 
+const firstRow = (areas: Box[]): number => topOf(areas) - (bottomOf(areas) - topOf(areas) <= INSERTED.tallest ? INSERTED.higher : 0);
+
 function betweenLines(words: Sides<Text[]>, at: Sides<number>, sides: readonly Side[]): number | undefined {
   const reach = Array.from({ length: ONE_LINE + 1 }, (_, by) => by);
   return ROOMS.map((room) => reach.find((by) => !sides.some((side) => isCut(words[side], at[side] - by, room)))).find((by) => by !== undefined);
@@ -72,7 +75,7 @@ function partsOf({ changed, before, after }: Place, marks: Scene['marks'], heigh
   const words = { before: before.words, after: after.words };
   const startOf = (side: Side, part: number): number => {
     const further = Math.min(part * step, Math.max(0, above + bottomOf(changed[side]) - topOf(changed[side]) + AROUND - height));
-    return Math.round(topOf(changed[side]) - above + further);
+    return Math.round(firstRow(changed[side]) - above + further);
   };
   const inPage = (sharp: Slice[], top: number): number => Math.max(0, Math.min(sizeOf(sharp) - height, top));
   const parts: Part[] = [];
