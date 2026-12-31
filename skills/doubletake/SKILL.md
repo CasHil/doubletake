@@ -1,6 +1,6 @@
 ---
 name: doubletake
-description: Write the "## Criteria" section of a pull request, which Doubletake plays in a browser on the base branch and on the pull request. Use it before writing code for a change that somebody can see in a web app, when opening or editing a pull request in a repository that uses Doubletake, and when a criterion failed or came back unchecked.
+description: Write the "## Criteria" section of a pull request, or the "## Versions" to pick a design from, which Doubletake plays in a browser on the base branch and on the pull request. Use it before writing code for a change that somebody can see in a web app, when opening or editing a pull request in a repository that uses Doubletake, and when a criterion failed or came back unchecked.
 ---
 
 # Writing criteria
@@ -116,6 +116,34 @@ criterion instead.
 
 None: this only changes how the tests run.
 ```
+
+## When there is a look to choose
+
+For a new look, or one that was sent back, build two or three clearly different versions, each at its
+own address, and let the person pick. Small visual changes come as one version. Write one
+criterion for each version, with `## Versions` in place of `## Criteria`:
+
+```md
+## Versions
+
+1. Type it
+   Given /?variant=a (phone)
+   - When type "4" into "How many people?"
+   - And click "Split the bill"
+   - Then see "€20 each"
+
+2. Tap a number
+   Given /?variant=b (phone)
+   - When click "4"
+   - Then see "€20"
+```
+
+- They all play at once, next to how the page is now. Let each do the same task, all with
+  `phone` or all without.
+- The check fails until someone picks. That is meant to happen: don't fix it, ask which one they want.
+  A letter in the chat, such as "B, with the header from C", is an answer. Don't ask for a tap as well.
+- After the pick, build that version properly, delete the others and what switched between them, and replace
+  `## Versions` with `## Criteria` for the one that stays.
 
 ## Mistakes and fixes
 

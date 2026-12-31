@@ -31,6 +31,8 @@ Open that clip in your browser:
 <figcaption><b>After.</b> It says "€20 each", so it holds.</figcaption>
 </figure>
 
+With [versions to pick from](criteria.md#not-sure-how-it-should-look-yet) it makes the one clip that shows them all.
+
 Without `--body` it plays the description of the pull request of the branch you are on. That needs the
 [GitHub CLI](https://cli.github.com), logged in. Without it, use `--body`.
 

@@ -229,7 +229,8 @@ because the browser doesn't draw every letter the same way each time.
   after for the review app, at most 1280 pixels wide.
 - **Where they are.** Not on a branch, but on a ref for each pull request, such as
   `refs/doubletake/pr-12`, so cloning or pulling your code doesn't download them. The folder in it,
-  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`.
+  such as `pr-12/3f9c2ab`, is named after the commit and also holds `results.json`. For [versions to pick from](criteria.md#not-sure-how-it-should-look-yet) it
+  holds one clip and `versions.json` instead.
 - **How long they stay.** A new recording replaces the one before. When a pull request has been closed
   for 90 days, or for your `keep-days`, the next run of Doubletake on any pull request deletes its
   clips. Its comment then shows no pictures.

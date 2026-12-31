@@ -8,12 +8,14 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { withBrowser } from '../action/browser/launch.ts';
 import { pagesFrom } from '../action/compare/pages.ts';
+import { recordVersions } from '../action/record-versions.ts';
 import { record } from '../action/record.ts';
 import { readRecordSettings, setupFile, startFor, type RecordSettings } from '../action/settings.ts';
 import { parseCriteria } from '../format/criteria.ts';
-import type { Results } from '../format/results.ts';
+import { parseVersions } from '../format/versions.ts';
 import { PLAYWRIGHT_VERSION } from '../keep/browser.ts';
 import { originOf } from '../keep/choice.ts';
+import { exitCodeOf, reportOf, versionsExitCode, versionsReport } from './report.ts';
 import { checkOutBoth, rootOf } from './repository.ts';
 import { findWorkflow, type Workflow } from './workflow.ts';
 
@@ -53,8 +55,9 @@ async function freePort(): Promise<number> {
 }
 
 function checkBody(body: string): void {
-  const { criteria, problems } = parseCriteria(body);
-  const unreadable = criteria.flatMap(({ error }, i) => (error === null ? [] : [`Criterion ${i + 1}: ${error}`]));
+  const asked = parseVersions(body);
+  const { criteria, problems } = asked ?? parseCriteria(body);
+  const unreadable = criteria.flatMap(({ error }, i) => (error === null ? [] : [`${asked ? 'Version' : 'Criterion'} ${i + 1}: ${error}`]));
   if (problems.length + unreadable.length > 0) throw new Error([...problems, ...unreadable].join('\n'));
 }
 
@@ -134,7 +137,7 @@ function useEnvironment({ file, env, onlyOnGitHub }: Workflow): void {
 
 const temporary = async (name: string): Promise<string> => fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), `doubletake-${name}-`)));
 
-export async function tryChange(asked: Asked): Promise<{ recorded: Results; out: string }> {
+export async function tryChange(asked: Asked): Promise<{ report: string; exitCode: number }> {
   checkBody(asked.body);
   const root = await rootOf('.');
   const workflow = await workflowFor(root, asked);
@@ -147,16 +150,20 @@ export async function tryChange(asked: Asked): Promise<{ recorded: Results; out:
   const { before, after } = await checkOutBoth(root, { checkouts, base: asked.base });
   const out = asked.out === undefined ? await temporary('clips') : path.resolve(asked.out);
   const settings = await settingsFor(inputs, { checkouts, out });
-  const recorded = await record({
-    body: asked.body,
+  const recording = {
     sha: after,
     baseSha: before,
     preview: null,
     base: startFor('base', settings),
     pr: startFor('pr', settings),
     setup: setupFile(settings),
-    pages: pagesFrom(settings.DOUBLETAKE_PAGES),
     out,
-  });
-  return { recorded, out };
+  };
+  const versions = parseVersions(asked.body);
+  if (versions) {
+    const filmed = await recordVersions({ ...recording, asked: versions });
+    return { report: versionsReport(filmed, out), exitCode: versionsExitCode(filmed) };
+  }
+  const recorded = await record({ ...recording, body: asked.body, pages: pagesFrom(settings.DOUBLETAKE_PAGES) });
+  return { report: reportOf(recorded, out), exitCode: exitCodeOf(recorded) };
 }
