@@ -66,3 +66,9 @@ await test('both sides start at the same line, also when only one of them has ot
   const { parts: [part] } = sceneOf({ ...one, before: { sharp, words: [...above, ...one.before.words] }, after: { sharp, words: [...above, { text: 'new', left: 200, top: 865, right: 240, bottom: 881 }, ...one.after.words] } }, 390);
   assert.equal(part?.tops.before, part?.tops.after);
 });
+
+await test('a line that is only there after starts at the same height as the gap it came in', () => {
+  const above = words([780, 844, 908], 'same');
+  const { parts: [part] } = sceneOf({ before: { sharp, words: above }, after: { sharp, words: [...above, ...words([1000], 'new')] }, changed: { before: [{ ...area(999, 1001), empty: true }], after: [area(995, 1021)] } }, 390);
+  assert.equal(part?.tops.before, part?.tops.after);
+});
