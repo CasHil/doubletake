@@ -28,7 +28,7 @@ interface Shown extends Part {
 
 let shown: Shown | null = null;
 let loading: Promise<string | null> | null = null;
-let nodes = new Map<string, { made: string; node: HTMLElement }>();
+let nodes = new Map<string, { made: string; asks: string; node: HTMLElement }>();
 const refusals = new Map<string, Refusal>();
 const decided = new Map<string, Decided>();
 let drawn = 0;
@@ -150,13 +150,18 @@ function count(ready: number): void {
   counter.textContent = String(ready);
 }
 
+const isChoosing = (within: HTMLElement): boolean => within.querySelector('.choice') !== null;
+
+const asksOf = ({ sha, proof }: Card): string => JSON.stringify([sha, proof.versions?.all]);
+
 function nodeOf(card: Card): HTMLElement {
   const made = JSON.stringify(card);
+  const asks = asksOf(card);
   const before = nodes.get(keyOf(card));
-  if (before?.made === made) return before.node;
+  if (before && (before.made === made || (before.asks === asks && isChoosing(before.node)))) return before.node;
   const node = cardNode(card, actions);
   showRefusal(node, refusals.get(commitOf(card)));
-  nodes.set(keyOf(card), { made, node });
+  nodes.set(keyOf(card), { made, asks, node });
   return node;
 }
 
@@ -225,7 +230,7 @@ function load(): Promise<string | null> {
 }
 
 async function resume(): Promise<void> {
-  if (!toast.hidden || document.querySelector('dialog[open]')) return;
+  if (!toast.hidden || document.querySelector('dialog[open]') || isChoosing(feed)) return;
   const live = await load();
   if (live && live !== build) location.reload();
 }
