@@ -46,3 +46,17 @@ await test('a short word that happens to come back does not cut a new sentence i
   const { after } = marksOf({ before: line('Only one', 40), after: [...line('Only one', 40), ...line('This holds one clip and more', 100)] }, { before: [{ ...area(90, 92), empty: true }], after: [area(95, 120)] });
   assert.deepEqual(after[0]?.boxes.map(({ left, right }) => [left, right]), [[0, 290]]);
 });
+
+const marked = (before: string, after: string): number[][] | undefined =>
+  marksOf({ before: line(before, 100), after: line(after, 100) }, { before: [area(95, 120)], after: [area(95, 120)] }).before[0]?.boxes.map(({ left, right }) => [left / 50, (right + 10) / 50]);
+
+await test('words that stayed have no mark, also when the text on both sides of them changed', () => {
+  assert.deepEqual(marked('Free on orders over fifty this week. See the terms.', 'Free on all orders this week. Read our rules.'), [[3, 5], [7, 10]]);
+  assert.deepEqual(marked('seats 9 10 11', 'seats 8 10 12'), [[1, 2], [3, 4]]);
+});
+
+await test('of two texts that changed places only one is marked, and the same one on both sides', () => {
+  const words = { before: line('Contact us Home About', 100), after: line('Home About Contact us', 100) };
+  const { before, after } = marksOf(words, { before: [area(95, 120)], after: [area(95, 120)] });
+  assert.deepEqual([before, after].map((marks) => marks[0]?.boxes.map(({ left, right }) => [left, right])), [[[0, 90]], [[100, 190]]]);
+});
