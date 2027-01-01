@@ -37,7 +37,7 @@ npx @cashil/doubletake video \
 
 It writes `demo.mp4`: 1920 by 1080, without sound. Long waits are cut, and the pointer shows each click.
 
-- Want more parts? Add a 2. Without `Given` it goes on where part 1 stopped. Each part takes at most two minutes.
+- Want more parts? Add a 2. Without `Given` it goes on where part 1 stopped. From one `Given` to the next takes at most two minutes.
 - End a part with `see`, so it waits until the result is there. When something keeps moving, use `wait` to show it.
 
 When a step can't be done, it says which one and makes no video.
