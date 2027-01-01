@@ -9,6 +9,7 @@ import { showList } from './list.ts';
 import { lookAround } from './looking.ts';
 import { messages } from './messages.ts';
 import { notificationOffer } from './notify.ts';
+import { pauseButton } from './pause.ts';
 import { leave } from './swipe.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -20,6 +21,7 @@ const dialog = find(document, '#send-back', HTMLDialogElement);
 const reasonBox = find(dialog, 'textarea', HTMLTextAreaElement);
 const build = find(document, 'meta[name="build"]', HTMLMetaElement).content;
 const counter = find(document, '#bar .counter', HTMLElement);
+find(document, '#bar', HTMLElement).append(pauseButton());
 const WHERE = { comment: 'Posted as a comment on the pull request.', dispatch: "Sent to your automation. It isn't posted on the pull request." };
 
 interface Shown extends Part {
