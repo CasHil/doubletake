@@ -142,6 +142,7 @@ svg { flex: none; width: 16px; height: 16px; fill: currentColor; }
 [data-paused] .pause .moving, :root:not([data-paused]) .pause .paused { display: none; }
 #bar .pause { margin: 0 -14px 0 auto; }
 #bar:has(~ #feed .card[data-current] > .versions [data-moves]) .pause, #zoom:has([data-moves]) .pause { display: flex; }
+#zoom .pause { width: 100px; font-size: inherit; color: inherit; }
 .frame { position: relative; display: grid; place-items: center; width: 100%; background: var(--inset); }
 .frame > :is(img, video, canvas) { display: block; max-width: 100%; max-height: 60dvh; pointer-events: none; }
 .half, .takes.both .frame > .half, .zoom-view > .half { width: min(100%, var(--tall) * var(--shape, 1)); height: auto; max-height: none; aspect-ratio: var(--shape); object-fit: cover; }
@@ -372,7 +373,7 @@ textarea { width: 100%; padding: 8px 12px; font: 1rem/1.5 var(--font); color: va
 @media (min-width: 1012px) {
   body { grid-template-columns: 320px minmax(0, 1fr); font-size: 0.875rem; }
   h1 { font-size: 1.625rem; font-weight: 400; }
-  #bar .keys ~ .pause { margin-left: 8px; }
+  #bar .keys ~ .pause { margin: 0 2px 0 8px; }
   .keys { display: block; margin-left: auto; font-size: 0.75rem; color: var(--muted); }
   kbd { padding: 1px 5px; font: 0.6875rem var(--mono); border: 1px solid var(--rule); border-radius: 4px; }
   #list { grid-row: 2 / -1; display: block; padding: 8px; overflow-y: auto; border-right: 1px solid var(--rule); }
