@@ -67,6 +67,17 @@ await test('on a phone, a tap shows the next or the last proof, one at a time', 
   }
 });
 
+await test('a quick tap on a phone that is busy still shows the next proof', async (t) => {
+  const page = await openDemo(await demo(t), 360);
+  await page.evaluate((busy) => {
+    addEventListener('pointerdown', () => {
+      const until = performance.now() + busy;
+      while (performance.now() < until);
+    }, { capture: true, once: true });
+  }, HOLD);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+});
+
 await test('on a phone, the button next to a picture shows it on the whole screen, and a tap on the picture does not', async (t) => {
   const browser = await demo(t);
   const page = await openDemo(browser, 390);
