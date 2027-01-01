@@ -51,11 +51,20 @@ await test('a clip with both takes in it comes from this app only', async () => 
 await test('a changed page has its close-ups from this app only, and hidden characters in its words show', async () => {
   const page = {
     path: '/', options: {}, look: 'different', reason: null, before: 'b.png', after: 'a.png', moreSpots: 2,
-    spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png' }], words: [{ kind: 'added', text: 'safe\u202e' }],
+    spots: [{ before: 'spot-before.png', after: 'https://evil.example/x.png', clip: 'https://evil.example/x.webp' }], words: [{ kind: 'added', text: 'safe\u202e' }],
   };
   const [shown] = (await cardOf({ results: passing([criterion()], { pages: [page] }) })).proof.pages;
   assert.match(shown?.spots[0]?.before ?? '', /^\/clips\/acme\/site\/pr-7\/[0-9a-f]{7}\/spot-before\.png\?[0-9a-f]{16}$/);
-  assert.deepEqual([shown?.spots[0]?.after, shown?.moreSpots, shown?.words], [null, 2, [{ kind: 'added', text: 'safe\ufffd' }]]);
+  assert.partialDeepStrictEqual(shown?.spots, [{ after: null, clip: null }]);
+  assert.deepEqual([shown?.moreSpots, shown?.words], [2, [{ kind: 'added', text: 'safe\ufffd' }]]);
+});
+
+const changed = (path: string, text: string): object => ({ path, options: { phone: true, locale: 'nl' }, look: 'different', reason: null, before: 'b.png', after: 'a.png', spots: [{ before: 'b.png', after: 'a.png' }], words: [{ kind: 'added', text }] });
+
+await test('a changed page names the clip that already shows its change', async () => {
+  const { proof: { pages }, facts } = await cardOf({ results: passing([criterion({ steps: ['Then see "Copied"'] })], { pages: [changed('/', 'Copied'), changed('/about', 'Copied'), changed('/terms', 'New')] }) });
+  assert.deepEqual(pages.map(({ watchedIn }) => watchedIn), [1, 1, null]);
+  assert.equal(facts.find(({ label }) => label === '3 pages look different')?.detail, '/, /about, /terms. No new criterion covers /about, /terms');
 });
 
 await test('a criterion that ends differently has its pictures from this app only', async () => {
@@ -63,7 +72,7 @@ await test('a criterion that ends differently has its pictures from this app onl
   const end = { look: 'different', reason: null, before: '1-end-before.png', after: '../x.png', spots, moreSpots: 1 };
   const { sha, seen, proof: { criteria } } = await cardOf({ results: passing([{ ...criterion(), end }, criterion()]) });
   const at = (name: string): string => `/clips/acme/site/pr-7/${sha.slice(0, 7)}/1-end-${name}?${seen.slice(0, 16)}`;
-  assert.deepEqual(criteria.map((shown) => shown.end), [{ ...end, before: at('before.png'), after: null, spots: [{ before: at('spot-1-before.png'), after: null }] }, null]);
+  assert.deepEqual(criteria.map((shown) => shown.end), [{ ...end, before: at('before.png'), after: null, spots: [{ before: at('spot-1-before.png'), after: null, clip: null }] }, null]);
 });
 
 await test('only a passing proof on a clean PR is ready', async () => {
