@@ -28,6 +28,7 @@ const STYLE = `
   .row { position: absolute; box-sizing: border-box; border: 2px dashed #2f81f7; border-radius: 10px }
   .held { position: absolute; left: 0; top: 0; box-sizing: border-box; overflow: hidden; padding: 8px 12px; border: 2px dashed #2f81f7; border-radius: 10px; background: rgb(255 255 255 / .85); color: #0d1117; font: 14px/1.4 system-ui }
   .ring { border-color: #1f9d4d; border-radius: 10px; box-shadow: 0 0 0 5px rgb(31 157 77 / .2) }`;
+const WITHOUT_RINGS = '.ring, .row { display: none }';
 
 function install(style: string): boolean {
   if (window.doubletakeOverlay) {
@@ -131,8 +132,8 @@ export function ringAround(node: Element, kind: 'ring' | 'row' = 'ring'): Spot {
   return spot();
 }
 
-export async function showCursor(page: Page): Promise<void> {
-  if (await page.evaluate(install, STYLE).catch(() => false)) await page.evaluate(showHand, ARROW).then(() => page.evaluate(showHeld)).catch(() => undefined);
+export async function showCursor(page: Page, { rings } = { rings: true }): Promise<void> {
+  if (await page.evaluate(install, rings ? STYLE : `${STYLE}${WITHOUT_RINGS}`).catch(() => false)) await page.evaluate(showHand, ARROW).then(() => page.evaluate(showHeld)).catch(() => undefined);
 }
 
 export const hideCursor = (page: Page): Promise<void> => page.evaluate(() => window.doubletakeOverlay?.remove());

@@ -1,6 +1,7 @@
 import { changesIn, type Change } from './line-diff.ts';
+import type { Changed } from '../film/marks.ts';
 import { looksAlike, onlyShifted, tooFaintToSee } from './harmless-differences.ts';
-import { backgroundOf, columnsWhere, crop, isInk, joinTouching, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
+import { BYTES, backgroundOf, columnsWhere, crop, isInk, joinTouching, outline, rowAt, rowDifference, rowsOf, type Box, type Picture } from './pixels.ts';
 
 const JOIN_WITHIN = 40;
 const CONTEXT = 48;
@@ -13,6 +14,10 @@ const COLOURS = { before: [207, 34, 46], after: [31, 136, 61] };
 
 type Side = 'before' | 'after';
 type Pictures = Record<Side, Picture>;
+
+export interface Spot extends Pictures {
+  changed: Record<Side, Changed[]>;
+}
 
 interface Place extends Change {
   left: number;
@@ -106,10 +111,9 @@ function around(place: Place, side: Side): Box {
   return { left: place.left - MARGIN, top: from - margin, right: place.right + MARGIN, bottom: to + margin };
 }
 
-function closeUp(picture: Picture, side: Side, places: Place[]): Picture {
-  const view = windowOn(picture, side, places);
+function closeUp(picture: Picture, view: Box, { side, changed }: { side: Side; changed: Box[] }): Picture {
   const cut = crop(picture, view);
-  for (const { left, top, right, bottom } of joinTouching(places.map((place) => around(place, side)))) {
+  for (const { left, top, right, bottom } of changed) {
     outline(cut, { left: left - view.left, top: top - view.top, right: right - view.left, bottom: bottom - view.top }, COLOURS[side]);
   }
   return cut;
@@ -128,11 +132,30 @@ function mostTelling(groups: Place[][], pictures: Pictures): Place[][] {
   return [...new Set([largest, top, ...sized])].filter((places) => places !== undefined);
 }
 
-export function spotsIn(pictures: Pictures): Pictures[] {
+function isEmpty(picture: Picture, { left, top, right, bottom }: Box): boolean {
+  const [from, to] = [Math.max(0, left + MARGIN), Math.min(picture.width, right - MARGIN)];
+  for (let y = Math.max(0, top + MARGIN); y < Math.min(picture.height, bottom - MARGIN); y += 1) {
+    const row = rowAt(picture, y);
+    if (columnsWhere(row.subarray(from * BYTES, to * BYTES), backgroundOf(row.subarray(from * BYTES)))) return false;
+  }
+  return true;
+}
+
+function spotOf({ before, after }: Pictures, places: Place[]): Spot {
+  const changedOn = (picture: Picture, side: Side): Changed[] => joinTouching(places.map((place) => around(place, side))).map((box) => ({ ...box, empty: isEmpty(picture, box) }));
+  const changed = { before: changedOn(before, 'before'), after: changedOn(after, 'after') };
+  return {
+    before: closeUp(before, windowOn(before, 'before', places), { side: 'before', changed: changed.before }),
+    after: closeUp(after, windowOn(after, 'after', places), { side: 'after', changed: changed.after }),
+    changed,
+  };
+}
+
+export function spotsIn(pictures: Pictures): Spot[] {
   if (looksAlike(pictures)) return [];
   const changes = changesIn(rowsOf(pictures.before), rowsOf(pictures.after)).flatMap(pieces).map((change) => columnsOf(pictures, change));
   const real = changes.filter((place) => !shorterPage(pictures, place) && !isFaint(pictures, place) && !onlyShifted(pictures, place));
   const seen = changes.filter((place) => !isFaint(pictures, place));
   return mostTelling(nearby((real.length > 0 ? real : seen.length > 0 ? seen : changes).map((place) => wholeWords(pictures, place))), pictures)
-    .map((places) => ({ before: closeUp(pictures.before, 'before', places), after: closeUp(pictures.after, 'after', places) }));
+    .map((places) => spotOf(pictures, places));
 }

@@ -98,11 +98,19 @@ The proof comes after that. On a phone, each criterion fills the screen: before 
 play at the same time, above each other, or next to each other for a phone page. A tap on the right
 shows the next one, a tap on the left goes back, and the button above a clip shows it on
 the whole screen. Each proof moves on by itself after
-its clips have played, and stops at the last one. Hold it to stay, or turn this off with
-pause, next to the progress bars. Each page that looks different comes after
-that, with a close-up of each changed place, and the changed words one tap away. When
-the same text changed on several pages, you see it once, and you can tap the other pages. On a
-wide screen it's all one page.
+its clips have played, and stops at the last one. Hold it to stay there while the clip plays on.
+Pause, next to the progress bars, freezes the clip as well, also on the whole screen. On a wide
+screen, pause is at the top. Each page that looks different comes after
+that, with a clip of each changed place, and the changed words one tap away. Without
+[a clip](recorder.md#see-what-else-changed), or when your device asks for less motion, you see two pictures of the place. When
+the same text changed on several pages, you see it once, and you can tap the other pages.
+
+When a clip already shows what changed on a page, that page isn't a proof of its own. A link under
+the clip opens its pictures: "See the whole page", or "Same change on 3 pages" when there are more.
+"Back to the clip" plays the clip again. A page stays a proof of its own when it changed in more than
+one place, or when other text changed on it.
+
+On a wide screen it's all one page.
 
 ## Set it up
 

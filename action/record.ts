@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseCriteria, type AppPage, type Criterion, type PageOptions } from '../format/criteria.ts';
 import { FORMAT_VERSION, judge, results, type Both, type Results, type Take } from '../format/results.ts';
+import { watchedIn } from '../format/watched.ts';
 import type { StartApp } from './app/start.ts';
 import { compareEnds, type End, type Ended } from './compare/end-pictures.ts';
 import { CouldNotRun, firstLine } from './errors.ts';
@@ -9,6 +10,7 @@ import { newFraming, type Framing } from './film/close-up.ts';
 import { editAlone, editTogether, type Reel } from './film/edit.ts';
 import { comparePages, shootPages, type Shot } from './compare/pages.ts';
 import { setupStates, type StateFor } from './app/setup.ts';
+import { filmPlaces } from './film/places.ts';
 import { DESKTOP, filmTake, notPlayed, type Filmed, type Size } from './film/take.ts';
 import { removeFolder } from './remove.ts';
 
@@ -160,6 +162,14 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
   const afters = await playSide({ name: 'after', start: pr, ...shared }, playable);
   const befores = await playSide({ name: 'before', start: base, ...shared }, playable);
   const clips = await editAll(looks, { before: befores, after: afters, out });
+  const judged = await Promise.all(numbered.map(async (one) => {
+    const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
+    const end = await compareEnds(one.n, { before: endedOf(befores, one.n), after: endedOf(afters, one.n) }, out);
+    return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, both: clips.get(one.n) ?? null, end });
+  }));
+  const compared = await comparePages(pages, { before: befores.shots, after: afters.shots }, out);
+  const watched = watchedIn({ criteria: judged, pages: compared.map(({ page }) => page) });
+  const shown = await filmPlaces(compared.map(({ page, film }) => ({ page, film: watched.has(page) ? null : film })), { out, folder: films });
   await removeFolder(films);
   const recorded = results.parse({
     version: FORMAT_VERSION,
@@ -168,12 +178,8 @@ export async function record({ body, sha, baseSha, preview, base, pr, setup, pag
     preview,
     problems,
     none,
-    criteria: await Promise.all(numbered.map(async (one) => {
-      const after = afters.takes.get(one.n) ?? (one.criterion.error === null ? null : notPlayed(one.criterion.error));
-      const end = await compareEnds(one.n, { before: endedOf(befores, one.n), after: endedOf(afters, one.n) }, out);
-      return resultOf(one, { before: befores.takes.get(one.n) ?? null, after, both: clips.get(one.n) ?? null, end });
-    })),
-    pages: await comparePages(pages, { before: befores.shots, after: afters.shots }, out),
+    criteria: judged,
+    pages: shown,
   } satisfies Results);
   await fs.writeFile(path.join(out, 'results.json'), `${JSON.stringify(recorded, null, 2)}\n`);
   return recorded;

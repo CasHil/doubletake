@@ -14,7 +14,7 @@ const comparison = z.object({
   reason: text,
   before: text,
   after: text,
-  spots: z.array(z.object({ before: text, after: text })),
+  spots: z.array(z.object({ before: text, after: text, clip: text })),
   moreSpots: z.number(),
 });
 
@@ -38,6 +38,7 @@ const page = z.extend(comparison, {
   options: z.array(z.string()),
   phone: z.boolean(),
   words: z.array(line),
+  watchedIn: z.nullable(z.number()),
 });
 
 const textFile = z.object({

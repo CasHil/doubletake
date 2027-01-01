@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { onHtml } from '../fixture/play.ts';
+import { scrollLess } from './steps.ts';
 
 const COLUMNS = '<div style="display:flex">COLUMNS</div>';
 const column = (name: string, cards: string): string => `<div class="column" style="width:200px;height:300px"><h2>${name}</h2>${cards}</div>`;
@@ -24,6 +25,19 @@ const POINTER = `<script>
 await test('a drag takes a card to another column, however the page listens', async () => {
   const cards = card('Bob') + card('Anna');
   await Promise.all([DROPS, POINTER].map((script) => onHtml(boardWith(cards) + script, ({ play }) => play('drag "Anna" to "Paid"', 'see "Anna" in "Paid"', 'see "Bob" in "Open"', 'not see "Anna" in "Open"'))));
+});
+
+await test('in a demo video a drag only scrolls when one of its ends is out of view or covered', async () => {
+  const bar = '<header style="position:fixed;inset:0 0 auto;height:90px;background:#eee">Bar</header>';
+  for (const [above, moves] of [['<p style="height:420px"></p>', false], ['<p style="height:3000px"></p>', true], [`${bar}<p style="height:10px"></p>`, true]] as const) {
+    await onHtml(`${above}${boardWith(card('Anna'))}<p style="height:3000px"></p>${DROPS}`, async ({ page, play }) => {
+      if (moves && above.includes('fixed')) await page.evaluate(() => { scrollTo(0, 40); });
+      const start = await page.evaluate(() => scrollY);
+      scrollLess(page);
+      await play('drag "Anna" to "Paid"', 'see "Anna" in "Paid"');
+      assert.equal(await page.evaluate(() => scrollY) !== start, moves, above);
+    });
+  }
 });
 
 await test('a card whose name is a link is taken by the card, not by the link', () =>

@@ -21,6 +21,7 @@ import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
 import { elementsStyledWith, findUnwrittenText } from '../sight/unwritten-text.ts';
 import { isWhole, LETTER_RULES, measureLetters } from '../sight/cut-off.ts';
 
+const scrollsLess = new WeakSet<Page>();
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const STAYS_AWAY = 1000;
@@ -280,10 +281,17 @@ export async function findInState(page: Page, named: Named, state: State): Promi
   throw new Error(`Expected to see ${inRow(named)} ${state}, but ${why}.`);
 }
 
-async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
+export const scrollLess = (page: Page): void => void scrollsLess.add(page);
+
+async function scrollToMiddle(locator: Locator, timeout = TIMEOUT): Promise<void> {
   await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
   await standStill(locator, timeout);
+}
+
+async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
+  const stays = scrollsLess.has(locator.page()) && (await isInView(locator, timeout));
+  await (stays ? standStill : scrollToMiddle)(locator, timeout);
 }
 
 async function notice(locator: Locator, box: Spot, seen: Seen, timeout: number): Promise<void> {
@@ -537,7 +545,7 @@ export const findToDragTo = (page: Page, text: string): Promise<DragEnd> => find
 
 async function takeHold(page: Page, { first, second, seen }: Inputs): Promise<Point | null> {
   const [from, to] = [await findEnd(page, first), await findToDragTo(page, second)];
-  const path = await pathBetween(page, from, to);
+  const path = await pathBetween(page, from, to, scrollsLess.has(page));
   if (!(await areThere([from, to]))) return null;
   if (!path) throw new Error(`"${first}" and "${second}" don't fit on the screen together, so a visitor can't drag one to the other in one go.`);
   for (const { name, row } of [to, from]) for (const part of [row, name]) {
@@ -578,7 +586,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'scroll to': async (page, { first }) => {
     const { locator } = await findToScrollTo(page, first);
     cue(page);
-    await scrollSmoothlyTo(locator);
+    await scrollToMiddle(locator);
   },
   see: (page, { first: text, row, state, seen }) => see(page, { text, row }, { state, seen }),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),

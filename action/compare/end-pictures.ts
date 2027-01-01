@@ -39,5 +39,5 @@ export async function compareEnds(n: number, sides: Record<'before' | 'after', E
   if ('problem' in after) return { ...nothing, look: 'unchecked', reason: after.problem };
   if ('problem' in before) return { ...nothing, look: 'unchecked', reason: before.problem };
   if (await isSame(before.picture, after.picture)) return { ...nothing, look: 'same', reason: null };
-  return comparePictures(`${n}-end`, { before: before.picture, after: after.picture }, out);
+  return (await comparePictures(`${n}-end`, { before: before.picture, after: after.picture }, out)).comparison;
 }

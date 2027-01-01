@@ -52,6 +52,12 @@ await test('a clip with both takes in it stands under both headers', () => {
   assert.match(shown({ both, options: { phone: true } }), /side-by-side\.webp\?raw=true" width="520"/);
 });
 
+await test('a click on the line above a clip hides it, and there is nothing to hide without clips', () => {
+  const both = { sideBySide: '1-side-by-side.webp', stacked: '1-stacked.webp' };
+  assert.match(shown({ both }), /<details open><summary>Before and after clip<\/summary>\n\n<table>.*side-by-side.*<\/table>\n\n<\/details>/s);
+  assert.doesNotMatch(commentFor(recorded([criterion({ both })]), null), /<details/);
+});
+
 await test('a criterion that holds on both sides shows where it ends differently', () => {
   const spots = Array.from({ length: 4 }, (_, i) => ({ before: `1-end-spot-${i}-before.png`, after: `1-end-spot-${i}-after.png` }));
   const end = { look: 'different' as const, reason: null, before: '1-end-before.png', after: '1-end-after.png', spots, moreSpots: 0 };

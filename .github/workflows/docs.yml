@@ -67,6 +67,7 @@ jobs:
             /apps
             /recorder
             /try
+            /video
             /keep
             /review
             /security
