@@ -1,18 +1,19 @@
 import { button, el, icon } from './dom.ts';
 
-const KEY = 'doubletake-stay';
+const CHANGED = 'doubletake-pause';
 
-const draw = (stays: boolean): void => { document.documentElement.toggleAttribute('data-stay', stays); };
+export const isPaused = (): boolean => document.documentElement.hasAttribute('data-paused');
 
-draw(localStorage.getItem(KEY) === 'yes');
+export const onPause = (run: () => void, options: AddEventListenerOptions = {}): void => document.addEventListener(CHANGED, run, options);
+
+function toggle(): void {
+  document.documentElement.toggleAttribute('data-paused');
+  document.dispatchEvent(new Event(CHANGED));
+}
 
 export function pauseButton(): HTMLButtonElement {
   return button('pause', [
-    el('span', { className: 'moving' }, [icon('pause'), el('span', { className: 'spoken', textContent: 'Pause' })]),
-    el('span', { className: 'paused' }, ['Paused', icon('play')]),
-  ], () => {
-    const stays = !document.documentElement.hasAttribute('data-stay');
-    localStorage.setItem(KEY, stays ? 'yes' : 'no');
-    draw(stays);
-  });
+    el('span', { className: 'moving' }, [icon('pause'), el('span', { className: 'word', textContent: 'Pause' })]),
+    el('span', { className: 'paused' }, [icon('play'), el('span', { className: 'word', textContent: 'Play' })]),
+  ], toggle);
 }
