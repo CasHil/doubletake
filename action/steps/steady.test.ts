@@ -120,6 +120,8 @@ await test('a demo video only scrolls to a button that is out of view', async ()
       if (less) scrollLess(page);
       await play('click "Add"');
       assert.equal(await page.evaluate(() => scrollY > 0), moves, `${top} ${less}`);
+      await play('scroll to "Add"');
+      assert.equal(await page.evaluate(() => scrollY > 0), true, 'a step that says so always scrolls');
     });
   }
 });

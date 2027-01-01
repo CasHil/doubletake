@@ -283,13 +283,15 @@ export async function findInState(page: Page, named: Named, state: State): Promi
 
 export const scrollLess = (page: Page): void => void scrollsLess.add(page);
 
+async function scrollToMiddle(locator: Locator, timeout = TIMEOUT): Promise<void> {
+  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
+  await locator.page().waitForTimeout(SCROLL_PAUSE);
+  await standStill(locator, timeout);
+}
+
 async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
   const stays = scrollsLess.has(locator.page()) && (await isInView(locator, timeout));
-  if (!stays) {
-    await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
-    await locator.page().waitForTimeout(SCROLL_PAUSE);
-  }
-  await standStill(locator, timeout);
+  await (stays ? standStill : scrollToMiddle)(locator, timeout);
 }
 
 async function notice(locator: Locator, box: Spot, seen: Seen, timeout: number): Promise<void> {
@@ -584,7 +586,7 @@ const ACTIONS: Record<Exclude<Step['verb'], 'wait'>, Action> = {
   'scroll to': async (page, { first }) => {
     const { locator } = await findToScrollTo(page, first);
     cue(page);
-    await scrollSmoothlyTo(locator);
+    await scrollToMiddle(locator);
   },
   see: (page, { first: text, row, state, seen }) => see(page, { text, row }, { state, seen }),
   'see picture': (page, { first, seen }) => seePicture(page, first, seen),
