@@ -36,6 +36,7 @@ description, so it gets clips in the new place.
 - A step can say in which row or card it looks: `click "Remove" in "Anna"`, `see "Paid" in "Anna"`. It also works for `not see`, `hover`, `type` and `choose`. The clip draws a dashed line around the row, and [the step fails](docs/pages/criteria.md#what-counts-as-a-row-or-card) when it isn't clear which row is meant. `see` could hold because another row said the text. `to-playwright` writes a test for such a step too.
 - `see` can name a state: `see "Send" disabled`, `see "Notes" selected` or `see "Search" focused`. [It reads what the page tells the browser](docs/pages/criteria.md#disabled-selected-or-focused), not how it looks, and fails when the page doesn't tell. `to-playwright` writes a test for it.
 - New step: `drag "Anna" to "Paid"` takes a card or row to a column, or to another card. [Where it lets go](docs/pages/criteria.md#the-steps-in-detail) is in the docs. The clip shows what the pointer holds. `to-playwright` writes a test for it.
+- [`npx @cashil/doubletake video`](docs/pages/video.md) makes an MP4 of your app from written steps, for a presentation or a post, with the pointer and every click in view and long waits cut. `--titles` shows the title of each part. It shows only the app as it is now.
 
 ## 0.4.0
 

@@ -51,10 +51,21 @@ export interface End {
   row: ElementHandle<Element> | null;
 }
 
-export async function pathBetween(page: Page, from: End, to: End): Promise<{ from: Point; to: Point } | null> {
-  for (const [first, second] of [[from, to], [to, from]] as const) {
-    await first.name.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); });
-    await second.name.evaluate((el) => { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); });
+function isClear(el: Element): boolean {
+  const { x, y, width, height, right, bottom } = el.getBoundingClientRect();
+  const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+  return x >= 0 && y >= 0 && right <= innerWidth && bottom <= innerHeight && hit !== null && (el.contains(hit) || hit.contains(el));
+}
+
+async function scrollToBoth(first: End, second: End): Promise<void> {
+  await first.name.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); });
+  await second.name.evaluate((el) => { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); });
+}
+
+export async function pathBetween(page: Page, from: End, to: End, scrollsLess = false): Promise<{ from: Point; to: Point } | null> {
+  const stays = scrollsLess && (await from.name.evaluate(isClear)) && (await to.name.evaluate(isClear));
+  for (const order of [...(stays ? [null] : []), [from, to], [to, from]] as const) {
+    if (order) await scrollToBoth(...order);
     const { aside, ...grab } = await from.name.evaluate(pointToGrab, { ...RULES, row: from.row });
     const drop = await to.name.evaluate(pointToDrop, { ...RULES, row: to.row, aside });
     if (isOnScreen(page, grab) && isOnScreen(page, drop)) return { from: grab, to: drop };
