@@ -47,13 +47,13 @@ await test('it makes one widescreen video of all parts, as wide as a slide', () 
 
 await test('a step that cannot be done stops it, and leaves no video', () => {
   const { status, stderr, out } = make(`## Criteria\n\n${part(1, '/', 'Nowhere')}`);
-  assert.match(stderr, /^Part 1, "The bill, part 1", stopped: Expected to see "Nowhere", .*\nNo video was made\.\n$/);
+  assert.match(stderr, /^"The bill, part 1" stopped: Expected to see "Nowhere", .*\nNo video was made\.\n$/);
   assert.equal(status, 1);
   assert.equal(fs.existsSync(out), false);
 });
 
 await test('it says what is wrong before it films anything', () => {
-  assert.match(make('## Criteria\n\n1. **Bill**\n   Given /\n   - Then the total is there\n').stderr, /^Part 1: /);
+  assert.match(make('## Criteria\n\n1. **Bill**\n   Given /\n   - Then the total is there\n').stderr, /^"Bill": /);
   assert.match(make('## Criteria\n\nNone: only tests').stderr, /nothing to film/);
   assert.match(make('No steps').stderr, /No "## Criteria" section/);
   assert.match(make(part(1, '/', '€80'), '--out', 'demo.gif').stderr, /ends in \.mp4/);

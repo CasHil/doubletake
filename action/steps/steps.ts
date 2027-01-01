@@ -10,6 +10,7 @@ import { cue } from '../film/cue.ts';
 import { dragTo, moveTo } from '../film/pointer.ts';
 import { areThere, type End, pathBetween, type Point } from './drag.ts';
 import { CONTROLS, isOff, clickGoesThrough, BUTTONS_AND_LINKS, pressesButton, CLICK_RULES, whyNotClickable } from './clickable.ts';
+import { staysWhereItIs } from './scroll-less.ts';
 import { whileScrolledTo } from '../sight/scroll-to-text.ts';
 import { nameForms, type NameForm } from './name-forms.ts';
 import type { Area, Named } from './area.ts';
@@ -281,6 +282,7 @@ export async function findInState(page: Page, named: Named, state: State): Promi
 }
 
 async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
+  if (await staysWhereItIs(locator, timeout)) return;
   await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
   await locator.page().waitForTimeout(SCROLL_PAUSE);
   await standStill(locator, timeout);

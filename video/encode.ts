@@ -18,8 +18,13 @@ const [DARK, LIGHT] = ['#0d1117', '#fff'];
 const COLOURS = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'];
 const H264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', ...COLOURS, '-movflags', '+faststart'];
 
+export interface Title {
+  text: string;
+  at: number;
+}
+
 export interface Part {
-  title: string;
+  titles: Title[];
   folder: string;
   shots: Shot[];
   endsAt: number;
@@ -29,6 +34,7 @@ export interface Part {
 interface Frame {
   place: Place;
   file: string;
+  at: number;
 }
 
 export interface Wanted {
@@ -42,25 +48,33 @@ async function shadesAround({ shots }: Part): Promise<number[]> {
   return [...stdout].map((shade) => Math.round(shade < 128 ? 255 - (255 - shade) * SHADE : shade * SHADE));
 }
 
-async function drawFrame(browser: Browser, part: Part, { titles }: Wanted): Promise<Frame> {
+async function drawFrames(browser: Browser, part: Part, { titles }: Wanted): Promise<Frame[]> {
   const place = placeOf(part.window, { titles });
   const shades = await shadesAround(part);
   const radius = part.window.height > part.window.width ? ROUNDED.phone : ROUNDED.desktop;
   const page = await browser.newPage({ viewport: VIDEO });
-  await page.setContent(`<style>
+  const frames: Frame[] = [];
+  for (const [n, { text, at }] of (titles ? part.titles : [{ text: '', at: 0 }]).entries()) {
+    await page.setContent(`<style>
     body { margin: 0; overflow: hidden }
     div { position: absolute; left: ${place.x}px; top: ${place.y}px; width: ${place.width}px; height: ${place.height}px; border-radius: ${radius}px; box-shadow: 0 0 0 ${VIDEO.width}px rgb(${shades.join(' ')}) }
     p { position: absolute; inset: 0 48px auto; margin: 0; overflow: hidden; color: ${Math.max(...shades) > 128 ? DARK : LIGHT}; font: 600 52px/${TITLE_HEIGHT}px Inter, sans-serif; letter-spacing: -.015em; text-align: center; text-overflow: ellipsis; white-space: nowrap; -webkit-font-smoothing: antialiased }
-  </style><div></div>${titles ? `<p>${escaped(part.title)}</p>` : ''}`);
-  await useInter(page);
-  const file = path.join(part.folder, 'frame.png');
-  await page.screenshot({ path: file, omitBackground: true });
+  </style><div></div><p>${escaped(text)}</p>`);
+    await useInter(page);
+    const file = path.join(part.folder, `frame${n}.png`);
+    await page.screenshot({ path: file, omitBackground: true });
+    frames.push({ place, file, at: n === 0 ? 0 : OPENING + at });
+  }
   await page.close();
-  return { place, file };
+  return frames;
 }
 
-const inFrame = ({ x, y, width, height }: Place, n: number, frame: number): string =>
-  `[${n}:v]scale=${width}:${height}:flags=lanczos,format=yuv444p,pad=${VIDEO.width}:${VIDEO.height}:${x}:${y}[app${n}];[app${n}][${frame}:v]overlay=0:0,setsar=1,settb=1/${FPS}[part${n}]`;
+function inFrame(frames: Frame[], n: number, firstInput: number): string {
+  const { x, y, width, height } = frames[0]?.place ?? { ...VIDEO, x: 0, y: 0 };
+  const app = `[${n}:v]scale=${width}:${height}:flags=lanczos,format=yuv444p,pad=${VIDEO.width}:${VIDEO.height}:${x}:${y}[app${n}_0]`;
+  const overlays = frames.map(({ at }, i) => `[app${n}_${i}][${firstInput + i}:v]overlay=0:0:enable='gte(t,${at})${frames[i + 1] ? `*lt(t,${frames[i + 1]?.at})` : ''}'[app${n}_${i + 1}]`);
+  return [app, ...overlays, `[app${n}_${frames.length}]setsar=1,settb=1/${FPS}[part${n}]`].join(';');
+}
 
 function joined(lengths: number[]): string {
   const [first = 0, ...others] = lengths;
@@ -80,9 +94,9 @@ const framesOf = ({ endsAt }: Part, n: number, parts: Part[]): number => Math.ce
 export async function encodeVideo(parts: Part[], file: string, wanted: Wanted): Promise<number> {
   const lengths = parts.map(framesOf);
   const films = await Promise.all(parts.map((part, n) => reelsOf([part.shots], { opening: OPENING, count: lengths[n] ?? 0 })));
-  const frames = await withBrowser((browser) => Promise.all(parts.map((part) => drawFrame(browser, part, wanted))));
-  const filters = frames.map(({ place }, n) => inFrame(place, n, parts.length + n));
-  const inputs = [...films.flat(2), ...frames.flatMap((frame) => ['-i', frame.file])];
+  const frames = await withBrowser((browser) => Promise.all(parts.map((part) => drawFrames(browser, part, wanted))));
+  const filters = frames.map((own, n) => inFrame(own, n, parts.length + frames.slice(0, n).flat().length));
+  const inputs = [...films.flat(2), ...frames.flat().flatMap((frame) => ['-i', frame.file])];
   await run('ffmpeg', ['-loglevel', 'error', '-y', ...inputs, '-filter_complex', [...filters, joined(lengths)].join(';'), '-map', '[video]', ...H264, file]);
   return lengths.reduce((sum, length) => sum + length, 0) / FPS - DISSOLVE * (parts.length - 1);
 }

@@ -6,7 +6,7 @@ export interface Size {
 export type Place = Size & { x: number; y: number };
 
 export const VIDEO: Size = { width: 1920, height: 1080 };
-export const WINDOW: Size = { width: 1120, height: 630 };
+export const WINDOW: Size = { width: 1400, height: 788 };
 export const TITLE_HEIGHT = 120;
 const MARGIN = 48;
 

@@ -34,9 +34,10 @@ npx @cashil/doubletake video --body demo.md --app http://localhost:3000
 
 It writes `demo.mp4`: 1920 by 1080, without sound. Long waits are cut, and the pointer shows each click.
 
+- Show one whole feature in one go: leave out `Given` in the next part, and it goes on where the last one stopped.
 - It only shows the app as it is now. There is no before, and no verdict.
 - When a step can't be done, it says which one and makes no video.
-- End a part with `see`, so it waits until the result is there.
+- End a part with `see`, so it waits until the result is there. When something keeps moving, use `wait` to show it.
 - A part can't be longer than two minutes.
 
 ## Options
