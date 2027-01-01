@@ -15,6 +15,8 @@ const goTo = (card: Element | null | undefined): void => {
 
 const isControl = (target: EventTarget | null): boolean => target instanceof Element && target.closest('a, input, .play, button:not(.frame)') !== null;
 
+const isEnlarge = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.enlarge') !== null;
+
 const readingTime = (step: HTMLElement): number => Math.min(MOST_MS, Math.max(LEAST_MS, step.innerText.split(/\s+/).length * PER_WORD_MS));
 
 const onScreen = new IntersectionObserver((entries) => {
@@ -69,7 +71,7 @@ export function tapThrough(card: HTMLElement): void {
   const wasHeld = holdable(card, sheet);
   sheet.addEventListener('input', () => { delete marks[at]?.dataset['running']; });
   sheet.addEventListener('click', (event) => {
-    if (isControl(event.target)) delete marks[at]?.dataset['running'];
+    if (isControl(event.target) && !isEnlarge(event.target)) delete marks[at]?.dataset['running'];
     if (!phone.matches || event.detail === 0 || isControl(event.target)) return;
     event.stopPropagation();
     if (wasHeld()) return;

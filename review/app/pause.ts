@@ -14,6 +14,6 @@ function toggle(): void {
 export function pauseButton(): HTMLButtonElement {
   return button('pause', [
     el('span', { className: 'moving' }, [icon('pause'), el('span', { className: 'word', textContent: 'Pause' })]),
-    el('span', { className: 'paused' }, ['Paused', icon('play')]),
+    el('span', { className: 'paused' }, [icon('play'), el('span', { className: 'word', textContent: 'Play' })]),
   ], toggle);
 }

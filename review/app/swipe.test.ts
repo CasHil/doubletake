@@ -191,9 +191,13 @@ await test('pause sits next to the bars, only while something moves on by itself
   const page = await openDemo(await demo(t), 390);
   assert.equal(await page.locator('#bar button:visible').count(), 0);
   await running(page);
-  const pause = page.locator('.card[data-current] .steps').getByRole('button', { name: 'Pause' });
+  const pause = page.locator('.card[data-current] .steps .pause');
+  const named = (name: string): Promise<number> => page.locator('.card[data-current] .steps').getByRole('button', { name, exact: true }).count();
+  const bars = (): Promise<unknown> => page.locator('.card[data-current] .steps i').last().boundingBox();
+  const room = await bars();
+  assert.deepEqual([await named('Pause'), await named('Play')], [1, 0]);
   await pause.tap();
-  assert.equal(await pause.innerText(), 'Paused');
+  assert.deepEqual([await named('Pause'), await named('Play'), await bars()], [0, 1, room]);
   assert.equal(await finish(page), 0);
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   await running(page);
@@ -231,6 +235,7 @@ await test('pause freezes the clip where it is, the whole screen shows that same
   await page.locator('.clips:visible .enlarge').first().tap();
   await page.locator('#zoom[open] canvas').first().waitFor();
   assert.deepEqual(await standsStill(page, '#zoom'), frozen);
+  assert.equal(await page.locator('.card[data-current] i[data-running="yes"]').count(), 1);
   await page.locator('#zoom .pause').tap();
   await keepsMoving(page, '#zoom');
 });
