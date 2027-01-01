@@ -139,7 +139,7 @@ td code { overflow-wrap: normal; }
 figure { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 0.625rem; margin: 0; }
 figcaption { color: var(--quiet); font-size: 0.9375rem; line-height: 1.5; }
 figcaption b { color: var(--text); font-weight: 700; }
-:is(.text, .opening) :is(img, video) { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
+:is(.text, .opening) img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
 .text .takes img, .large img { aspect-ratio: var(--shape); object-fit: cover; object-position: top; }
 .text .takes figure + figure img, .large figure + figure img { object-position: bottom; }
 .text .phone img { max-width: 20rem; border: 0; }
