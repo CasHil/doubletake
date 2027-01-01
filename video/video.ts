@@ -47,7 +47,7 @@ interface Stage {
 }
 
 async function filmRun({ criterion, titles }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
-  const { take, reel } = await filmTake(criterion, { origin, storageState: await stateFor(criterion.options), desktop: windowOf(width), folder: path.join(films, String(n)) });
+  const { take, reel } = await filmTake(criterion, { origin, storageState: await stateFor(criterion.options), desktop: windowOf(width), forDemo: true, folder: path.join(films, String(n)) });
   const parts = reel === null ? titles : titles.filter(({ step }) => step < reel.moments.length).slice(-1);
   if (take.held !== true || reel === null) throw new Error(`${parts.map(({ text }) => `"${text}"`).join(' or ')} stopped: ${take.error}\nNo video was made.`);
   return reel;
