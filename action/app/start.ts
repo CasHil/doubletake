@@ -18,6 +18,7 @@ export type StartApp = () => Promise<App>;
 interface Ready {
   path: string;
   loginAllowed: boolean;
+  settings?: boolean;
 }
 
 export interface Commands {
@@ -30,6 +31,11 @@ export interface Commands {
   startTimeout: number;
 }
 
+function hintWithout(problem: string, path: string): string {
+  if (problem === 'it answered 404') return ` Does the page ${path} exist in the app?`;
+  return problem.startsWith('it answered') ? '' : ' Is that the address of the app, and is it running?';
+}
+
 function hintFor(problem: string, path: string, port: number | null): string {
   if (problem === 'it answered 404') return ` If the app lives at another path than ${path}, such as /blog/, set "ready-path" to that.`;
   if (/ 40[13]$/.test(problem)) return ' If it needs a login, write a "setup" script, or set "ready-path" to a page without one.';
@@ -37,6 +43,8 @@ function hintFor(problem: string, path: string, port: number | null): string {
   if (port === null) return answered ? ' Look in the log of that deployment.' : ' Is that the address in "base-url" or "pr-url", and was it deployed by then?';
   return answered ? ' Look in the log for the error of the app.' : ` Does "start" make the app listen on $PORT, which is ${port}? The log may show another port, or why it didn't start.`;
 }
+
+const hintAt = (problem: string, { path, settings = true }: Ready, port: number | null): string => (settings ? hintFor(problem, path, port) : hintWithout(problem, path));
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -64,7 +72,7 @@ async function waitUntilReady(origin: string, ready: Ready, timeout: number, sta
     const ended = started?.gone() ?? null;
     if (ended !== null) throw new CouldNotRun(ended);
     if (problem === null) return;
-    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.${hintFor(problem, ready.path, started?.port ?? null)}`);
+    if (Date.now() > deadline) throw new CouldNotRun(`The app at ${url.href} wasn't ready within ${timeout / 1000} seconds: ${problem}.${hintAt(problem, ready, started?.port ?? null)}`);
     await pause(POLL);
   }
 }

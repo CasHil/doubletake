@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -20,6 +21,16 @@ process.on('exit', () => {
 });
 
 const part = (n: number, given: string, text: string): string => `${n}. **The bill, part ${n}**\n   Given ${given}\n   - Then see "${text}"\n`;
+
+const blog = http.createServer((request, response) => {
+  response.statusCode = request.url === '/blog/' ? 200 : 404;
+  response.end('<p>Hello from the blog</p>');
+});
+blog.listen(0, '127.0.0.1');
+await once(blog, 'listening');
+const where = blog.address();
+const blogAddress = typeof where === 'object' && where !== null ? `http://127.0.0.1:${where.port}` : '';
+blog.unref();
 
 function make(body: string, ...args: string[]): { status: number | null; stdout: string; stderr: string; out: string } {
   const folder = fs.mkdtempSync(path.join(temporary, 'made-'));
@@ -59,4 +70,30 @@ await test('it says what is wrong before it films anything', () => {
   assert.match(make(part(1, '/', '€80'), '--out', 'demo.gif').stderr, /ends in \.mp4/);
   assert.match(make(part(1, '/', '€80'), '--width', 'wide').stderr, /^--width needs a number/);
   assert.match(spawnSync(process.execPath, [MAIN, 'video', '--app', address], { encoding: 'utf8' }).stderr, /^--body is missing\./);
+});
+
+await test('it waits for the page of the first part, not for /', () => {
+  const { status, stderr } = make(`## Criteria\n\n${part(1, '/blog/', 'Hello from the blog')}`, '--app', blogAddress);
+  assert.equal(stderr, '');
+  assert.equal(status, 0);
+});
+
+await test('when that page is missing, it does not advise settings that do not exist here', () => {
+  const { status, stderr } = make(`## Criteria\n\n${part(1, '/nowhere/', 'Hello')}`, '--app', blogAddress);
+  assert.equal(status, 1);
+  assert.match(stderr, /it answered 404\. Does the page \/nowhere\/ exist in the app\?/);
+  assert.doesNotMatch(stderr, /ready-path/);
+});
+
+await test('a step in a joined part names that part', () => {
+  const joined = `${part(1, '/', '€80')}2. **The bill, part 2**\n   - Then see "Nowhere"\n`;
+  assert.match(make(`## Criteria\n\n${joined}`).stderr, /^"The bill, part 2" stopped: Expected to see "Nowhere"/);
+});
+
+await test('without the browser, it says how to install it', () => {
+  const file = path.join(temporary, 'browser.md');
+  fs.writeFileSync(file, `## Criteria\n\n${part(1, '/', '€80')}`);
+  const { status, stderr } = spawnSync(process.execPath, [MAIN, 'video', '--body', file, '--app', address, '--out', path.join(temporary, 'b.mp4')], { encoding: 'utf8', env: { ...process.env, CHROMIUM_PATH: '/nonexistent/chrome' } });
+  assert.equal(status, 1);
+  assert.match(stderr, /^The browser didn't start\. Install it with: npx playwright@[\d.]+ install chromium/);
 });

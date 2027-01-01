@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { withBrowser } from '../action/browser/launch.ts';
 import { appAt } from '../action/app/start.ts';
 import { setupStates, type StateFor } from '../action/app/setup.ts';
 import { messageOf } from '../action/errors.ts';
@@ -11,6 +12,7 @@ import type { Reel } from '../action/film/edit.ts';
 import { lineUp, type Moment, type Pace } from '../action/film/line-up.ts';
 import type { Shot } from '../action/film/screencast.ts';
 import { filmTake } from '../action/film/take.ts';
+import { PLAYWRIGHT_VERSION } from '../keep/browser.ts';
 import { encodeVideo, type Part } from './encode.ts';
 import { windowOf } from './layout.ts';
 import { runsIn, type Run } from './runs.ts';
@@ -35,6 +37,12 @@ async function checkFfmpeg(): Promise<void> {
   if (!encoders.includes('libx264')) throw new Error(`It needs an ffmpeg that can make H.264 video. ${GET_FFMPEG}`);
 }
 
+async function checkBrowser(): Promise<void> {
+  await withBrowser(() => Promise.resolve()).catch((error: unknown) => {
+    throw new Error(`The browser didn't start. Install it with: npx playwright@${PLAYWRIGHT_VERSION} install chromium`, { cause: error });
+  });
+}
+
 interface Stage {
   origin: string;
   stateFor: StateFor;
@@ -42,10 +50,14 @@ interface Stage {
   width: number;
 }
 
-async function filmRun({ criterion }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
+async function filmRun({ criterion, titles }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
   const storageState = await stateFor(criterion.options);
   const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: windowOf(width), forDemo: true, folder: path.join(films, String(n)) });
-  if (take.held !== true || reel === null) throw new Error(`"${criterion.title}" stopped: ${take.error}\nNo video was made.`);
+  if (take.held !== true || reel === null) {
+    const failing = take.held === false && reel !== null ? reel.moments.length - 1 : null;
+    const part = failing === null ? null : titles.findLast(({ step }) => step <= failing);
+    throw new Error(`${part ? `"${part.text}" stopped` : 'It stopped'}: ${take.error}\nNo video was made.`);
+  }
   return reel;
 }
 
@@ -72,7 +84,8 @@ async function paced({ shots, moments: played, captions, ...reel }: Reel, { crit
 export async function makeVideo({ body, app, setup, titles, width, out }: Wanted): Promise<{ seconds: number }> {
   const runs = runsIn(body);
   await checkFfmpeg();
-  const { origin } = await appAt(app, { path: '/', loginAllowed: true })();
+  await checkBrowser();
+  const { origin } = await appAt(app, { path: runs[0]?.criterion.path ?? '/', loginAllowed: true, settings: false })();
   const films = await fs.mkdtemp(path.join(os.tmpdir(), 'doubletake-video-'));
   try {
     const stage: Stage = { origin, stateFor: setupStates(setup, origin), films, width };
