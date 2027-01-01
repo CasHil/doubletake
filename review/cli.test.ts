@@ -1,12 +1,16 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { command, runCommand } from './cli.ts';
 
+const dirs: string[] = [];
+after(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 const settings = () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'cli-')), 'doubletake.json');
+  const dir = mkdtempSync(join(tmpdir(), 'cli-'));
+  dirs.push(dir);
+  const file = join(dir, 'doubletake.json');
   writeFileSync(file, JSON.stringify({ show: { owner: 'acme' }, cloudflareProject: 'acme-doubletake', accessTeam: 'acme' }));
   return file;
 };
