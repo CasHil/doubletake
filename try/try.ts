@@ -6,14 +6,13 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { withBrowser } from '../action/browser/launch.ts';
 import { pagesFrom } from '../action/compare/pages.ts';
 import { recordVersions } from '../action/record-versions.ts';
 import { record } from '../action/record.ts';
 import { readRecordSettings, setupFile, startFor, type RecordSettings } from '../action/settings.ts';
 import { parseCriteria } from '../format/criteria.ts';
 import { parseVersions } from '../format/versions.ts';
-import { PLAYWRIGHT_VERSION } from '../keep/browser.ts';
+import { checkBrowser } from '../keep/browser.ts';
 import { originOf } from '../keep/choice.ts';
 import { exitCodeOf, reportOf, versionsExitCode, versionsReport } from './report.ts';
 import { checkOutBoth, rootOf } from './repository.ts';
@@ -65,9 +64,7 @@ async function checkTools(): Promise<void> {
   const encoders = await promisify(execFile)('ffmpeg', ['-hide_banner', '-encoders']).then(({ stdout }) => stdout, () => null);
   if (encoders === null) throw new Error(`ffmpeg is missing. It makes the clips, and needs WebP for that. ${GET_FFMPEG}`);
   if (!encoders.includes('libwebp_anim')) throw new Error(`This ffmpeg can't make animated WebP pictures. ${GET_FFMPEG}`);
-  await withBrowser(() => Promise.resolve()).catch((error: unknown) => {
-    throw new Error(`The browser didn't start. Install it with: npx playwright@${PLAYWRIGHT_VERSION} install chromium`, { cause: error });
-  });
+  await checkBrowser();
 }
 
 type Inputs = Record<string, string | undefined>;

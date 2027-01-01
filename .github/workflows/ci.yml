@@ -42,7 +42,7 @@ jobs:
           - { name: action 3, part: 3/5, files: "/action/ /format/ !/format/*.test.ts" }
           - { name: action 4, part: 4/5, files: "/action/ /format/ !/format/*.test.ts" }
           - { name: action 5, part: 5/5, files: "/action/ /format/ !/format/*.test.ts" }
-          - { name: keep, part: 1/1, files: "/keep/ /try/ /action/ /format/ !/try/*.test.ts !/action/**/*.test.ts !/format/*.test.ts" }
+          - { name: keep, part: 1/1, files: "/keep/ /try/ /video/ /action/ /format/ !/try/*.test.ts !/video/*.test.ts !/action/**/*.test.ts !/format/*.test.ts" }
           - { name: review, part: 1/1, files: "/review/ /format/ /examples/ !/format/*.test.ts !/examples/*.test.ts" }
           - { name: everything else, part: 1/1, files: "/* !/action/**/*.test.ts !/keep/*.test.ts !/review/**/*.test.ts" }
     steps:
