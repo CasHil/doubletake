@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { withBrowser } from './launch.ts';
 import { readPicture, rowAt } from '../compare/pixels.ts';
 import { takePicture, takeWholePage } from './screenshot.ts';
+import { takeSharp } from './sharp.ts';
 
 const REFUSED = 'page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot';
 
@@ -47,3 +48,13 @@ await test('a very tall page has its last part in the picture, and what is fixed
     const colourAt = (y: number): number[] => [...rowAt(picture, y).subarray(-3)];
     assert.deepEqual([picture.height, colourAt(10), colourAt(8010), colourAt(16_010), colourAt(19_050)], [19_100, [0, 0, 255], [255, 255, 255], [255, 255, 255], [255, 0, 0]]);
   }));
+
+await test('the sharp picture of a page that is wider than the window goes on to its right edge', () => withBrowser(async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 400, height: 300 } });
+  await page.setContent('<body style="margin:0"><div style="width:1500px;height:200px;background:linear-gradient(90deg,#fff 1400px,#f00 1400px)"></div>');
+  const [slice] = await takeSharp(page, 1);
+  assert.ok(slice);
+  const picture = await readPicture(slice.png);
+  assert.equal(picture.width, 1500);
+  assert.deepEqual([...rowAt(picture, 0).subarray(-3)], [255, 0, 0]);
+}));

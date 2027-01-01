@@ -117,6 +117,12 @@ await test('results from version 3 can still be read, without how the criteria e
   assert.deepEqual(read.criteria, [criterion('pass')]);
 });
 
+await test('results from version 5 can still be read, with pictures but no clip of a changed place', () => {
+  const changed = { path: '/', options: {}, look: 'different', reason: null, before: 'b.png', after: 'a.png', spots: [{ before: 'c.png', after: 'd.png' }], moreSpots: 0, words: [] };
+  const read = results.parse({ version: 5, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [], pages: [changed] });
+  assert.deepEqual(read.pages[0]?.spots, [{ before: 'c.png', after: 'd.png' }]);
+});
+
 await test('results from version 4 can still be read, with a clip of its own for each side', () => {
   const { both: _both, ...old } = criterion('pass');
   const read = results.parse({ version: 4, sha: 'a', baseSha: null, preview: null, problems: [], none: null, criteria: [old], pages: [] });
