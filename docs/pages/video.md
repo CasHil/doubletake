@@ -8,7 +8,7 @@ post. When the app changes, run it again. This is new in version 0.5.0.
 ## Make one
 
 Write the steps in a file, such as `demo.md`, in [the same words as criteria](criteria.md#steps). Each number is a part
-of the video, and its title is shown above it. These made the video above:
+of the video, and with `--titles` its title is shown above it. These made the video above:
 
 ```md
 ## Criteria
@@ -47,7 +47,7 @@ It writes `demo.mp4`: 1920 by 1080, without sound. Long waits are cut, and the p
 | `--body` | The file with the steps. |
 | `--app` | The address where your app is running. |
 | `--setup` | [The setup script](recorder.md#logins-and-stored-settings), for an app with a login. The video shows whatever that account sees. |
-| `--no-titles` | Leaves out the title above each part. |
+| `--titles` | Shows the title of each part above it. |
 | `--out` | The name of the video. By default `demo.mp4`. |
 
 ## What you need

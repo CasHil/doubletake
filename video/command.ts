@@ -11,7 +11,7 @@ export const VIDEO_USAGE = `Make a video of your app from written steps, for a p
   --body <file>       a file with the steps under "## Criteria"; each number is a part of the video
   --app <address>     where your app is running
   --setup <file>      the setup script, if your app has a login
-  --no-titles         leave out the title above each part
+  --titles            show the title of each part above it
   --out <file>        the video; by default demo.mp4
 
 The video is an MP4 of 1920 by 1080, without sound. When a step can't be done, it says which one and makes no video.`;
@@ -20,7 +20,7 @@ const text = { type: 'string' } as const;
 const OPTIONS = { body: text, app: text, setup: text, out: text, titles: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } as const;
 
 export async function videoCommand(args: string[]): Promise<void> {
-  const { values: { body, app, setup, out = 'demo.mp4', titles = true, help } } = parseArgs({ args, options: OPTIONS, allowNegative: true });
+  const { values: { body, app, setup, out = 'demo.mp4', titles = false, help } } = parseArgs({ args, options: OPTIONS });
   if (help) {
     console.log(VIDEO_USAGE);
     return;
