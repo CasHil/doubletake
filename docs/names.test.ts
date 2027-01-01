@@ -9,7 +9,7 @@ const read = (file: string): string => fs.readFileSync(new URL(file, import.meta
 
 const tableNames = (page: string): string[] => [...page.matchAll(/^\| `([\w-]+)` \|/gm)].map((row) => row[1] ?? '');
 
-const picturesOf = (text: string): string[] => [...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main'));
+const picturesOf = (text: string): string[] => [...text.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img [^>]*src="([^"]+)"/g)].map((picture) => picture[1] ?? picture[2] ?? '').filter((address) => !address.endsWith('/badge.svg?branch=main') && !address.startsWith('https://img.shields.io/'));
 
 await test('the README shows the pictures of today on GitHub, and those of its own version on npm', () => {
   const readme = read('../README.md');
