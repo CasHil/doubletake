@@ -12,6 +12,7 @@ import { placeOf, TITLE_HEIGHT, VIDEO, type Place } from './layout.ts';
 const OPENING = 0.8;
 const ENDING = 0.6;
 const LAST_ENDING = 1.5;
+const TITLE_READ = 1.5;
 const DISSOLVE = 0.32;
 const SHADE = 0.88;
 const ROUNDED = { desktop: 20, phone: 40 };
@@ -81,10 +82,14 @@ function joined(lengths: number[]): string {
   return [...dissolves, `${last}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[video]`].join(';');
 }
 
-const framesOf = ({ endsAt }: Part, n: number, parts: Part[]): number => Math.ceil((OPENING + endsAt + (n === parts.length - 1 ? LAST_ENDING : ENDING)) * FPS);
+export function framesOf({ endsAt, titles }: Part, n: number, parts: Part[], wanted = { titles: true }): number {
+  const ending = OPENING + endsAt + (n === parts.length - 1 ? LAST_ENDING : ENDING);
+  const lastTitle = wanted.titles ? Math.max(0, ...titles.slice(1).map(({ at }) => OPENING + at + TITLE_READ)) : 0;
+  return Math.ceil(Math.max(ending, lastTitle) * FPS);
+}
 
 export async function encodeVideo(parts: Part[], file: string, wanted: { titles: boolean }): Promise<number> {
-  const lengths = parts.map(framesOf);
+  const lengths = parts.map((part, n) => framesOf(part, n, parts, wanted));
   const films = await Promise.all(parts.map((part, n) => reelsOf([part.shots], { opening: OPENING, count: lengths[n] ?? 0 })));
   const frames = await withBrowser((browser) => Promise.all(parts.map((part) => drawFrames(browser, part, wanted))));
   const filters = frames.map((own, n) => inFrame(own, n, parts.length + frames.slice(0, n).flat().length));
