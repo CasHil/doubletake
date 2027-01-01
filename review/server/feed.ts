@@ -86,7 +86,7 @@ const compared = ({ look, reason, before, after, spots, moreSpots }: Ending, com
   reason,
   before: clipAt(before, commit),
   after: clipAt(after, commit),
-  spots: spots.map((spot) => ({ before: clipAt(spot.before, commit), after: clipAt(spot.after, commit) })),
+  spots: spots.map((spot) => ({ before: clipAt(spot.before, commit), after: clipAt(spot.after, commit), clip: clipAt(spot.clip ?? null, commit) })),
   moreSpots,
 });
 

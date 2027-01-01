@@ -1,7 +1,7 @@
 import type { Card, CriterionCard, PageCard } from '../shared/card.ts';
-import { button, el, switcher } from './dom.ts';
+import { button, calm, el, switcher } from './dom.ts';
 import { loadNow } from './preload.ts';
-import { enlarge, picturesNode } from './takes.ts';
+import { enlarge, picturesNode, takesNode } from './takes.ts';
 import { linesNode } from './text.ts';
 
 const FIRST_SPOTS = 3;
@@ -19,10 +19,14 @@ interface Changed extends Pick<PageCard, 'before' | 'after' | 'spots' | 'moreSpo
   whole: 'page' | 'picture';
 }
 
+function placeNode(title: string, { before, after, clip }: PageCard['spots'][number], card: Card): HTMLElement {
+  if (clip === null || calm()) return picturesNode({ title, before, after, close: true, phone: false }, card);
+  return takesNode({ title, options: [], phone: false, both: clip, before: { clip: before }, after: { clip: after } }, card);
+}
+
 function changesNode(changed: Changed, card: Card): HTMLElement {
-  const { title, phone, spots, moreSpots, words } = changed;
-  const pairs = spots.length > 0 ? spots : [changed];
-  const spotNodes = pairs.map((pair) => picturesNode({ title, ...pair, close: spots.length > 0, phone }, card));
+  const { title, spots, moreSpots, words } = changed;
+  const spotNodes = spots.length > 0 ? spots.map((spot) => placeNode(title, spot, card)) : [picturesNode({ ...changed, close: false }, card)];
   const [lines, hidden] = [spots.length > 0 && moreSpots === 0 ? [] : words.slice(0, FIRST_LINES), spotNodes.slice(FIRST_SPOTS)];
   const text = el('div', {}, textNodes(lines));
   const [rest, below] = [el('div', {}), el('div', { className: 'wording' })];

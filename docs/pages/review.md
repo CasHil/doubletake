@@ -100,7 +100,8 @@ shows the next one, a tap on the left goes back, and the button above a clip sho
 the whole screen. Each proof moves on by itself after
 its clips have played, and stops at the last one. Hold it to stay, or turn this off with
 pause, next to the progress bars. Each page that looks different comes after
-that, with a close-up of each changed place, and the changed words one tap away. When
+that, with a clip of each changed place, and the changed words one tap away. Without
+[a clip](recorder.md#see-what-else-changed), or when your device asks for less motion, you see two pictures of the place. When
 the same text changed on several pages, you see it once, and you can tap the other pages.
 
 When a clip already shows what changed on a page, that page isn't a proof of its own. A link under
