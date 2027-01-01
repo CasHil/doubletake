@@ -545,7 +545,7 @@ export const findToDragTo = (page: Page, text: string): Promise<DragEnd> => find
 
 async function takeHold(page: Page, { first, second, seen }: Inputs): Promise<Point | null> {
   const [from, to] = [await findEnd(page, first), await findToDragTo(page, second)];
-  const path = await pathBetween(page, from, to);
+  const path = await pathBetween(page, from, to, scrollsLess.has(page));
   if (!(await areThere([from, to]))) return null;
   if (!path) throw new Error(`"${first}" and "${second}" don't fit on the screen together, so a visitor can't drag one to the other in one go.`);
   for (const { name, row } of [to, from]) for (const part of [row, name]) {

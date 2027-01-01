@@ -9,7 +9,7 @@ post. When the app changes, run it again.
 
 - Doubletake 0.5.0 or newer, and Node 22.18 or newer.
 - [ffmpeg](https://ffmpeg.org). The normal install is fine.
-- Playwright's Chromium: `npx playwright install chromium`.
+- The browser of Playwright. When it is missing, the message says how to install it.
 
 ## Make one
 
