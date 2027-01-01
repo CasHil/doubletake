@@ -21,6 +21,8 @@ const onScreen = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) target.toggleAttribute('data-current', isIntersecting);
 }, { threshold: 0.9 });
 
+export const markCurrent = (card: HTMLElement): void => onScreen.observe(card);
+
 function holdable(card: HTMLElement, sheet: HTMLElement): () => boolean {
   const touch = { from: 0, to: 0 };
   const release = (): void => { delete card.dataset['held']; };
@@ -82,6 +84,6 @@ export function tapThrough(card: HTMLElement): void {
   ]);
   bar.addEventListener('animationend', () => { if (at < steps.length - 1) show(at + 1); });
   card.prepend(bar);
-  onScreen.observe(card);
+  markCurrent(card);
   queueMicrotask(() => show(0));
 }

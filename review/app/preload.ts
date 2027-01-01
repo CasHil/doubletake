@@ -7,6 +7,7 @@ const HEADER = 8;
 const DURATION = 12;
 
 type Picture = HTMLImageElement | HTMLVideoElement;
+type OnLoad = (bytes: ArrayBuffer) => void;
 
 interface Wanted {
   picture: Element;
@@ -45,10 +46,11 @@ async function clipAt(src: string): Promise<ArrayBuffer | null> {
   return response?.headers.get('content-type') === 'image/webp' ? response.arrayBuffer().catch(() => null) : null;
 }
 
-async function load(picture: Picture, src: string): Promise<number> {
+async function load(picture: Picture, src: string, onLoad: OnLoad): Promise<number> {
   const bytes = await clipAt(src);
   picture.src = src;
   if (picture instanceof HTMLImageElement) await picture.decode().catch(() => undefined);
+  if (bytes) onLoad(bytes);
   return bytes ? lengthOf(bytes) : 0;
 }
 
@@ -64,10 +66,10 @@ function next(): void {
   }
 }
 
-export function loadInTurn(picture: Picture, src: string): void {
+export function loadInTurn(picture: Picture, src: string, onLoad: OnLoad): void {
   const { promise, resolve } = Promise.withResolvers<number>();
   lengths.set(picture, promise);
-  waiting.push({ picture, start: async () => resolve(await load(picture, src)) });
+  waiting.push({ picture, start: async () => resolve(await load(picture, src, onLoad)) });
   queueMicrotask(next);
 }
 
@@ -80,6 +82,8 @@ export async function clipInTurn(picture: Element, src: string): Promise<ArrayBu
 
 export const lasts = (node: Element, length: Promise<number>): void => void lengths.set(node, length);
 
+export const lastsAsLongAs = (node: Element, other: Element): void => lasts(node, lengths.get(other) ?? Promise.resolve(0));
+
 export function loadNow(node: Element | undefined): void {
   const inside = waiting.filter(({ picture }) => node?.contains(picture));
   waiting = waiting.filter((wanted) => !inside.includes(wanted));
@@ -87,6 +91,6 @@ export function loadNow(node: Element | undefined): void {
 }
 
 export async function longest(node: Element): Promise<number> {
-  const found = await Promise.all([...node.querySelectorAll('img, video, .stage')].map(async (picture) => lengths.get(picture) ?? 0));
+  const found = await Promise.all([...node.querySelectorAll('img, canvas, video, .stage')].map(async (picture) => lengths.get(picture) ?? 0));
   return Math.max(0, ...found);
 }

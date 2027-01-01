@@ -5,7 +5,7 @@ import type { Refusal } from './decide.ts';
 import { factsNode } from './facts.ts';
 import { proofNode } from './proof.ts';
 import { resultNode } from './result.ts';
-import { tapThrough } from './story.ts';
+import { markCurrent, tapThrough } from './story.ts';
 import { versionsNode, type Picked } from './versions.ts';
 import { swipeable } from './swipe.ts';
 
@@ -62,6 +62,7 @@ export function cardNode(card: Card, actions: CardActions): HTMLElement {
   const node = el('article', { className: 'card', ariaLabel: `${shortName(card)}: ${card.title}`, tabIndex: -1 });
   if (card.proof.versions) {
     node.append(versionsNode(card, card.proof.versions, (picked) => actions.pick(node, card, picked)));
+    markCurrent(node);
     return node;
   }
   const merge = (swiped: boolean): void => actions.merge(node, card, swiped);

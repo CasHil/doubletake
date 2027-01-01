@@ -1,6 +1,8 @@
 import type { Card, CriterionCard } from '../shared/card.ts';
 import { button, calm, el, find, icon, morph, switcher } from './dom.ts';
+import { canvasLike, keepFilm, pausable, showNow } from './film.ts';
 import { halvesInTurn, halvesOf, type Halves, type Side } from './halves.ts';
+import { isPaused, pauseButton } from './pause.ts';
 import { isVideo, loadInTurn } from './preload.ts';
 
 type Played = { clip: string | null; held?: boolean | null } | null;
@@ -22,21 +24,17 @@ function outcomeOf(take: Played): string {
 }
 
 function media(src: string, alt: string, still: boolean): HTMLImageElement | HTMLVideoElement {
-  if (isVideo(src)) return el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still, playsInline: true, controls: false, preload: 'metadata' });
+  if (isVideo(src)) {
+    const video = el('video', { ariaLabel: alt, muted: true, loop: true, autoplay: !still && !isPaused(), playsInline: true, controls: false, preload: 'metadata' });
+    if (!still) video.dataset['moves'] = '';
+    return video;
+  }
   const image = el('img', { alt, draggable: false, decoding: 'async' });
   if (still) stopAtFirstFrame(image);
   return image;
 }
 
-const stopAtFirstFrame = (image: HTMLImageElement): void => image.addEventListener('load', () => image.replaceWith(firstFrame(image, image.alt)), { once: true });
-
-function firstFrame(image: HTMLImageElement, alt: string): HTMLCanvasElement {
-  const isHalf = image.classList.contains('half');
-  const canvas = el('canvas', { className: image.className, width: image.naturalWidth, height: image.naturalHeight / (isHalf ? 2 : 1), role: 'img', ariaLabel: alt });
-  canvas.getContext('2d')?.drawImage(image, 0, isHalf && image.classList.contains('after') ? -canvas.height : 0);
-  canvas.style.setProperty('--shape', String(canvas.width / canvas.height));
-  return canvas;
-}
+const stopAtFirstFrame = (image: HTMLImageElement): void => image.addEventListener('load', () => image.replaceWith(canvasLike(image, image, { width: image.naturalWidth, height: image.naturalHeight })), { once: true });
 
 const layerOn = (): HTMLElement | undefined => [...zoomView.children].filter((node) => node instanceof HTMLElement).find((node) => zoomView.childElementCount < 2 || node.dataset['side'] === zoom.dataset['side']);
 
@@ -51,11 +49,17 @@ function layersOf({ title, both, ...takes }: Pair): (HTMLImageElement | HTMLVide
   });
 }
 
+function playOnWholeScreen(layer: HTMLImageElement): void {
+  pausable(layer, layer.getAttribute('src') ?? '');
+  showNow(layer);
+}
+
 function open(pair: Pair, side: Side, from?: HTMLElement): void {
   const layers = layersOf(pair);
   opened = from;
   void morph(from, () => {
     zoomView.replaceChildren(...layers);
+    for (const layer of layers) if (layer instanceof HTMLImageElement) playOnWholeScreen(layer);
     flip.node.hidden = layers.length < 2;
     zoomView.classList.toggle('whole', from === undefined);
     flip.pick(SIDES.indexOf(side));
@@ -70,7 +74,7 @@ const shut = (): void => void morph(layerOn(), () => {
   return opened?.isConnected ? opened : undefined;
 });
 
-find(zoom, '.zoom-bar', HTMLElement).prepend(flip.node);
+find(zoom, '.zoom-bar', HTMLElement).prepend(flip.node, pauseButton());
 find(zoom, '.close', HTMLButtonElement).addEventListener('click', shut);
 zoom.addEventListener('cancel', (event) => { event.preventDefault(); shut(); });
 zoomView.addEventListener('click', () => { if (zoomView.childElementCount > 1) flip.pick(zoom.dataset['side'] === 'before' ? 1 : 0); });
@@ -81,7 +85,10 @@ function pictureOf({ title, ...takes }: Pair, side: Side, halves: Halves | null)
   const src = takes[side]?.clip;
   if (!src) return null;
   const picture = media(src, `${LABEL[side]}: ${title}`, calm());
-  loadInTurn(picture, src);
+  loadInTurn(picture, src, (bytes) => {
+    keepFilm(src, bytes);
+    if (picture instanceof HTMLImageElement && !calm()) pausable(picture, src);
+  });
   return picture;
 }
 
