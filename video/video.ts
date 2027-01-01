@@ -11,7 +11,7 @@ import type { Reel } from '../action/film/edit.ts';
 import { lineUp, type Moment, type Pace } from '../action/film/line-up.ts';
 import type { Shot } from '../action/film/screencast.ts';
 import { filmTake } from '../action/film/take.ts';
-import { encodeVideo, type Part, type Title } from './encode.ts';
+import { encodeVideo, type Part } from './encode.ts';
 import { WINDOW } from './layout.ts';
 import { runsIn, type Run } from './runs.ts';
 
@@ -63,7 +63,7 @@ async function paced({ shots, moments: played, captions, ...reel }: Reel, { crit
   const last = moments.findLast(({ looks }, n) => looks || !steps[n]?.verb.startsWith('see')) ?? moments[0];
   const times = [...shots, ...captions.lines].map(({ at }) => at);
   const [clipTime = (at: number): number => at] = lineUp([{ first: captions.lines[0]?.at ?? 0, moments, times }], PACE);
-  const shown = titles.map(({ text, step }): Title => ({ text, at: clipTime(moments[step]?.start ?? 0) }));
+  const shown = titles.map(({ text, step }) => ({ text, at: clipTime(moments[step]?.start ?? 0) }));
   return { titles: shown, folder: reel.folder, window: reel.window, shots: shots.map((shot) => ({ ...shot, at: clipTime(shot.at) })), endsAt: clipTime(last?.end ?? 0) };
 }
 

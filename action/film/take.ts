@@ -13,8 +13,7 @@ import { newFraming, type Framing, type ScrolledTo } from './close-up.ts';
 import { showCursor } from './overlay.ts';
 import { otherSite, open, sayOk, watchRequests } from '../browser/page.ts';
 import { coveredAt, pointedAt } from './pointer.ts';
-import { scrollLess } from '../steps/scroll-less.ts';
-import { runStep } from '../steps/steps.ts';
+import { runStep, scrollLess } from '../steps/steps.ts';
 
 export interface Size {
   width: number;

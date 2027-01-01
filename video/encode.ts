@@ -6,7 +6,8 @@ import { withBrowser } from '../action/browser/launch.ts';
 import { escaped, useInter } from '../action/film/captions.ts';
 import { reelsOf } from '../action/film/clip.ts';
 import { FPS, type Shot } from '../action/film/screencast.ts';
-import { placeOf, TITLE_HEIGHT, VIDEO, type Place, type Size } from './layout.ts';
+import type { Size } from '../action/film/take.ts';
+import { placeOf, TITLE_HEIGHT, VIDEO, type Place } from './layout.ts';
 
 const OPENING = 0.8;
 const ENDING = 0.6;
@@ -18,13 +19,8 @@ const [DARK, LIGHT] = ['#0d1117', '#fff'];
 const COLOURS = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'];
 const H264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', ...COLOURS, '-movflags', '+faststart'];
 
-export interface Title {
-  text: string;
-  at: number;
-}
-
 export interface Part {
-  titles: Title[];
+  titles: { text: string; at: number }[];
   folder: string;
   shots: Shot[];
   endsAt: number;
@@ -37,10 +33,6 @@ interface Frame {
   at: number;
 }
 
-export interface Wanted {
-  titles: boolean;
-}
-
 const run = promisify(execFile);
 
 async function shadesAround({ shots }: Part): Promise<number[]> {
@@ -48,7 +40,7 @@ async function shadesAround({ shots }: Part): Promise<number[]> {
   return [...stdout].map((shade) => Math.round(shade < 128 ? 255 - (255 - shade) * SHADE : shade * SHADE));
 }
 
-async function drawFrames(browser: Browser, part: Part, { titles }: Wanted): Promise<Frame[]> {
+async function drawFrames(browser: Browser, part: Part, { titles }: { titles: boolean }): Promise<Frame[]> {
   const place = placeOf(part.window, { titles });
   const shades = await shadesAround(part);
   const radius = part.window.height > part.window.width ? ROUNDED.phone : ROUNDED.desktop;
@@ -91,7 +83,7 @@ function joined(lengths: number[]): string {
 
 const framesOf = ({ endsAt }: Part, n: number, parts: Part[]): number => Math.ceil((OPENING + endsAt + (n === parts.length - 1 ? LAST_ENDING : ENDING)) * FPS);
 
-export async function encodeVideo(parts: Part[], file: string, wanted: Wanted): Promise<number> {
+export async function encodeVideo(parts: Part[], file: string, wanted: { titles: boolean }): Promise<number> {
   const lengths = parts.map(framesOf);
   const films = await Promise.all(parts.map((part, n) => reelsOf([part.shots], { opening: OPENING, count: lengths[n] ?? 0 })));
   const frames = await withBrowser((browser) => Promise.all(parts.map((part) => drawFrames(browser, part, wanted))));

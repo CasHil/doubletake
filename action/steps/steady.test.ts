@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Page } from 'playwright';
 import { onHtml } from '../fixture/play.ts';
 import { showCursor } from '../film/overlay.ts';
+import { scrollLess } from './steps.ts';
 
 const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
 
@@ -111,4 +112,14 @@ await test('the pointer and the ring stay in the clip when the text is out of vi
     await play('see "Returns"');
     assert.notEqual(await page.title(), 'hidden');
   });
+});
+
+await test('a demo video only scrolls to a button that is out of view', async () => {
+  for (const [top, less, moves] of [[550, true, false], [3000, true, true], [550, false, true]] as const) {
+    await onHtml(`<button style="margin-top:${top}px">Add</button><p style="height:3000px"></p>`, async ({ page, play }) => {
+      if (less) scrollLess(page);
+      await play('click "Add"');
+      assert.equal(await page.evaluate(() => scrollY > 0), moves, `${top} ${less}`);
+    });
+  }
 });

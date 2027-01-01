@@ -1,7 +1,4 @@
-export interface Size {
-  width: number;
-  height: number;
-}
+import type { Size } from '../action/film/take.ts';
 
 export type Place = Size & { x: number; y: number };
 
