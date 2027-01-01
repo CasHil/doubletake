@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseSettings, shows } from './settings.ts';
+import { parseSettings, proofChecksOf, sendBackFor, shows } from './settings.ts';
 
 const least = { show: { owner: 'acme' }, cloudflareProject: 'acme-doubletake', accessTeam: 'acme' };
 const parse = (extra: object = {}) => parseSettings(JSON.stringify({ ...least, ...extra }));
@@ -43,4 +43,31 @@ await test('only repos of the owner, or on the list, are shown', () => {
   const list = parse({ show: { repos: ['acme/site'] } });
   assert.equal(shows(list, 'acme/site'), true);
   assert.equal(shows(list, 'acme/api'), false);
+  const two = parse({ show: { repos: ['acme/site', 'acme/api'] } });
+  assert.equal(shows(two, 'acme/api'), true);
+  assert.equal(shows(two, 'acme/site'), true);
+});
+
+await test('proof checks are found per repo in any letter case, and are empty otherwise', () => {
+  const settings = parse({ proofChecks: { 'acme/site': ['build'] } });
+  assert.deepEqual(proofChecksOf(settings, 'Acme/Site'), ['build']);
+  assert.deepEqual(proofChecksOf(settings, 'acme/api'), []);
+});
+
+const pull = (name: string, head: string | null, secret = false) => ({
+  head: { repo: head === null ? null : { full_name: head } },
+  base: { repo: { full_name: name, private: secret } },
+});
+
+await test('a dispatch goes back only for a branch of the same, not secret, repo', () => {
+  const comment = { via: 'comment' };
+  const dispatch = { via: 'dispatch', repo: 'acme/review' } as const;
+  assert.deepEqual(sendBackFor(parse(), pull('acme/site', 'acme/site')), comment);
+  const settings = parse({ sendBack: dispatch });
+  assert.deepEqual(sendBackFor(settings, pull('acme/site', 'acme/site')), dispatch);
+  assert.deepEqual(sendBackFor(settings, pull('acme/site', 'evil/site')), comment);
+  assert.deepEqual(sendBackFor(settings, { head: {}, base: pull('acme/site', null).base }), comment);
+  assert.deepEqual(sendBackFor(settings, pull('acme/site', null)), comment);
+  assert.deepEqual(sendBackFor(settings, pull('acme/site', 'acme/site', true)), comment);
+  assert.deepEqual(sendBackFor(settings, pull('acme/review', 'acme/review', true)), dispatch);
 });
