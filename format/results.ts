@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { parseStep } from './criteria.ts';
 
-export const FORMAT_VERSION = 5;
+export const FORMAT_VERSION = 6;
 const WITHOUT_SPOTS = 2;
 const WITHOUT_ENDS = 3;
 const WITHOUT_BOTH = 4;
+const WITHOUT_SPOT_CLIPS = 5;
 
 const take = z.object({
   clip: z.string().nullable(),
@@ -28,7 +29,7 @@ const comparison = z.object({
   reason: z.string().nullable(),
   before: z.string().nullable(),
   after: z.string().nullable(),
-  spots: z.array(z.object({ before: z.string(), after: z.string() })).default([]),
+  spots: z.array(z.object({ before: z.string(), after: z.string(), clip: z.string().optional() })).default([]),
   moreSpots: z.number().default(0),
 });
 
@@ -53,7 +54,7 @@ const criterionResult = z.object({
 });
 
 export const results = z.object({
-  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_ENDS), z.literal(WITHOUT_BOTH), z.literal(FORMAT_VERSION)]),
+  version: z.union([z.literal(WITHOUT_SPOTS), z.literal(WITHOUT_ENDS), z.literal(WITHOUT_BOTH), z.literal(WITHOUT_SPOT_CLIPS), z.literal(FORMAT_VERSION)]),
   sha: z.string(),
   baseSha: z.string().nullable(),
   preview: z.string().nullable(),

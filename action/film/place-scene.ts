@@ -17,13 +17,13 @@ const UPWARDS = Array.from({ length: 29 }, (_, by) => by);
 const EITHER_WAY = Array.from({ length: 41 }, (_, by) => [by, -by]).flat();
 const OTHER_HEIGHTS = [0, -2, 2, -4, 4, -6, 6, -8, 8, -10, 10, -12, 12, -14, 14, -16, 16];
 
-interface Slice {
+export interface Slice {
   top: number;
   height: number;
   png: Buffer;
 }
 
-interface Look {
+export interface Look {
   sharp: Slice[];
   words: Text[];
 }
@@ -33,7 +33,7 @@ export interface Place extends Sides<Look> {
   others?: Sides<Changed[]>[];
 }
 
-type Mark = Box & { kind: Marks['kind'] };
+export type Mark = Box & { kind: Marks['kind'] };
 
 interface Part {
   tops: Sides<number>;
@@ -49,7 +49,7 @@ export interface Scene {
   parts: Part[];
 }
 
-const SIDES = ['before', 'after'] as const;
+export const SIDES = ['before', 'after'] as const;
 const sizeOf = (slices: Slice[]): number => slices.reduce((sum, { height }) => sum + height, 0);
 const inOrder = (marks: Mark[]): Mark[] => marks.toSorted((a, b) => (a.top + a.bottom - b.top - b.bottom) / 2);
 const topOf = (boxes: Box[]): number => Math.min(...boxes.map(({ top }) => top));

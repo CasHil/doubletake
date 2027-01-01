@@ -43,7 +43,7 @@ const STORIES: Record<string, Story> = {
     base: shopWith([]),
     pr: shopWith(['filter']),
     pages: ['/ (phone)'],
-    saves: { 'filter.webp': '1-stacked.webp', 'home-before.png': 'page-1-before.png', 'home-after.png': 'page-1-after.png', 'home-spot-before.png': 'page-1-spot-1-before.png', 'home-spot-after.png': 'page-1-spot-1-after.png' },
+    saves: { 'filter.webp': '1-stacked.webp', 'home-before.png': 'page-1-before.png', 'home-after.png': 'page-1-after.png', 'home-spot-before.png': 'page-1-spot-1-before.png', 'home-spot-after.png': 'page-1-spot-1-after.png', 'home-spot.webp': 'page-1-spot-1.webp' },
   },
   count: { criteria: COUNT, base: shopWith(['filter']), pr: shopWith(['filter', 'count']), saves: { 'count.webp': '1-stacked.webp' } },
   unstarted: { criteria: COUNT, base: doesNotStart, pr: shopWith(['filter', 'count']), saves: { 'count-after.webp': '1-after.webp' } },
