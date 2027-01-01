@@ -17,9 +17,12 @@ const TURNS = 2;
 
 const exact = (value: number): string => value.toFixed(4);
 
+export const failsAt = ({ lines }: Pick<Script, 'lines'>): number => lines.find(({ tone }) => tone === 'fails')?.at ?? Infinity;
+
 export function partsOf({ lines }: Pick<Script, 'lines'>, { opening, seconds }: Playing): { from: number; to: number }[] {
   const starts = lines.filter(({ tone }) => tone === 'step').map(({ at }, n) => (n === 0 ? 0 : at + opening));
-  return starts.map((from, n) => ({ from, to: starts[n + 1] ?? seconds }));
+  const end = Math.min(failsAt({ lines }) + opening, seconds);
+  return starts.map((from, n) => ({ from, to: starts[n + 1] ?? end }));
 }
 
 const inTurns = (turn: Line['turn']): string => `(${TURNS}*floor((N+${turn})/${TURNS})-${turn})/${FPS}`;
@@ -30,7 +33,9 @@ function edgeOf({ scripts, width, gap }: Drawn, { turn, ...playing }: Line): str
   const whole = scripts.length * (width + gap) - gap;
   const edges = scripts.map((script, side) => {
     const pitch = (width - 2 * LINE.margin + LINE.gap) / script.steps;
-    return `W*(${exact(side * (width + gap) + LINE.margin)}+${exact(pitch)}*(${filled(partsOf(script, playing), inTurns(turn))}))/${exact(whole)}`;
+    const now = inTurns(turn);
+    const isGoing = `lt(${now},${exact(Math.min(failsAt(script) + playing.opening, playing.seconds))})`;
+    return `W*(${exact(side * (width + gap) + LINE.margin)}+${exact(pitch)}*${isGoing}*(${filled(partsOf(script, playing), now)}))/${exact(whole)}`;
   });
   return edges.reduceRight((later, edge, side) => `if(lt(X,W*${exact((side + 1) * (width + gap))}/${exact(whole)}),${edge},${later})`);
 }
