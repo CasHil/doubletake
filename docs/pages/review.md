@@ -170,7 +170,7 @@ To see what would happen before you add the files, run this in the folder with y
 `doubletake.json`. It needs Node 22.18 or newer:
 
 ```sh
-git clone --branch v0.4.0 https://github.com/CasHil/doubletake
+git clone --branch v0.5.0 https://github.com/CasHil/doubletake
 (cd doubletake && npx --yes pnpm@12 install)
 REVIEWER_EMAILS=you@example.com node doubletake/review/deploy.ts --dry-run --settings doubletake.json
 ```
