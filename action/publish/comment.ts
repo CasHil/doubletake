@@ -84,7 +84,7 @@ function endLines({ end }: Criterion, clipsAt: string | null): string[] {
   return ['', '👀 It holds before and after, but it ends with a different picture:', ...closeUps(end, clipsAt, 'Whole picture')];
 }
 
-export const hideable = (name: string, clip: string): string => `<details open><summary>${name}</summary>\n\n${clip}\n\n</details>`;
+export const hideable = (clips: string): string => `<details open><summary>Clip</summary>\n\n${clips}\n\n</details>`;
 
 function criterionLines(criterion: Criterion, clipsAt: string | null): string[] {
   const { n, title, verdict, reason, before, after } = criterion;
@@ -95,7 +95,7 @@ function criterionLines(criterion: Criterion, clipsAt: string | null): string[] 
   return [
     ...lines,
     '',
-    clipsAt === null ? sides : hideable('Before and after', sides),
+    clipsAt === null ? sides : hideable(sides),
     ...endLines(criterion, clipsAt),
   ];
 }
