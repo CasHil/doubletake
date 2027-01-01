@@ -41,14 +41,15 @@ function shapeOf(file: string): { codec: string; pixels: string; width: number; 
   return { codec, pixels, width: Number(width), height: Number(height), long: 60 * Number(minutes) + Number(seconds) };
 }
 
-await test('it makes one widescreen video of all parts, as wide as a slide', () => {
-  const { stdout, stderr, status, out } = make(`## Criteria\n\n${part(1, '/', '€80')}${part(2, '/ (phone)', '€80')}`);
-  assert.equal(stderr, '');
-  assert.equal(status, 0);
+await test('it makes one widescreen video of all parts, and every title stays long enough to read', () => {
+  const looking = [2, 3].map((n) => `${n}. **Look ${n}**\n   - Then see "€80"\n`).join('');
+  const { stdout, stderr, status, out } = make(`## Criteria\n\n${part(1, '/', '€80')}${looking}${part(4, '/ (phone)', '€80')}`, '--titles');
+  assert.deepEqual({ stderr, status }, { stderr: '', status: 0 });
   const seconds = Number(/, (\d+) seconds\.\n$/.exec(stdout)?.[1]);
   const { width, height, codec, pixels, long } = shapeOf(out);
   assert.deepEqual({ width, height, codec, pixels }, { width: 1920, height: 1080, codec: 'h264', pixels: 'yuv420p' });
   assert.ok(Math.abs(long - seconds) <= 1);
+  assert.ok(long > 4 * 1.7, `${long} seconds for four titles`);
 });
 
 await test('a step that cannot be done stops it, names its part and leaves no video', () => {

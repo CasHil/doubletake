@@ -16,7 +16,6 @@ import { windowOf } from './layout.ts';
 import { runsIn, type Run } from './runs.ts';
 
 const PACE: Pace = { toRead: 0.2, toLook: 1.5 };
-const SMALL = { width: 160, height: 90 };
 const VISIBLE = 24;
 const MUCH = 0.02;
 
@@ -48,8 +47,7 @@ interface Stage {
 }
 
 async function filmRun({ criterion, titles }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
-  const storageState = await stateFor(criterion.options);
-  const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: windowOf(width), folder: path.join(films, String(n)) });
+  const { take, reel } = await filmTake(criterion, { origin, storageState: await stateFor(criterion.options), desktop: windowOf(width), folder: path.join(films, String(n)) });
   const parts = reel === null ? titles : titles.filter(({ step }) => step < reel.moments.length).slice(-1);
   if (take.held !== true || reel === null) throw new Error(`${parts.map(({ text }) => `"${text}"`).join(' or ')} stopped: ${take.error}\nNo video was made.`);
   return reel;
@@ -63,14 +61,14 @@ function moves(shots: Shot[], pictures: Awaited<ReturnType<typeof smallPictures>
 
 async function paced({ shots, moments: played, captions, ...reel }: Reel, { criterion: { steps }, titles }: Run): Promise<Part> {
   const answered = await answersIn({ ...reel, shots }, played);
-  const pictures = await smallPictures(reel, SMALL.width, SMALL.height);
+  const pictures = await smallPictures(reel, 160, 90);
   const waits = (n: number): boolean => steps[n]?.verb === 'wait';
-  const moments = answered.map((moment, n) => (waits(n) || waits(n + 1) ? { ...moment, answer: null, looks: false } : { ...moment, looks: moment.looks && moves(shots, pictures, moment) }));
+  const endsPart = (n: number): boolean => titles.some(({ step }) => step === n + 1 || n === steps.length - 1);
+  const moments = answered.map((moment, n) => (endsPart(n) ? { ...moment, looks: true } : waits(n) || waits(n + 1) ? { ...moment, answer: null, looks: false } : { ...moment, looks: moment.looks && moves(shots, pictures, moment) }));
   const last = moments.findLast(({ looks }, n) => looks || !steps[n]?.verb.startsWith('see')) ?? moments[0];
   const times = [...shots, ...captions.lines].map(({ at }) => at);
   const [clipTime = (at: number): number => at] = lineUp([{ first: captions.lines[0]?.at ?? 0, moments, times }], PACE);
-  const shown = titles.map(({ text, step }) => ({ text, at: clipTime(moments[step]?.start ?? 0) }));
-  return { titles: shown, folder: reel.folder, window: reel.window, shots: shots.map((shot) => ({ ...shot, at: clipTime(shot.at) })), endsAt: clipTime(last?.end ?? 0) };
+  return { titles: titles.map(({ text, step }) => ({ text, at: clipTime(moments[step]?.start ?? 0) })), folder: reel.folder, window: reel.window, shots: shots.map((shot) => ({ ...shot, at: clipTime(shot.at) })), endsAt: clipTime(last?.end ?? 0) };
 }
 
 export async function makeVideo({ body, app, setup, titles, width, out }: Wanted): Promise<{ seconds: number }> {
@@ -82,11 +80,13 @@ export async function makeVideo({ body, app, setup, titles, width, out }: Wanted
   try {
     const stage: Stage = { origin: app, stateFor: setupStates(setup, app), films, width };
     const parts: Part[] = [];
-    for (const [n, run] of runs.entries()) parts.push(await paced(await filmRun(run, n, stage), run));
-    await fs.mkdir(path.dirname(out), { recursive: true });
-    const seconds = await encodeVideo(parts, out, { titles }).catch((error: unknown) => {
+    for (const [n, run] of runs.entries()) parts.push(await paced(await filmRun(run, n, stage), titles ? run : { ...run, titles: [] }));
+    const made = path.join(films, 'video.mp4');
+    const seconds = await encodeVideo(parts, made, { titles }).catch((error: unknown) => {
       throw new Error(`ffmpeg couldn't make the video: ${messageOf(error)}`, { cause: error });
     });
+    await fs.mkdir(path.dirname(out), { recursive: true });
+    await fs.copyFile(made, out);
     return { seconds };
   } finally {
     await fs.rm(films, { recursive: true, force: true });
