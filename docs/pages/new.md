@@ -8,10 +8,17 @@ The changes you notice, per version. The
 **Before next to after, in one clip.**
 
 - The comment has one clip, with before next to after. Both sides do each step at the same moment.
-- On a phone, the review app plays before and after at the same time.
+- The line under a clip fills while it plays. A step that fails turns red, with a cross.
+- Click the line above a clip in the comment to fold the clip away.
+- On a phone, the review app plays before and after at the same time. Pause freezes the clip there, and
+  play goes on where it stopped.
+- The review app plays a clip of each place that changed on a page, with the old words struck through and
+  the new ones marked.
 - Not sure how something should look? Write [two or three versions](criteria.md#not-sure-how-it-should-look-yet),
   watch them next to each other, and [pick one](review.md#pick-a-version) in the review app.
 - [`npx @cashil/doubletake try`](try.md) plays your criteria on your own computer, before you push.
+- [`npx @cashil/doubletake video`](video.md) films the steps you write as one MP4, for a presentation or a
+  post. When your app changes, run it again.
 - When something worked before your change and not after it, the comment says
   "Worked before this change, broken now".
 
@@ -31,7 +38,8 @@ The changes you notice, per version. The
 
 To update:
 
-- Change the version you use from 0.4.0 to 0.5.0, in the review app and the action together.
+- Change the version you use from 0.4.0 to 0.5.0, in the review app and the action together. An older app can't
+  read the results of this action.
 - Then push to each open pull request, or edit its description, so it gets clips in the new place.
   Clips no longer sit on a branch, so cloning your repository doesn't download them. They are
   [deleted 90 days after the pull request closes](recorder.md#the-files-it-leaves-behind).
@@ -39,6 +47,7 @@ To update:
 - If you copied `examples/send-back.yml`, copy it again, and give its token Pull requests: write.
 - The [changelog](https://github.com/CasHil/doubletake/blob/main/CHANGELOG.md#050) says how to clear out the old
   branch `doubletake-clips`.
+- Making a clip takes up to one and a half times as long as before.
 
 ## 0.4.0
 

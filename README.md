@@ -112,8 +112,8 @@ From then on, describe what each pull request changes with
 
 ## On your own computer
 
-The npm package plays your criteria before you push, and turns one into a Playwright test that
-stays in your repository.
+The npm package plays your criteria before you push, makes demo videos of your app, and turns a
+criterion into a Playwright test.
 
 [To try a change](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/try.md), put the criteria in a
 file outside your repository. It plays them on your files as they are now, with the settings from
@@ -121,6 +121,13 @@ your workflow, and says where the clips are:
 
 ```sh
 npx @cashil/doubletake try --body /tmp/pr.md
+```
+
+[To make a demo video](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/video.md), write down what
+you want to show. It films the steps in your running app, and cuts long waits:
+
+```sh
+npx @cashil/doubletake video --body demo.md --app http://localhost:3000
 ```
 
 [To keep a criterion as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md),
@@ -147,7 +154,7 @@ account](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/review.md).
 Read it at [doubletake.cashil.dev](https://doubletake.cashil.dev), or here for this version:
 
 [Get started](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/start.md) · [Criteria](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/criteria.md) ·
-[Settings](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/recorder.md) · [Try before you push](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/try.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/verdicts.md) ·
+[Settings](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/recorder.md) · [Try before you push](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/try.md) · [Demo video](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/video.md) · [Keep as a test](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/keep.md) · [Verdicts](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/verdicts.md) ·
 [Security](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/security.md) · [Review app](https://github.com/CasHil/doubletake/blob/v0.5.0/docs/pages/review.md) ·
 [Changelog](CHANGELOG.md) · [Report a security problem](SECURITY.md)
 
