@@ -1,4 +1,6 @@
 import { el } from './dom.ts';
+import { canFreeze, keepFilm, pausable } from './film.ts';
+import { isPaused } from './pause.ts';
 import { clipInTurn, lasts, lengthOf } from './preload.ts';
 
 export type Side = 'before' | 'after';
@@ -24,7 +26,7 @@ export const halvesOf = (src: string, title: string): Halves => show(emptyHalves
 function startWhenSeen(halves: Halves, clip: Blob): void {
   let playing = halves.before.src;
   new IntersectionObserver(([entry]) => {
-    if (!entry?.isIntersecting) return;
+    if (!entry?.isIntersecting || isPaused()) return;
     const last = playing;
     playing = URL.createObjectURL(clip);
     show(halves, playing);
@@ -39,7 +41,11 @@ export function halvesInTurn(src: string, title: string, still: boolean): Halves
   void loaded.then((bytes) => {
     const clip = bytes && new Blob([bytes], { type: 'image/webp' });
     show(halves, clip ? URL.createObjectURL(clip) : src);
-    if (clip && !still) startWhenSeen(halves, clip);
+    if (!clip) return;
+    keepFilm(src, bytes);
+    if (still) return;
+    for (const image of Object.values(halves)) pausable(image, src);
+    if (!canFreeze()) startWhenSeen(halves, clip);
   });
   return halves;
 }

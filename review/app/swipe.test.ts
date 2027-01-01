@@ -189,11 +189,15 @@ await test('a proof moves on by itself, stays while you hold it, and stops at th
 
 await test('pause sits next to the bars, only while something moves on by itself, and stops it everywhere', async (t) => {
   const page = await openDemo(await demo(t), 390);
-  assert.equal(await page.locator('#bar button').count(), 0);
+  assert.equal(await page.locator('#bar button:visible').count(), 0);
   await running(page);
-  const pause = page.locator('.card[data-current] .steps').getByRole('button', { name: 'Pause' });
+  const pause = page.locator('.card[data-current] .steps .pause');
+  const named = (name: string): Promise<number> => page.locator('.card[data-current] .steps').getByRole('button', { name, exact: true }).count();
+  const bars = (): Promise<unknown> => page.locator('.card[data-current] .steps i').last().boundingBox();
+  const room = await bars();
+  assert.deepEqual([await named('Pause'), await named('Play')], [1, 0]);
   await pause.tap();
-  assert.equal(await pause.innerText(), 'Paused');
+  assert.deepEqual([await named('Pause'), await named('Play'), await bars()], [0, 1, room]);
   assert.equal(await finish(page), 0);
   await tapped(page, NEXT, 'Copying a link confirms the copy');
   await running(page);
@@ -201,7 +205,82 @@ await test('pause sits next to the bars, only while something moves on by itself
   await pause.tap();
   assert.equal(await finish(page), 1);
   await shows(page, 'The confirmation fits on a phone');
-  await pause.waitFor({ state: 'hidden' });
+  assert.equal(await finish(page), 0);
+  await pause.waitFor();
+});
+
+const picturesIn = (page: Page, place: string): Promise<string[]> =>
+  page.evaluate((within) => [...document.querySelectorAll<HTMLCanvasElement>(`${within} canvas[data-moves]`)].filter((canvas) => canvas.checkVisibility()).map((canvas) => canvas.toDataURL()), place);
+
+async function keepsMoving(page: Page, place: string): Promise<void> {
+  const first = await picturesIn(page, place);
+  await page.waitForFunction(([within, before]) => [...document.querySelectorAll<HTMLCanvasElement>(`${within} canvas[data-moves]`)].some((canvas, i) => canvas.checkVisibility() && canvas.toDataURL() !== before[i]), [place, first] as const);
+}
+
+async function standsStill(page: Page, place: string): Promise<string[]> {
+  const first = await picturesIn(page, place);
+  assert.equal(first.length, 2);
+  await page.waitForTimeout(2 * HOLD);
+  assert.deepEqual(await picturesIn(page, place), first);
+  return first;
+}
+
+await test('pause freezes the clip where it is, the whole screen shows that same picture, and it goes on from there', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  await page.locator('.clips:visible canvas').first().waitFor();
+  await keepsMoving(page, '.clips');
+  await page.locator('.card[data-current] .steps .pause').tap();
+  const frozen = await standsStill(page, '.clips');
+  await page.locator('.clips:visible .enlarge').first().tap();
+  await page.locator('#zoom[open] canvas').first().waitFor();
+  assert.deepEqual(await standsStill(page, '#zoom'), frozen);
+  assert.equal(await page.locator('.card[data-current] i[data-running="yes"]').count(), 1);
+  await page.locator('#zoom .pause').tap();
+  await keepsMoving(page, '#zoom');
+});
+
+await test('on a computer, pause is at the top', async (t) => {
+  const page = await (await demo(t)).newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await page.locator('.clips canvas').first().waitFor();
+  await page.locator('#bar .pause').click();
+  await standsStill(page, '.card:first-child');
+});
+
+await test('a clip that plays shows the side that fails under Before, not under After', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  const red = await page.waitForFunction(() => {
+    const turned = [...document.querySelectorAll<HTMLCanvasElement>('.clips canvas.half')].filter((canvas) => {
+      const [r = 0, g = 0] = canvas.getContext('2d')?.getImageData(10, Math.round(canvas.height * 0.85), 1, 1).data ?? [];
+      return canvas.checkVisibility() && r > 130 && g < 60;
+    });
+    return turned.length > 0 && turned.map((canvas) => canvas.dataset['side']);
+  });
+  assert.deepEqual(await red.jsonValue(), ['before']);
+});
+
+async function withoutDecoder(page: Page): Promise<void> {
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'ImageDecoder'); });
+  await page.reload();
+  await page.locator('.card').nth(4).waitFor();
+}
+
+await test('a browser that cannot pick a moment from a clip shows its first picture while paused', async (t) => {
+  const page = await openDemo(await demo(t), 390);
+  await withoutDecoder(page);
+  await tapped(page, NEXT, 'Copying a link confirms the copy');
+  const sources = (kind: string): Promise<unknown> => page.waitForFunction((start) => {
+    const shown = [...document.querySelectorAll<HTMLImageElement>('.clips .half')].filter((image) => image.checkVisibility());
+    return shown.length === 2 && shown.every(({ src }) => src.startsWith(start));
+  }, kind);
+  await sources('blob:');
+  const pause = page.locator('.card[data-current] .steps .pause');
+  await pause.tap();
+  await sources('data:');
+  await pause.tap();
+  await sources('blob:');
 });
 
 await test('the clips of the next proof are there before you tap', async (t) => {
@@ -288,20 +367,23 @@ await test('a page with close-ups keeps the text that changed one tap away', asy
   assert.equal(await proof.getByText('All colours').count(), 1);
 });
 
-function halvesIn(place: string): { src: string | null; at: string; stretch: number; left: number; top: number }[] {
-  return [...document.querySelectorAll<HTMLImageElement>(`${place} .half`)].filter((image) => image.checkVisibility()).map((image) => {
+function halvesIn(place: string): { moves: boolean; src: string | null; at: string; stretch: number; left: number; top: number }[] {
+  return [...document.querySelectorAll<HTMLImageElement | HTMLCanvasElement>(`${place} .half`)].filter((image) => image.checkVisibility()).map((image) => {
     const { width, height, left, top } = image.getBoundingClientRect();
-    return { src: image.getAttribute('src'), at: getComputedStyle(image).objectPosition, stretch: Math.abs(width / height - (2 * image.naturalWidth) / image.naturalHeight), left, top };
+    const shape = image instanceof HTMLCanvasElement ? image.width / image.height : (2 * image.naturalWidth) / image.naturalHeight;
+    return { moves: image instanceof HTMLCanvasElement, src: image.getAttribute('src'), at: getComputedStyle(image).objectPosition, stretch: Math.abs(width / height - shape), left, top };
   });
 }
 
-await test('before and after are the two halves of one clip, both in view, and one at a time on the whole screen', async (t) => {
+const keepsHalvesApart = (decodes: boolean) => async (t: TestContext): Promise<void> => {
   const page = await openDemo(await demo(t), 390);
+  if (!decodes) await withoutDecoder(page);
   const apart = async (place: string): Promise<number[]> => {
     await page.waitForTimeout(SHRINK);
     const [first, second, ...more] = await page.evaluate(halvesIn, place);
     assert.ok(first && second && more.length === 0);
-    assert.deepEqual([first.at, second.at, second.src], ['50% 0%', '50% 100%', first.src]);
+    assert.deepEqual([first.moves, second.moves], [decodes, decodes]);
+    if (!decodes) assert.deepEqual([first.at, second.at, second.src], ['50% 0%', '50% 100%', first.src]);
     assert.ok(Math.max(first.stretch, second.stretch) < 0.02);
     return [second.left - first.left, second.top - first.top].map(Math.sign);
   };
@@ -312,7 +394,10 @@ await test('before and after are the two halves of one clip, both in view, and o
   await page.locator('.clips:visible .enlarge').first().tap();
   await page.locator('#zoom[open]').waitFor();
   assert.deepEqual(await apart('.zoom-view'), [0, 0]);
-});
+};
+
+await test('before and after are the two halves of one clip, both in view, and one at a time on the whole screen', keepsHalvesApart(true));
+await test('the two halves look the same in a browser that cannot pick a moment from a clip', keepsHalvesApart(false));
 
 const separate = (card: string): string => card.replaceAll(/"clip":null(.*?"both":)("[^"]+")/g, (_all, between: string, clip: string) => `"clip":${clip}${between.replace('"clip":null', `"clip":${clip}`)}null`);
 
@@ -324,7 +409,7 @@ await test('two separate clips of a phone page stay level on a narrow phone, wit
     await page.reload();
     await page.locator('.card').nth(4).waitFor();
     for (const wanted of ['Copying a link confirms the copy', 'The confirmation fits on a phone']) await tapped(page, NEXT, wanted);
-    assert.equal(await page.locator('.clips:visible .frame img:not(.half)').count(), 2);
+    assert.equal(await page.locator('.clips:visible .frame :is(img, canvas):not(.half)').count(), 2);
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.clips .frame img')].filter((image) => image.checkVisibility()).every(({ complete, naturalWidth }) => complete && naturalWidth > 0));
     const [before, after] = await page.locator('.clips:visible figcaption').evaluateAll((all) => all.map((caption) => ({ height: caption.clientHeight, name: caption.querySelector('b')?.clientHeight ?? caption.clientHeight })));
     assert.deepEqual(before, after, `at ${width} pixels`);

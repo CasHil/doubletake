@@ -1,5 +1,6 @@
 import type { Card, VersionCard, VersionsCard } from '../shared/card.ts';
 import { button, calm, el, icon, morph } from './dom.ts';
+import { canvasLike, keepFilm, pausable, showNow } from './film.ts';
 import { clipInTurn, loadNow } from './preload.ts';
 
 export interface Picked {
@@ -23,15 +24,6 @@ function crop(clip: VersionsCard, whole: NonNullable<VersionCard['place']>): HTM
 
 const filmOf = (clip: VersionsCard, { place, error }: VersionCard): HTMLElement =>
   place ? crop(clip, place) : el('div', { className: 'film no-film', textContent: error ?? "Couldn't run" });
-
-function holdStill(image: HTMLImageElement): void {
-  image.addEventListener('load', () => {
-    const canvas = el('canvas', { width: image.naturalWidth, height: image.naturalHeight });
-    canvas.getContext('2d')?.drawImage(image, 0, 0);
-    canvas.style.cssText = image.style.cssText;
-    image.replaceWith(canvas);
-  }, { once: true });
-}
 
 const nameOf = ({ letter, title }: VersionCard): string => (letter === null ? title : `${letter}: ${title}`);
 
@@ -69,9 +61,14 @@ export function versionsNode({ title, url, repo, number }: Card, clip: VersionsC
   let src = clip.clip;
   const choose = (version: VersionCard, from: HTMLElement | undefined): void => {
     const film = filmOf(clip, version);
-    for (const image of images(film)) image.src = src;
     void morph(from, () => {
+      const shown = images(film);
       sheet.replaceChildren(choiceNode(version, film, { back: () => void morph(film, () => { sheet.replaceChildren(heading, cells); return from; }), send }));
+      for (const image of shown) {
+        image.src = src;
+        pausable(image, clip.clip);
+        showNow(image);
+      }
       return film;
     });
   };
@@ -84,10 +81,12 @@ export function versionsNode({ title, url, repo, number }: Card, clip: VersionsC
   sheet.style.setProperty('--rows', String(Math.ceil(clip.all.length / 2)));
   sheet.style.setProperty('--count', String(clip.all.length));
   void clipInTurn(cells, clip.clip).then((bytes) => {
+    if (bytes) keepFilm(clip.clip, bytes);
     if (bytes) src = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
     for (const image of images(cells)) {
-      if (calm()) holdStill(image);
+      if (calm()) image.addEventListener('load', () => image.replaceWith(canvasLike(image, image, { width: image.naturalWidth, height: image.naturalHeight })), { once: true });
       image.src = src;
+      if (!calm()) pausable(image, clip.clip);
     }
   });
   loadNow(cells);
