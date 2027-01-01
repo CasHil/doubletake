@@ -21,7 +21,6 @@ import { isInView, standStill, surroundingsOf } from '../sight/surroundings.ts';
 import { elementsStyledWith, findUnwrittenText } from '../sight/unwritten-text.ts';
 import { isWhole, LETTER_RULES, measureLetters } from '../sight/cut-off.ts';
 
-const scrollsLess = new WeakSet<Page>();
 const SCROLL_PAUSE = 600;
 const SETTLE_PAUSE = 300;
 const STAYS_AWAY = 1000;
@@ -281,14 +280,9 @@ export async function findInState(page: Page, named: Named, state: State): Promi
   throw new Error(`Expected to see ${inRow(named)} ${state}, but ${why}.`);
 }
 
-export const scrollLess = (page: Page): void => void scrollsLess.add(page);
-
 async function scrollSmoothlyTo(locator: Locator, timeout = TIMEOUT): Promise<void> {
-  const stays = scrollsLess.has(locator.page()) && (await isInView(locator, timeout));
-  if (!stays) {
-    await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
-    await locator.page().waitForTimeout(SCROLL_PAUSE);
-  }
+  await locator.evaluate((el) => (getComputedStyle(el).display === 'contents' ? el.firstElementChild ?? el.parentElement ?? el : el).scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout });
+  await locator.page().waitForTimeout(SCROLL_PAUSE);
   await standStill(locator, timeout);
 }
 

@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { appAt } from '../action/app/start.ts';
 import { setupStates, type StateFor } from '../action/app/setup.ts';
 import { messageOf } from '../action/errors.ts';
 import { answersIn, smallPictures } from '../action/film/answer.ts';
@@ -11,6 +10,7 @@ import type { Reel } from '../action/film/edit.ts';
 import { lineUp, type Moment, type Pace } from '../action/film/line-up.ts';
 import type { Shot } from '../action/film/screencast.ts';
 import { filmTake } from '../action/film/take.ts';
+import { checkBrowser } from '../keep/browser.ts';
 import { encodeVideo, type Part } from './encode.ts';
 import { windowOf } from './layout.ts';
 import { runsIn, type Run } from './runs.ts';
@@ -19,7 +19,6 @@ const PACE: Pace = { toRead: 0.2, toLook: 1.5 };
 const SMALL = { width: 160, height: 90 };
 const VISIBLE = 24;
 const MUCH = 0.02;
-const GET_FFMPEG = 'On a Mac: brew install ffmpeg. On Ubuntu or Debian: sudo apt install ffmpeg.';
 
 export interface Wanted {
   body: string;
@@ -32,7 +31,13 @@ export interface Wanted {
 
 async function checkFfmpeg(): Promise<void> {
   const encoders = await promisify(execFile)('ffmpeg', ['-hide_banner', '-encoders']).then(({ stdout }) => stdout, () => '');
-  if (!encoders.includes('libx264')) throw new Error(`It needs an ffmpeg that can make H.264 video. ${GET_FFMPEG}`);
+  if (!encoders.includes('libx264')) throw new Error(`It needs an ffmpeg that can make H.264 video. On a Mac: brew install ffmpeg. On Ubuntu or Debian: sudo apt install ffmpeg.`);
+}
+
+async function checkAnswers(app: string): Promise<void> {
+  await fetch(app, { method: 'HEAD' }).catch((error: unknown) => {
+    throw new Error(`Nothing answers at ${app}. Is your app running there?`, { cause: error });
+  });
 }
 
 interface Stage {
@@ -42,16 +47,15 @@ interface Stage {
   width: number;
 }
 
-async function filmRun({ criterion }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
+async function filmRun({ criterion, titles }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
   const storageState = await stateFor(criterion.options);
-  const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: windowOf(width), forDemo: true, folder: path.join(films, String(n)) });
-  if (take.held !== true || reel === null) throw new Error(`"${criterion.title}" stopped: ${take.error}\nNo video was made.`);
+  const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: windowOf(width), folder: path.join(films, String(n)) });
+  const parts = reel === null ? titles : titles.filter(({ step }) => step < reel.moments.length).slice(-1);
+  if (take.held !== true || reel === null) throw new Error(`${parts.map(({ text }) => `"${text}"`).join(' or ')} stopped: ${take.error}\nNo video was made.`);
   return reel;
 }
 
-type Small = Awaited<ReturnType<typeof smallPictures>>;
-
-function moves(shots: Shot[], pictures: Small, { start, end }: Moment): boolean {
+function moves(shots: Shot[], pictures: Awaited<ReturnType<typeof smallPictures>>, { start, end }: Moment): boolean {
   const [before, after] = [start, end].map((time) => pictures[shots.findLastIndex(({ at }) => at <= time)]);
   if (!before || !after) return false;
   return before.filter((shade, i) => Math.abs(shade - (after[i] ?? 0)) > VISIBLE).length > before.length * MUCH;
@@ -72,10 +76,11 @@ async function paced({ shots, moments: played, captions, ...reel }: Reel, { crit
 export async function makeVideo({ body, app, setup, titles, width, out }: Wanted): Promise<{ seconds: number }> {
   const runs = runsIn(body);
   await checkFfmpeg();
-  const { origin } = await appAt(app, { path: '/', loginAllowed: true })();
+  await checkBrowser();
+  await checkAnswers(app);
   const films = await fs.mkdtemp(path.join(os.tmpdir(), 'doubletake-video-'));
   try {
-    const stage: Stage = { origin, stateFor: setupStates(setup, origin), films, width };
+    const stage: Stage = { origin: app, stateFor: setupStates(setup, app), films, width };
     const parts: Part[] = [];
     for (const [n, run] of runs.entries()) parts.push(await paced(await filmRun(run, n, stage), run));
     await fs.mkdir(path.dirname(out), { recursive: true });

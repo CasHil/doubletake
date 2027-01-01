@@ -10,14 +10,20 @@ import { fileURLToPath } from 'node:url';
 const MAIN = fileURLToPath(new URL('../keep/main.ts', import.meta.url));
 const SERVER = fileURLToPath(new URL('../demo/app/server.ts', import.meta.url));
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'doubletake-video-test-'));
-const app = spawn(process.execPath, [SERVER], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'ignore'] });
-const address = String((await once(app.stdout, 'data'))[0]).trim();
-app.stdout.destroy();
-app.unref();
-process.on('exit', () => {
-  app.kill();
-  fs.rmSync(temporary, { recursive: true, force: true });
-});
+const BLOG = `require('node:http').createServer(({ url }, response) => response.writeHead(url === '/blog/' ? 200 : 404).end(url === '/blog/' ? 'All posts' : ''))
+  .listen(0, function () { console.log('http://localhost:' + this.address().port); })`;
+process.on('exit', () => { fs.rmSync(temporary, { recursive: true, force: true }); });
+
+async function started(...args: string[]): Promise<string> {
+  const app = spawn(process.execPath, args, { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'ignore'] });
+  process.on('exit', () => { app.kill(); });
+  const address = String((await once(app.stdout, 'data'))[0]).trim();
+  app.stdout.destroy();
+  app.unref();
+  return address;
+}
+
+const address = await started(SERVER);
 
 const part = (n: number, given: string, text: string): string => `${n}. **The bill, part ${n}**\n   Given ${given}\n   - Then see "${text}"\n`;
 
@@ -45,11 +51,15 @@ await test('it makes one widescreen video of all parts, as wide as a slide', () 
   assert.ok(Math.abs(long - seconds) <= 1);
 });
 
-await test('a step that cannot be done stops it, and leaves no video', () => {
-  const { status, stderr, out } = make(`## Criteria\n\n${part(1, '/', 'Nowhere')}`);
-  assert.match(stderr, /^"The bill, part 1" stopped: Expected to see "Nowhere", .*\nNo video was made\.\n$/);
+await test('a step that cannot be done stops it, names its part and leaves no video', () => {
+  const { status, stderr, out } = make(`## Criteria\n\n${part(1, '/', '€80')}2. **Count**\n   - Then see "Nowhere"\n`);
+  assert.match(stderr, /^"Count" stopped: Expected to see "Nowhere", .*\nNo video was made\.\n$/);
   assert.equal(status, 1);
   assert.equal(fs.existsSync(out), false);
+});
+
+await test('an app without a page at its root can be filmed', async () => {
+  assert.equal(make(`## Criteria\n\n${part(1, '/blog/', 'All posts')}`, '--app', await started('-e', BLOG)).stderr, '');
 });
 
 await test('it says what is wrong before it films anything', () => {
@@ -58,5 +68,11 @@ await test('it says what is wrong before it films anything', () => {
   assert.match(make('No steps').stderr, /No "## Criteria" section/);
   assert.match(make(part(1, '/', '€80'), '--out', 'demo.gif').stderr, /ends in \.mp4/);
   assert.match(make(part(1, '/', '€80'), '--width', 'wide').stderr, /^--width needs a number/);
+  assert.match(make(`## Criteria\n\n${part(1, '/', '€80')}`, '--app', 'http://localhost:9').stderr, /^Nothing answers at http:\/\/localhost:9\. Is your app running/);
   assert.match(spawnSync(process.execPath, [MAIN, 'video', '--app', address], { encoding: 'utf8' }).stderr, /^--body is missing\./);
+});
+
+await test('without a browser it says how to install one', () => {
+  process.env['CHROMIUM_PATH'] = '/nowhere';
+  assert.match(make(`## Criteria\n\n${part(1, '/', '€80')}`).stderr, /^The browser didn't start\. Install it with: npx playwright@[\d.]+ install chromium$/m);
 });

@@ -1,4 +1,4 @@
-import { ALLOW_MORE, NO_PAGE, parseCriteria, type Criterion } from '../format/criteria.ts';
+import { ALLOW_MORE, parseCriteria, type Criterion } from '../format/criteria.ts';
 
 export interface Run {
   criterion: Criterion;
@@ -7,7 +7,7 @@ export interface Run {
 
 function withPart(runs: Run[], part: Criterion): Run[] {
   const last = runs.at(-1);
-  const goesOn = last !== undefined && part.error === NO_PAGE && part.steps.length > 0;
+  const goesOn = last !== undefined && part.error?.startsWith('No "Given" line') === true && part.steps.length > 0;
   if (!goesOn) return [...runs, { criterion: part, titles: [{ text: part.title, step: 0 }] }];
   const { criterion, titles } = last;
   return [...runs.slice(0, -1), { criterion: { ...criterion, steps: [...criterion.steps, ...part.steps] }, titles: [...titles, { text: part.title, step: criterion.steps.length }] }];

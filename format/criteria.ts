@@ -125,10 +125,8 @@ function readCriteria(section: string): { criteria: Criterion[]; problems: strin
   return { criteria, problems: loose.map((line) => `"${line}" comes before the first number. Number each criterion.`) };
 }
 
-export const NO_PAGE = 'No "Given" line with the page to open.';
-
 function checkPath(c: AppPage): void {
-  if (!c.path) c.error ??= NO_PAGE;
+  if (!c.path) c.error ??= 'No "Given" line with the page to open.';
   else if (!c.path.startsWith('/') || c.path.startsWith('//')) c.error ??= `Page "${c.path}" should be a path in the app, starting with one /.`;
 }
 
