@@ -57,5 +57,6 @@ await test('it says what is wrong before it films anything', () => {
   assert.match(make('## Criteria\n\nNone: only tests').stderr, /nothing to film/);
   assert.match(make('No steps').stderr, /No "## Criteria" section/);
   assert.match(make(part(1, '/', '€80'), '--out', 'demo.gif').stderr, /ends in \.mp4/);
+  assert.match(make(part(1, '/', '€80'), '--width', 'wide').stderr, /^--width needs a number/);
   assert.match(spawnSync(process.execPath, [MAIN, 'video', '--app', address], { encoding: 'utf8' }).stderr, /^--body is missing\./);
 });

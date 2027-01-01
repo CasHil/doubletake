@@ -12,7 +12,7 @@ import { lineUp, type Moment, type Pace } from '../action/film/line-up.ts';
 import type { Shot } from '../action/film/screencast.ts';
 import { filmTake } from '../action/film/take.ts';
 import { encodeVideo, type Part } from './encode.ts';
-import { WINDOW } from './layout.ts';
+import { windowOf } from './layout.ts';
 import { runsIn, type Run } from './runs.ts';
 
 const PACE: Pace = { toRead: 0.2, toLook: 1.5 };
@@ -26,6 +26,7 @@ export interface Wanted {
   app: string;
   setup: string | null;
   titles: boolean;
+  width: number;
   out: string;
 }
 
@@ -38,11 +39,12 @@ interface Stage {
   origin: string;
   stateFor: StateFor;
   films: string;
+  width: number;
 }
 
-async function filmRun({ criterion }: Run, n: number, { origin, stateFor, films }: Stage): Promise<Reel> {
+async function filmRun({ criterion }: Run, n: number, { origin, stateFor, films, width }: Stage): Promise<Reel> {
   const storageState = await stateFor(criterion.options);
-  const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: WINDOW, forDemo: true, folder: path.join(films, String(n)) });
+  const { take, reel } = await filmTake(criterion, { origin, storageState, desktop: windowOf(width), forDemo: true, folder: path.join(films, String(n)) });
   if (take.held !== true || reel === null) throw new Error(`"${criterion.title}" stopped: ${take.error}\nNo video was made.`);
   return reel;
 }
@@ -67,13 +69,13 @@ async function paced({ shots, moments: played, captions, ...reel }: Reel, { crit
   return { titles: shown, folder: reel.folder, window: reel.window, shots: shots.map((shot) => ({ ...shot, at: clipTime(shot.at) })), endsAt: clipTime(last?.end ?? 0) };
 }
 
-export async function makeVideo({ body, app, setup, titles, out }: Wanted): Promise<{ seconds: number }> {
+export async function makeVideo({ body, app, setup, titles, width, out }: Wanted): Promise<{ seconds: number }> {
   const runs = runsIn(body);
   await checkFfmpeg();
   const { origin } = await appAt(app, { path: '/', loginAllowed: true })();
   const films = await fs.mkdtemp(path.join(os.tmpdir(), 'doubletake-video-'));
   try {
-    const stage: Stage = { origin, stateFor: setupStates(setup, origin), films };
+    const stage: Stage = { origin, stateFor: setupStates(setup, origin), films, width };
     const parts: Part[] = [];
     for (const [n, run] of runs.entries()) parts.push(await paced(await filmRun(run, n, stage), run));
     await fs.mkdir(path.dirname(out), { recursive: true });

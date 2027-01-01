@@ -3,7 +3,7 @@ import type { Size } from '../action/film/take.ts';
 export type Place = Size & { x: number; y: number };
 
 export const VIDEO: Size = { width: 1920, height: 1080 };
-export const WINDOW: Size = { width: 1400, height: 788 };
+export const windowOf = (width: number): Size => ({ width, height: Math.round((width * VIDEO.height) / VIDEO.width) });
 export const TITLE_HEIGHT = 120;
 const MARGIN = 48;
 
