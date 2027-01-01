@@ -9,7 +9,7 @@ function clipOf({ clip, phone, now, versions }: Versions, clipsAt: string | null
   if (clip === null) return 'There is no clip of the versions.';
   if (clipsAt === null) return "The clip couldn't be published.";
   const named = [...(now.place ? ['Now'] : []), ...filmed(versions).map(({ letter, title }) => `${letter}: ${plain(title)}`)].join(', ');
-  return hideable(`<img src="${fileAt(clipsAt, clip.file)}" width="${phone ? 520 : 840}" alt="${named}">`);
+  return hideable('Clip of the versions', `<img src="${fileAt(clipsAt, clip.file)}" width="${phone ? 520 : 840}" alt="${named}">`);
 }
 
 function failures({ now, versions }: Versions): string[] {

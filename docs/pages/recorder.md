@@ -234,7 +234,7 @@ because the browser doesn't draw every letter the same way each time.
 - **How long they stay.** A new recording replaces the one before. When a pull request has been closed
   for 90 days, or for your `keep-days`, the next run of Doubletake on any pull request deletes its
   clips. Its comment then shows no pictures.
-- **One comment.** Doubletake updates it on every run. Each clip has a line above it that hides it,
+- **One comment.** Doubletake updates it on every run. A click on the line above a clip hides it,
   because GitHub has no way to pause one.
 
 ### When a criterion can't be played

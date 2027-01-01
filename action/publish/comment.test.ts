@@ -54,7 +54,7 @@ await test('a clip with both takes in it stands under both headers', () => {
 
 await test('a click on the line above a clip hides it, and there is nothing to hide without clips', () => {
   const both = { sideBySide: '1-side-by-side.webp', stacked: '1-stacked.webp' };
-  assert.match(shown({ both }), /<details open><summary>Hide or show the clip<\/summary>\n\n<table>.*side-by-side.*<\/table>\n\n<\/details>/s);
+  assert.match(shown({ both }), /<details open><summary>Before and after clip<\/summary>\n\n<table>.*side-by-side.*<\/table>\n\n<\/details>/s);
   assert.doesNotMatch(commentFor(recorded([criterion({ both })]), null), /<details/);
 });
 
