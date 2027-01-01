@@ -35,6 +35,7 @@ export interface Scene {
   timeout?: number;
   desktop?: Size;
   look?: Framing;
+  rings?: boolean;
   atEnd?: (end: End) => void;
 }
 
@@ -137,7 +138,7 @@ function failed(step: Step, error: unknown, watched: Watched): Outcome {
   return lost === null ? { held: false, error: `${explain(step, error)}${watched.refused()}` } : { held: null, error: lost };
 }
 
-type Stage = Required<Pick<Scene, 'origin' | 'look'>> & { watched: Watched; moments: Reel['moments'] };
+type Stage = Required<Pick<Scene, 'origin' | 'look' | 'rings'>> & { watched: Watched; moments: Reel['moments'] };
 
 function startMoment(page: Page, { verb }: Step): (stopped: boolean) => Reel['moments'][number] {
   const start = now();
@@ -151,11 +152,11 @@ function startMoment(page: Page, { verb }: Step): (stopped: boolean) => Reel['mo
   };
 }
 
-async function playSteps(page: Page, criterion: Criterion, { origin, look, watched, moments }: Stage, captions: Captions): Promise<Outcome> {
+async function playSteps(page: Page, criterion: Criterion, { origin, look, rings, watched, moments }: Stage, captions: Captions): Promise<Outcome> {
   for (const step of criterion.steps) {
     captions.say(spoken(step), 'step');
     const finish = startMoment(page, step);
-    await showCursor(page);
+    await showCursor(page, { rings });
     try {
       await runStep(page, step, origin, (spot) => look.spots.push(spot));
       if (step.verb === 'not see') watched.missed();
@@ -244,7 +245,7 @@ async function film(browser: Browser, criterion: Criterion, scene: Scene): Promi
   const look = scene.look ?? newFraming();
   look.whole ||= !endsInView(criterion.steps);
   const moments: Reel['moments'] = [];
-  const outcome = await perform(page, criterion, { origin: scene.origin, look, watched, answered, moments }, captions);
+  const outcome = await perform(page, criterion, { origin: scene.origin, look, rings: scene.rings ?? true, watched, answered, moments }, captions);
   const take = { ...outcome, clip: null };
   if (outcome.held === null) return { take, reel: null };
   await stop();
