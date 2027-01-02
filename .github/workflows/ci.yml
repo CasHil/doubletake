@@ -51,7 +51,7 @@ jobs:
           FILES: ${{ matrix.files }}
         run: |
           { echo "files<<END"; tr ' ' '\n' <<< "$FILES"; echo END; } >> "$GITHUB_OUTPUT"
-      - uses: CasHil/cashil.dev/.github/actions/once@a7447add90dcd313449f273a52e661573fe655fe # main
+      - uses: CasHil/cashil.dev/.github/actions/once@33bc89049acd1765266f3b6fe6abd84c74a718f6 # main
         id: once
         with:
           files: |
